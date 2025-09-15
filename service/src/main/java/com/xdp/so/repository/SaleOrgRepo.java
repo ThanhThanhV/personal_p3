@@ -1,0 +1,49 @@
+package com.xdp.so.repository;
+
+import com.xdp.so.dto.response.BasePurOrg;
+import com.xdp.so.model.SaleOrg;
+import com.xdp.lib.repo.BaseRepo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+@Repository
+public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
+    Optional<SaleOrg> findByCompanyIdAndTypeAndCode(Long cid, String type, String code);
+
+    @Query("select c.code from SaleOrg c where c.companyId= :companyId and c.type= :type and c.code in :codes")
+    List<String> getCode(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
+
+    @Query("select c from SaleOrg c where c.companyId= :companyId and c.type= :type and c.code in :codes")
+    Stream<SaleOrg> getSaleOrgByCodes(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
+
+    Optional<SaleOrg> findByCompanyIdAndId(Long cid, Long id);
+
+    @Query("select new com.xdp.so.dto.response.BasePurOrg(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
+            " from SaleOrg c where c.companyId = :cid and c.id in :ids ")
+    Stream<BasePurOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
+    @Query("SELECT c FROM SaleOrg c " +
+            "WHERE c.companyId = :companyId " +
+            "AND (LOWER(CONCAT( " +
+            "       COALESCE(c.code, ''), " +
+            "       COALESCE(c.name, ''))) " +
+            "   LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#') " +
+            "AND (-1 = :status OR c.status = :status) " +
+            "AND (:type = '#' OR c.type = :type) " +
+            "ORDER BY c.createDate DESC")
+    Page<SaleOrg> findByCompanyId(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("type") String type,
+            Pageable pageable
+    );
+}
