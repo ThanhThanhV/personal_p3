@@ -142,9 +142,9 @@ public class CategoryService {
             EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
             Map<String, Object> payload = new HashMap<>();
             Map<String, Object> itemInfo = MapUtils.toMap(category);
-            payload.put("scm-category", itemInfo);
+            payload.put("so_category", itemInfo);
             payload.put("action", action);
-            payload.put("entity", "scm-category");
+            payload.put("entity", "so-category");
             payload.put("uid", category.getCreateBy() != null ? category.getCreateBy() : "system");
             eventRequest.setPayload(payload);
             eventRequest.setCompanyId(context.getCompanyId());

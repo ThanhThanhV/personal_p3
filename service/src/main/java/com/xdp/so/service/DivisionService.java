@@ -111,9 +111,9 @@ public class DivisionService {
             EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
             Map<String, Object> payload = new HashMap<>();
             Map<String, Object> itemInfo = MapUtils.toMap(division);
-            payload.put("scm-division", itemInfo);
+            payload.put("division", itemInfo);
             payload.put("action", action);
-            payload.put("entity", "scm-division");
+            payload.put("entity", "division");
             payload.put("uid", division.getCreateBy() != null ? division.getCreateBy() : "system");
             eventRequest.setPayload(payload);
             eventRequest.setCompanyId(context.getCompanyId());
