@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/purchasing/sale-org")
+@RequestMapping("/sale/org")
 @RequiredArgsConstructor
 public class SaleOrgController {
 

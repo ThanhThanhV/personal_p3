@@ -28,7 +28,6 @@ import java.util.List;
 public class SaleOrg extends PersistableEntity<Long> {
     @Id
     private Long id;
-
     private Long parentId;
     private String code;
     private String name;
