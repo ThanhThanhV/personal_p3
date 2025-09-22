@@ -121,9 +121,9 @@ public class DistributionChannelService {
             EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
             Map<String, Object> payload = new HashMap<>();
             Map<String, Object> itemInfo = MapUtils.toMap(distributionChannel);
-            payload.put("scm-distribution-channel", itemInfo);
+            payload.put("distribution_channel", itemInfo);
             payload.put("action", action);
-            payload.put("entity", "scm-distribution-channel");
+            payload.put("entity", "distribution_channel");
             payload.put("uid", distributionChannel.getCreateBy() != null ? distributionChannel.getCreateBy() : "system");
             eventRequest.setPayload(payload);
             eventRequest.setCompanyId(context.getCompanyId());

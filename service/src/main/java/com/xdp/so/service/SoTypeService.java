@@ -103,9 +103,9 @@ public class SoTypeService {
             EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
             Map<String, Object> payload = new HashMap<>();
             Map<String, Object> itemInfo = MapUtils.toMap(soType);
-            payload.put("scm-so-type", itemInfo);
+            payload.put("so-type", itemInfo);
             payload.put("action", action);
-            payload.put("entity", "scm-so-type");
+            payload.put("entity", "so-type");
             payload.put("uid", soType.getCreateBy() != null ? soType.getCreateBy() : "system");
             eventRequest.setPayload(payload);
             eventRequest.setCompanyId(context.getCompanyId());

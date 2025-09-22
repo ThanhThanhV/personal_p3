@@ -111,9 +111,9 @@ public class SaleOrgService {
             EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
             Map<String, Object> payload = new HashMap<>();
             Map<String, Object> itemInfo = MapUtils.toMap(saleOrg);
-            payload.put("scm-sale-org", itemInfo);
+            payload.put("sale-org", itemInfo);
             payload.put("action", action);
-            payload.put("entity", "scm-sale-org");
+            payload.put("entity", "sale-org");
             payload.put("uid", saleOrg.getCreateBy() != null ? saleOrg.getCreateBy() : "system");
             eventRequest.setPayload(payload);
             eventRequest.setCompanyId(context.getCompanyId());
