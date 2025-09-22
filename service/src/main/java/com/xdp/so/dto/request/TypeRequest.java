@@ -19,7 +19,7 @@ public class TypeRequest {
     private String name;
     private String code;
     //thời gian chờ
-    private Long duration;
+    private Long cancelDay;
     private Map<String, Object> locale;
     private String description;
     //loại giao dịch lấy từ MD

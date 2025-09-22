@@ -31,7 +31,8 @@ public class SoType extends PersistableEntity<Long> {
     private String code;
     private String name;
     private String description;
-    private Long duration;
+    private Long cancelDay;
+
     //loại giao dịch lấy từ MD
     private String transType;
 
@@ -44,7 +45,7 @@ public class SoType extends PersistableEntity<Long> {
                 .code(dto.getCode())
                 .name(dto.getName())
                 .transType(dto.getTransType())
-                .duration(dto.getDuration())
+                .cancelDay(dto.getCancelDay())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -63,7 +64,7 @@ public class SoType extends PersistableEntity<Long> {
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
         this.setTransType(request.getTransType());
-        this.setDuration(request.getDuration());
+        this.setCancelDay(request.getCancelDay());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
@@ -85,7 +86,7 @@ public class SoType extends PersistableEntity<Long> {
                             .code(request.getCode())
                             .name(request.getName())
                             .transType(request.getTransType())
-                            .duration(request.getDuration())
+                            .cancelDay(request.getCancelDay())
                             .description(request.getDescription())
                             .createDate(context.getRequestTime())
                             .modifiedDate(context.getRequestTime())

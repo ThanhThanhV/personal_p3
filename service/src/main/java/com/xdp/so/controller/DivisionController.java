@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/sale/division")
+@RequestMapping("/division")
 @RequiredArgsConstructor
 public class DivisionController {
 

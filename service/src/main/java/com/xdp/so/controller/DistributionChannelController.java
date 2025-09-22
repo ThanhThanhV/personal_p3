@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/sale/distribution")
+@RequestMapping("/distribution")
 @RequiredArgsConstructor
 public class DistributionChannelController {
 
