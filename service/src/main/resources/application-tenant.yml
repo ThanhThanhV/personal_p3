@@ -1,5 +1,5 @@
-dbschema: so_service
-applicationName: so-service
+dbschema: scm_so_service
+applicationName: scm_so-service
 server:
   port: 8093
   error:
