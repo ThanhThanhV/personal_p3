@@ -1,44 +1,45 @@
 package com.xdp.so.controller;
 
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.so.dto.RequestContext;
-import com.xdp.so.dto.request.PurGroupRequest;
+import com.xdp.so.dto.request.DivisionRequest;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.service.DivisionService;
 import com.xdp.so.utils.ApplicationPermission;
-import com.xdp.lib.annotation.ActionMapping;
-import com.xdp.lib.utils.ResponseUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @RestController
 @RequestMapping("/division")
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class DivisionController {
 
-    @Autowired
-    private DivisionService divisionService;
+    final DivisionService divisionService;
 
     @PostMapping
     @Operation(summary = "Create new division")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Valid @RequestBody PurGroupRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody DivisionRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.create(RequestContext.of(companyId, requester), request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.create(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -46,14 +47,15 @@ public class DivisionController {
     @Operation(summary = "Update division")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id,
-            @Valid @RequestBody PurGroupRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id,
+            @Parameter(description = "Payload Request") @Valid @RequestBody DivisionRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.update(RequestContext.of(companyId, requester), id, request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.update(RequestContext.of(cid, uid), id, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -61,13 +63,14 @@ public class DivisionController {
     @Operation(summary = "Get division by ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.findById(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.findById(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -75,14 +78,15 @@ public class DivisionController {
     @Operation(summary = "Search divisions")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestBody BasicSearch search,
-            Pageable pageable) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody BasicSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.getAll(RequestContext.of(companyId, requester), search, pageable));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.getAll(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -90,16 +94,17 @@ public class DivisionController {
     @Operation(summary = "Get divisions by type")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByType(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable String type,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) Integer status,
-            Pageable pageable) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable Type") @PathVariable String type,
+            @Parameter(description = "Param Keyword") @RequestParam(required = false) String keyword,
+            @Parameter(description = "Param Status") @RequestParam(required = false) Integer status,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.findByType(RequestContext.of(companyId, requester), type, keyword, status, pageable));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.findByType(RequestContext.of(cid, uid), type, keyword, status, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -107,13 +112,14 @@ public class DivisionController {
     @Operation(summary = "Get divisions by IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestBody Set<Long> ids) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.findByIds(RequestContext.of(companyId, requester), ids).toList());
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.findByIds(RequestContext.of(cid, uid), ids).toList());
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -121,13 +127,14 @@ public class DivisionController {
     @Operation(summary = "Disable division")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> disable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.disable(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.disable(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -135,13 +142,14 @@ public class DivisionController {
     @Operation(summary = "Enable division")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.enable(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.enable(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -149,16 +157,18 @@ public class DivisionController {
     @Operation(summary = "Import divisions")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> importList(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestParam String type,
-            @RequestParam(defaultValue = "false") boolean forceUpdate,
-            @Valid @RequestBody List<PurGroupRequest> requests) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Param Type") @RequestParam String type,
+            @Parameter(description = "Param ForceUpdate") @RequestParam(defaultValue = "false") boolean forceUpdate,
+            @Parameter(description = "Payload Requests") @Valid @RequestBody List<DivisionRequest> requests
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.importList(RequestContext.of(companyId, requester), forceUpdate, type, requests));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(divisionService.importList(RequestContext.of(cid, uid), forceUpdate, type, requests));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
+
 }
 

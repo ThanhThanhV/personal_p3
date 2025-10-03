@@ -1,19 +1,19 @@
 package com.xdp.so.service;
 
-import com.xdp.so.dto.RequestContext;
-import com.xdp.so.dto.request.PurGroupRequest;
-import com.xdp.so.dto.response.BasePurGroup;
-import com.xdp.so.dto.search.BasicSearch;
-import com.xdp.so.model.Division;
-import com.xdp.so.repository.DivisionRepo;
-import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.so.dto.RequestContext;
+import com.xdp.so.dto.request.DivisionRequest;
+import com.xdp.so.dto.response.BasePurGroup;
+import com.xdp.so.dto.search.BasicSearch;
+import com.xdp.so.model.Division;
+import com.xdp.so.repository.DivisionRepo;
+import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.MapUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,13 +34,13 @@ public class DivisionService {
     private DivisionRepo repo;
 
     @Transactional(readOnly = true)
-    public void checkExists(RequestContext context, PurGroupRequest request) {
+    public void checkExists(RequestContext context, DivisionRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(division -> {
             throw new BusinessException(ApplicationConstants.ValidationCode.division_type_code_exits);
         });
     }
 
-    private void valid(PurGroupRequest request) {
+    private void valid(DivisionRequest request) {
         if (StringUtils.isEmpty(request.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.division_type_required);
         }
@@ -50,7 +50,7 @@ public class DivisionService {
     }
 
     @Transactional
-    public Division create(RequestContext context, PurGroupRequest request) {
+    public Division create(RequestContext context, DivisionRequest request) {
         valid(request);
         checkExists(context, request);
         Division division = repo.save(Division.of(context, request));
@@ -59,7 +59,7 @@ public class DivisionService {
     }
 
     @Transactional
-    public Division update(RequestContext context, Long id, PurGroupRequest request) throws Exception {
+    public Division update(RequestContext context, Long id, DivisionRequest request) throws Exception {
         Division division = findById(context, id);
         valid(request);
         division.updateFrom(context, request);
@@ -126,9 +126,9 @@ public class DivisionService {
     }
 
     @Transactional
-    public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<PurGroupRequest> divisionRequests) throws Exception {
+    public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<DivisionRequest> divisionRequests) throws Exception {
         List<Division> divisions = new ArrayList<>();
-        Map<String, PurGroupRequest> groupByCode = divisionRequests.stream().filter(item -> item.getCode() != null).collect(Collectors.toMap(PurGroupRequest::getCode, item -> item));
+        Map<String, DivisionRequest> groupByCode = divisionRequests.stream().filter(item -> item.getCode() != null).collect(Collectors.toMap(DivisionRequest::getCode, item -> item));
         Map<String, Division> exitsList = repo.getDivisionByCodes(requestContext.getCompanyId(), type, groupByCode.keySet()).collect(Collectors.toMap(Division::getCode, dc -> dc));
         Map<String, Object> errors = validate(requestContext, forceUpdate, divisionRequests, exitsList);
         if (errors != null && !errors.isEmpty()) {
@@ -152,7 +152,7 @@ public class DivisionService {
         return Map.of();
     }
 
-    public Map<String, Object> validate(RequestContext context, boolean forceUpdate, List<PurGroupRequest> requests, Map<String, Division> groupByCode) {
+    public Map<String, Object> validate(RequestContext context, boolean forceUpdate, List<DivisionRequest> requests, Map<String, Division> groupByCode) {
         Map<String, Object> errors = new ConcurrentHashMap<>();
         requests.forEach(request -> {
             Map<String, Object> error = valid(context, forceUpdate, request, groupByCode.keySet());
@@ -163,7 +163,7 @@ public class DivisionService {
         return errors;
     }
 
-    public Map<String, Object> valid(RequestContext context, boolean forceUpdate, PurGroupRequest request, Set<String> codeExist) {
+    public Map<String, Object> valid(RequestContext context, boolean forceUpdate, DivisionRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
             error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.division_code_required.getMsg()));

@@ -1,44 +1,45 @@
 package com.xdp.so.controller;
 
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.TypeRequest;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.service.SoTypeService;
 import com.xdp.so.utils.ApplicationPermission;
-import com.xdp.lib.annotation.ActionMapping;
-import com.xdp.lib.utils.ResponseUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @RestController
 @RequestMapping("/type")
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SoTypeController {
 
-    @Autowired
-    private SoTypeService soTypeService;
+    final SoTypeService soTypeService;
 
     @PostMapping
     @Operation(summary = "Create new so type")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Valid @RequestBody TypeRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody TypeRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.create(RequestContext.of(companyId, requester), request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.create(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -46,14 +47,15 @@ public class SoTypeController {
     @Operation(summary = "Update so type")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id,
-            @Valid @RequestBody TypeRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id,
+            @Parameter(description = "Payload Request") @Valid @RequestBody TypeRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.update(RequestContext.of(companyId, requester), id, request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.update(RequestContext.of(cid, uid), id, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -61,13 +63,14 @@ public class SoTypeController {
     @Operation(summary = "Get so type by ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.findById(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.findById(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -75,14 +78,15 @@ public class SoTypeController {
     @Operation(summary = "Search so types")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestBody BasicSearch search,
-            Pageable pageable) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody BasicSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.getAll(RequestContext.of(companyId, requester), search, pageable));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.getAll(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -90,13 +94,14 @@ public class SoTypeController {
     @Operation(summary = "Get so types by IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestBody Set<Long> ids) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.findByIds(RequestContext.of(companyId, requester), ids).toList());
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.findByIds(RequestContext.of(cid, uid), ids).toList());
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -104,13 +109,14 @@ public class SoTypeController {
     @Operation(summary = "Disable so type")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> disable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.disable(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.disable(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -118,13 +124,14 @@ public class SoTypeController {
     @Operation(summary = "Enable so type")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.enable(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.enable(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -132,14 +139,14 @@ public class SoTypeController {
     @Operation(summary = "Import so types")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> importList(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestParam(defaultValue = "false") boolean forceUpdate,
-            @Valid @RequestBody List<TypeRequest> requests) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Param ForceUpdate") @RequestParam(defaultValue = "false") boolean forceUpdate,
+            @Parameter(description = "Payload Request") @Valid @RequestBody List<TypeRequest> requests) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.importList(RequestContext.of(companyId, requester), forceUpdate, requests));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(soTypeService.importList(RequestContext.of(cid, uid), forceUpdate, requests));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 }
