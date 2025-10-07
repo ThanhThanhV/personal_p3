@@ -10,6 +10,7 @@ import com.xdp.so.mapper.SoHeaderMapper;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
+import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
@@ -34,8 +35,9 @@ import java.util.stream.Stream;
 public class SoHeaderService {
 
     final SoHeaderRepo repo;
-    final WorkflowConfigService workflowConfigService;
 
+    final SupportService supportService;
+    final WorkflowConfigService workflowConfigService;
     final WorkflowService<SoHeader> workflowService;
 
     @Transactional(readOnly = true)
@@ -58,7 +60,8 @@ public class SoHeaderService {
 
     @Transactional
     public SoHeader create(RequestContext context, SoHeaderDTO dto) {
-        validate(dto, null, false);
+        dto.setCode(generateCode(context, dto));
+        validate(dto);
         SoHeader entity = SoHeaderMapper.create(context, dto);
         return repo.save(entity);
     }
@@ -66,7 +69,7 @@ public class SoHeaderService {
     @Transactional
     public SoHeader update(RequestContext context, Long id, SoHeaderDTO dto) {
         SoHeader entity = getById(context, id);
-        validate(dto, entity, true);
+        validate(dto, entity);
         SoHeaderMapper.update(context, entity, dto);
         return repo.save(entity);
     }
@@ -185,18 +188,18 @@ public class SoHeaderService {
         return result;
     }
 
-    private void validate(SoHeaderDTO dto, SoHeader soHeader, boolean isUpdate) {
+    private void validate(SoHeaderDTO dto) {
+        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeType());
+    }
+
+    private void validate(SoHeaderDTO dto, SoHeader entity) {
         validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeType());
 
-        if (isUpdate) {
-            if (!Objects.equals(dto.getCode(), soHeader.getCode())) {
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (!Objects.equals(dto.getCode(), entity.getCode())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_change_code);
             }
         }
-    }
-
-    private void validate(SoHeader soHeader) {
-        validateRequired(soHeader.getSalesStyle(), soHeader.getCurrency(), soHeader.getExchangeType());
     }
 
     private void validateRequired(Object salesStyle, Object currency, Object exchangeRate) {
@@ -211,5 +214,8 @@ public class SoHeaderService {
         }
     }
 
+    public String generateCode(RequestContext context, SoHeaderDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);
+    }
 
 }
