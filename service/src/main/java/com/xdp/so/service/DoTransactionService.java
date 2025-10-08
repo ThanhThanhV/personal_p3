@@ -57,6 +57,11 @@ public class DoTransactionService {
     public List<DoTransaction> processSave(RequestContext context, Long doHeaderId, DoTransactionRequest request) {
         DoHeader doHeader = doHeaderService.getById(context, doHeaderId);
 
+        // Chi cho phep cap nhat khi trang thai la New
+        if (!Objects.equals(doHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+
         Set<Long> deleteIds = request.getDeleteIds();
         List<DoTransactionDTO> DTOs = request.getTransactions();
 
@@ -127,21 +132,16 @@ public class DoTransactionService {
 
     @Transactional
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
-        validate(dto);
-        DoHeader doHeader = doHeaderService.getById(context, doHeaderId);
-        dto.setDoHeaderId(doHeader.getId());
-        dto.setDoHeaderCode(doHeader.getCode());
-
+        dto.setDoHeaderId(doHeaderId);
+        validate(context, null, dto);
         DoTransaction entity = DoTransaction.create(context, dto);
         return repo.save(entity);
     }
 
     @Transactional
     public DoTransaction update(RequestContext context, Long id, DoTransactionDTO dto) {
-        validate(dto);
         DoTransaction entity = getById(context, id);
-        doHeaderService.getById(context, dto.getDoHeaderId());
-        soHeaderService.getById(context, dto.getSoHeaderId());
+        validate(context, entity, dto);
         entity.update(context, dto);
         return repo.save(entity);
     }
@@ -149,6 +149,12 @@ public class DoTransactionService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         DoTransaction entity = getById(context, id);
+        DoHeader doHeader = doHeaderService.getById(context, entity.getDoHeaderId());
+
+        if (!Objects.equals(doHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+
         repo.delete(entity);
     }
 
@@ -168,16 +174,57 @@ public class DoTransactionService {
         return repo.getDoTransactionBy(context.getCompanyId(), doHeaderCode, -1).toList();
     }
 
+    private void validate(RequestContext context, DoTransaction entity, DoTransactionDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_do_header_id);
+        } else {
+            DoHeader doHeader = doHeaderService.getById(context, dto.getDoHeaderId());
+            dto.setDoHeaderCode(doHeader.getCode());
+        }
+
+        if (ObjectUtils.isEmpty(dto.getSoHeaderId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_so_header_id);
+        } else {
+            SoHeader soHeader = soHeaderService.getById(context, dto.getSoHeaderId());
+            dto.setSoHeaderCode(soHeader.getCode());
+        }
+
+        if (ObjectUtils.isEmpty(dto.getSoTransactionId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_so_transaction_id);
+        }
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (!Objects.equals(entity.getDoHeaderId(), dto.getDoHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_change_do_header_id);
+            }
+            if (!Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_change_so_header_id);
+            }
+            if (!Objects.equals(entity.getSoTransactionId(), dto.getSoTransactionId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_change_so_transaction_id);
+            }
+        }
+
+        validateBase(dto);
+    }
+
     private void validate(DoTransactionDTO dto) {
-        if (ObjectUtils.isNotEmpty(dto.getSoHeaderId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_found);
+        if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_do_header_id);
         }
-        if (ObjectUtils.isNotEmpty(dto.getSoTransactionId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found);
+
+        if (ObjectUtils.isEmpty(dto.getSoHeaderId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_so_header_id);
         }
-        if (ObjectUtils.isNotEmpty(dto.getDoHeaderId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_found);
+
+        if (ObjectUtils.isEmpty(dto.getSoTransactionId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_so_transaction_id);
         }
+
+        validateBase(dto);
+    }
+
+    private void validateBase(DoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_item_id);
         }
