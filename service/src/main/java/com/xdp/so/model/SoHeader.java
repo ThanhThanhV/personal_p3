@@ -4,6 +4,11 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.so.dto.RequestContext;
+import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -12,7 +17,10 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -31,7 +39,7 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Don mua hang
+// Don ban hang
 public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess {
 
     @Id
@@ -136,5 +144,85 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     @Column(name = "state")
     String state;
+
+    public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return SoHeader.builder()
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
+                .name(dto.getName())
+                .type(dto.getType())
+                .salesStyle(dto.getSalesStyle())
+                .transType(dto.getTransType())
+                .customerCode(dto.getCustomerCode())
+                .debtLimit(dto.getDebtLimit())
+                .applicablePrice(dto.getApplicablePrice())
+                .currency(dto.getCurrency())
+                .exchangeType(dto.getExchangeType())
+                .exchangeRateEffectDate(dto.getExchangeRateEffectDate())
+                .exchangeRate(dto.getExchangeRate())
+                .paymentDeadline(dto.getPaymentDeadline())
+                .shippingDate(dto.getShippingDate())
+                .invoiceCancelDate(dto.getInvoiceCancelDate())
+                .totalOrderAmount(dto.getTotalOrderAmount())
+                .totalDiscountValue(dto.getTotalDiscountValue())
+                .totalAmount(dto.getTotalAmount())
+                .requester(dto.getRequester())
+                .description(dto.getDescription())
+                .responsibleId(dto.getResponsibleId())
+                .processInstanceId(dto.getProcessInstanceId())
+                .state(dto.getState())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.STATUS_NEW)
+                .build();
+    }
+
+    public void update(RequestContext context, SoHeaderDTO dto) {
+        this.setCode(dto.getCode());
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setSalesStyle(dto.getSalesStyle());
+        this.setTransType(dto.getTransType());
+        this.setCustomerCode(dto.getCustomerCode());
+        this.setDebtLimit(dto.getDebtLimit());
+        this.setApplicablePrice(dto.getApplicablePrice());
+        this.setCurrency(dto.getCurrency());
+        this.setExchangeType(dto.getExchangeType());
+        this.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setPaymentDeadline(dto.getPaymentDeadline());
+        this.setShippingDate(dto.getShippingDate());
+        this.setInvoiceCancelDate(dto.getInvoiceCancelDate());
+        // this.setTotalOrderAmount(dto.getTotalOrderAmount());
+        // this.setTotalDiscountValue(dto.getTotalDiscountValue());
+        // this.setTotalAmount(dto.getTotalAmount());
+        this.setRequester(dto.getRequester());
+        this.setDescription(dto.getDescription());
+        this.setResponsibleId(dto.getResponsibleId());
+        this.setProcessInstanceId(dto.getProcessInstanceId());
+        this.setState(dto.getState());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public void changeStatus(RequestContext context, SoHeader entity, Integer status) {
+        this.setStatus(status);
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public static SoHeaderDTO toDTO(SoHeader entity) {
+        return MapperUtils.map(entity, new SoHeaderDTO());
+    }
+
+    public static List<SoHeaderDTO> toDTOs(List<SoHeader> entities) {
+        return entities.stream().map(SoHeader::toDTO).collect(Collectors.toList());
+    }
 
 }

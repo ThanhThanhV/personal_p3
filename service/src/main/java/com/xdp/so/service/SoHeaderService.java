@@ -6,7 +6,6 @@ import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
-import com.xdp.so.mapper.SoHeaderMapper;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -62,7 +61,7 @@ public class SoHeaderService {
     public SoHeader create(RequestContext context, SoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
         validate(dto);
-        SoHeader entity = SoHeaderMapper.create(context, dto);
+        SoHeader entity = SoHeader.create(context, dto);
         return repo.save(entity);
     }
 
@@ -70,14 +69,14 @@ public class SoHeaderService {
     public SoHeader update(RequestContext context, Long id, SoHeaderDTO dto) {
         SoHeader entity = getById(context, id);
         validate(dto, entity);
-        SoHeaderMapper.update(context, entity, dto);
+        entity.update(context, dto);
         return repo.save(entity);
     }
 
     @Transactional
     public SoHeader changeStatus(RequestContext context, Long id, Integer status) {
         SoHeader entity = getById(context, id);
-        SoHeaderMapper.changeStatus(context, entity, status);
+        entity.changeStatus(context, entity, status);
         return repo.save(entity);
     }
 

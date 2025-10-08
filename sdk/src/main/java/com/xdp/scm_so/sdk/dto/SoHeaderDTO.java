@@ -17,7 +17,7 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Don mua hang
+// Don ban hang
 public class SoHeaderDTO extends XDPBaseDTO {
 
     String code;

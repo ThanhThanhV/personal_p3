@@ -13,10 +13,10 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich don dat hang
+// Giao dich don ban hang
 public class SoTransactionDTO extends XDPBaseDTO {
 
-    // ID don mua hang (Lay tu Yeu cau mua hang trong so_service.so_header)
+    // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
     Long soHeaderId;
 
     String soHeaderCode;

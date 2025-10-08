@@ -6,7 +6,6 @@ import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.SoTransactionRequest;
 import com.xdp.so.dto.search.SoTransactionSearch;
-import com.xdp.so.mapper.SoTransactionMapper;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.SoTransactionRepo;
@@ -77,13 +76,13 @@ public class SoTransactionService {
             validate(dto);
 
             if (ObjectUtils.isEmpty(dto.getId())) {
-                processEntities.add(SoTransactionMapper.create(context, soHeaderId, dto));
+                processEntities.add(SoTransaction.create(context, soHeaderId, dto));
             } else {
                 SoTransaction existing = existingByMap.get(dto.getId());
                 if (ObjectUtils.isEmpty(existing)) {
                     throw new BusinessException(ApplicationConstants.ValidationCode.not_found);
                 }
-                SoTransactionMapper.update(context, existing, dto);
+                existing.update(context, dto);
                 processEntities.add(existing);
             }
         });
@@ -95,7 +94,7 @@ public class SoTransactionService {
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
         validate(dto);
         SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
-        SoTransaction entity = SoTransactionMapper.create(context, soHeader.getId(), dto);
+        SoTransaction entity = SoTransaction.create(context, soHeader.getId(), dto);
         return soTransactionRepo.save(entity);
     }
 
@@ -104,7 +103,7 @@ public class SoTransactionService {
         validate(dto);
         SoTransaction entity = getById(context, id);
         soHeaderService.getById(context, entity.getSoHeaderId());
-        SoTransactionMapper.update(context, entity, dto);
+        entity.update(context, dto);
         return soTransactionRepo.save(entity);
     }
 
