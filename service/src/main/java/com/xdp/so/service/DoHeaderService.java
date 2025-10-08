@@ -197,20 +197,20 @@ public class DoHeaderService {
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_change_code);
+                throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_change_code);
             }
         }
     }
 
     private void validateRequired(Object salesStyle, Object currency, Object exchangeRate) {
         if (ObjectUtils.isEmpty(salesStyle)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_sales_style);
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_sales_style);
         }
         if (ObjectUtils.isEmpty(currency)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_currency);
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_currency);
         }
         if (ObjectUtils.isEmpty(exchangeRate)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_exchange_rate);
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_exchange_rate);
         }
     }
 

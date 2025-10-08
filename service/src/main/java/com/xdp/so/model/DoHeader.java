@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Phieu giao hang
+// Phieu giao hang (Phieu Xuat hang)
 public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess {
 
     @Id

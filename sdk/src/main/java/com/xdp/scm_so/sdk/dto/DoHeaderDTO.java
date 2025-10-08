@@ -17,7 +17,7 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Phieu giao hang
+// Phieu giao hang (Phieu Xuat hang)
 public class DoHeaderDTO extends XDPBaseDTO {
 
     String code;
