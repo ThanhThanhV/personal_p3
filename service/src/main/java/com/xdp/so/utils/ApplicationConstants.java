@@ -236,6 +236,7 @@ public class ApplicationConstants extends Constants {
         so_transaction_not_blank_warehouse_id("4103", "so_transaction.validate.not_blank.warehouse_id", "so_transaction.validate.not_blank.warehouse_id"),
         so_transaction_not_blank_unit("4104", "so_transaction.validate.not_blank.unit", "so_transaction.validate.not_blank.unit"),
         so_transaction_not_blank_quantity("4105", "so_transaction.validate.not_blank.quantity", "so_transaction.validate.not_blank.quantity"),
+        so_transaction_not_change_so_header_id("4200", "so_transaction.validate.not_change.so_header_id", "so_transaction.validate.not_blank.so_header_id"),
         // DO Header
         do_header_not_found("5000", "do_header.validate.not_found", "do_header.validate.not_found"),
         do_header_not_blank_transaction("5100", "do_header.validate.not_blank.transaction", "do_header.validate.not_blank.transaction"),
@@ -243,6 +244,8 @@ public class ApplicationConstants extends Constants {
         do_header_not_blank_exchange_rate("5102", "do_header.validate.not_blank.exchange_rate", "do_header.validate.not_blank.exchange_rate"),
         do_header_not_blank_currency("5103", "do_header.validate.not_blank.currency", "do_header.validate.not_blank.currency"),
         do_header_not_blank_trans_type("5104", "do_header.validate.not_blank.trans_type", "do_header.validate.not_blank.trans_type"),
+        do_header_not_blank_trans_date("5105", "do_header.validate.not_blank.trans_date", "do_header.validate.not_blank.trans_date"),
+        do_header_not_blank_period("5106", "do_header.validate.not_blank.period", "do_header.validate.not_blank.period"),
         do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),

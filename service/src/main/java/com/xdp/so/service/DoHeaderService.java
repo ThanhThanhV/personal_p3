@@ -9,7 +9,6 @@ import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.DoHeaderRepo;
-import com.xdp.so.repository.DoHeaderRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -199,11 +198,11 @@ public class DoHeaderService {
     }
 
     private void validate(DoHeaderDTO dto) {
-        validateRequired(dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransType(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(DoHeaderDTO dto, DoHeader entity) {
-        validateRequired(dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransType(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -212,9 +211,15 @@ public class DoHeaderService {
         }
     }
 
-    private void validateRequired(Object transType, Object currency, Object exchangeRate) {
+    private void validateRequired(Object transType, Object transDate, Object period, Object currency, Object exchangeRate) {
         if (ObjectUtils.isEmpty(transType)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_type);
+        }
+        if (ObjectUtils.isEmpty(transDate)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_date);
+        }
+        if (ObjectUtils.isEmpty(period)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_period);
         }
         if (ObjectUtils.isEmpty(currency)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_currency);
