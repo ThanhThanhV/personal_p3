@@ -2,6 +2,7 @@ package com.xdp.so.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.SoTransactionRequest;
@@ -94,7 +95,7 @@ public class SoTransactionService {
 
     @Transactional
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
-        validate(dto);
+        validate(null, dto);
         SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
         SoTransaction entity = SoTransaction.create(context, soHeader.getId(), dto);
         return soTransactionRepo.save(entity);
@@ -102,8 +103,8 @@ public class SoTransactionService {
 
     @Transactional
     public SoTransaction update(RequestContext context, Long id, SoTransactionDTO dto) {
-        validate(dto);
         SoTransaction entity = getById(context, id);
+        validate(entity, dto);
         soHeaderService.getById(context, entity.getSoHeaderId());
         entity.update(context, dto);
         return soTransactionRepo.save(entity);
@@ -138,7 +139,21 @@ public class SoTransactionService {
         return soTransactionRepo.getSoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
+    private void validate(SoTransaction entity, SoTransactionDTO dto) {
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_change_so_header_id);
+            }
+            // ...
+        }
+        validateBase(dto);
+    }
+
     private void validate(SoTransactionDTO dto) {
+        validateBase(dto);
+    }
+
+    private void validateBase(SoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_item_id);
         }
