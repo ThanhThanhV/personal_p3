@@ -222,12 +222,12 @@ public class ApplicationConstants extends Constants {
         workflow_config_not_blank_code("2102", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
         workflow_config_not_blank_type("2103", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // SO Header
-        so_header_not_found("3001", "so_header.validate.not_found", "so_header.validate.not_found"),
-        so_header_not_blank_transaction("3002", "so_header.validate.not_blank.transaction", "so_header.validate.not_blank.transaction"),
-        so_header_not_blank_sales_style("3003", "so_header.validate.not_blank.sales_style", "so_header.validate.not_blank.sales_style"),
-        so_header_not_blank_exchange_rate("3004", "so_header.validate.not_blank.exchange_rate", "so_header.validate.not_blank.exchange_rate"),
-        so_header_not_blank_currency("3005", "so_header.validate.not_blank.currency", "so_header.validate.not_blank.currency"),
-        so_header_not_change_code("3100", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
+        so_header_not_found("3000", "so_header.validate.not_found", "so_header.validate.not_found"),
+        so_header_not_blank_transaction("3100", "so_header.validate.not_blank.transaction", "so_header.validate.not_blank.transaction"),
+        so_header_not_blank_sales_style("3101", "so_header.validate.not_blank.sales_style", "so_header.validate.not_blank.sales_style"),
+        so_header_not_blank_exchange_rate("3102", "so_header.validate.not_blank.exchange_rate", "so_header.validate.not_blank.exchange_rate"),
+        so_header_not_blank_currency("3103", "so_header.validate.not_blank.currency", "so_header.validate.not_blank.currency"),
+        so_header_not_change_code("3200", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
         // SO Transaction
         so_transaction_not_found("4000", "so_transaction.validate.not_found", "so_transaction.validate.not_found"),
         so_transaction_not_blank_so_header_id("4100", "so_transaction.validate.not_blank.so_header_id", "so_transaction.validate.not_blank.po_header_id"),
@@ -236,7 +236,22 @@ public class ApplicationConstants extends Constants {
         so_transaction_not_blank_warehouse_id("4103", "so_transaction.validate.not_blank.warehouse_id", "so_transaction.validate.not_blank.warehouse_id"),
         so_transaction_not_blank_unit("4104", "so_transaction.validate.not_blank.unit", "so_transaction.validate.not_blank.unit"),
         so_transaction_not_blank_quantity("4105", "so_transaction.validate.not_blank.quantity", "so_transaction.validate.not_blank.quantity"),
-
+        // DO Header
+        do_header_not_found("5000", "do_header.validate.not_found", "do_header.validate.not_found"),
+        do_header_not_blank_transaction("5100", "do_header.validate.not_blank.transaction", "do_header.validate.not_blank.transaction"),
+        do_header_not_blank_sales_style("5101", "do_header.validate.not_blank.sales_style", "do_header.validate.not_blank.sales_style"),
+        do_header_not_blank_exchange_rate("5102", "do_header.validate.not_blank.exchange_rate", "do_header.validate.not_blank.exchange_rate"),
+        do_header_not_blank_currency("5103", "do_header.validate.not_blank.currency", "do_header.validate.not_blank.currency"),
+        do_header_not_blank_trans_type("5104", "do_header.validate.not_blank.trans_type", "do_header.validate.not_blank.trans_type"),
+        do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
+        // SO Transaction
+        do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
+        do_transaction_not_blank_so_header_id("6100", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.po_header_id"),
+        do_transaction_not_blank_item_id("6101", "do_transaction.validate.not_blank.item_id", "do_transaction.validate.not_blank.item_id"),
+        do_transaction_not_blank_site_id("6102", "do_transaction.validate.not_blank.site_id", "do_transaction.validate.not_blank.site_id"),
+        do_transaction_not_blank_warehouse_id("6103", "do_transaction.validate.not_blank.warehouse_id", "do_transaction.validate.not_blank.warehouse_id"),
+        do_transaction_not_blank_unit("6104", "do_transaction.validate.not_blank.unit", "do_transaction.validate.not_blank.unit"),
+        do_transaction_not_blank_quantity("6105", "do_transaction.validate.not_blank.quantity", "do_transaction.validate.not_blank.quantity"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

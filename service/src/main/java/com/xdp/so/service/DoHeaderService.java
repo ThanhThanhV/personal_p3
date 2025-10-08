@@ -58,6 +58,16 @@ public class DoHeaderService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public Page<DoHeader> searchForRef(RequestContext context, String keyword, Pageable pageable) {
+        keyword = Optional.ofNullable(keyword).orElse("#");
+        return repo.searchForRef(
+                context.getCompanyId(),
+                keyword,
+                pageable
+        );
+    }
+
     @Transactional
     public DoHeader create(RequestContext context, DoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
@@ -189,11 +199,11 @@ public class DoHeaderService {
     }
 
     private void validate(DoHeaderDTO dto) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(DoHeaderDTO dto, DoHeader entity) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -202,9 +212,9 @@ public class DoHeaderService {
         }
     }
 
-    private void validateRequired(Object salesStyle, Object currency, Object exchangeRate) {
-        if (ObjectUtils.isEmpty(salesStyle)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_sales_style);
+    private void validateRequired(Object transType, Object currency, Object exchangeRate) {
+        if (ObjectUtils.isEmpty(transType)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_type);
         }
         if (ObjectUtils.isEmpty(currency)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_currency);

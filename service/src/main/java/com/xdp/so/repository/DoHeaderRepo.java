@@ -49,6 +49,23 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT dh
+            FROM DoHeader dh
+            WHERE dh.companyId = :companyId
+              AND (
+                    LOWER(CONCAT(COALESCE(dh.code, ''), COALESCE(dh.name, ''), COALESCE(dh.transType, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (dh.status = 1)
+            """)
+    Page<DoHeader> searchForRef(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
     Optional<DoHeader> findByCompanyIdAndCode(Long cid, String code);
 
     Optional<DoHeader> findByCompanyIdAndId(Long cid, Long id);
