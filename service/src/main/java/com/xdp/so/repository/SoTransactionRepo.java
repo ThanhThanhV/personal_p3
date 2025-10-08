@@ -40,6 +40,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     Stream<SoTransaction> findByCompanyIdAndSoHeaderId(Long cid, Long soHeaderId);
 
+    Stream<SoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
     @Query("""

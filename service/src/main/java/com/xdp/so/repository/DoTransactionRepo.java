@@ -1,0 +1,103 @@
+package com.xdp.so.repository;
+
+import com.xdp.lib.repo.BaseRepo;
+import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.so.model.DoTransaction;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+@Repository
+public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
+
+    @Query("""
+            SELECT dot
+            FROM DoTransaction dot
+            WHERE dot.companyId = :companyId
+              AND (dot.doHeaderId = :doHeaderId)
+              AND (:itemId = -1L OR dot.itemId = :itemId)
+              AND (:siteId = -1L OR dot.siteId = :siteId)
+              AND (:warehouseId = -1L OR dot.warehouseId = :warehouseId)
+              AND (:status = -1 OR dot.status = :status)
+            """)
+    Page<DoTransaction> search(
+            @Param("companyId") Long companyId,
+            @Param("doHeaderId") Long doHeaderId,
+            @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("status") Integer status,
+            Pageable pageable
+    );
+
+    Optional<DoTransaction> findByCompanyIdAndId(Long cid, Long id);
+
+    Stream<DoTransaction> findByCompanyIdAndDoHeaderId(Long cid, Long doHeaderId);
+
+    void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
+
+    @Query("""
+            SELECT dot
+            FROM DoTransaction dot
+            WHERE dot.companyId = :companyId
+              AND (dot.doHeaderId = :doHeaderId)
+              AND (-1 IN :ignoreIds OR dot.id NOT IN :ignoreIds)
+            """)
+    Stream<DoTransaction> getDoTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("doHeaderId") Long doHeaderId,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId,
+                dot.unit, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            WHERE dot.companyId = :companyId
+              AND (doh.code = :doHeaderCode)
+              AND (-1 = :status OR dot.status = :status)
+            """)
+    Stream<DoTransactionDTO> getDoTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("doHeaderCode") String doHeaderCode,
+            @Param("status") Integer status
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId,
+                dot.unit, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            WHERE dot.companyId = :companyId
+              AND (-1 = :doHeaderId OR dot.doHeaderId = :doHeaderId)
+              AND (-1 IN :ids OR dot.id IN :ids)
+              AND (-1 IN :doHeaderIds OR dot.doHeaderId IN :doHeaderIds)
+              AND (-1 = :status OR dot.status = :status)
+            """)
+    Stream<DoTransactionDTO> getDoTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("doHeaderId") Long doHeaderId,
+            @Param("ids") Set<Long> ids,
+            @Param("doHeaderIds") Set<Long> doHeaderIds,
+            @Param("status") Integer status
+    );
+
+}

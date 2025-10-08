@@ -57,6 +57,16 @@ public class SoHeaderService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public Page<SoHeader> searchForRef(RequestContext context, String keyword, Pageable pageable) {
+        keyword = Optional.ofNullable(keyword).orElse("#");
+        return repo.searchForRef(
+                context.getCompanyId(),
+                keyword,
+                pageable
+        );
+    }
+
     @Transactional
     public SoHeader create(RequestContext context, SoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
@@ -188,11 +198,11 @@ public class SoHeaderService {
     }
 
     private void validate(SoHeaderDTO dto) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeType());
+        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(SoHeaderDTO dto, SoHeader entity) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeType());
+        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
