@@ -49,6 +49,23 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT sh
+            FROM SoHeader sh
+            WHERE sh.companyId = :companyId
+              AND (
+                    LOWER(CONCAT(COALESCE(sh.code, ''), COALESCE(sh.name, ''), COALESCE(sh.transType, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (sh.status = 1)
+            """)
+    Page<SoHeader> searchForRef(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
     Optional<SoHeader> findByCompanyIdAndCode(Long cid, String code);
 
     Optional<SoHeader> findByCompanyIdAndId(Long cid, Long id);

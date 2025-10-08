@@ -1,0 +1,143 @@
+package com.xdp.so.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.so.dto.RequestContext;
+import com.xdp.so.utils.ApplicationConstants;
+import jakarta.persistence.*;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Entity
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(
+        name = "do_transaction",
+        indexes = {
+                @Index(name = "do_transaction_idx_do_header", columnList = "companyId, doHeaderId"),
+                @Index(name = "do_transaction_idx_so_header", columnList = "companyId, soHeaderCode, soHeaderId, soTransactionId"),
+                @Index(name = "do_transaction_idx_status", columnList = "companyId, status"),
+                @Index(name = "do_transaction_idx_item", columnList = "companyId, item"),
+                @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
+        }
+)
+@IdClass(Identity.class)
+@EqualsAndHashCode(callSuper = false)
+@JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
+@FieldDefaults(level = AccessLevel.PRIVATE)
+// Giao dich giao hang (Giao dich Xuat hang)
+public class DoTransaction extends PersistableEntity<Long> {
+
+    @Id
+    Long id;
+
+    // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
+    @Column(nullable = false)
+    Long doHeaderId;
+
+    // Code don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
+    @Column(nullable = false)
+    String soHeaderCode;
+
+    // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
+    @Column(nullable = false)
+    Long soHeaderId;
+
+    // ID giao dich ban hang (Lay tu Yeu cau mua hang trong so_service.so_transaction)
+    @Column(nullable = false)
+    Long soTransactionId;
+
+    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Column(nullable = false)
+    Long itemId;
+
+    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemName;
+
+    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    @Column(nullable = false)
+    Long siteId;
+
+    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    @Column(nullable = false)
+    Long warehouseId;
+
+    // Don vi tinh
+    @Column(nullable = false, length = 15)
+    String unit;
+
+    // So luong
+    @Column(nullable = false)
+    Double quantity;
+
+    // Don gia
+    BigDecimal unitCost;
+
+    // Tong tien = unitCost * quantity
+    BigDecimal totalAmount;
+
+    @Column(columnDefinition = "text")
+    String description;
+
+    public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
+        return DoTransaction.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .doHeaderId(dto.getDoHeaderId())
+                .soHeaderCode(dto.getSoHeaderCode())
+                .soHeaderId(dto.getSoHeaderId())
+                .soTransactionId(dto.getSoTransactionId())
+                .itemId(dto.getItemId())
+                .itemName(dto.getItemName())
+                .siteId(dto.getSiteId())
+                .warehouseId(dto.getWarehouseId())
+                .unit(dto.getUnit())
+                .quantity(dto.getQuantity())
+                .unitCost(dto.getUnitCost())
+                .totalAmount(dto.getTotalAmount())
+                .description(dto.getDescription())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
+    public void update(RequestContext context, DoTransactionDTO dto) {
+        this.setItemId(dto.getItemId());
+        this.setItemName(dto.getItemName());
+        this.setSiteId(dto.getSiteId());
+        this.setWarehouseId(dto.getWarehouseId());
+        this.setUnit(dto.getUnit());
+        this.setQuantity(dto.getQuantity());
+        this.setUnitCost(dto.getUnitCost());
+        this.setTotalAmount(BigDecimal.valueOf(dto.getQuantity() * dto.getUnitCost().doubleValue()));
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public static SoTransactionDTO toDTO(DoTransaction entity) {
+        return MapperUtils.map(entity, new SoTransactionDTO());
+    }
+
+    public static List<SoTransactionDTO> toDTOs(List<DoTransaction> entities) {
+        return entities.stream().map(DoTransaction::toDTO).collect(Collectors.toList());
+    }
+
+}
