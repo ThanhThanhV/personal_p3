@@ -211,7 +211,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setUpdateBy(context.getRequester());
     }
 
-    public void changeStatus(RequestContext context, SoHeader entity, Integer status) {
+    public void changeStatus(RequestContext context, Integer status) {
         this.setStatus(status);
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());

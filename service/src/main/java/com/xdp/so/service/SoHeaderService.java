@@ -76,7 +76,7 @@ public class SoHeaderService {
     @Transactional
     public SoHeader changeStatus(RequestContext context, Long id, Integer status) {
         SoHeader entity = getById(context, id);
-        entity.changeStatus(context, entity, status);
+        entity.changeStatus(context, status);
         return repo.save(entity);
     }
 
