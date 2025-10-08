@@ -104,8 +104,10 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum EntityType {
-        so_header("so_header"), // Phieu nhap Mua hang
-        so_transaction("so_transaction"); // Giao dich Mua hang
+        so_header("so_header"), // Phieu nhap Ban hang
+        so_transaction("so_transaction"), // Giao dich Ban hang
+        do_header("do_header"), // Phieu nhap Giao hang
+        do_transaction("do_transaction"); // Giao dich Giao hang
 
         private final String value;
 

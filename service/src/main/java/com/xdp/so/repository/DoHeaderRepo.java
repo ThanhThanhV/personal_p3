@@ -1,0 +1,69 @@
+package com.xdp.so.repository;
+
+import com.xdp.lib.repo.BaseRepo;
+import com.xdp.so.model.DoHeader;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.util.Date;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+@Repository
+public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
+
+    @Query("""
+            SELECT dh
+            FROM DoHeader dh
+            WHERE dh.companyId = :companyId
+                 AND (
+                        LOWER(CONCAT(COALESCE(dh.code, ''), COALESCE(dh.name, ''), COALESCE(dh.documentNo, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transTypes OR dh.transType IN :transTypes)
+                 AND (:status = -1 OR dh.status = :status)
+                 AND (dh.createDate >= COALESCE(:fromDate, dh.createDate))
+                 AND (dh.createDate <= COALESCE(:toDate, dh.createDate))
+                 AND (dh.documentDate >= COALESCE(:fromDocumentDate, dh.documentDate))
+                 AND (dh.documentDate <= COALESCE(:toDocumentDate, dh.documentDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR dh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR dh.totalAmount <= :toTotalAmount)
+            """)
+    Page<DoHeader> search(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("transTypes") Set<String> transTypes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromDocumentDate") Date fromDocumentDate,
+            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("status") Integer status,
+            Pageable pageable
+    );
+
+    Optional<DoHeader> findByCompanyIdAndCode(Long cid, String code);
+
+    Optional<DoHeader> findByCompanyIdAndId(Long cid, Long id);
+
+    Stream<DoHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
+    @Query("""
+            SELECT dh
+            FROM DoHeader dh
+            WHERE dh.companyId = :cid
+              AND (dh.processInstanceId = :processInstanceId
+                   OR (:processInstanceId = 0L AND dh.id = :id))
+              AND (dh.id = :id
+                   OR (:id = 0 AND dh.processInstanceId = :processInstanceId))
+            """)
+    Optional<DoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
+
+}
