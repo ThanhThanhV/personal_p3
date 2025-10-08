@@ -19,10 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -50,7 +47,12 @@ public class SoTransactionService {
 
     @Transactional
     public List<SoTransaction> processSave(RequestContext context, Long soHeaderId, SoTransactionRequest request) {
-        soHeaderService.getById(context, soHeaderId);
+        SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
+
+        // Chi cho phep cap nhat khi trang thai la New
+        if (!Objects.equals(soHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
 
         Set<Long> deleteIds = request.getDeleteIds();
         List<SoTransactionDTO> DTOs = request.getTransactions();
@@ -110,6 +112,13 @@ public class SoTransactionService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         SoTransaction entity = getById(context, id);
+        SoHeader soHeader = soHeaderService.getById(context, entity.getSoHeaderId());
+
+        // Chi cho phep cap nhat khi trang thai la New
+        if (!Objects.equals(soHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+
         soTransactionRepo.delete(entity);
     }
 
