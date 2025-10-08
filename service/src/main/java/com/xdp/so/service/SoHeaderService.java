@@ -188,11 +188,11 @@ public class SoHeaderService {
     }
 
     private void validate(SoHeaderDTO dto) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeType());
+        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(SoHeaderDTO dto, SoHeader entity) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeType());
+        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
