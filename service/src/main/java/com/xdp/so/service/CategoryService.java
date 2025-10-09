@@ -1,5 +1,11 @@
 package com.xdp.so.service;
 
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.so.cache.CategoryCacheService;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.CategoryRequest;
@@ -9,14 +15,8 @@ import com.xdp.so.model.Category;
 import com.xdp.so.repository.CategoryRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.MapUtils;
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MessageContext;
-import com.xdp.lib.utils.StaticContextAccessor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
