@@ -1,6 +1,6 @@
 package com.xdp.scm_so.sdk.dto.response;
 
-import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -14,13 +14,13 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Thong tin yeu cau lien quan den So
-public class SoResponse {
+// Thong tin Xuat kho tu SO
+public class DoResponse {
 
     @Builder.Default
-    List<SoTransactionDTO> listByHeaderIds = new ArrayList<>();
+    List<DoTransactionDTO> listByHeaderIds = new ArrayList<>();
 
     @Builder.Default
-    List<SoTransactionDTO> listByTransactionIds = new ArrayList<>();
+    List<DoTransactionDTO> listByTransactionIds = new ArrayList<>();
 
 }

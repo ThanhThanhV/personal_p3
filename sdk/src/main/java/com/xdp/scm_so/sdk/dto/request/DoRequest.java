@@ -13,14 +13,14 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Thong tin yeu cau lien quan den SO
-public class SoRequest {
+// Thong tin Xuat kho tu SO
+public class DoRequest {
 
-    // Danh sach SoHeaderID
+    // Danh sach Header ID
     @Builder.Default
     Set<Long> headerIds = new HashSet<>();
 
-    // Danh sach SoTransaction ID
+    // Danh sach Transaction ID
     @Builder.Default
     Set<Long> transactionIds = new HashSet<>();
 
