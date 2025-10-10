@@ -98,9 +98,6 @@ public class DoTransactionService {
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
-            dto.setDoHeaderId(doHeader.getId());
-            dto.setDoHeaderCode(doHeader.getCode());
-
             // Validate du lieu
             validate(dto);
 
@@ -116,7 +113,7 @@ public class DoTransactionService {
             if (ObjectUtils.isEmpty(dto.getId())) {
                 dto.setSoHeaderId(soHeader.getId());
                 dto.setSoHeaderCode(soHeader.getCode());
-                processEntities.add(DoTransaction.create(context, dto));
+                processEntities.add(DoTransaction.create(context, doHeader, dto));
             } else {
                 DoTransaction existing = existingByMap.get(dto.getId());
                 if (ObjectUtils.isEmpty(existing)) {
@@ -132,9 +129,9 @@ public class DoTransactionService {
 
     @Transactional
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
-        dto.setDoHeaderId(doHeaderId);
         validate(context, null, dto);
-        DoTransaction entity = DoTransaction.create(context, dto);
+        DoHeader doHeader = doHeaderService.getById(context, doHeaderId);
+        DoTransaction entity = DoTransaction.create(context, doHeader, dto);
         return repo.save(entity);
     }
 
@@ -175,13 +172,6 @@ public class DoTransactionService {
     }
 
     private void validate(RequestContext context, DoTransaction entity, DoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_do_header_id);
-        } else {
-            DoHeader doHeader = doHeaderService.getById(context, dto.getDoHeaderId());
-            dto.setDoHeaderCode(doHeader.getCode());
-        }
-
         if (ObjectUtils.isEmpty(dto.getSoHeaderId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_so_header_id);
         } else {
@@ -194,6 +184,13 @@ public class DoTransactionService {
         }
 
         if (ObjectUtils.isNotEmpty(entity)) {
+            if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_blank_do_header_id);
+            } else {
+                DoHeader doHeader = doHeaderService.getById(context, dto.getDoHeaderId());
+                dto.setDoHeaderCode(doHeader.getCode());
+            }
+
             if (!Objects.equals(entity.getDoHeaderId(), dto.getDoHeaderId())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_change_do_header_id);
             }
