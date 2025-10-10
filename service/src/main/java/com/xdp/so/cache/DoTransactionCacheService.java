@@ -1,11 +1,11 @@
 package com.xdp.so.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.scm_so.sdk.dto.request.SoRequest;
-import com.xdp.scm_so.sdk.dto.response.SoResponse;
+import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.request.DoRequest;
+import com.xdp.scm_so.sdk.dto.response.DoResponse;
 import com.xdp.so.dto.RequestContext;
-import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.repository.DoTransactionRepo;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.redisson.api.RBucket;
@@ -21,13 +21,13 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class SoTransactionCacheService {
+public class DoTransactionCacheService {
 
     private final RedissonClient redissonClient;
-    private final SoTransactionRepo repo;
+    private final DoTransactionRepo repo;
     private final ObjectMapper objectMapper;
 
-    private static final String PO_CACHE_PREFIX = "scm-so:";
+    private static final String DO_TRANSACTION_CACHE_PREFIX = "scm-so:do";
     private static final long CACHE_TTL_HOURS = 6;
 
     // =========================
@@ -48,7 +48,7 @@ public class SoTransactionCacheService {
     }
 
     private String genCacheKeyForResponse(Long companyId, Set<Long> headerIds, Set<Long> transactionIds) {
-        return PO_CACHE_PREFIX + "response:" + companyId + ":"
+        return DO_TRANSACTION_CACHE_PREFIX + "response:" + companyId + ":"
                 + genCacheKeyForHeaders(companyId, headerIds) + ":"
                 + genCacheKeyForTransactions(companyId, transactionIds);
     }
@@ -57,9 +57,9 @@ public class SoTransactionCacheService {
     // Get List By (Cache + DB)
     // =========================
     @Transactional(readOnly = true)
-    public SoResponse getListBy(RequestContext context, SoRequest request) {
+    public DoResponse getListBy(RequestContext context, DoRequest request) {
         if (ObjectUtils.isEmpty(request)) {
-            return SoResponse.builder().build();
+            return DoResponse.builder().build();
         }
 
         String cacheKey = genCacheKeyForResponse(
@@ -73,26 +73,26 @@ public class SoTransactionCacheService {
         try {
             // 1. Check cache
             if (bucket.isExists()) {
-                return objectMapper.readValue(bucket.get(), SoResponse.class);
+                return objectMapper.readValue(bucket.get(), DoResponse.class);
             }
 
             // 2. Query DB
             Set<Long> headerIds = request.getHeaderIds();
             Set<Long> transactionIds = request.getTransactionIds();
 
-            List<SoTransactionDTO> byHeaderDTOs = repo
-                    .getSoTransactionBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
+            List<DoTransactionDTO> byHeaderDTOs = repo
+                    .getDoTransactionBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
                     .toList();
 
-            List<SoTransactionDTO> byTransactionDTOs;
+            List<DoTransactionDTO> byTransactionDTOs;
 
             if (!byHeaderDTOs.isEmpty() && ObjectUtils.isNotEmpty(transactionIds)) {
                 // Lay transaction tu byHeader truoc
                 Set<Long> existingIds = byHeaderDTOs.stream()
-                        .map(SoTransactionDTO::getId)
+                        .map(DoTransactionDTO::getId)
                         .collect(Collectors.toSet());
 
-                List<SoTransactionDTO> foundDTOs = byHeaderDTOs.stream()
+                List<DoTransactionDTO> foundDTOs = byHeaderDTOs.stream()
                         .filter(dto -> transactionIds.contains(dto.getId()))
                         .toList();
 
@@ -101,20 +101,20 @@ public class SoTransactionCacheService {
                         .filter(id -> !existingIds.contains(id))
                         .collect(Collectors.toSet());
 
-                List<SoTransactionDTO> missingDTOs = missingIds.isEmpty()
+                List<DoTransactionDTO> missingDTOs = missingIds.isEmpty()
                         ? List.of()
-                        : repo.getSoTransactionBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
+                        : repo.getDoTransactionBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
 
                 byTransactionDTOs = new ArrayList<>(foundDTOs);
                 byTransactionDTOs.addAll(missingDTOs);
             } else {
                 byTransactionDTOs = (transactionIds == null || transactionIds.isEmpty())
                         ? List.of()
-                        : repo.getSoTransactionBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
+                        : repo.getDoTransactionBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
             }
 
             // 3. Build response
-            SoResponse response = SoResponse.builder()
+            DoResponse response = DoResponse.builder()
                     .listByHeaderIds(byHeaderDTOs)
                     .listByTransactionIds(byTransactionDTOs)
                     .build();
@@ -126,7 +126,7 @@ public class SoTransactionCacheService {
 
         } catch (Exception e) {
             // Fallback: loi cache thi tra rong (hoac log + fallback DB)
-            return SoResponse.builder().build();
+            return DoResponse.builder().build();
         }
     }
 
@@ -134,7 +134,7 @@ public class SoTransactionCacheService {
     // Clear cache when update/delete
     // =========================
     public void clearPoCache(Long companyId) {
-        String pattern = PO_CACHE_PREFIX + "response:" + companyId + ":*";
+        String pattern = DO_TRANSACTION_CACHE_PREFIX + "response:" + companyId + ":*";
         redissonClient.getKeys().getKeysByPattern(pattern)
                 .forEach(k -> redissonClient.getBucket(k).delete());
     }

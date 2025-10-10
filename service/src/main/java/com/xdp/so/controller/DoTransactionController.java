@@ -3,6 +3,8 @@ package com.xdp.so.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.request.DoRequest;
+import com.xdp.so.cache.DoTransactionCacheService;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.DoTransactionRequest;
 import com.xdp.so.dto.search.DoTransactionSearch;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.*;
 public class DoTransactionController {
 
     final DoTransactionService doTransactionService;
+    final DoTransactionCacheService doTransactionCacheService;
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -140,6 +143,20 @@ public class DoTransactionController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.getByDoHeaderCode(RequestContext.of(cid, uid), doHeaderCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/by-header/list-by")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListBy(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody DoRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(doTransactionCacheService.getListBy(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
