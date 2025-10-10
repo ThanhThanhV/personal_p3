@@ -13,7 +13,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich giao hang (Giao dich Xuat hang)
+// Giao dich xuat kho ban hang (Delivery Order)
 public class DoTransactionDTO extends XDPBaseDTO {
 
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)

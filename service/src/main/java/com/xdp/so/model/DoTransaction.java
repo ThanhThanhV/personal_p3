@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich giao hang (Giao dich Xuat hang)
+// Giao dich xuat kho ban hang (Delivery Order)
 public class DoTransaction extends PersistableEntity<Long> {
 
     @Id
@@ -91,11 +92,9 @@ public class DoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
+    private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
         return DoTransaction.builder()
                 .id(SnowflakeId.getInstance().nextId())
-                .doHeaderId(dto.getDoHeaderId())
-                .soHeaderCode(dto.getSoHeaderCode())
                 .soHeaderId(dto.getSoHeaderId())
                 .soTransactionId(dto.getSoTransactionId())
                 .itemId(dto.getItemId())
@@ -114,6 +113,20 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
+    }
+
+    public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
+        DoTransaction base = baseBuild(context, dto);
+        base.setDoHeaderId(dto.getDoHeaderId());
+        base.setSoHeaderCode(dto.getSoHeaderCode());
+        return base;
+    }
+
+    public static DoTransaction create(RequestContext context, DoHeader header, DoTransactionDTO dto) {
+        DoTransaction base = baseBuild(context, dto);
+        base.setDoHeaderId(header.getId());
+        base.setSoHeaderCode(header.getCode());
+        return base;
     }
 
     public void update(RequestContext context, DoTransactionDTO dto) {
