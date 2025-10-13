@@ -189,6 +189,8 @@ public class DoTransactionService {
             throw new BusinessException(ValidationCode.not_support_state);
         }
 
+        soTransactionService.updateTransactionDeliveredQuantity(context, entity);
+
         repo.delete(entity);
     }
 
