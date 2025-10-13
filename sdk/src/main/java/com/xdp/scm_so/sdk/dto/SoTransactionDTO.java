@@ -39,6 +39,9 @@ public class SoTransactionDTO extends XDPBaseDTO {
     // So luong
     Double quantity;
 
+    // So luong da giao
+    Double quantityDelivered;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -54,7 +57,7 @@ public class SoTransactionDTO extends XDPBaseDTO {
     String description;
 
     public SoTransactionDTO(Long id, Long soHeaderId, String soHeaderCode, Long itemId, String itemName,
-                            Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
+                            Long siteId, Long warehouseId, String unit, Double quantity, Double quantityDelivered, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -67,6 +70,7 @@ public class SoTransactionDTO extends XDPBaseDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
+        this.quantityDelivered = quantityDelivered;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.discount = discount;

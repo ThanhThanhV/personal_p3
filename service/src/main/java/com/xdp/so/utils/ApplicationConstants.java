@@ -237,6 +237,7 @@ public class ApplicationConstants extends Constants {
         so_transaction_not_blank_unit("4104", "so_transaction.validate.not_blank.unit", "so_transaction.validate.not_blank.unit"),
         so_transaction_not_blank_quantity("4105", "so_transaction.validate.not_blank.quantity", "so_transaction.validate.not_blank.quantity"),
         so_transaction_not_change_so_header_id("4200", "so_transaction.validate.not_change.so_header_id", "so_transaction.validate.not_blank.so_header_id"),
+        so_transaction_check_exceed_delivered_quantity("4300", "so_transaction.validate.check_exceed.delivered_quantity", "so_transaction.validate.check_exceed.delivered_quantity"),
         // DO Header
         do_header_not_found("5000", "do_header.validate.not_found", "do_header.validate.not_found"),
         do_header_not_blank_transaction("5100", "do_header.validate.not_blank.transaction", "do_header.validate.not_blank.transaction"),

@@ -60,7 +60,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
                 st.id, st.soHeaderId, sh.code, st.itemId, st.itemName, st.siteId, st.warehouseId,
-                st.unit, st.quantity, st.unitCost, st.totalAmount, st.discount, st.totalAmountDiscount, st.description,
+                st.unit, st.quantity, st.quantityDelivered, st.unitCost, st.totalAmount, st.discount, st.totalAmountDiscount, st.description,
                 st.companyId, st.createDate, st.createBy, st.modifiedDate, st.updateBy, st.version, st.status
             )
             FROM SoTransaction st
@@ -78,7 +78,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
                 st.id, st.soHeaderId, sh.code, st.itemId, st.itemName, st.siteId, st.warehouseId,
-                st.unit, st.quantity, st.unitCost, st.totalAmount, st.discount, st.totalAmountDiscount, st.description,
+                st.unit, st.quantity, st.quantityDelivered, st.unitCost, st.totalAmount, st.discount, st.totalAmountDiscount, st.description,
                 st.companyId, st.createDate, st.createBy, st.modifiedDate, st.updateBy, st.version, st.status
             )
             FROM SoTransaction st
