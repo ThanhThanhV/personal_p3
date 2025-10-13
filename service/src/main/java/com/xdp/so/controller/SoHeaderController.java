@@ -7,6 +7,7 @@ import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
+import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.service.SoHeaderService;
 import com.xdp.so.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -57,6 +58,21 @@ public class SoHeaderController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(soHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/search-by")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchBy(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody SoTransactionSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.searchBy(RequestContext.of(cid, uid), search, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

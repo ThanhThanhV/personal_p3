@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 @Setter
@@ -106,5 +107,40 @@ public class SoHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
+
+    List<SoTransactionDTO> soTransactionDTOs;
+
+    public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transType, String customerCode,
+                       String debtLimit, String applicablePrice, String currency, String exchangeType, Date exchangeRateEffectDate,
+                       Double exchangeRate, Date paymentDeadline, Date shippingDate, Date invoiceCancelDate,
+                       BigDecimal totalOrderAmount, BigDecimal totalDiscountValue, BigDecimal totalAmount, String requester,
+                       String responsibleId, Long processInstanceId, String state,
+                       Long companyId, Date createDate, String createBy, Date modifiedDate,
+                       String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.type = type;
+        this.salesStyle = salesStyle;
+        this.transType = transType;
+        this.customerCode = customerCode;
+        this.debtLimit = debtLimit;
+        this.applicablePrice = applicablePrice;
+        this.currency = currency;
+        this.exchangeType = exchangeType;
+        this.exchangeRateEffectDate = exchangeRateEffectDate;
+        this.exchangeRate = exchangeRate;
+        this.paymentDeadline = paymentDeadline;
+        this.shippingDate = shippingDate;
+        this.invoiceCancelDate = invoiceCancelDate;
+        this.totalOrderAmount = totalOrderAmount;
+        this.totalDiscountValue = totalDiscountValue;
+        this.totalAmount = totalAmount;
+        this.requester = requester;
+        this.responsibleId = responsibleId;
+        this.processInstanceId = processInstanceId;
+        this.state = state;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
 
 }

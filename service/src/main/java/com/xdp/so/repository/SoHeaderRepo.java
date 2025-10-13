@@ -1,6 +1,7 @@
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.so.model.SoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -71,6 +72,25 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Optional<SoHeader> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<SoHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
+                soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+              AND soh.id IN (:ids)
+            """)
+    Stream<SoHeaderDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids
+    );
 
     @Query("""
             SELECT sh
