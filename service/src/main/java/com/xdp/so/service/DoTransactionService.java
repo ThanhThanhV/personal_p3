@@ -103,6 +103,7 @@ public class DoTransactionService {
                 .collect(Collectors.toMap(SoTransaction::getId, transaction -> transaction));
 
         // Lay du lieu DoTransaction theo SoTransactionId de tinh so luong da xuat
+        ref.ignoreIds.addAll(existingByMap.keySet());
         if (ObjectUtils.isEmpty(ref.ignoreIds)) {
             ref.ignoreIds = Set.of(-1L);
         }

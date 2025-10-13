@@ -3,12 +3,15 @@ package com.xdp.so.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
+import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
+import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -18,11 +21,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,6 +39,7 @@ import java.util.stream.Stream;
 public class SoHeaderService {
 
     final SoHeaderRepo repo;
+    final SoTransactionRepo soTransactionRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -65,6 +71,47 @@ public class SoHeaderService {
                 keyword,
                 pageable
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SoHeaderDTO> searchBy(RequestContext context, SoTransactionSearch search, Pageable pageable) {
+        Integer status = ObjectUtils.isEmpty(search.getStatus()) || search.getStatus() == -1
+                ? ApplicationConstants.STATUS_APPROVED
+                : search.getStatus();
+
+        Page<SoTransactionDTO> page = soTransactionRepo.searchBy(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getItemId(),
+                status,
+                pageable
+        );
+
+        if (page.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // Group item theo soHeaderId
+        Map<Long, List<SoTransactionDTO>> transactionsByHeaderId = page.getContent().stream()
+                .collect(Collectors.groupingBy(SoTransactionDTO::getSoHeaderId));
+
+        // Lay header va build map
+        Map<Long, SoHeaderDTO> headerMap = getByIds(context, transactionsByHeaderId.keySet())
+                .collect(Collectors.toMap(SoHeaderDTO::getId, Function.identity()));
+
+        // Ghep header + items, giu nguyen thu theo goc
+        List<SoHeaderDTO> results = transactionsByHeaderId.keySet().stream()
+                .map(headerId -> {
+                    SoHeaderDTO header = headerMap.get(headerId);
+                    if (ObjectUtils.isNotEmpty(header)) {
+                        header.setSoTransactionDTOs(transactionsByHeaderId.getOrDefault(headerId, List.of()));
+                    }
+                    return header;
+                })
+                .filter(Objects::nonNull)
+                .toList();
+
+        return new PageImpl<>(results, pageable, page.getTotalElements());
     }
 
     @Transactional
@@ -102,8 +149,8 @@ public class SoHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<SoHeader> getByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+    public Stream<SoHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return repo.getByIds(context.getCompanyId(), ids);
     }
 
     @Transactional
