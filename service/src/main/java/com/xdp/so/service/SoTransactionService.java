@@ -2,12 +2,12 @@ package com.xdp.so.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.SoTransactionRequest;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.DoTransactionRepo;
@@ -144,17 +144,51 @@ public class SoTransactionService {
 
     @Transactional
     public void updateTransactionDeliveredQuantity(RequestContext context, DoTransactionDTO dto) {
-        Long ignoreId = Optional.ofNullable(dto.getId()).orElse(-1L);
-        Long soTransactionId = dto.getSoTransactionId();
-        // Lay tong so luong da xuat tu DoTransaction de check voi SoTransaction
-        Double currentQuantity = doTransactionRepo.sumQuantityDeliveredBySoTransactionId(context.getCompanyId(), ignoreId, soTransactionId);
-        Double deliveredQuantity = (ObjectUtils.isEmpty(currentQuantity) ? 0D : currentQuantity) + dto.getQuantity();
+        updateTransactionDeliveredQuantityInternal(
+                context,
+                dto.getId(),
+                dto.getSoTransactionId(),
+                dto.getQuantity(),
+                true // Cong them (Khi thuc hien them moi hoac cap nhat)
+        );
+    }
 
-        SoTransaction entity = getById(context, soTransactionId);
-        entity.setQuantityDelivered(deliveredQuantity);
-        if (entity.getQuantity() - entity.getQuantityDelivered() < 0) {
+    @Transactional
+    public void updateTransactionDeliveredQuantity(RequestContext context, DoTransaction entity) {
+        updateTransactionDeliveredQuantityInternal(
+                context,
+                entity.getId(),
+                entity.getSoTransactionId(),
+                entity.getQuantity(),
+                false // Khong cong them (Khi thuc hien xoa)
+        );
+    }
+
+    private void updateTransactionDeliveredQuantityInternal(
+            RequestContext context,
+            Long id,
+            Long soTransactionId,
+            Double quantity,
+            boolean includeCurrent
+    ) {
+        Long ignoreId = Optional.ofNullable(id).orElse(-1L);
+
+        Double currentQuantity = doTransactionRepo.sumQuantityDeliveredBySoTransactionId(
+                context.getCompanyId(), ignoreId, soTransactionId
+        );
+        double totalDelivered = (currentQuantity == null ? 0D : currentQuantity);
+        if (includeCurrent) {
+            totalDelivered += (quantity == null ? 0D : quantity);
+        }
+
+        SoTransaction entity = soTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), soTransactionId)
+                .orElseThrow(() -> new EntityNotFoundException(SoTransaction.class, soTransactionId));
+        entity.setQuantityDelivered(totalDelivered);
+
+        if (entity.getQuantity() < entity.getQuantityDelivered()) {
             throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_check_exceed_delivered_quantity);
         }
+
         soTransactionRepo.save(entity);
     }
 
