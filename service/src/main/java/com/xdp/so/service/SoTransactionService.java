@@ -3,12 +3,14 @@ package com.xdp.so.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
+import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.SoTransactionRequest;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
+import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ import java.util.stream.Collectors;
 public class SoTransactionService {
 
     final SoTransactionRepo soTransactionRepo;
+    final DoTransactionRepo doTransactionRepo;
 
     final SoHeaderService soHeaderService;
 
@@ -137,6 +140,22 @@ public class SoTransactionService {
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getBySoHeaderCode(RequestContext context, String poHeaderCode) {
         return soTransactionRepo.getSoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+    }
+
+    @Transactional
+    public void updateTransactionDeliveredQuantity(RequestContext context, DoTransactionDTO dto) {
+        Long ignoreId = Optional.ofNullable(dto.getId()).orElse(-1L);
+        Long soTransactionId = dto.getSoTransactionId();
+        // Lay tong so luong da xuat tu DoTransaction de check voi SoTransaction
+        Double currentQuantity = doTransactionRepo.sumQuantityDeliveredBySoTransactionId(context.getCompanyId(), ignoreId, soTransactionId);
+        Double deliveredQuantity = (ObjectUtils.isEmpty(currentQuantity) ? 0D : currentQuantity) + dto.getQuantity();
+
+        SoTransaction entity = getById(context, soTransactionId);
+        entity.setQuantityDelivered(deliveredQuantity);
+        if (entity.getQuantity() - entity.getQuantityDelivered() < 0) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_check_exceed_delivered_quantity);
+        }
+        soTransactionRepo.save(entity);
     }
 
     private void validate(SoTransaction entity, SoTransactionDTO dto) {

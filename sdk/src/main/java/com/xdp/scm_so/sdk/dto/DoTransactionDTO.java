@@ -46,6 +46,12 @@ public class DoTransactionDTO extends XDPBaseDTO {
     // Don vi tinh
     String unit;
 
+    // So luong xuat trong SO
+    Double soQuantity;
+
+    // So luong da xuat cua SO
+    Double soQuantityDelivered;
+
     // So luong
     Double quantity;
 
@@ -59,7 +65,8 @@ public class DoTransactionDTO extends XDPBaseDTO {
 
     public DoTransactionDTO(Long id, Long doHeaderId, String doHeaderCode, String soHeaderCode, Long soHeaderId, Long soTransactionId,
                             Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Double soQuantity, Double soQuantityDelivered, Double quantity, BigDecimal unitCost,
+                            BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -73,6 +80,8 @@ public class DoTransactionDTO extends XDPBaseDTO {
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.unit = unit;
+        this.soQuantity = soQuantity;
+        this.soQuantityDelivered = soQuantityDelivered;
         this.quantity = quantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;

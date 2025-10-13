@@ -68,6 +68,9 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Double quantity;
 
+    // So luong da giao
+    Double quantityDelivered;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -93,6 +96,7 @@ public class SoTransaction extends PersistableEntity<Long> {
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
+                .quantityDelivered(dto.getQuantityDelivered())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .discount(dto.getDiscount())
