@@ -1,0 +1,227 @@
+package com.xdp.so.service;
+
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.so.dto.RequestContext;
+import com.xdp.so.dto.request.SoTransactionRequest;
+import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.model.DoTransaction;
+import com.xdp.so.model.SoHeader;
+import com.xdp.so.model.SoTransaction;
+import com.xdp.so.repository.DoTransactionRepo;
+import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.utils.ApplicationConstants;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+public class SoTransactionService {
+
+    final SoTransactionRepo soTransactionRepo;
+    final DoTransactionRepo doTransactionRepo;
+
+    final SoHeaderService soHeaderService;
+
+    @Transactional(readOnly = true)
+    public Page<SoTransaction> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
+        return soTransactionRepo.search(
+                context.getCompanyId(),
+                search.getSoHeaderId(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getWarehouseId(),
+                search.getStatus(),
+                pageable
+        );
+    }
+
+    @Transactional
+    public List<SoTransaction> processSave(RequestContext context, Long soHeaderId, SoTransactionRequest request) {
+        SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
+
+        // Chi cho phep cap nhat khi trang thai la New
+        if (!Objects.equals(soHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+
+        Set<Long> deleteIds = request.getDeleteIds();
+        List<SoTransactionDTO> DTOs = request.getTransactions();
+
+        if (ObjectUtils.isEmpty(DTOs)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
+            soTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
+        }
+
+        List<SoTransaction> processEntities = new ArrayList<>();
+
+        // Lay du lieu cu de cap nhap
+        Map<Long, SoTransaction> existingByMap = soTransactionRepo.getSoTransactionBy(context.getCompanyId(), soHeaderId, deleteIds)
+                .collect(Collectors.toMap(SoTransaction::getId, poTransaction -> poTransaction));
+
+        // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
+
+        DTOs.forEach(dto -> {
+            // Validate du lieu
+            validate(dto);
+
+            if (ObjectUtils.isEmpty(dto.getId())) {
+                processEntities.add(SoTransaction.create(context, soHeaderId, dto));
+            } else {
+                SoTransaction existing = existingByMap.get(dto.getId());
+                if (ObjectUtils.isEmpty(existing)) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.not_found);
+                }
+                existing.update(context, dto);
+                processEntities.add(existing);
+            }
+        });
+
+        return soTransactionRepo.saveAll(processEntities);
+    }
+
+    @Transactional
+    public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
+        validate(null, dto);
+        SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
+        SoTransaction entity = SoTransaction.create(context, soHeader.getId(), dto);
+        return soTransactionRepo.save(entity);
+    }
+
+    @Transactional
+    public SoTransaction update(RequestContext context, Long id, SoTransactionDTO dto) {
+        SoTransaction entity = getById(context, id);
+        validate(entity, dto);
+        soHeaderService.getById(context, entity.getSoHeaderId());
+        entity.update(context, dto);
+        return soTransactionRepo.save(entity);
+    }
+
+    @Transactional
+    public void delete(RequestContext context, Long id) {
+        SoTransaction entity = getById(context, id);
+        SoHeader soHeader = soHeaderService.getById(context, entity.getSoHeaderId());
+
+        // Chi cho phep cap nhat khi trang thai la New
+        if (!Objects.equals(soHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+
+        soTransactionRepo.delete(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public SoTransaction getById(RequestContext context, Long id) {
+        return soTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(SoTransaction.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoTransactionDTO> getBySoHeaderId(RequestContext context, Long soHeaderId) {
+        return soTransactionRepo.getSoTransactionBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoTransactionDTO> getBySoHeaderCode(RequestContext context, String poHeaderCode) {
+        return soTransactionRepo.getSoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+    }
+
+    @Transactional
+    public void updateTransactionDeliveredQuantity(RequestContext context, DoTransactionDTO dto) {
+        updateTransactionDeliveredQuantityInternal(
+                context,
+                dto.getId(),
+                dto.getSoTransactionId(),
+                dto.getQuantity(),
+                true // Cong them (Khi thuc hien them moi hoac cap nhat)
+        );
+    }
+
+    @Transactional
+    public void updateTransactionDeliveredQuantity(RequestContext context, DoTransaction entity) {
+        updateTransactionDeliveredQuantityInternal(
+                context,
+                entity.getId(),
+                entity.getSoTransactionId(),
+                entity.getQuantity(),
+                false // Khong cong them (Khi thuc hien xoa)
+        );
+    }
+
+    private void updateTransactionDeliveredQuantityInternal(
+            RequestContext context,
+            Long id,
+            Long soTransactionId,
+            Double quantity,
+            boolean includeCurrent
+    ) {
+        Long ignoreId = Optional.ofNullable(id).orElse(-1L);
+
+        Double currentQuantity = doTransactionRepo.sumQuantityDeliveredBySoTransactionId(
+                context.getCompanyId(), ignoreId, soTransactionId
+        );
+        double totalDelivered = (currentQuantity == null ? 0D : currentQuantity);
+        if (includeCurrent) {
+            totalDelivered += (quantity == null ? 0D : quantity);
+        }
+
+        SoTransaction entity = soTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), soTransactionId)
+                .orElseThrow(() -> new EntityNotFoundException(SoTransaction.class, soTransactionId));
+        entity.setQuantityDelivered(totalDelivered);
+
+        if (entity.getQuantity() < entity.getQuantityDelivered()) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_check_exceed_delivered_quantity);
+        }
+
+        soTransactionRepo.save(entity);
+    }
+
+    private void validate(SoTransaction entity, SoTransactionDTO dto) {
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_change_so_header_id);
+            }
+            // ...
+        }
+        validateBase(dto);
+    }
+
+    private void validate(SoTransactionDTO dto) {
+        validateBase(dto);
+    }
+
+    private void validateBase(SoTransactionDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_item_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_site_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_warehouse_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getUnit())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_unit);
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_quantity);
+        }
+    }
+
+}

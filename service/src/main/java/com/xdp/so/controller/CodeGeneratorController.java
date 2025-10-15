@@ -1,16 +1,17 @@
 package com.xdp.so.controller;
 
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.CodeGeneratorRequest;
 import com.xdp.so.service.CodeGeneratorService;
 import com.xdp.so.utils.ApplicationPermission;
-import com.xdp.lib.annotation.ActionMapping;
-import com.xdp.lib.utils.ResponseUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,22 +19,23 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/generator")
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class CodeGeneratorController {
 
-    @Autowired
-    private CodeGeneratorService codeGeneratorService;
+    final CodeGeneratorService codeGeneratorService;
 
     @PostMapping
     @Operation(summary = "Create new code generator")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Valid @RequestBody CodeGeneratorRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody CodeGeneratorRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(codeGeneratorService.create(RequestContext.of(companyId, requester), request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(codeGeneratorService.create(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -41,14 +43,15 @@ public class CodeGeneratorController {
     @Operation(summary = "Update existing code generator")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id,
-            @Valid @RequestBody CodeGeneratorRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id,
+            @Parameter(description = "Payload Request") @Valid @RequestBody CodeGeneratorRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(codeGeneratorService.update(RequestContext.of(companyId, requester), id, request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(codeGeneratorService.update(RequestContext.of(cid, uid), id, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -56,13 +59,14 @@ public class CodeGeneratorController {
     @Operation(summary = "Get code generator by id")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(codeGeneratorService.getById(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(codeGeneratorService.getById(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -70,15 +74,16 @@ public class CodeGeneratorController {
     @Operation(summary = "Search code generators")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Parameter(hidden = true) Pageable pageable,
-            @RequestParam(required = false) String entity,
-            @RequestParam(required = false) String type) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Param Entity") @RequestParam(required = false) String entity,
+            @Parameter(description = "Param Type") @RequestParam(required = false) String type,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(codeGeneratorService.search(RequestContext.of(companyId, requester), entity, type, pageable));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(codeGeneratorService.search(RequestContext.of(cid, uid), entity, type, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -86,14 +91,15 @@ public class CodeGeneratorController {
     @Operation(summary = "Delete code generator")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            codeGeneratorService.delete(RequestContext.of(companyId, requester), id);
+            codeGeneratorService.delete(RequestContext.of(cid, uid), id);
             return ResponseUtils.handlerSuccess();
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -101,14 +107,15 @@ public class CodeGeneratorController {
     @Operation(summary = "Reset sequence")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> resetSequence(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
-            codeGeneratorService.resetSequence(RequestContext.of(companyId, requester), id);
+            codeGeneratorService.resetSequence(RequestContext.of(cid, uid), id);
             return ResponseUtils.handlerSuccess();
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -116,13 +123,15 @@ public class CodeGeneratorController {
     @Operation(summary = "Manually sync all sequences from Redis to Database")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> syncSequences(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
         try {
             codeGeneratorService.syncAllSequencesToDatabase();
             return ResponseUtils.handlerSuccess("All sequences synced successfully from Redis to Database");
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
+
 }

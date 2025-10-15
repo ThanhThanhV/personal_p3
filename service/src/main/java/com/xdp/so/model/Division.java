@@ -5,7 +5,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.RequestContext;
-import com.xdp.so.dto.request.PurGroupRequest;
+import com.xdp.so.dto.request.DivisionRequest;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -35,7 +35,7 @@ public class Division extends PersistableEntity<Long> {
     private String description;
     private String type;
 
-    public static Division of(RequestContext context, PurGroupRequest dto) {
+    public static Division of(RequestContext context, DivisionRequest dto) {
         return Division.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -58,7 +58,7 @@ public class Division extends PersistableEntity<Long> {
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context, PurGroupRequest request) {
+    public void updateFrom(RequestContext context, DivisionRequest request) {
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
@@ -75,7 +75,7 @@ public class Division extends PersistableEntity<Long> {
                 && type != null && !type.trim().isEmpty();
     }
 
-    public static List<Division> of(RequestContext context, String type, List<PurGroupRequest> requests) {
+    public static List<Division> of(RequestContext context, String type, List<DivisionRequest> requests) {
         return requests.stream()
                 .map(request -> {
                     Division division = Division.builder()

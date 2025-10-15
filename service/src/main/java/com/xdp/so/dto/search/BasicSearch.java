@@ -1,42 +1,31 @@
 package com.xdp.so.dto.search;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-@Data
+@Setter
+@Getter
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class BasicSearch {
 
-    //tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
     @Builder.Default
-    private String keyword = "#";
-    @Builder.Default
-    private Integer status = -1;
-    private String type;
+    String keyword = "#";
 
-    public String getKeyword() {
-        if (keyword != null && !keyword.isEmpty()) {
-            return keyword.toLowerCase();
-        } else {
-            return "#";
-        }
+    @Builder.Default
+    Integer status = -1;
+
+    String type;
+
+    public void setKeyword(String keyword) {
+        this.keyword = keyword == null ? "#" : keyword;
     }
 
-
-    public Integer getStatus() {
-        if (status == null) {
-            return -1;
-        }
-        return status;
-    }
-
-    public String getType() {
-        return type;
+    public void setStatus(Integer status) {
+        this.status = status == null ? -1 : status;
     }
 
 }

@@ -1,0 +1,277 @@
+package com.xdp.so.service;
+
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.so.dto.RequestContext;
+import com.xdp.so.dto.request.WorkflowRequest;
+import com.xdp.so.dto.search.SoHeaderSearch;
+import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.model.SoHeader;
+import com.xdp.so.model.WorkflowConfig;
+import com.xdp.so.repository.SoHeaderRepo;
+import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.service.support.SupportService;
+import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.workflow.sdk.service.WorkflowService;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+public class SoHeaderService {
+
+    final SoHeaderRepo repo;
+    final SoTransactionRepo soTransactionRepo;
+
+    final SupportService supportService;
+    final WorkflowConfigService workflowConfigService;
+    final WorkflowService<SoHeader> workflowService;
+
+    @Transactional(readOnly = true)
+    public Page<SoHeader> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
+        SoHeaderSearch.setDefaultData(search);
+        return repo.search(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getTransType(),
+                search.getFromDate(),
+                search.getToDate(),
+                search.getFromShippingDate(),
+                search.getToShippingDate(),
+                search.getFromTotalAmount(),
+                search.getToTotalAmount(),
+                search.getStatus(),
+                pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SoHeader> searchForRef(RequestContext context, String keyword, Pageable pageable) {
+        keyword = Optional.ofNullable(keyword).orElse("#");
+        return repo.searchForRef(
+                context.getCompanyId(),
+                keyword,
+                pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SoHeaderDTO> searchBy(RequestContext context, SoTransactionSearch search, Pageable pageable) {
+        Integer status = ObjectUtils.isEmpty(search.getStatus()) || search.getStatus() == -1
+                ? ApplicationConstants.STATUS_APPROVED
+                : search.getStatus();
+
+        Page<SoTransactionDTO> page = soTransactionRepo.searchBy(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getItemId(),
+                status,
+                pageable
+        );
+
+        if (page.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // Group item theo soHeaderId
+        Map<Long, List<SoTransactionDTO>> transactionsByHeaderId = page.getContent().stream()
+                .collect(Collectors.groupingBy(SoTransactionDTO::getSoHeaderId));
+
+        // Lay header va build map
+        Map<Long, SoHeaderDTO> headerMap = getByIds(context, transactionsByHeaderId.keySet())
+                .collect(Collectors.toMap(SoHeaderDTO::getId, Function.identity()));
+
+        // Ghep header + items, giu nguyen thu theo goc
+        List<SoHeaderDTO> results = transactionsByHeaderId.keySet().stream()
+                .map(headerId -> {
+                    SoHeaderDTO header = headerMap.get(headerId);
+                    if (ObjectUtils.isNotEmpty(header)) {
+                        header.setSoTransactionDTOs(transactionsByHeaderId.getOrDefault(headerId, List.of()));
+                    }
+                    return header;
+                })
+                .filter(Objects::nonNull)
+                .toList();
+
+        return new PageImpl<>(results, pageable, page.getTotalElements());
+    }
+
+    @Transactional
+    public SoHeader create(RequestContext context, SoHeaderDTO dto) {
+        dto.setCode(generateCode(context, dto));
+        validate(dto);
+        SoHeader entity = SoHeader.create(context, dto);
+        return repo.save(entity);
+    }
+
+    @Transactional
+    public SoHeader update(RequestContext context, Long id, SoHeaderDTO dto) {
+        SoHeader entity = getById(context, id);
+        validate(dto, entity);
+        entity.update(context, dto);
+        return repo.save(entity);
+    }
+
+    @Transactional
+    public SoHeader changeStatus(RequestContext context, Long id, Integer status) {
+        SoHeader entity = getById(context, id);
+        entity.changeStatus(context, status);
+        return repo.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public SoHeader getById(RequestContext context, Long id) {
+        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<SoHeader> getByCode(RequestContext context, String code) {
+        return repo.findByCompanyIdAndCode(context.getCompanyId(), code);
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<SoHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return repo.getByIds(context.getCompanyId(), ids);
+    }
+
+    @Transactional
+    public SoHeader startRequest(RequestContext context, Long id) {
+        SoHeader entity = repo
+                .findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
+
+        Set<Integer> statusAllows = Set.of(
+                ApplicationConstants.STATUS_NEW,
+                ApplicationConstants.STATUS_RE_OPEN
+        );
+        if (!statusAllows.contains(entity.getStatus())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
+        }
+
+        String entityName = Pattern
+                .compile("(?=\\p{Upper})")
+                .splitAsStream(SoHeader.class.getSimpleName())
+                .map(String::toLowerCase)
+                .collect(Collectors.joining("_"));
+
+        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
+
+        log.info("---> SoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
+                workflowConfig.getWorkflowCode(), entityName);
+
+        SoHeader result = workflowService.startRequest(
+                entity, context.getCompanyId(), context.getRequester(), entityName, null,
+                workflowConfig.getWorkflowCode(), entity.getName(), context.getLocale()
+        );
+
+        result.setStatus(ApplicationConstants.STATUS_PENDING);
+        repo.save(result);
+
+        return result;
+    }
+
+    @Transactional
+    public SoHeader cancelRequest(RequestContext context, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+
+        SoHeader rootEntity = repo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
+
+        if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
+            repo.save(rootEntity);
+            return rootEntity;
+        }
+
+        SoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
+        result.setStatus(ApplicationConstants.STATUS_CANCELLED);
+        repo.save(result);
+
+        return result;
+    }
+
+    @Transactional
+    public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
+
+        if (Objects.equals(rootId, 0L) && Objects.equals(processInstanceId, 0L)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        }
+
+        SoHeader rootEntity = repo
+                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
+
+        rootEntity.setStatus(status);
+        if (ObjectUtils.isEmpty(state)) {
+            rootEntity.setState(state);
+        }
+
+        repo.save(rootEntity);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
+        SoHeader entity = repo
+                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, processId));
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("id", entity.getId());
+
+        return result;
+    }
+
+    private void validate(SoHeaderDTO dto) {
+        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
+    }
+
+    private void validate(SoHeaderDTO dto, SoHeader entity) {
+        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_change_code);
+            }
+        }
+    }
+
+    private void validateRequired(Object salesStyle, Object currency, Object exchangeRate) {
+        if (ObjectUtils.isEmpty(salesStyle)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_sales_style);
+        }
+        if (ObjectUtils.isEmpty(currency)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_currency);
+        }
+        if (ObjectUtils.isEmpty(exchangeRate)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_exchange_rate);
+        }
+    }
+
+    public String generateCode(RequestContext context, SoHeaderDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);
+    }
+
+}
