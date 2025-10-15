@@ -37,13 +37,14 @@ public class SoTransactionService {
     final SoHeaderService soHeaderService;
 
     @Transactional(readOnly = true)
-    public Page<SoTransaction> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
+    public Page<SoTransactionDTO> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
         return soTransactionRepo.search(
                 context.getCompanyId(),
                 search.getSoHeaderId(),
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
+                search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
