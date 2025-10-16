@@ -46,7 +46,7 @@ public class SoHeaderService {
     final WorkflowService<SoHeader> workflowService;
 
     @Transactional(readOnly = true)
-    public Page<SoHeader> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
+    public Page<SoHeaderDTO> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
         SoHeaderSearch.setDefaultData(search);
         return repo.search(
                 context.getCompanyId(),
@@ -64,11 +64,12 @@ public class SoHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<SoHeader> searchForRef(RequestContext context, String keyword, Pageable pageable) {
+    public Page<SoHeaderDTO> searchForRef(RequestContext context, String keyword, boolean remainingStock, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         return repo.searchForRef(
                 context.getCompanyId(),
                 keyword,
+                remainingStock,
                 pageable
         );
     }

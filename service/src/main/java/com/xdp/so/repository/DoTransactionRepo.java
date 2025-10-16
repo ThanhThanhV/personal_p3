@@ -9,7 +9,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -20,7 +19,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
                 dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -67,7 +66,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
                 dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -80,7 +79,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
               AND (doh.code = :doHeaderCode)
               AND (-1 = :status OR dot.status = :status)
             """)
-    Stream<DoTransactionDTO> getDoTransactionBy(
+    Stream<DoTransactionDTO> getDoTransactionDTOsBy(
             @Param("companyId") Long companyId,
             @Param("doHeaderCode") String doHeaderCode,
             @Param("status") Integer status
@@ -88,7 +87,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
                 dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -103,7 +102,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
               AND (-1 IN :doHeaderIds OR dot.doHeaderId IN :doHeaderIds)
               AND (-1 = :status OR dot.status = :status)
             """)
-    Stream<DoTransactionDTO> getDoTransactionBy(
+    Stream<DoTransactionDTO> getDoTransactionDTOsBy(
             @Param("companyId") Long companyId,
             @Param("doHeaderId") Long doHeaderId,
             @Param("ids") Set<Long> ids,
@@ -132,13 +131,11 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 JOIN DoHeader doh ON doh.id = dot.doHeaderId
                 WHERE dot.companyId = :companyId
                   AND (dot.soTransactionId IN :soTransactionIds)
-                  AND (-1 IN :ignoreIds OR dot.id NOT IN (:ignoreIds))
                   AND (doh.status NOT IN (0, 3, 4))
                 GROUP BY dot.soTransactionId
             """)
     List<Object[]> sumQuantityDeliveredBySoTransactionIds(
             @Param("companyId") Long companyId,
-            @Param("ignoreIds") Set<Long> ignoreIds,
             @Param("soTransactionIds") Set<Long> soTransactionIds
     );
 

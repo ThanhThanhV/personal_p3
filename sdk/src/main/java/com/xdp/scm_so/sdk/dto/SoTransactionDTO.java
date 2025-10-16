@@ -16,6 +16,8 @@ import java.util.Date;
 // Giao dich don ban hang
 public class SoTransactionDTO extends XDPBaseDTO {
 
+    String code;
+
     // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
     Long soHeaderId;
 
@@ -56,12 +58,13 @@ public class SoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public SoTransactionDTO(Long id, Long soHeaderId, String soHeaderCode, Long itemId, String itemName,
+    public SoTransactionDTO(Long id, String code, Long soHeaderId, String soHeaderCode, Long itemId, String itemName,
                             Long siteId, Long warehouseId, String unit, Double quantity, Double quantityDelivered, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
+        this.code = code;
         this.soHeaderId = soHeaderId;
         this.soHeaderCode = soHeaderCode;
         this.itemId = itemId;

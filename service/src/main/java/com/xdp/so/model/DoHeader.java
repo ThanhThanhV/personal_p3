@@ -4,10 +4,8 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
-import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
@@ -18,10 +16,8 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -195,14 +191,6 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setStatus(status);
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-    }
-
-    public static DoHeaderDTO toDTO(DoHeader entity) {
-        return MapperUtils.map(entity, new DoHeaderDTO());
-    }
-
-    public static List<DoHeaderDTO> toDTOs(List<DoHeader> entities) {
-        return entities.stream().map(DoHeader::toDTO).collect(Collectors.toList());
     }
 
 }

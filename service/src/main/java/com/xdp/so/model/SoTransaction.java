@@ -2,7 +2,6 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
@@ -13,8 +12,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
 @Entity
 @Setter
@@ -40,6 +38,9 @@ public class SoTransaction extends PersistableEntity<Long> {
 
     @Id
     Long id;
+
+    @Column(nullable = false, length = 50)
+    String code;
 
     // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
     @Column(nullable = false)
@@ -87,8 +88,10 @@ public class SoTransaction extends PersistableEntity<Long> {
     String description;
 
     public static SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
         return SoTransaction.builder()
-                .id(SnowflakeId.getInstance().nextId())
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .soHeaderId(soHeaderId)
                 .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
@@ -127,14 +130,6 @@ public class SoTransaction extends PersistableEntity<Long> {
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-    }
-
-    public static SoTransactionDTO toDTO(SoTransaction entity) {
-        return MapperUtils.map(entity, new SoTransactionDTO());
-    }
-
-    public static List<SoTransactionDTO> toDTOs(List<SoTransaction> entities) {
-        return entities.stream().map(SoTransaction::toDTO).collect(Collectors.toList());
     }
 
 }

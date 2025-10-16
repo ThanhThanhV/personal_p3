@@ -16,6 +16,10 @@ import java.util.Date;
 // Giao dich xuat kho ban hang (Delivery Order)
 public class DoTransactionDTO extends XDPBaseDTO {
 
+    String type;
+
+    String code;
+
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
     Long doHeaderId;
 
@@ -63,13 +67,16 @@ public class DoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public DoTransactionDTO(Long id, Long doHeaderId, String doHeaderCode, String soHeaderCode, Long soHeaderId, Long soTransactionId,
+    String key;
+
+    public DoTransactionDTO(Long id, String code, Long doHeaderId, String doHeaderCode, String soHeaderCode, Long soHeaderId, Long soTransactionId,
                             Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
                             Double soQuantity, Double soQuantityDelivered, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
+        this.code = code;
         this.doHeaderId = doHeaderId;
         this.doHeaderCode = doHeaderCode;
         this.soHeaderCode = soHeaderCode;

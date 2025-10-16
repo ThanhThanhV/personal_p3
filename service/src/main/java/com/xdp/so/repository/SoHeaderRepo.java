@@ -19,24 +19,32 @@ import java.util.stream.Stream;
 public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
-            SELECT sh
-            FROM SoHeader sh
-            WHERE sh.companyId = :companyId
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
+                soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :companyId
                  AND (
-                        LOWER(CONCAT(COALESCE(sh.code, ''), COALESCE(sh.name, '')))
+                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
                         LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                       )
-                 AND (:transType = '#' OR sh.transType = :transType)
-                 AND (:status = -1 OR sh.status = :status)
-                 AND (sh.createDate >= COALESCE(:fromDate, sh.createDate))
-                 AND (sh.createDate <= COALESCE(:toDate, sh.createDate))
-                 AND (sh.shippingDate >= COALESCE(:fromShippingDate, sh.shippingDate))
-                 AND (sh.shippingDate <= COALESCE(:toShippingDate, sh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR sh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR sh.totalAmount <= :toTotalAmount)
+                 AND (:transType = '#' OR soh.transType = :transType)
+                 AND (:status = -1 OR soh.status = :status)
+                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
+                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
+                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
             """)
-    Page<SoHeader> search(
+    Page<SoHeaderDTO> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("transType") String transType,
@@ -51,19 +59,30 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     );
 
     @Query("""
-            SELECT sh
-            FROM SoHeader sh
-            WHERE sh.companyId = :companyId
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
+                soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            JOIN SoTransaction sot ON sot.soHeaderId = sot.id
+            WHERE soh.companyId = :companyId
               AND (
-                    LOWER(CONCAT(COALESCE(sh.code, ''), COALESCE(sh.name, ''), COALESCE(sh.transType, '')))
+                    LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (sh.status = 1)
+              AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
+              AND (soh.status = 1)
             """)
-    Page<SoHeader> searchForRef(
+    Page<SoHeaderDTO> searchForRef(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
@@ -93,13 +112,13 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     );
 
     @Query("""
-            SELECT sh
-            FROM SoHeader sh
-            WHERE sh.companyId = :cid
-              AND (sh.processInstanceId = :processInstanceId
-                   OR (:processInstanceId = 0L AND sh.id = :id))
-              AND (sh.id = :id
-                   OR (:id = 0 AND sh.processInstanceId = :processInstanceId))
+            SELECT soh
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+              AND (soh.processInstanceId = :processInstanceId
+                   OR (:processInstanceId = 0L AND soh.id = :id))
+              AND (soh.id = :id
+                   OR (:id = 0 AND soh.processInstanceId = :processInstanceId))
             """)
     Optional<SoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
