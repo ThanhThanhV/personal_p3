@@ -18,7 +18,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
-                sot.id, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
@@ -45,7 +45,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
-                sot.id, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
@@ -91,7 +91,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
-                sot.id, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
@@ -101,7 +101,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
               AND (soh.code = :poHeaderCode)
               AND (-1 = :status OR sot.status = :status)
             """)
-    Stream<SoTransactionDTO> getSoTransactionBy(
+    Stream<SoTransactionDTO> getSoTransactionDTOsBy(
             @Param("companyId") Long companyId,
             @Param("poHeaderCode") String poHeaderCode,
             @Param("status") Integer status
@@ -109,7 +109,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
-                sot.id, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
@@ -121,11 +121,31 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
               AND (-1 IN :soHeaderIds OR sot.soHeaderId IN :soHeaderIds)
               AND (-1 = :status OR sot.status = :status)
             """)
-    Stream<SoTransactionDTO> getSoTransactionBy(
+    Stream<SoTransactionDTO> getSoTransactionDTOsBy(
             @Param("companyId") Long companyId,
             @Param("soHeaderId") Long soHeaderId,
             @Param("ids") Set<Long> ids,
             @Param("soHeaderIds") Set<Long> soHeaderIds,
+            @Param("status") Integer status
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            WHERE sot.companyId = :companyId
+              AND (-1 IN :soHeaderIds OR sot.soHeaderId IN :soHeaderIds)
+              AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
+              AND (-1 = :status OR sot.status = :status)
+            """)
+    Stream<SoTransactionDTO> getSoTransactionDTOsBy(
+            @Param("companyId") Long companyId,
+            @Param("soHeaderIds") Set<Long> soHeaderIds,
+            @Param("ignoreIds") Set<Long> ignoreIds,
             @Param("status") Integer status
     );
 

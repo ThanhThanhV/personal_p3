@@ -12,7 +12,6 @@ import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.SoTransactionRepo;
-import com.xdp.so.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.xdp.so.utils.ApplicationConstants.STATUS_NEW;
+import static com.xdp.so.utils.ApplicationConstants.ValidationCode;
 
 @Slf4j
 @Service
@@ -55,19 +57,23 @@ public class SoTransactionService {
         SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
 
         // Chi cho phep cap nhat khi trang thai la New
-        if (!Objects.equals(soHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {
+            throw new BusinessException(ValidationCode.not_support_state);
         }
 
         Set<Long> deleteIds = request.getDeleteIds();
         List<SoTransactionDTO> DTOs = request.getTransactions();
 
-        if (ObjectUtils.isEmpty(DTOs)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(deleteIds)) {
+            throw new BusinessException(ValidationCode.request_required);
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
             soTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
+        }
+
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return Collections.emptyList();
         }
 
         List<SoTransaction> processEntities = new ArrayList<>();
@@ -87,7 +93,7 @@ public class SoTransactionService {
             } else {
                 SoTransaction existing = existingByMap.get(dto.getId());
                 if (ObjectUtils.isEmpty(existing)) {
-                    throw new BusinessException(ApplicationConstants.ValidationCode.not_found);
+                    throw new BusinessException(ValidationCode.not_found);
                 }
                 existing.update(context, dto);
                 processEntities.add(existing);
@@ -120,8 +126,8 @@ public class SoTransactionService {
         SoHeader soHeader = soHeaderService.getById(context, entity.getSoHeaderId());
 
         // Chi cho phep cap nhat khi trang thai la New
-        if (!Objects.equals(soHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {
+            throw new BusinessException(ValidationCode.not_support_state);
         }
 
         soTransactionRepo.delete(entity);
@@ -135,12 +141,12 @@ public class SoTransactionService {
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getBySoHeaderId(RequestContext context, Long soHeaderId) {
-        return soTransactionRepo.getSoTransactionBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getBySoHeaderCode(RequestContext context, String poHeaderCode) {
-        return soTransactionRepo.getSoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
     @Transactional
@@ -187,7 +193,7 @@ public class SoTransactionService {
         entity.setQuantityDelivered(totalDelivered);
 
         if (entity.getQuantity() < entity.getQuantityDelivered()) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_check_exceed_delivered_quantity);
+            throw new BusinessException(ValidationCode.so_transaction_check_exceed_delivered_quantity);
         }
 
         soTransactionRepo.save(entity);
@@ -195,8 +201,11 @@ public class SoTransactionService {
 
     private void validate(SoTransaction entity, SoTransactionDTO dto) {
         if (ObjectUtils.isNotEmpty(entity)) {
-            if (Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_change_so_header_id);
+            if (!Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
+                throw new BusinessException(ValidationCode.so_transaction_not_change_so_header_id);
+            }
+            if (!Objects.equals(entity.getCode(), dto.getCode())) {
+                throw new BusinessException(ValidationCode.so_transaction_not_change_code);
             }
             // ...
         }
@@ -209,19 +218,19 @@ public class SoTransactionService {
 
     private void validateBase(SoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_item_id);
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_item_id);
         }
         if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_site_id);
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_site_id);
         }
         if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_warehouse_id);
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_warehouse_id);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_unit);
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_unit);
         }
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_transaction_not_blank_quantity);
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_quantity);
         }
     }
 

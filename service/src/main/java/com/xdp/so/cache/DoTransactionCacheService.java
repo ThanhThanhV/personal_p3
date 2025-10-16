@@ -81,7 +81,7 @@ public class DoTransactionCacheService {
             Set<Long> transactionIds = request.getTransactionIds();
 
             List<DoTransactionDTO> byHeaderDTOs = repo
-                    .getDoTransactionBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
+                    .getDoTransactionDTOsBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
                     .toList();
 
             List<DoTransactionDTO> byTransactionDTOs;
@@ -103,14 +103,14 @@ public class DoTransactionCacheService {
 
                 List<DoTransactionDTO> missingDTOs = missingIds.isEmpty()
                         ? List.of()
-                        : repo.getDoTransactionBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
+                        : repo.getDoTransactionDTOsBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
 
                 byTransactionDTOs = new ArrayList<>(foundDTOs);
                 byTransactionDTOs.addAll(missingDTOs);
             } else {
                 byTransactionDTOs = (transactionIds == null || transactionIds.isEmpty())
                         ? List.of()
-                        : repo.getDoTransactionBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
+                        : repo.getDoTransactionDTOsBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
             }
 
             // 3. Build response

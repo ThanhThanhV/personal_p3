@@ -13,6 +13,7 @@ import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -25,8 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.so.utils.ApplicationConstants.STATUS_NEW;
-import static com.xdp.so.utils.ApplicationConstants.ValidationCode;
+import static com.xdp.so.utils.ApplicationConstants.*;
 
 @Slf4j
 @Service
@@ -34,7 +34,7 @@ import static com.xdp.so.utils.ApplicationConstants.ValidationCode;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class DoTransactionService {
 
-    final DoTransactionRepo repo;
+    final DoTransactionRepo doTransactionRepo;
     final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
 
@@ -44,7 +44,7 @@ public class DoTransactionService {
 
     @Transactional(readOnly = true)
     public Page<DoTransactionDTO> search(RequestContext context, DoTransactionSearch search, Pageable pageable) {
-        return repo.search(
+        return doTransactionRepo.search(
                 context.getCompanyId(),
                 search.getDoHeaderId(),
                 search.getItemId(),
@@ -57,6 +57,7 @@ public class DoTransactionService {
 
     @Transactional
     public List<DoTransaction> processSave(RequestContext context, Long doHeaderId, DoTransactionRequest request) {
+        Long cid = context.getCompanyId();
         DoHeader doHeader = doHeaderService.getById(context, doHeaderId);
 
         // Chi cho phep cap nhat khi trang thai la New
@@ -67,32 +68,52 @@ public class DoTransactionService {
         Set<Long> deleteIds = request.getDeleteIds();
         List<DoTransactionDTO> DTOs = request.getTransactions();
 
-        if (ObjectUtils.isEmpty(DTOs)) {
+        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(deleteIds)) {
             throw new BusinessException(ValidationCode.request_required);
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
-            repo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
+            doTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return Collections.emptyList();
+        }
+
+        List<DoTransactionDTO> processDTOs = new ArrayList<>();
         List<DoTransaction> processEntities = new ArrayList<>();
         List<SoTransaction> soTransactions = new ArrayList<>();
+        Set<Long> findSoHeaderIds = new HashSet<>();
         Set<Long> soHeaderIds = new HashSet<>();
         Set<Long> soTransactionIds = new HashSet<>();
-        var ref = new Object() {
-            Set<Long> ignoreIds = new HashSet<>();
-        };
 
         // Lay ra tat ca SoHeaderId, SoTransactionId de validate
         DTOs.forEach(dto -> {
-            Optional.ofNullable(dto.getId()).ifPresent(ref.ignoreIds::add);
             Optional.ofNullable(dto.getSoHeaderId()).ifPresent(soHeaderIds::add);
-            Optional.ofNullable(dto.getSoTransactionId()).ifPresent(soTransactionIds::add);
+
+            if ("HEADER".equalsIgnoreCase(dto.getType())) {
+                findSoHeaderIds.add(dto.getSoHeaderId());
+            } else {
+                Optional.ofNullable(dto.getSoTransactionId()).ifPresent(soTransactionIds::add);
+                processDTOs.add(dto);
+            }
         });
 
+        // Lay danh sach PoTransactionDTO tu nhieu phieu findSoHeaderIds va ignore soTransactionIds
+        soTransactionRepo.getSoTransactionDTOsBy(cid, findSoHeaderIds, soTransactionIds, ENTITY_ACTIVE)
+                .forEach(dto -> {
+                    Optional.ofNullable(dto.getId()).ifPresent(soTransactionIds::add);
+                    DoTransactionDTO doTransactionDTO = DoTransaction.create(context, dto);
+                    processDTOs.add(doTransactionDTO);
+                });
+
         // Lay du lieu cu de cap nhap
-        Map<Long, DoTransaction> existingByMap = repo.getDoTransactionBy(context.getCompanyId(), doHeader.getId(), deleteIds)
-                .collect(Collectors.toMap(DoTransaction::getId, transaction -> transaction));
+        Map<String, DoTransaction> existingByMap = new HashMap<>();
+        doTransactionRepo.getDoTransactionBy(cid, doHeaderId, deleteIds)
+                .forEach(dto -> {
+                    String key = StringUtils.buildMultiKey(dto.getSoHeaderId(), dto.getSoTransactionId());
+                    existingByMap.put(key, dto);
+                });
 
         // Lay du lieu SoHeader theo soHeaderIds
         Map<Long, SoHeader> soHeaderByMap = soHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), soHeaderIds)
@@ -103,11 +124,7 @@ public class DoTransactionService {
                 .collect(Collectors.toMap(SoTransaction::getId, transaction -> transaction));
 
         // Lay du lieu DoTransaction theo SoTransactionId de tinh so luong da xuat
-        ref.ignoreIds.addAll(existingByMap.keySet());
-        if (ObjectUtils.isEmpty(ref.ignoreIds)) {
-            ref.ignoreIds = Set.of(-1L);
-        }
-        Map<Long, Double> currentQuantityDeliveredByMap = repo.sumQuantityDeliveredBySoTransactionIds(context.getCompanyId(), ref.ignoreIds, soTransactionIds)
+        Map<Long, Double> currentQuantityDeliveredByMap = doTransactionRepo.sumQuantityDeliveredBySoTransactionIds(context.getCompanyId(), soTransactionIds)
                 .stream()
                 .collect(Collectors.toMap(
                         row -> (Long) row[0],
@@ -116,10 +133,7 @@ public class DoTransactionService {
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
-        DTOs.forEach(dto -> {
-            // Validate du lieu
-            validate(dto);
-
+        processDTOs.forEach(dto -> {
             // Kiem tra SoHeader co ton tai khong
             SoHeader soHeader = soHeaderByMap.get(dto.getSoHeaderId());
             if (ObjectUtils.isEmpty(soHeader)) {
@@ -132,21 +146,25 @@ public class DoTransactionService {
                 throw new BusinessException(ValidationCode.so_transaction_not_found);
             }
 
-            if (ObjectUtils.isEmpty(dto.getId())) {
+            Double oldQuantityDelivered = 0.0D;
+
+            String key = StringUtils.buildMultiKey(dto.getSoHeaderId(), dto.getSoTransactionId());
+            DoTransaction existing = existingByMap.get(key);
+            if (ObjectUtils.isEmpty(existing)) {
                 dto.setSoHeaderId(soHeader.getId());
                 dto.setSoHeaderCode(soHeader.getCode());
                 processEntities.add(DoTransaction.create(context, doHeader, dto));
             } else {
-                DoTransaction existing = existingByMap.get(dto.getId());
-                if (ObjectUtils.isEmpty(existing)) {
-                    throw new BusinessException(ValidationCode.not_found);
-                }
+                oldQuantityDelivered = existing.getQuantity();
                 existing.update(context, dto);
                 processEntities.add(existing);
             }
 
+            // Validate du lieu
+            validate(dto);
+
             // Cap nhat lai so luong da xuat tren SoTransaction
-            Double currentQuantityDelivered = currentQuantityDeliveredByMap.getOrDefault(dto.getSoTransactionId(), 0.0);
+            Double currentQuantityDelivered = currentQuantityDeliveredByMap.getOrDefault(dto.getSoTransactionId(), 0.0) - oldQuantityDelivered;
             Double quantityDelivered = Optional.ofNullable(dto.getQuantity()).orElse(0.0) + currentQuantityDelivered;
             soTransaction.setQuantityDelivered(quantityDelivered);
             if (soTransaction.getQuantity() - soTransaction.getQuantityDelivered() < 0) {
@@ -160,7 +178,7 @@ public class DoTransactionService {
             soTransactionRepo.saveAll(soTransactions);
         }
 
-        return repo.saveAll(processEntities);
+        return doTransactionRepo.saveAll(processEntities);
     }
 
     @Transactional
@@ -169,7 +187,7 @@ public class DoTransactionService {
         soTransactionService.updateTransactionDeliveredQuantity(context, dto);
         DoHeader doHeader = doHeaderService.getById(context, doHeaderId);
         DoTransaction entity = DoTransaction.create(context, doHeader, dto);
-        return repo.save(entity);
+        return doTransactionRepo.save(entity);
     }
 
     @Transactional
@@ -178,7 +196,7 @@ public class DoTransactionService {
         validate(context, entity, dto);
         soTransactionService.updateTransactionDeliveredQuantity(context, dto);
         entity.update(context, dto);
-        return repo.save(entity);
+        return doTransactionRepo.save(entity);
     }
 
     @Transactional
@@ -192,23 +210,23 @@ public class DoTransactionService {
 
         soTransactionService.updateTransactionDeliveredQuantity(context, entity);
 
-        repo.delete(entity);
+        doTransactionRepo.delete(entity);
     }
 
     @Transactional(readOnly = true)
     public DoTransaction getById(RequestContext context, Long id) {
-        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        return doTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(DoTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByDoHeaderId(RequestContext context, Long doHeaderId) {
-        return repo.getDoTransactionBy(context.getCompanyId(), doHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByDoHeaderCode(RequestContext context, String doHeaderCode) {
-        return repo.getDoTransactionBy(context.getCompanyId(), doHeaderCode, -1).toList();
+        return doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
     }
 
     private void validate(RequestContext context, DoTransaction entity, DoTransactionDTO dto) {

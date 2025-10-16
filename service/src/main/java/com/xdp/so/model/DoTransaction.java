@@ -2,21 +2,19 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.StringUtils;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
 @Entity
 @Setter
@@ -43,6 +41,9 @@ public class DoTransaction extends PersistableEntity<Long> {
 
     @Id
     Long id;
+
+    @Column(nullable = false, length = 50)
+    String code;
 
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
     @Column(nullable = false)
@@ -93,8 +94,10 @@ public class DoTransaction extends PersistableEntity<Long> {
     String description;
 
     private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
         return DoTransaction.builder()
-                .id(SnowflakeId.getInstance().nextId())
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .soHeaderId(dto.getSoHeaderId())
                 .soTransactionId(dto.getSoTransactionId())
                 .itemId(dto.getItemId())
@@ -129,6 +132,29 @@ public class DoTransaction extends PersistableEntity<Long> {
         return base;
     }
 
+    public static DoTransactionDTO create(RequestContext context, SoTransactionDTO soTransactionDTO) {
+        return DoTransactionDTO.builder()
+                .soHeaderId(soTransactionDTO.getSoHeaderId())
+                .soHeaderCode(soTransactionDTO.getSoHeaderCode())
+                .soTransactionId(soTransactionDTO.getId())
+                .itemId(soTransactionDTO.getItemId())
+                .itemName(soTransactionDTO.getItemName())
+                .siteId(soTransactionDTO.getSiteId())
+                .warehouseId(soTransactionDTO.getWarehouseId())
+                .unit(soTransactionDTO.getUnit())
+                .quantity(soTransactionDTO.getQuantity())
+                .unitCost(soTransactionDTO.getUnitCost())
+                .totalAmount(soTransactionDTO.getTotalAmount())
+                .key(StringUtils.buildMultiKey(soTransactionDTO.getSoHeaderId(), soTransactionDTO.getId()))
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
     public void update(RequestContext context, DoTransactionDTO dto) {
         this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
@@ -143,14 +169,6 @@ public class DoTransaction extends PersistableEntity<Long> {
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-    }
-
-    public static SoTransactionDTO toDTO(DoTransaction entity) {
-        return MapperUtils.map(entity, new SoTransactionDTO());
-    }
-
-    public static List<SoTransactionDTO> toDTOs(List<DoTransaction> entities) {
-        return entities.stream().map(DoTransaction::toDTO).collect(Collectors.toList());
     }
 
 }
