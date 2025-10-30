@@ -69,8 +69,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.updateBy, soh.version, soh.status
             )
             FROM SoHeader soh
-            JOIN SoTransaction sot ON sot.soHeaderId = sot.id
-            WHERE soh.companyId = :companyId
+            JOIN SoTransaction sot ON sot.soHeaderId = soh.id
+            WHERE soh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -81,7 +81,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
               AND (soh.status = 1)
             """)
     Page<SoHeaderDTO> searchForRef(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
