@@ -2,16 +2,22 @@ package com.xdp.so.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.SoTransactionRequest;
+import com.xdp.so.dto.response.InfoResponse;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.DoTransactionRepo;
+import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.service.support.SupportService;
+import com.xdp.so.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -21,11 +27,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.xdp.so.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.so.utils.ApplicationConstants.ValidationCode;
+import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Service
@@ -33,10 +41,12 @@ import static com.xdp.so.utils.ApplicationConstants.ValidationCode;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class SoTransactionService {
 
+    final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
     final DoTransactionRepo doTransactionRepo;
 
     final SoHeaderService soHeaderService;
+    final SupportService supportService;
 
     @Transactional(readOnly = true)
     public Page<SoTransactionDTO> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
@@ -53,7 +63,12 @@ public class SoTransactionService {
     }
 
     @Transactional
-    public List<SoTransaction> processSave(RequestContext context, Long soHeaderId, SoTransactionRequest request) {
+    public InfoResponse processSave(RequestContext context, Long soHeaderId, SoTransactionRequest request) {
+        InfoResponse response = InfoResponse.builder().error(false).build();
+
+        boolean showError = request.isShowError();
+        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
+
         SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
 
         // Chi cho phep cap nhat khi trang thai la New
@@ -69,38 +84,58 @@ public class SoTransactionService {
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
+            soHeaderService.calculateTotalAmount(context, soHeader, deleteIds);
             soTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
         if (ObjectUtils.isEmpty(DTOs)) {
-            return Collections.emptyList();
+            return response;
         }
 
         List<SoTransaction> processEntities = new ArrayList<>();
 
         // Lay du lieu cu de cap nhap
-        Map<Long, SoTransaction> existingByMap = soTransactionRepo.getSoTransactionBy(context.getCompanyId(), soHeaderId, deleteIds)
+        Map<Long, SoTransaction> existTransactionByMap = soTransactionRepo.getSoTransactionBy(context.getCompanyId(), soHeaderId, deleteIds)
                 .collect(Collectors.toMap(SoTransaction::getId, poTransaction -> poTransaction));
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
-            // Validate du lieu
-            validate(dto);
-
-            if (ObjectUtils.isEmpty(dto.getId())) {
-                processEntities.add(SoTransaction.create(context, soHeaderId, dto));
-            } else {
-                SoTransaction existing = existingByMap.get(dto.getId());
-                if (ObjectUtils.isEmpty(existing)) {
-                    throw new BusinessException(ValidationCode.not_found);
-                }
-                existing.update(context, dto);
-                processEntities.add(existing);
+            Long newId = SnowflakeId.getInstance().nextId();
+            Long id = Optional.ofNullable(dto.getId()).orElse(newId);
+            dto.setCheckId(id);
+            if (id < 0) {
+                dto.setId(newId);
             }
+
+            // Validate du lieu
+            validateConfirm(showError, infoMessages, id, dto);
+
+            SoTransaction transaction = existTransactionByMap.get(id);
+            if (ObjectUtils.isEmpty(transaction)) {
+                dto.setCode(generateCode(context, soHeader));
+                transaction = SoTransaction.create(context, soHeaderId, dto);
+            } else {
+                transaction.update(context, dto);
+            }
+            processEntities.add(transaction);
+
+            // Cap nhap du lieu giao dich
+            existTransactionByMap.put(transaction.getId(), transaction);
         });
 
-        return soTransactionRepo.saveAll(processEntities);
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+            return response;
+        }
+
+        // Xu ly tong tien
+        processTotalAmount(existTransactionByMap.values().stream().toList(), soHeader);
+
+        soTransactionRepo.saveAll(processEntities);
+
+        return response;
     }
 
     @Transactional
@@ -227,6 +262,54 @@ public class SoTransactionService {
         soTransactionRepo.save(entity);
     }
 
+    public void processTotalAmount(List<SoTransaction> transactions, SoHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (SoTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
+            }
+        }
+        header.setTotalAmount(totalAmount);
+
+        soHeaderRepo.save(header);
+    }
+
+    private void validateConfirm(
+            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long id, SoTransactionDTO dto
+    ) {
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "item",
+                    ValidationCode.so_transaction_not_blank_item_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "site",
+                    ValidationCode.so_transaction_not_blank_site_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "warehouse",
+                    ValidationCode.so_transaction_not_blank_warehouse_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getUnit())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "unit",
+                    ValidationCode.so_transaction_not_blank_unit
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "quantity",
+                    ValidationCode.so_transaction_not_blank_quantity
+            );
+        }
+    }
+
     private void validate(SoTransaction entity, SoTransactionDTO dto) {
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
@@ -260,6 +343,14 @@ public class SoTransactionService {
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
             throw new BusinessException(ValidationCode.so_transaction_not_blank_quantity);
         }
+    }
+
+    public String generateCode(RequestContext context, SoHeader header) {
+        return supportService.generateCode(
+                context,
+                ApplicationConstants.EntityType.so_transaction,
+                Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
+        );
     }
 
 }

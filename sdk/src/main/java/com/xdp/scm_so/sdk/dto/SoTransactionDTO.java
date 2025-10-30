@@ -16,6 +16,8 @@ import java.util.Date;
 // Giao dich don ban hang
 public class SoTransactionDTO extends XDPBaseDTO {
 
+    Long checkId;
+
     String code;
 
     // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)

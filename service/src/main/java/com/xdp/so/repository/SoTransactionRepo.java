@@ -151,4 +151,15 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("status") Integer status
     );
 
+    @Query("""
+                SELECT COALESCE(SUM(sot.totalAmount), 0), COALESCE(SUM(sot.discount), 0)
+                FROM SoTransaction sot
+                WHERE sot.companyId = :cid
+                  AND sot.soHeaderId = :headerId
+                  AND (:ignoreIds IS NULL OR sot.id NOT IN :ignoreIds)
+            """)
+    Object[] getTotalAndDiscount(@Param("cid") Long cid,
+                                 @Param("headerId") Long headerId,
+                                 @Param("ignoreIds") Set<Long> ignoreIds);
+
 }

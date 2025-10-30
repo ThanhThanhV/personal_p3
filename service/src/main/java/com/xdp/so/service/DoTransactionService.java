@@ -3,13 +3,16 @@ package com.xdp.so.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.InfoMessageDTO;
 import com.xdp.so.dto.RequestContext;
 import com.xdp.so.dto.request.DoTransactionRequest;
+import com.xdp.so.dto.response.InfoResponse;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
+import com.xdp.so.repository.DoHeaderRepo;
 import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
@@ -23,10 +26,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.xdp.so.utils.ApplicationConstants.*;
+import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Service
@@ -34,6 +39,7 @@ import static com.xdp.so.utils.ApplicationConstants.*;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class DoTransactionService {
 
+    final DoHeaderRepo doHeaderRepo;
     final DoTransactionRepo doTransactionRepo;
     final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
@@ -56,8 +62,14 @@ public class DoTransactionService {
     }
 
     @Transactional
-    public List<DoTransaction> processSave(RequestContext context, Long doHeaderId, DoTransactionRequest request) {
+    public InfoResponse processSave(RequestContext context, Long doHeaderId, DoTransactionRequest request) {
         Long cid = context.getCompanyId();
+
+        InfoResponse response = InfoResponse.builder().error(false).build();
+
+        boolean showError = request.isShowError();
+        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
+
         DoHeader doHeader = doHeaderService.getById(context, doHeaderId);
 
         // Chi cho phep cap nhat khi trang thai la New
@@ -78,7 +90,7 @@ public class DoTransactionService {
         }
 
         if (ObjectUtils.isEmpty(DTOs)) {
-            return Collections.emptyList();
+            return response;
         }
 
         List<DoTransactionDTO> processDTOs = new ArrayList<>();
@@ -109,11 +121,11 @@ public class DoTransactionService {
                 });
 
         // Lay du lieu cu de cap nhap
-        Map<String, DoTransaction> existingByMap = new HashMap<>();
+        Map<String, DoTransaction> existTransactionByMap = new HashMap<>();
         doTransactionRepo.getDoTransactionBy(cid, doHeaderId, deleteIds)
                 .forEach(dto -> {
                     String key = StringUtils.buildMultiKey(dto.getSoHeaderId(), dto.getSoTransactionId());
-                    existingByMap.put(key, dto);
+                    existTransactionByMap.put(key, dto);
                 });
 
         // Lay du lieu SoHeader theo soHeaderIds
@@ -135,51 +147,78 @@ public class DoTransactionService {
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         processDTOs.forEach(dto -> {
+            Long id = dto.getId();
+
             // Kiem tra SoHeader co ton tai khong
             SoHeader soHeader = soHeaderByMap.get(dto.getSoHeaderId());
             if (ObjectUtils.isEmpty(soHeader)) {
-                throw new BusinessException(ValidationCode.so_header_not_found);
+                handleInfoMessages(
+                        showError, infoMessages, id, "soHeader",
+                        ValidationCode.so_header_not_found
+                );
             }
 
             // Kiem tra SoTransaction co ton tai khong
             SoTransaction soTransaction = soTransactionByMap.get(dto.getSoTransactionId());
             if (ObjectUtils.isEmpty(soTransaction)) {
-                throw new BusinessException(ValidationCode.so_transaction_not_found);
+                handleInfoMessages(
+                        showError, infoMessages, id, "soTransaction",
+                        ValidationCode.so_transaction_not_found
+                );
             }
 
             Double oldQuantityDelivered = 0.0D;
 
             String key = StringUtils.buildMultiKey(dto.getSoHeaderId(), dto.getSoTransactionId());
-            DoTransaction existing = existingByMap.get(key);
-            if (ObjectUtils.isEmpty(existing)) {
+            DoTransaction transaction = existTransactionByMap.get(key);
+            if (ObjectUtils.isEmpty(transaction)) {
                 dto.setSoHeaderId(soHeader.getId());
                 dto.setSoHeaderCode(soHeader.getCode());
-                processEntities.add(DoTransaction.create(context, doHeader, dto));
+                transaction = DoTransaction.create(context, doHeader, dto);
+
             } else {
-                oldQuantityDelivered = existing.getQuantity();
-                existing.update(context, dto);
-                processEntities.add(existing);
+                oldQuantityDelivered = transaction.getQuantity();
+                transaction.update(context, dto);
             }
 
-            // Validate du lieu
-            validate(dto);
+            processEntities.add(transaction);
+
+            // Cap nhap du lieu giao dich
+            existTransactionByMap.put(key, transaction);
+
+            // Validate du lieu lai xem da dung chua
+            validateConfirm(showError, infoMessages, id, dto);
 
             // Cap nhat lai so luong da xuat tren SoTransaction
             Double currentQuantityDelivered = currentQuantityDeliveredByMap.getOrDefault(dto.getSoTransactionId(), 0.0) - oldQuantityDelivered;
             Double quantityDelivered = Optional.ofNullable(dto.getQuantity()).orElse(0.0) + currentQuantityDelivered;
             soTransaction.setQuantityDelivered(quantityDelivered);
             if (soTransaction.getQuantity() - soTransaction.getQuantityDelivered() < 0) {
-                throw new BusinessException(ValidationCode.so_transaction_check_exceed_delivered_quantity);
+                handleInfoMessages(
+                        showError, infoMessages, id, "quantity",
+                        ValidationCode.so_transaction_check_exceed_delivered_quantity
+                );
             }
             soTransactions.add(soTransaction);
         });
+
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+            return response;
+        }
+
+        // Xu ly tong tien
+        processTotalAmount(existTransactionByMap.values().stream().toList(), doHeader);
 
         // Luu du lieu SoTransaction da thuc hien cap nhat so luong xuat
         if (ObjectUtils.isNotEmpty(soTransactions)) {
             soTransactionRepo.saveAll(soTransactions);
         }
 
-        return doTransactionRepo.saveAll(processEntities);
+        doTransactionRepo.saveAll(processEntities);
+
+        return response;
     }
 
     @Transactional
@@ -228,6 +267,72 @@ public class DoTransactionService {
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByDoHeaderCode(RequestContext context, String doHeaderCode) {
         return doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
+    }
+
+    public void processTotalAmount(List<DoTransaction> transactions, DoHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (DoTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
+            }
+        }
+        header.setTotalAmount(totalAmount);
+
+        doHeaderRepo.save(header);
+    }
+
+    private void validateConfirm(
+            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long id, DoTransactionDTO dto
+    ) {
+        if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "doHeaderId",
+                    ValidationCode.do_transaction_not_blank_do_header_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getSoHeaderId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "soHeaderId",
+                    ValidationCode.do_transaction_not_blank_so_header_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getSoTransactionId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "soTransactionId",
+                    ValidationCode.do_transaction_not_blank_so_transaction_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "item",
+                    ValidationCode.do_transaction_not_blank_item_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "site",
+                    ValidationCode.do_transaction_not_blank_site_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "warehouse",
+                    ValidationCode.do_transaction_not_blank_warehouse_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getUnit())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "unit",
+                    ValidationCode.do_transaction_not_blank_unit
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "quantity",
+                    ValidationCode.do_transaction_not_blank_quantity
+            );
+        }
     }
 
     private void validate(RequestContext context, DoTransaction entity, DoTransactionDTO dto) {

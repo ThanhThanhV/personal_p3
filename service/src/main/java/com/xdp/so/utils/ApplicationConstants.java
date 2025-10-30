@@ -79,6 +79,28 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum GenCodeType {
+        TRANSCODE("TRANSCODE"),
+        SO_HEADER("SO_HEADER"),
+        PO_HEADER("DO_HEADER");
+
+        private final String value;
+
+        GenCodeType(String value) {
+            this.value = value;
+        }
+
+        public static GenCodeType fromValue(String value) {
+            for (GenCodeType genCodeType : GenCodeType.values()) {
+                if (genCodeType.getValue().equalsIgnoreCase(value)) {
+                    return genCodeType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Gen Code Type cho giá trị: " + value);
+        }
+    }
+
+    @Getter
     public enum Symbol {
         SLASH("/", "slash"),
         COLON(":", "colon"),
@@ -210,17 +232,19 @@ public class ApplicationConstants extends Constants {
         not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
         not_support_state_alike("1303", "common.validate.not_support.state_alike", "common.validate.not_support.state_alike"),
         // Exists
-        exists_code("1601", "common.validate.exists.code", "common.validate.exists.code"),
-        exists_data("1602", "common.validate.exists.data", "common.validate.exists.data"),
-        exists_data_detail("1602", "common.validate.exists.data_detail", "common.validate.exists.data_detail"),
+        exists_code("1400", "common.validate.exists.code", "common.validate.exists.code"),
+        exists_data("1401", "common.validate.exists.data", "common.validate.exists.data"),
+        exists_data_detail("1402", "common.validate.exists.data_detail", "common.validate.exists.data_detail"),
         // Request
-        request_invalid("1701", "common.validate.request.invalid", "common.validate.request.invalid"),
-        request_required("1702", "common.validate.request.required", "common.validate.request.required"),
-        request_in_workflow_or_finish("1703", "common.validate.request.workflow_or_finish", "common.validate.request.workflow_or_finish"),
+        request_invalid("1500", "common.validate.request.invalid", "common.validate.request.invalid"),
+        request_required("1501", "common.validate.request.required", "common.validate.request.required"),
+        request_in_workflow_or_finish("1502", "common.validate.request.workflow_or_finish", "common.validate.request.workflow_or_finish"),
+        // Format
+        format_field_code("1600", "common.validate.format.field_code", "common.validate.format.field_code"),
         // Workflow
-        workflow_config_not_found("2101", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
-        workflow_config_not_blank_code("2102", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
-        workflow_config_not_blank_type("2103", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
+        workflow_config_not_found("1700", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
+        workflow_config_not_blank_code("1701", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
+        workflow_config_not_blank_type("1702", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // SO Header
         so_header_not_found("3000", "so_header.validate.not_found", "so_header.validate.not_found"),
         so_header_not_blank_transaction("3100", "so_header.validate.not_blank.transaction", "so_header.validate.not_blank.transaction"),
