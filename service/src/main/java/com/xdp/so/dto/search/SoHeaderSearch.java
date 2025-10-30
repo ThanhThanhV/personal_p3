@@ -11,6 +11,7 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Set;
 
 @Setter
 @Getter
@@ -19,25 +20,6 @@ import java.util.Date;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class SoHeaderSearch extends BasicSearch {
-
-    @Builder.Default
-    String transType = "#";
-
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date fromDate;
-
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date toDate;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -61,10 +43,6 @@ public class SoHeaderSearch extends BasicSearch {
     @Builder.Default
     BigDecimal toTotalAmount = BigDecimal.valueOf(-1);
 
-    public void setTransType(String transType) {
-        this.transType = transType == null ? "#" : transType;
-    }
-
     public void setFromTotalAmount(BigDecimal fromTotalAmount) {
         this.fromTotalAmount = fromTotalAmount == null ? BigDecimal.valueOf(-1) : fromTotalAmount;
     }
@@ -85,16 +63,14 @@ public class SoHeaderSearch extends BasicSearch {
             search.setKeyword(search.getKeyword().toLowerCase());
         }
 
-        // transaction
-        if (search.getTransType() == null || search.getTransType().isEmpty()) {
-            search.setTransType(ApplicationConstants.Symbol.HASHTAG.getValue());
-        } else {
-            search.setTransType(search.getTransType());
+        // TransTypes
+        if (ObjectUtils.isEmpty(search.getTransTypes())) {
+            search.setTransTypes(Set.of(ApplicationConstants.Symbol.HASHTAG.getValue()));
         }
 
-        // status
-        if (search.getStatus() == null) {
-            search.setStatus(-1);
+        // Status
+        if (ObjectUtils.isEmpty(search.getStatuses())) {
+            search.setStatuses(Set.of(-1));
         }
 
         // fromTotalAmount

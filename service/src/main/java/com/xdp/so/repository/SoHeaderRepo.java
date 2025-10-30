@@ -35,8 +35,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                       )
-                 AND (:transType = '#' OR soh.transType = :transType)
-                 AND (:status = -1 OR soh.status = :status)
+                 AND ('#' IN :transTypes OR soh.transType IN :transTypes)
+                 AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
@@ -47,14 +47,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Page<SoHeaderDTO> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
-            @Param("transType") String transType,
+            @Param("transTypes") Set<String> transTypes,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("fromShippingDate") Date fromShippingDate,
             @Param("toShippingDate") Date toShippingDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
-            @Param("status") Integer status,
+            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 
@@ -76,12 +76,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
+              AND ('#' = :customerCode OR soh.customerCode = :customerCode)
               AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
               AND (soh.status = 1)
             """)
     Page<SoHeaderDTO> searchForRef(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );

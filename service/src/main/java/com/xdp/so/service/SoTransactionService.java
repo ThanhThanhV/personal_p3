@@ -150,6 +150,34 @@ public class SoTransactionService {
     }
 
     @Transactional
+    public void restoreData(RequestContext context, Set<Long> doTransactionIds) {
+        Map<Long, Double> soTransactionByMap = doTransactionRepo
+                .findByCompanyIdAndIdIn(context.getCompanyId(), doTransactionIds)
+                .collect(Collectors.toMap(
+                        DoTransaction::getSoTransactionId,
+                        DoTransaction::getQuantity,
+                        Double::sum
+                ));
+
+        if (ObjectUtils.isEmpty(soTransactionByMap)) {
+            return;
+        }
+
+        List<SoTransaction> soTransactions = soTransactionRepo
+                .findByCompanyIdAndIdIn(context.getCompanyId(), soTransactionByMap.keySet())
+                .peek(transaction -> {
+                    Double restoreQuantity = soTransactionByMap.getOrDefault(transaction.getId(), 0.0);
+                    Double oldQuantityDelivered = Optional.ofNullable(transaction.getQuantityDelivered()).orElse(0.0);
+                    transaction.setQuantityDelivered(oldQuantityDelivered - restoreQuantity);
+                    transaction.setModifiedDate(new Date());
+                    transaction.setUpdateBy(context.getRequester());
+                })
+                .collect(Collectors.toList());
+
+        soTransactionRepo.saveAll(soTransactions);
+    }
+
+    @Transactional
     public void updateTransactionDeliveredQuantity(RequestContext context, DoTransactionDTO dto) {
         updateTransactionDeliveredQuantityInternal(
                 context,

@@ -22,23 +22,7 @@ import java.util.Set;
 public class DoHeaderSearch extends BasicSearch {
 
     @Builder.Default
-    Set<String> transTypes = Set.of("#");
-
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date fromDate;
-
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date toDate;
+    Set<String> customerCodes = Set.of("#");
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -62,8 +46,8 @@ public class DoHeaderSearch extends BasicSearch {
     @Builder.Default
     BigDecimal toTotalAmount = BigDecimal.valueOf(-1);
 
-    public void setTransTypes(Set<String> transTypes) {
-        this.transTypes = ObjectUtils.isEmpty(transTypes) ? Set.of("#") : transTypes;
+    public void setCustomerCodes(Set<String> customerCodes) {
+        this.customerCodes = ObjectUtils.isEmpty(customerCodes) ? Set.of("#") : customerCodes;
     }
 
     public void setFromTotalAmount(BigDecimal fromTotalAmount) {
@@ -88,16 +72,19 @@ public class DoHeaderSearch extends BasicSearch {
             search.setKeyword(search.getKeyword().toLowerCase());
         }
 
-        // transaction
+        // transTypes
         if (ObjectUtils.isEmpty(search.getTransTypes())) {
             search.setTransTypes(Set.of(defaultValue));
-        } else {
-            search.setTransTypes(search.getTransTypes());
         }
 
-        // status
-        if (ObjectUtils.isEmpty(search.getStatus())) {
-            search.setStatus(-1);
+        // customers
+        if (ObjectUtils.isEmpty(search.getCustomerCodes())) {
+            search.setCustomerCodes(Set.of(defaultValue));
+        }
+
+        // customers
+        if (ObjectUtils.isEmpty(search.getStatuses())) {
+            search.setStatuses(Set.of(-1));
         }
 
         // fromTotalAmount

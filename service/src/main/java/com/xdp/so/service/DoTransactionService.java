@@ -73,6 +73,7 @@ public class DoTransactionService {
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
+            soTransactionService.restoreData(context, deleteIds);
             doTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
