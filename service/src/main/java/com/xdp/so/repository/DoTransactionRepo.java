@@ -143,4 +143,15 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             @Param("soTransactionIds") Set<Long> soTransactionIds
     );
 
+    @Query("""
+                SELECT COALESCE(SUM(dot.totalAmount), 0)
+                FROM DoTransaction dot
+                WHERE dot.companyId = :cid
+                  AND dot.soHeaderId = :headerId
+                  AND (:ignoreIds IS NULL OR dot.id NOT IN :ignoreIds)
+            """)
+    Object[] getTotalAndDiscount(@Param("cid") Long cid,
+                                 @Param("headerId") Long headerId,
+                                 @Param("ignoreIds") Set<Long> ignoreIds);
+
 }

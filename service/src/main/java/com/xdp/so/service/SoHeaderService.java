@@ -9,6 +9,7 @@ import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.model.SoHeader;
+import com.xdp.so.model.SoTransaction;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
@@ -27,6 +28,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -39,7 +41,7 @@ import java.util.stream.Stream;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class SoHeaderService {
 
-    final SoHeaderRepo repo;
+    final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
 
     final SupportService supportService;
@@ -49,7 +51,7 @@ public class SoHeaderService {
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
         SoHeaderSearch.setDefaultData(search);
-        return repo.search(
+        return soHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
                 search.getTransTypes(),
@@ -67,7 +69,7 @@ public class SoHeaderService {
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> searchForRef(RequestContext context, String keyword, String customerCode, boolean remainingStock, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        return repo.searchForRef(
+        return soHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
                 customerCode,
@@ -122,7 +124,7 @@ public class SoHeaderService {
         dto.setCode(generateCode(context, dto));
         validate(dto);
         SoHeader entity = SoHeader.create(context, dto);
-        return repo.save(entity);
+        return soHeaderRepo.save(entity);
     }
 
     @Transactional
@@ -130,35 +132,53 @@ public class SoHeaderService {
         SoHeader entity = getById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
-        return repo.save(entity);
+        return soHeaderRepo.save(entity);
     }
 
     @Transactional
     public SoHeader changeStatus(RequestContext context, Long id, Integer status) {
         SoHeader entity = getById(context, id);
         entity.changeStatus(context, status);
-        return repo.save(entity);
+        return soHeaderRepo.save(entity);
     }
 
     @Transactional(readOnly = true)
     public SoHeader getById(RequestContext context, Long id) {
-        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        return soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
     }
 
     @Transactional(readOnly = true)
     public Optional<SoHeader> getByCode(RequestContext context, String code) {
-        return repo.findByCompanyIdAndCode(context.getCompanyId(), code);
+        return soHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code);
     }
 
     @Transactional(readOnly = true)
     public Stream<SoHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return repo.getByIds(context.getCompanyId(), ids);
+        return soHeaderRepo.getByIds(context.getCompanyId(), ids);
+    }
+
+    @Transactional
+    public void calculateTotalAmount(RequestContext context, SoHeader header, Set<Long> ignoreTransactionIds) {
+        if (ObjectUtils.isEmpty(header)) {
+            return;
+        }
+
+        Object[] result = soTransactionRepo.getTotalAndDiscount(context.getCompanyId(), header.getId(), ignoreTransactionIds);
+        BigDecimal totalAmount = (BigDecimal) result[0];
+        BigDecimal totalDiscount = (BigDecimal) result[1];
+        BigDecimal totalAmountDiscount = totalAmount.subtract(totalDiscount);
+
+        header.setTotalOrderAmount(totalAmount);
+        header.setTotalDiscountValue(totalDiscount);
+        header.setTotalAmount(totalAmountDiscount);
+
+        soHeaderRepo.save(header);
     }
 
     @Transactional
     public SoHeader startRequest(RequestContext context, Long id) {
-        SoHeader entity = repo
+        SoHeader entity = soHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
 
@@ -192,7 +212,7 @@ public class SoHeaderService {
         );
 
         result.setStatus(ApplicationConstants.STATUS_PENDING);
-        repo.save(result);
+        soHeaderRepo.save(result);
 
         return result;
     }
@@ -201,19 +221,19 @@ public class SoHeaderService {
     public SoHeader cancelRequest(RequestContext context, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
 
-        SoHeader rootEntity = repo
+        SoHeader rootEntity = soHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
 
         if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
             rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
-            repo.save(rootEntity);
+            soHeaderRepo.save(rootEntity);
             return rootEntity;
         }
 
         SoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(ApplicationConstants.STATUS_CANCELLED);
-        repo.save(result);
+        soHeaderRepo.save(result);
 
         return result;
     }
@@ -228,7 +248,7 @@ public class SoHeaderService {
             throw new BusinessException(ValidationCode.request_invalid);
         }
 
-        SoHeader rootEntity = repo
+        SoHeader rootEntity = soHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
 
@@ -237,12 +257,12 @@ public class SoHeaderService {
             rootEntity.setState(state);
         }
 
-        repo.save(rootEntity);
+        soHeaderRepo.save(rootEntity);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        SoHeader entity = repo
+        SoHeader entity = soHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, processId));
 
