@@ -14,6 +14,7 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.ApplicationConstants.ValidationCode;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -51,24 +52,25 @@ public class SoHeaderService {
         return repo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getTransType(),
+                search.getTransTypes(),
                 search.getFromDate(),
                 search.getToDate(),
                 search.getFromShippingDate(),
                 search.getToShippingDate(),
                 search.getFromTotalAmount(),
                 search.getToTotalAmount(),
-                search.getStatus(),
+                search.getStatuses(),
                 pageable
         );
     }
 
     @Transactional(readOnly = true)
-    public Page<SoHeaderDTO> searchForRef(RequestContext context, String keyword, boolean remainingStock, Pageable pageable) {
+    public Page<SoHeaderDTO> searchForRef(RequestContext context, String keyword, String customerCode, boolean remainingStock, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         return repo.searchForRef(
                 context.getCompanyId(),
                 keyword,
+                customerCode,
                 remainingStock,
                 pageable
         );
@@ -165,7 +167,12 @@ public class SoHeaderService {
                 ApplicationConstants.STATUS_RE_OPEN
         );
         if (!statusAllows.contains(entity.getStatus())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
+            throw new BusinessException(ValidationCode.not_change_record);
+        }
+
+        boolean exists = soTransactionRepo.existsByCompanyIdAndSoHeaderId(context.getCompanyId(), id);
+        if (!exists) {
+            throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
         }
 
         String entityName = Pattern
@@ -218,7 +225,7 @@ public class SoHeaderService {
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
         if (Objects.equals(rootId, 0L) && Objects.equals(processInstanceId, 0L)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+            throw new BusinessException(ValidationCode.request_invalid);
         }
 
         SoHeader rootEntity = repo
@@ -254,20 +261,20 @@ public class SoHeaderService {
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_change_code);
+                throw new BusinessException(ValidationCode.so_header_not_change_code);
             }
         }
     }
 
     private void validateRequired(Object salesStyle, Object currency, Object exchangeRate) {
         if (ObjectUtils.isEmpty(salesStyle)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_sales_style);
+            throw new BusinessException(ValidationCode.so_header_not_blank_sales_style);
         }
         if (ObjectUtils.isEmpty(currency)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_currency);
+            throw new BusinessException(ValidationCode.so_header_not_blank_currency);
         }
         if (ObjectUtils.isEmpty(exchangeRate)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_exchange_rate);
+            throw new BusinessException(ValidationCode.so_header_not_blank_exchange_rate);
         }
     }
 

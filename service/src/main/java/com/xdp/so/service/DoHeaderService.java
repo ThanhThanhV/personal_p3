@@ -9,6 +9,7 @@ import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.DoHeaderRepo;
+import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -34,6 +35,7 @@ import java.util.stream.Stream;
 public class DoHeaderService {
 
     final DoHeaderRepo repo;
+    final DoTransactionRepo doTransactionRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -46,13 +48,14 @@ public class DoHeaderService {
                 context.getCompanyId(),
                 search.getKeyword(),
                 search.getTransTypes(),
+                search.getCustomerCodes(),
                 search.getFromDate(),
                 search.getToDate(),
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
                 search.getFromTotalAmount(),
                 search.getToTotalAmount(),
-                search.getStatus(),
+                search.getStatuses(),
                 pageable
         );
     }
@@ -118,6 +121,11 @@ public class DoHeaderService {
         );
         if (!statusAllows.contains(entity.getStatus())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
+        }
+
+        boolean exists = doTransactionRepo.existsByCompanyIdAndDoHeaderId(context.getCompanyId(), id);
+        if (!exists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
         }
 
         String entityName = Pattern

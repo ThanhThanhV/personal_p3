@@ -22,12 +22,18 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             FROM DoHeader dh
             WHERE dh.companyId = :companyId
                  AND (
-                        LOWER(CONCAT(COALESCE(dh.code, ''), COALESCE(dh.name, ''), COALESCE(dh.documentNo, '')))
+                        LOWER(CONCAT(
+                                COALESCE(dh.code, ''),
+                                COALESCE(dh.name, ''),
+                                COALESCE(dh.customerCode, ''),
+                                COALESCE(dh.documentNo, ''))
+                            )
                         LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                       )
                  AND ('#' IN :transTypes OR dh.transType IN :transTypes)
-                 AND (:status = -1 OR dh.status = :status)
+                 AND ('#' IN :customerCodes OR dh.customerCode IN :customerCodes)
+                 AND (-1 IN :statuses OR dh.status IN :statuses)
                  AND (dh.createDate >= COALESCE(:fromDate, dh.createDate))
                  AND (dh.createDate <= COALESCE(:toDate, dh.createDate))
                  AND (dh.documentDate >= COALESCE(:fromDocumentDate, dh.documentDate))
@@ -39,13 +45,14 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("transTypes") Set<String> transTypes,
+            @Param("customerCodes") Set<String> customerCodes,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("fromDocumentDate") Date fromDocumentDate,
             @Param("toDocumentDate") Date toDocumentDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
-            @Param("status") Integer status,
+            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 

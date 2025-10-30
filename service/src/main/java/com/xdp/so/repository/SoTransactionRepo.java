@@ -74,6 +74,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     Stream<SoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
+    boolean existsByCompanyIdAndSoHeaderId(Long companyId, Long soHeaderId);
+
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
     @Query("""

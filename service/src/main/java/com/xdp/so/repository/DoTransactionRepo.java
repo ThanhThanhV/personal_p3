@@ -47,7 +47,11 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     Optional<DoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
+    Stream<DoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
     Stream<DoTransaction> findByCompanyIdAndDoHeaderId(Long cid, Long doHeaderId);
+
+    boolean existsByCompanyIdAndDoHeaderId(Long companyId, Long doHeaderId);
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
