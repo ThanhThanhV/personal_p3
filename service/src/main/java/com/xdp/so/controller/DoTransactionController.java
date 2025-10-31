@@ -21,6 +21,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @Slf4j
 @RestController
 @RequestMapping("do-transaction")
@@ -57,6 +59,20 @@ public class DoTransactionController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.processSave(RequestContext.of(cid, uid), doHeaderId, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/update-quantity-inv")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> updateQuantityInv(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody Map<String, Double> updateByMap) {
+        try {
+            doTransactionService.updateQuantityInv(RequestContext.of(cid, uid), updateByMap);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

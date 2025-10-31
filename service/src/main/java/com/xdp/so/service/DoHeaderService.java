@@ -63,11 +63,12 @@ public class DoHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<DoHeader> searchForRef(RequestContext context, String keyword, Pageable pageable) {
+    public Page<DoHeader> searchForRef(RequestContext context, String keyword, boolean remainingStock, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         return doHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
+                remainingStock,
                 pageable
         );
     }

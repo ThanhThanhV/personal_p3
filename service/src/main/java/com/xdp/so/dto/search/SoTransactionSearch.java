@@ -21,9 +21,6 @@ public class SoTransactionSearch extends BasicSearch {
     @Builder.Default
     Long warehouseId = -1L;
 
-    @Builder.Default
-    boolean remainingStock = false;
-
     public void setItemId(Long itemId) {
         this.itemId = itemId == null ? -1L : itemId;
     }

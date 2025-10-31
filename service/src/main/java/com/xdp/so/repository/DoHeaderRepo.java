@@ -57,19 +57,22 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     );
 
     @Query("""
-            SELECT dh
-            FROM DoHeader dh
-            WHERE dh.companyId = :companyId
+            SELECT doh
+            FROM DoHeader doh
+            JOIN DoTransaction dot ON dot.doHeaderId = doh.id
+            WHERE doh.companyId = :companyId
               AND (
-                    LOWER(CONCAT(COALESCE(dh.code, ''), COALESCE(dh.name, ''), COALESCE(dh.transType, '')))
+                    LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''), COALESCE(doh.transType, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (dh.status = 1)
+              AND (:remainingStock = false OR (dot.quantity - COALESCE(dot.invQuantityReceived, 0) > 0))
+              AND (doh.status = 1)
             """)
     Page<DoHeader> searchForRef(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
