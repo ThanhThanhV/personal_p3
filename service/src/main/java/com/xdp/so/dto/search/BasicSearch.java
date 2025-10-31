@@ -52,6 +52,9 @@ public class BasicSearch {
     )
     Date toDate;
 
+    @Builder.Default
+    boolean remainingStock = false;
+
     public void setKeyword(String keyword) {
         this.keyword = keyword == null ? "#" : keyword;
     }

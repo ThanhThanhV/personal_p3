@@ -21,7 +21,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
                 dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, sot.quantityDelivered, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -34,6 +35,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
               AND (:siteId = -1L OR dot.siteId = :siteId)
               AND (:warehouseId = -1L OR dot.warehouseId = :warehouseId)
               AND (:status = -1 OR dot.status = :status)
+              AND (:remainingStock = false OR (dot.quantity - COALESCE(dot.invQuantityReceived, 0) > 0))
             """)
     Page<DoTransactionDTO> search(
             @Param("companyId") Long companyId,
@@ -41,6 +43,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
+            @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
     );
@@ -48,6 +51,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     Optional<DoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<DoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
+    Stream<DoTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
 
     Stream<DoTransaction> findByCompanyIdAndDoHeaderId(Long cid, Long doHeaderId);
 
@@ -72,7 +77,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
                 dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, sot.quantityDelivered, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -93,7 +99,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
                 dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, sot.quantityDelivered, dot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )

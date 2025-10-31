@@ -56,6 +56,7 @@ public class DoTransactionService {
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
+                search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
@@ -219,6 +220,27 @@ public class DoTransactionService {
         doTransactionRepo.saveAll(processEntities);
 
         return response;
+    }
+
+    @Transactional
+    public void updateQuantityInv(RequestContext context, Map<String, Double> updateByMap) {
+        if (ObjectUtils.isEmpty(updateByMap)) {
+            return;
+        }
+
+        Set<String> refCodes = updateByMap.keySet();
+
+        List<DoTransaction> transactions = doTransactionRepo
+                .findByCompanyIdAndCodeIn(context.getCompanyId(), refCodes)
+                .peek(transaction -> {
+                    Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
+                    transaction.setInvQuantityReceived(updateQuantity);
+                    transaction.setModifiedDate(new Date());
+                    transaction.setUpdateBy(context.getRequester());
+                })
+                .collect(Collectors.toList());
+
+        doTransactionRepo.saveAll(transactions);
     }
 
     @Transactional

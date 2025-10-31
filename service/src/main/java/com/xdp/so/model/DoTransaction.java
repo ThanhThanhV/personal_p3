@@ -90,6 +90,9 @@ public class DoTransaction extends PersistableEntity<Long> {
     // Tong tien = unitCost * quantity
     BigDecimal totalAmount;
 
+    // So luong da ghi nhan o kho
+    Double invQuantityReceived;
+
     @Column(columnDefinition = "text")
     String description;
 
