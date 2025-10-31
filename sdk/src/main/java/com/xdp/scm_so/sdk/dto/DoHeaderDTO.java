@@ -71,6 +71,9 @@ public class DoHeaderDTO extends XDPBaseDTO {
     // Nguoi yeu cau
     String requester;
 
+    // Trang thai giao hang
+    String deliveryStatus;
+
     Map<String, Object> description;
 
     // Nguoi phu trach

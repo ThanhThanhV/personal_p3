@@ -114,6 +114,9 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Nguoi yeu cau
     String requester;
 
+    // Trang thai giao hang
+    String deliveryStatus;
+
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
     Map<String, Object> description;
@@ -148,6 +151,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .exchangeRate(dto.getExchangeRate())
                 .totalAmount(dto.getTotalAmount())
                 .requester(dto.getRequester())
+                .deliveryStatus(dto.getDeliveryStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
                 .processInstanceId(dto.getProcessInstanceId())
@@ -177,6 +181,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setExchangeRate(dto.getExchangeRate());
         this.setTotalAmount(dto.getTotalAmount());
         this.setRequester(dto.getRequester());
+        this.setDeliveryStatus(dto.getDeliveryStatus());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
         this.setProcessInstanceId(dto.getProcessInstanceId());
