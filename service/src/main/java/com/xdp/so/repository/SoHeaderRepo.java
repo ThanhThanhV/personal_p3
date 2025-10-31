@@ -58,28 +58,44 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
-                soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
-                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status
-            )
-            FROM SoHeader soh
-            JOIN SoTransaction sot ON sot.soHeaderId = soh.id
-            WHERE soh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-              AND ('#' = :customerCode OR soh.customerCode = :customerCode)
-              AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
-              AND (soh.status = 1)
-            """)
+    @Query(
+            value = """
+                    SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                        soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
+                        soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                        soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                        soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                        soh.responsibleId, soh.processInstanceId, soh.state,
+                        soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                        soh.updateBy, soh.version, soh.status
+                    )
+                    FROM SoHeader soh
+                    JOIN SoTransaction sot ON sot.soHeaderId = soh.id
+                    WHERE soh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND ('#' = :customerCode OR soh.customerCode = :customerCode)
+                      AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
+                      AND (soh.status = 1)
+                    """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT soh.id)
+                    FROM SoHeader soh
+                    JOIN SoTransaction sot ON sot.soHeaderId = soh.id
+                    WHERE soh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND ('#' = :customerCode OR soh.customerCode = :customerCode)
+                      AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
+                      AND (soh.status = 1)
+                    """
+    )
     Page<SoHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
