@@ -201,6 +201,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         // this.setTotalOrderAmount(dto.getTotalOrderAmount());
         // this.setTotalDiscountValue(dto.getTotalDiscountValue());
         // this.setTotalAmount(dto.getTotalAmount());
+        this.setOrderStatus(dto.getOrderStatus());
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());

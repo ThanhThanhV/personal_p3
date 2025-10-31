@@ -2,11 +2,11 @@ package com.xdp.so.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.request.DoRequest;
 import com.xdp.so.cache.DoTransactionCacheService;
 import com.xdp.so.dto.RequestContext;
-import com.xdp.so.dto.request.DoTransactionRequest;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.service.DoTransactionService;
 import com.xdp.so.utils.ApplicationPermission;
@@ -53,7 +53,7 @@ public class DoTransactionController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable DoHeaderId") @PathVariable("doHeaderId") Long doHeaderId,
-            @Parameter(description = "Payload Request") @Valid @RequestBody DoTransactionRequest request
+            @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<DoTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.processSave(RequestContext.of(cid, uid), doHeaderId, request));
