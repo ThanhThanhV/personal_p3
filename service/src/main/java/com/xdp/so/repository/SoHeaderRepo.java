@@ -23,7 +23,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
                 soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
                 soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status
@@ -59,11 +59,11 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
                 soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
                 soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status
@@ -99,7 +99,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
                 soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
                 soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status

@@ -128,6 +128,9 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Nguoi yeu cau
     String requester;
 
+    // Trang thai don hang
+    String orderStatus;
+
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
     Map<String, Object> description;
@@ -165,6 +168,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .totalDiscountValue(dto.getTotalDiscountValue())
                 .totalAmount(dto.getTotalAmount())
                 .requester(dto.getRequester())
+                .orderStatus(dto.getOrderStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
                 .processInstanceId(dto.getProcessInstanceId())

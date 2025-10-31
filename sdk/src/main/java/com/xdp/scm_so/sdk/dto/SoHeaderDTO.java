@@ -99,6 +99,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Nguoi yeu cau
     String requester;
 
+    // Trang thai don hang
+    String orderStatus;
+
     Map<String, Object> description;
 
     // Nguoi phu trach
@@ -113,7 +116,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transType, String customerCode,
                        String debtLimit, String applicablePrice, String currency, String exchangeType, Date exchangeRateEffectDate,
                        Double exchangeRate, Date paymentDeadline, Date shippingDate, Date invoiceCancelDate,
-                       BigDecimal totalOrderAmount, BigDecimal totalDiscountValue, BigDecimal totalAmount, String requester,
+                       BigDecimal totalOrderAmount, BigDecimal totalDiscountValue, BigDecimal totalAmount, String requester, String orderStatus,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
                        String updateBy, Long version, Integer status) {
@@ -137,6 +140,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.totalDiscountValue = totalDiscountValue;
         this.totalAmount = totalAmount;
         this.requester = requester;
+        this.orderStatus = orderStatus;
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;

@@ -224,8 +224,12 @@ public class DoTransactionService {
     @Transactional
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
         validate(context, null, dto);
+
         soTransactionService.updateTransactionDeliveredQuantity(context, dto);
         DoHeader doHeader = doHeaderService.getById(context, doHeaderId);
+        SoHeader soHeader = soHeaderService.getById(context, dto.getSoHeaderId());
+
+        dto.setSoHeaderCode(soHeader.getCode());
         DoTransaction entity = DoTransaction.create(context, doHeader, dto);
         return doTransactionRepo.save(entity);
     }

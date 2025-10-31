@@ -128,7 +128,7 @@ public class DoTransaction extends PersistableEntity<Long> {
     public static DoTransaction create(RequestContext context, DoHeader header, DoTransactionDTO dto) {
         DoTransaction base = baseBuild(context, dto);
         base.setDoHeaderId(header.getId());
-        base.setSoHeaderCode(header.getCode());
+        base.setSoHeaderCode(dto.getSoHeaderCode());
         return base;
     }
 
