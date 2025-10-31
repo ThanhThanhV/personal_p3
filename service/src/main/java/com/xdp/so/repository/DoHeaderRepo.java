@@ -57,7 +57,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     );
 
     @Query("""
-            SELECT doh
+            SELECT DISTINCT doh
             FROM DoHeader doh
             JOIN DoTransaction dot ON dot.doHeaderId = doh.id
             WHERE doh.companyId = :companyId
