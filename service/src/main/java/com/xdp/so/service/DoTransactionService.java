@@ -2,11 +2,11 @@ package com.xdp.so.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
+import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
-import com.xdp.scm_so.sdk.dto.InfoMessageDTO;
 import com.xdp.so.dto.RequestContext;
-import com.xdp.so.dto.request.DoTransactionRequest;
-import com.xdp.so.dto.response.InfoResponse;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
@@ -62,7 +62,7 @@ public class DoTransactionService {
     }
 
     @Transactional
-    public InfoResponse processSave(RequestContext context, Long doHeaderId, DoTransactionRequest request) {
+    public InfoResponse processSave(RequestContext context, Long doHeaderId, TransactionRequest<DoTransactionDTO> request) {
         Long cid = context.getCompanyId();
 
         InfoResponse response = InfoResponse.builder().error(false).build();

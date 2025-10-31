@@ -100,6 +100,22 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.soHeaderId = soh.id
             WHERE sot.companyId = :companyId
+              AND (soh.id = :soHeaderId)
+            """)
+    Stream<SoTransactionDTO> getSoTransactionDTOsBy(
+            @Param("companyId") Long companyId,
+            @Param("soHeaderId") Long soHeaderId
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            WHERE sot.companyId = :companyId
               AND (soh.code = :poHeaderCode)
               AND (-1 = :status OR sot.status = :status)
             """)

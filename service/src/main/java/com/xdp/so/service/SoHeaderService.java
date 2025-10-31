@@ -2,6 +2,8 @@ package com.xdp.so.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.RequestContext;
@@ -46,6 +48,8 @@ public class SoHeaderService {
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<SoHeader> workflowService;
+
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
@@ -176,6 +180,21 @@ public class SoHeaderService {
     }
 
     @Transactional
+    public void processSoTransactionWithWarehouse(RequestContext context, Long soHeaderId, boolean restore) {
+        List<SoTransactionDTO> soTransactionDTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId).toList();
+        if (ObjectUtils.isEmpty(soTransactionDTOs)) {
+            throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
+        }
+
+        // Xu ly ton kho
+        TransactionRequest<SoTransactionDTO> soRequest = new TransactionRequest<>();
+        soRequest.setShowError(false);
+        soRequest.setRestore(restore);
+        soRequest.setTransactions(soTransactionDTOs);
+        sharedItemWarehouseAPI.processInventoryBySoTransaction(context.getCompanyId(), context.getRequester(), soRequest);
+    }
+
+    @Transactional
     public SoHeader startRequest(RequestContext context, Long id) {
         SoHeader entity = soHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), id)
@@ -189,10 +208,13 @@ public class SoHeaderService {
             throw new BusinessException(ValidationCode.not_change_record);
         }
 
-        boolean exists = soTransactionRepo.existsByCompanyIdAndSoHeaderId(context.getCompanyId(), id);
-        if (!exists) {
+        List<SoTransactionDTO> soTransactionDTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id).toList();
+        if (ObjectUtils.isEmpty(soTransactionDTOs)) {
             throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
         }
+
+        // Xu ly ton kho
+        processSoTransactionWithWarehouse(context, id, false);
 
         String entityName = Pattern
                 .compile("(?=\\p{Upper})")
@@ -229,6 +251,9 @@ public class SoHeaderService {
             soHeaderRepo.save(rootEntity);
             return rootEntity;
         }
+
+        // Xu ly ton kho
+        processSoTransactionWithWarehouse(context, rootId, true);
 
         SoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(ApplicationConstants.STATUS_CANCELLED);
