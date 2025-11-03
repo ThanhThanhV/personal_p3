@@ -1,7 +1,7 @@
 package com.xdp.scm_so.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.request.DoRequest;
 import com.xdp.scm_so.sdk.dto.response.DoResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +14,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class SharedDoTransactionAPI extends XDPAbstractApiClient {
@@ -32,7 +33,7 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmSoServiceKey);
     }
 
-    public List<SoTransactionDTO> getByHeaderId(Long cid, String uid, Long headerId) {
+    public List<DoTransactionDTO> getByHeaderId(Long cid, String uid, Long headerId) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "by-header", String.valueOf(headerId))
@@ -43,13 +44,35 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public List<SoTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
+    public List<DoTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "by-header", String.valueOf(headerCode))
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    public DoTransactionDTO getByCode(Long cid, String uid, String code) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmSoServiceURL)
+                .pathSegment("do-transaction", "get-by-code", code)
+                .toUriString();
+
+        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    public List<DoTransactionDTO> getByCodes(Long cid, String uid, Set<String> codes) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmSoServiceURL)
+                .path("/do-transaction/get-by-codes")
+                .toUriString();
+
+        return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
@@ -65,7 +88,7 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public void updateQuantityInv(Long cid, String uid, Map<Long, Double> updateByMap) {
+    public void updateQuantityInv(Long cid, String uid, Map<String, Double> updateByMap) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .path("/do-transaction/update-quantity-inv")

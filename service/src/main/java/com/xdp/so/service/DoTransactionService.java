@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.xdp.so.utils.ApplicationConstants.*;
 import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
@@ -283,6 +284,19 @@ public class DoTransactionService {
     public DoTransaction getById(RequestContext context, Long id) {
         return doTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(DoTransaction.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public DoTransactionDTO getByCode(RequestContext context, String code) {
+        return doTransactionRepo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(DoTransactionDTO.class, code));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
+        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByCodes(context.getCompanyId(), codes)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)

@@ -85,6 +85,48 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
             LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            WHERE dot.companyId = :cid
+              AND (dot.code = :code)
+              AND (dot.status IN (1, 2, 5))
+            """)
+    Optional<DoTransactionDTO> getByCode(
+            @Param("cid") Long cid,
+            @Param("code") String code
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            WHERE dot.companyId = :cid
+              AND (dot.code IN :codes)
+              AND (dot.status IN (1, 2, 5))
+            """)
+    Stream<DoTransactionDTO> getByCodes(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
             WHERE dot.companyId = :companyId
               AND (doh.code = :doHeaderCode)
               AND (-1 = :status OR dot.status = :status)
