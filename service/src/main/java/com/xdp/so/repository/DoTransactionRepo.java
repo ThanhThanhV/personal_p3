@@ -176,11 +176,13 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
             LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
             WHERE dot.companyId = :cid
+              AND (-1 = :siteId OR dot.siteId = :siteId)
               AND (dot.doHeaderId IN :headerIds)
               AND (doh.status = 1)
             """)
     Stream<DoTransactionDTO> getListDataByHeaderIds(
             @Param("cid") Long cid,
+            @Param("siteId") Long siteId,
             @Param("headerIds") Set<Long> headerIds
     );
 
@@ -197,11 +199,13 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
             LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
             WHERE dot.companyId = :cid
+              AND (-1 = :siteId OR dot.siteId = :siteId)
               AND (-1 IN :transactionIds OR dot.id IN :transactionIds)
               AND (doh.status = 1)
             """)
     Stream<DoTransactionDTO> getListDataByTransactionIds(
             @Param("cid") Long cid,
+            @Param("siteId") Long siteId,
             @Param("transactionIds") Set<Long> transactionIds
     );
 
