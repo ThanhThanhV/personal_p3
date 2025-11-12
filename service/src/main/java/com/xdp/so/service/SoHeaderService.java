@@ -1,12 +1,12 @@
 package com.xdp.so.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
@@ -70,11 +70,17 @@ public class SoHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<SoHeaderDTO> searchForRef(RequestContext context, String keyword, String customerCode, boolean remainingStock, Pageable pageable) {
+    public Page<SoHeaderDTO> searchForRef(
+            RequestContext context, String keyword, Long siteId,
+            String customerCode, boolean remainingStock, Pageable pageable
+    ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
+        siteId = Optional.ofNullable(siteId).orElse(-1L);
+
         return soHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
+                siteId,
                 customerCode,
                 remainingStock,
                 pageable
