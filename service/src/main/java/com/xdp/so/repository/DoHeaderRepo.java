@@ -67,11 +67,13 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR :keyword = '#'
                   )
               AND (:remainingStock = false OR (dot.quantity - COALESCE(dot.invQuantityReceived, 0) > 0))
+              AND (-1 = :siteId OR dot.siteId = :siteId)
               AND (doh.status = 1)
             """)
     Page<DoHeader> searchForRef(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );

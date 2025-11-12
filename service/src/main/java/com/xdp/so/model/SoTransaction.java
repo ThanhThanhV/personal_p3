@@ -25,7 +25,7 @@ import java.util.Optional;
         indexes = {
                 @Index(name = "so_transaction_idx_so_header", columnList = "companyId, soHeaderId"),
                 @Index(name = "so_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "so_transaction_idx_item", columnList = "companyId, item"),
+                @Index(name = "so_transaction_idx_item", columnList = "companyId, itemId"),
                 @Index(name = "so_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
         }
 )

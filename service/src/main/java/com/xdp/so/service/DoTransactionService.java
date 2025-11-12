@@ -13,7 +13,6 @@ import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
-import com.xdp.so.dto.request.BaseTransactionRequest;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;

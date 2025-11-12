@@ -77,6 +77,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             LIKE CONCAT('%', LOWER(:keyword), '%')
                             OR :keyword = '#'
                           )
+                      AND (-1 = :siteId OR sot.siteId = :siteId)
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
                       AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
                       AND (soh.status = 1)
@@ -91,6 +92,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             LIKE CONCAT('%', LOWER(:keyword), '%')
                             OR :keyword = '#'
                           )
+                      AND (-1 = :siteId OR sot.siteId = :siteId)
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
                       AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
                       AND (soh.status = 1)
@@ -99,6 +101,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Page<SoHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
+            @Param("siteId") Long siteId,
             @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
