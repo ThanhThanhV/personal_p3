@@ -6,7 +6,7 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;

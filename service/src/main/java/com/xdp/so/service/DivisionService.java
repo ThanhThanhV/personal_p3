@@ -6,7 +6,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.DivisionRequest;
 import com.xdp.so.dto.response.BasePurGroup;
 import com.xdp.so.dto.search.BasicSearch;

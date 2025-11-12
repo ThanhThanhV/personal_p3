@@ -2,7 +2,7 @@ package com.xdp.so.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.DistributionChannelRequest;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.service.DistributionChannelService;

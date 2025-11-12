@@ -1,11 +1,13 @@
 package com.xdp.scm_so.sdk.dto;
 
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Setter
 @Getter
@@ -19,6 +21,10 @@ public class DoTransactionDTO extends XDPBaseDTO {
     String type;
 
     String code;
+
+    Long refId;
+
+    String refCode;
 
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
     Long doHeaderId;
@@ -38,8 +44,13 @@ public class DoTransactionDTO extends XDPBaseDTO {
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
 
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
+
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
+
+    String itemAccountId;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
@@ -71,6 +82,8 @@ public class DoTransactionDTO extends XDPBaseDTO {
     String description;
 
     String key;
+
+    List<InfoExchangeDTO> infoExchanges;
 
     public DoTransactionDTO(Long id, String code, Long doHeaderId, String doHeaderCode, String soHeaderCode, Long soHeaderId, Long soTransactionId,
                             Long itemId, String itemName, Long siteId, Long warehouseId, String unit,

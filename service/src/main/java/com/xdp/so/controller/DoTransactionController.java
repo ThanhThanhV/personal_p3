@@ -1,12 +1,13 @@
 package com.xdp.so.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.request.DoRequest;
 import com.xdp.so.cache.DoTransactionCacheService;
-import com.xdp.so.dto.RequestContext;
+import com.xdp.so.dto.request.BaseTransactionRequest;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.service.DoTransactionService;
 import com.xdp.so.utils.ApplicationPermission;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -45,6 +47,20 @@ public class DoTransactionController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.search(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/list-by/for-inv")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListByForInv(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody List<BaseTransactionRequest> requests
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(doTransactionService.getListByForInv(com.xdp.lib.dto.RequestContext.of(cid, uid), requests));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

@@ -1,6 +1,6 @@
 package com.xdp.so.service;
 
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.WorkflowConfigRepo;
 import com.xdp.so.utils.ApplicationConstants;

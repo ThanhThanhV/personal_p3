@@ -1,12 +1,17 @@
 package com.xdp.so.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
-import com.xdp.so.dto.RequestContext;
+import com.xdp.so.dto.request.BaseTransactionRequest;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
@@ -22,6 +27,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,9 +55,12 @@ public class DoTransactionService {
     final SoTransactionService soTransactionService;
     final DoHeaderService doHeaderService;
 
+    final SharedItemAPI sharedItemAPI;
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+
     @Transactional(readOnly = true)
     public Page<DoTransactionDTO> search(RequestContext context, DoTransactionSearch search, Pageable pageable) {
-        return doTransactionRepo.search(
+        Page<DoTransactionDTO> page = doTransactionRepo.search(
                 context.getCompanyId(),
                 search.getDoHeaderId(),
                 search.getItemId(),
@@ -61,6 +70,76 @@ public class DoTransactionService {
                 search.getStatus(),
                 pageable
         );
+
+        List<DoTransactionDTO> list = page.stream().toList();
+
+        if (ObjectUtils.isEmpty(list)) {
+            return new PageImpl<>(list, pageable, 0);
+        }
+
+        processBindData(context, list, false);
+
+        return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoTransactionDTO> getListByForInv(RequestContext context, List<BaseTransactionRequest> requests) {
+        if (ObjectUtils.isEmpty(requests)) {
+            throw new BusinessException(ValidationCode.request_required);
+        }
+
+        Set<Long> headerIds = new HashSet<>();
+        Set<Long> transactionIds = new HashSet<>();
+
+        requests.forEach(request -> {
+            if (ObjectUtils.isEmpty(request.getId())) {
+                throw new BusinessException(ValidationCode.do_transaction_not_blank_id);
+            }
+            if (ObjectUtils.isEmpty(request.getType())) {
+                throw new BusinessException(ValidationCode.do_transaction_not_blank_type);
+            }
+
+            if ("HEADER".equalsIgnoreCase(request.getType())) {
+                headerIds.add(request.getId());
+            } else if ("TRANSACTION".equalsIgnoreCase(request.getType())) {
+                transactionIds.add(request.getId());
+            }
+        });
+
+        if (headerIds.equals(Set.of(-1L)) && transactionIds.equals(Set.of(-1L))) {
+            return Collections.emptyList();
+        }
+
+        List<DoTransactionDTO> result = new ArrayList<>(doTransactionRepo
+                .getListDataByHeaderIds(context.getCompanyId(), headerIds)
+                .toList());
+
+        Set<Long> existingIds = result.stream()
+                .map(DoTransactionDTO::getId)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isNotEmpty(existingIds) && ObjectUtils.isNotEmpty(transactionIds)) {
+            // Lay cac transactionIds con thieu
+            Set<Long> missingIds = transactionIds.stream()
+                    .filter(id -> !existingIds.contains(id))
+                    .collect(Collectors.toSet());
+
+            List<DoTransactionDTO> missingDTOs = missingIds.isEmpty()
+                    ? List.of()
+                    : doTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), missingIds).toList();
+
+            result.addAll(missingDTOs);
+        } else {
+            List<DoTransactionDTO> filterDTOs = (ObjectUtils.isEmpty(transactionIds))
+                    ? List.of()
+                    : doTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), transactionIds).toList();
+
+            result.addAll(filterDTOs);
+        }
+
+        processBindData(context, result, true);
+
+        return result;
     }
 
     @Transactional
@@ -319,6 +398,52 @@ public class DoTransactionService {
         header.setTotalAmount(totalAmount);
 
         doHeaderRepo.save(header);
+    }
+
+    private void processBindData(RequestContext context, List<DoTransactionDTO> list, boolean hasRef) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+
+        List<Long> itemIds = new ArrayList<>();
+        List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
+        list.forEach(dto -> {
+            if (hasRef) {
+                dto.setRefCode(dto.getCode());
+                dto.setRefId(dto.getId());
+            }
+            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
+                itemIds.add(dto.getItemId());
+            }
+
+            InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
+                    .siteId(dto.getSiteId())
+                    .warehouseId(dto.getWarehouseId())
+                    .itemId(dto.getItemId())
+                    .build();
+            exchangeDTOs.add(infoExchangeDTO);
+        });
+
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
+
+        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
+        Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
+                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
+                : new HashMap<>();
+
+        list.forEach(dto -> {
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
+            dto.setItemAccountId(itemDTO.getAccountId());
+
+            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+            List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
+            dto.setInfoExchanges(infoExchanges);
+        });
     }
 
     private void validateConfirm(

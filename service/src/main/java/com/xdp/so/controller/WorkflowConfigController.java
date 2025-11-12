@@ -3,7 +3,7 @@ package com.xdp.so.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.service.WorkflowConfigService;
 import io.swagger.v3.oas.annotations.Parameter;

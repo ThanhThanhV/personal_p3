@@ -164,6 +164,48 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            WHERE dot.companyId = :cid
+              AND (dot.doHeaderId IN :headerIds)
+              AND (doh.status = 1)
+            """)
+    Stream<DoTransactionDTO> getListDataByHeaderIds(
+            @Param("cid") Long cid,
+            @Param("headerIds") Set<Long> headerIds
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            WHERE dot.companyId = :cid
+              AND (-1 IN :transactionIds OR dot.id IN :transactionIds)
+              AND (doh.status = 1)
+            """)
+    Stream<DoTransactionDTO> getListDataByTransactionIds(
+            @Param("cid") Long cid,
+            @Param("transactionIds") Set<Long> transactionIds
+    );
+
+    @Query("""
                 SELECT COALESCE(SUM(dot.quantity), 0)
                 FROM DoTransaction dot
                 JOIN DoHeader doh ON doh.id = dot.doHeaderId
