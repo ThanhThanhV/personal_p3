@@ -8,6 +8,8 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.request.IDTypeRequest;
+import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
@@ -83,13 +85,16 @@ public class DoTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<DoTransactionDTO> getListByForInv(RequestContext context, List<BaseTransactionRequest> requests) {
-        if (ObjectUtils.isEmpty(requests)) {
+    public List<DoTransactionDTO> getListByForInv(RequestContext context, SiteRequest siteRequest) {
+        if (ObjectUtils.isEmpty(siteRequest)) {
             throw new BusinessException(ValidationCode.request_required);
         }
 
         Set<Long> headerIds = new HashSet<>();
         Set<Long> transactionIds = new HashSet<>();
+
+        Long siteId = siteRequest.getSiteId();
+        List<IDTypeRequest> requests = siteRequest.getRequests();
 
         requests.forEach(request -> {
             if (ObjectUtils.isEmpty(request.getId())) {
@@ -111,7 +116,7 @@ public class DoTransactionService {
         }
 
         List<DoTransactionDTO> result = new ArrayList<>(doTransactionRepo
-                .getListDataByHeaderIds(context.getCompanyId(), headerIds)
+                .getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds)
                 .toList());
 
         Set<Long> existingIds = result.stream()
@@ -126,13 +131,13 @@ public class DoTransactionService {
 
             List<DoTransactionDTO> missingDTOs = missingIds.isEmpty()
                     ? List.of()
-                    : doTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), missingIds).toList();
+                    : doTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, missingIds).toList();
 
             result.addAll(missingDTOs);
         } else {
             List<DoTransactionDTO> filterDTOs = (ObjectUtils.isEmpty(transactionIds))
                     ? List.of()
-                    : doTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), transactionIds).toList();
+                    : doTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds).toList();
 
             result.addAll(filterDTOs);
         }
