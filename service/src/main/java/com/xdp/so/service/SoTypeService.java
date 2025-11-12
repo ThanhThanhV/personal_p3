@@ -1,6 +1,6 @@
 package com.xdp.so.service;
 
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.TypeRequest;
 import com.xdp.so.dto.response.BaseType;
 import com.xdp.so.dto.search.BasicSearch;

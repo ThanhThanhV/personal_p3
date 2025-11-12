@@ -1,6 +1,6 @@
 package com.xdp.so.model;
 
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.CodeGeneratorRequest;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.lib.models.PersistableEntity;

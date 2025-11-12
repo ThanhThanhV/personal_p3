@@ -4,7 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.service.SoTransactionService;
 import com.xdp.so.utils.ApplicationPermission;
