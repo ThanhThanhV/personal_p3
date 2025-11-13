@@ -3,16 +3,17 @@ package com.xdp.so.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -29,6 +30,9 @@ import java.util.Optional;
         name = "so_header",
         indexes = {
                 @Index(name = "so_header_unique", columnList = "companyId, code", unique = true),
+                @Index(name = "so_header_idx_trans_code", columnList = "companyId, transCode"),
+                @Index(name = "so_header_idx_code", columnList = "companyId, code"),
+                @Index(name = "so_header_idx_transaction", columnList = "companyId, transaction"),
                 @Index(name = "so_header_idx_status", columnList = "companyId, status"),
         }
 )
@@ -54,9 +58,15 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 30)
     String salesStyle;
 
-    // Loai giao dich (Lay tu Category loai giao dich)
+    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Column(length = 15)
+    String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
     @Column(length = 15)
     String transType;
+
+    String transaction;
 
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
@@ -146,6 +156,9 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
+        String transType = dto.getTransType().toUpperCase();
+        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+
         Long id = SnowflakeId.getInstance().nextId();
         return SoHeader.builder()
                 .id(id)
@@ -153,7 +166,9 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .name(dto.getName())
                 .type(dto.getType())
                 .salesStyle(dto.getSalesStyle())
-                .transType(dto.getTransType())
+                .transCode(dto.getTransCode())
+                .transType(transType)
+                .transaction(transaction)
                 .customerCode(dto.getCustomerCode())
                 .debtLimit(dto.getDebtLimit())
                 .applicablePrice(dto.getApplicablePrice())
@@ -183,11 +198,16 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, SoHeaderDTO dto) {
+        String transType = dto.getTransType().toUpperCase();
+        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setSalesStyle(dto.getSalesStyle());
-        this.setTransType(dto.getTransType());
+        this.setTransCode(dto.getTransCode());
+        this.setTransType(transType);
+        this.setTransaction(transaction);
         this.setCustomerCode(dto.getCustomerCode());
         this.setDebtLimit(dto.getDebtLimit());
         this.setApplicablePrice(dto.getApplicablePrice());

@@ -13,6 +13,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -29,6 +30,9 @@ import java.util.Optional;
         name = "do_header",
         indexes = {
                 @Index(name = "do_header_unique", columnList = "companyId, code", unique = true),
+                @Index(name = "do_header_idx_trans_code", columnList = "companyId, transCode"),
+                @Index(name = "do_header_idx_code", columnList = "companyId, code"),
+                @Index(name = "do_header_idx_transaction", columnList = "companyId, transaction"),
                 @Index(name = "do_header_idx_status", columnList = "companyId, status"),
         }
 )
@@ -54,9 +58,15 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 30)
     String salesStyle;
 
-    // Loai giao dich (Lay tu Category loai giao dich)
+    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Column(length = 15)
+    String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
     @Column(length = 15)
     String transType;
+
+    String transaction;
 
     // Ngay giao dich
     @Temporal(TemporalType.TIMESTAMP)
@@ -132,6 +142,9 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static DoHeader create(RequestContext context, DoHeaderDTO dto) {
+        String transType = dto.getTransType().toUpperCase();
+        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+
         Long id = SnowflakeId.getInstance().nextId();
         return DoHeader.builder()
                 .id(id)
@@ -139,8 +152,10 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .name(dto.getName())
                 .type(dto.getType())
                 .salesStyle(dto.getSalesStyle())
-                .transType(dto.getTransType())
+                .transCode(dto.getTransCode())
+                .transType(transType)
                 .transDate(dto.getTransDate())
+                .transaction(transaction)
                 .period(dto.getPeriod())
                 .customerCode(dto.getCustomerCode())
                 .documentNo(dto.getDocumentNo())
@@ -166,12 +181,17 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, DoHeaderDTO dto) {
+        String transType = dto.getTransType().toUpperCase();
+        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setSalesStyle(dto.getSalesStyle());
-        this.setTransType(dto.getTransType());
+        this.setTransCode(dto.getTransCode());
+        this.setTransType(transType);
         this.setTransDate(dto.getTransDate());
+        this.setTransaction(transaction);
         this.setPeriod(dto.getPeriod());
         this.setCustomerCode(dto.getCustomerCode());
         this.setDocumentNo(dto.getDocumentNo());

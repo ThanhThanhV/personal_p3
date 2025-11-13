@@ -31,6 +31,9 @@ public class BasicSearch {
     Set<String> transTypes = Set.of("#");
 
     @Builder.Default
+    Set<String> transCodes = Set.of("#");
+
+    @Builder.Default
     Integer status = -1;
 
     @Builder.Default
@@ -65,6 +68,10 @@ public class BasicSearch {
 
     public void setTransTypes(Set<String> transTypes) {
         this.transTypes = ObjectUtils.isEmpty(transTypes) ? Set.of("#") : transTypes;
+    }
+
+    public void setTransCodes(Set<String> transCodes) {
+        this.transCodes = ObjectUtils.isEmpty(transCodes) ? Set.of("#") : transCodes;
     }
 
     public void setStatus(Integer status) {

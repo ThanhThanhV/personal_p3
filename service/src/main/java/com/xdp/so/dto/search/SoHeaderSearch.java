@@ -52,20 +52,22 @@ public class SoHeaderSearch extends BasicSearch {
     }
 
     public static void setDefaultData(SoHeaderSearch search) {
+        String defaultValue = ApplicationConstants.Symbol.HASHTAG.getValue();
+
         if (search == null) {
             search = SoHeaderSearch.builder().build();
         }
 
         // keyword
         if (search.getKeyword() == null || search.getKeyword().isEmpty()) {
-            search.setKeyword(ApplicationConstants.Symbol.HASHTAG.getValue());
+            search.setKeyword(defaultValue);
         } else {
             search.setKeyword(search.getKeyword().toLowerCase());
         }
 
         // TransTypes
-        if (ObjectUtils.isEmpty(search.getTransTypes())) {
-            search.setTransTypes(Set.of(ApplicationConstants.Symbol.HASHTAG.getValue()));
+        if (ObjectUtils.isEmpty(search.getTransCodes())) {
+            search.setTransCodes(Set.of(defaultValue));
         }
 
         // Status

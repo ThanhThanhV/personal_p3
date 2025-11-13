@@ -20,8 +20,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
-                soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
                 soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
@@ -35,7 +35,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                       )
-                 AND ('#' IN :transTypes OR soh.transType IN :transTypes)
+                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
@@ -47,7 +47,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Page<SoHeaderDTO> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
-            @Param("transTypes") Set<String> transTypes,
+            @Param("transCodes") Set<String> transCodes,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("fromShippingDate") Date fromShippingDate,
@@ -61,8 +61,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     @Query(
             value = """
                     SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
-                        soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
-                        soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                        soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                        soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
                         soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                         soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                         soh.responsibleId, soh.processInstanceId, soh.state,
@@ -115,8 +115,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transType, soh.customerCode,
-                soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
                 soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,

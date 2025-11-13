@@ -31,7 +31,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                         LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                       )
-                 AND ('#' IN :transTypes OR dh.transType IN :transTypes)
+                 AND ('#' IN :transCodes OR dh.transCode IN :transCodes)
                  AND ('#' IN :customerCodes OR dh.customerCode IN :customerCodes)
                  AND (-1 IN :statuses OR dh.status IN :statuses)
                  AND (dh.createDate >= COALESCE(:fromDate, dh.createDate))
@@ -44,7 +44,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     Page<DoHeader> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
-            @Param("transTypes") Set<String> transTypes,
+            @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
