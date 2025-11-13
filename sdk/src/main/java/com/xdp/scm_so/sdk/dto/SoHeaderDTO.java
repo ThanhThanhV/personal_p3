@@ -30,8 +30,13 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Kieu ban hang
     String salesStyle;
 
-    // Loai giao dich (Lay tu Category loai giao dich)
+    // Loai giao dich lay tu MD transactionType lay truong Code
+    String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
     String transType;
+
+    String transaction;
 
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
@@ -113,10 +118,11 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     List<SoTransactionDTO> soTransactionDTOs;
 
-    public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transType, String customerCode,
-                       String debtLimit, String applicablePrice, String currency, String exchangeType, Date exchangeRateEffectDate,
-                       Double exchangeRate, Date paymentDeadline, Date shippingDate, Date invoiceCancelDate,
-                       BigDecimal totalOrderAmount, BigDecimal totalDiscountValue, BigDecimal totalAmount, String requester, String orderStatus,
+    public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
+                       String transaction, String customerCode, String debtLimit, String applicablePrice, String currency,
+                       String exchangeType, Date exchangeRateEffectDate, Double exchangeRate, Date paymentDeadline,
+                       Date shippingDate, Date invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
+                       BigDecimal totalAmount, String requester, String orderStatus,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
                        String updateBy, Long version, Integer status) {
@@ -125,7 +131,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.name = name;
         this.type = type;
         this.salesStyle = salesStyle;
+        this.transCode = transCode;
         this.transType = transType;
+        this.transaction = transaction;
         this.customerCode = customerCode;
         this.debtLimit = debtLimit;
         this.applicablePrice = applicablePrice;

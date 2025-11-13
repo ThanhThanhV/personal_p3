@@ -49,7 +49,7 @@ public class DoHeaderService {
         return doHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getTransTypes(),
+                search.getTransCodes(),
                 search.getCustomerCodes(),
                 search.getFromDate(),
                 search.getToDate(),
@@ -229,11 +229,11 @@ public class DoHeaderService {
     }
 
     private void validate(DoHeaderDTO dto) {
-        validateRequired(dto.getTransType(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransCode(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(DoHeaderDTO dto, DoHeader entity) {
-        validateRequired(dto.getTransType(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransCode(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -242,9 +242,9 @@ public class DoHeaderService {
         }
     }
 
-    private void validateRequired(Object transType, Object transDate, Object period, Object currency, Object exchangeRate) {
-        if (ObjectUtils.isEmpty(transType)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_type);
+    private void validateRequired(Object transCode, Object transDate, Object period, Object currency, Object exchangeRate) {
+        if (ObjectUtils.isEmpty(transCode)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_code);
         }
         if (ObjectUtils.isEmpty(transDate)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_date);

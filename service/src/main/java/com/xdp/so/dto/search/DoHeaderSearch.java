@@ -73,8 +73,8 @@ public class DoHeaderSearch extends BasicSearch {
         }
 
         // transTypes
-        if (ObjectUtils.isEmpty(search.getTransTypes())) {
-            search.setTransTypes(Set.of(defaultValue));
+        if (ObjectUtils.isEmpty(search.getTransCodes())) {
+            search.setTransCodes(Set.of(defaultValue));
         }
 
         // customers

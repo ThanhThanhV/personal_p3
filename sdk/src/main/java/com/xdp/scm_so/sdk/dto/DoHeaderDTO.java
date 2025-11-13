@@ -1,6 +1,7 @@
 package com.xdp.scm_so.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -29,8 +30,15 @@ public class DoHeaderDTO extends XDPBaseDTO {
     // Kieu ban hang
     String salesStyle;
 
-    // Loai giao dich (Lay tu Category loai giao dich)
+    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Column(length = 15)
+    String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
+    @Column(length = 15)
     String transType;
+
+    String transaction;
 
     // Ngay giao dich
     Date transDate;

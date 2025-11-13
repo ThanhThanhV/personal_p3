@@ -57,7 +57,7 @@ public class SoHeaderService {
         return soHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getTransTypes(),
+                search.getTransCodes(),
                 search.getFromDate(),
                 search.getToDate(),
                 search.getFromShippingDate(),
@@ -303,11 +303,11 @@ public class SoHeaderService {
     }
 
     private void validate(SoHeaderDTO dto) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransCode(), dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(SoHeaderDTO dto, SoHeader entity) {
-        validateRequired(dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransCode(), dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -316,7 +316,10 @@ public class SoHeaderService {
         }
     }
 
-    private void validateRequired(Object salesStyle, Object currency, Object exchangeRate) {
+    private void validateRequired(Object transCode, Object salesStyle, Object currency, Object exchangeRate) {
+        if (ObjectUtils.isEmpty(transCode)) {
+            throw new BusinessException(ValidationCode.so_header_not_blank_trans_code);
+        }
         if (ObjectUtils.isEmpty(salesStyle)) {
             throw new BusinessException(ValidationCode.so_header_not_blank_sales_style);
         }
