@@ -79,6 +79,27 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum BusinessType {
+        SO("SO"),
+        DO("DO");
+
+        private final String value;
+
+        BusinessType(String value) {
+            this.value = value;
+        }
+
+        public static BusinessType fromValue(String value) {
+            for (BusinessType businessType : BusinessType.values()) {
+                if (businessType.getValue().equalsIgnoreCase(value)) {
+                    return businessType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Business Type cho giá trị: " + value);
+        }
+    }
+
+    @Getter
     public enum GenCodeType {
         TRANSCODE("TRANSCODE"),
         SO_HEADER("SO_HEADER"),
@@ -255,6 +276,7 @@ public class ApplicationConstants extends Constants {
         so_header_not_change_code("3200", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
         // SO Transaction
         so_transaction_not_found("4000", "so_transaction.validate.not_found", "so_transaction.validate.not_found"),
+        so_transaction_not_found_item_id("4001", "so_transaction.validate.not_found.item_id", "so_transaction.validate.not_found.item_id"),
         so_transaction_not_blank_so_header_id("4100", "so_transaction.validate.not_blank.so_header_id", "so_transaction.validate.not_blank.po_header_id"),
         so_transaction_not_blank_item_id("4101", "so_transaction.validate.not_blank.item_id", "so_transaction.validate.not_blank.item_id"),
         so_transaction_not_blank_site_id("4102", "so_transaction.validate.not_blank.site_id", "so_transaction.validate.not_blank.site_id"),
