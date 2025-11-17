@@ -1,5 +1,6 @@
 package com.xdp.so.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
@@ -7,10 +8,10 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.lib.dto.RequestContext;
-import com.xdp.so.dto.request.SoTransactionRequest;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
@@ -19,6 +20,7 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.ApplicationConstants.BusinessType;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +51,8 @@ public class SoTransactionService {
     final SoHeaderService soHeaderService;
     final SupportService supportService;
 
+    final TransactionProcessor transactionProcessor;
+
     @Transactional(readOnly = true)
     public Page<SoTransactionDTO> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
         return soTransactionRepo.search(
@@ -61,6 +65,29 @@ public class SoTransactionService {
                 search.getStatus(),
                 pageable
         );
+    }
+
+    public InfoResponse processSaveV2(
+            RequestContext context, Long headerId,
+            TransactionRequest<SoTransactionDTO> request
+    ) {
+        SoHeaderDTO soHeaderDTO = soHeaderService.getById(context, headerId);
+
+        // Chi xoa duoc khi PO Header o trang thai MOI
+        if (!Objects.equals(soHeaderDTO.getStatus(), STATUS_NEW)) {
+            return InfoResponse.builder().error(false).build();
+        }
+
+        // Xu ly luu du lieu
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.SO.getValue(), soHeaderDTO, request);
+
+        InfoResponse response = InfoResponse.builder().build();
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        }
+
+        return response;
     }
 
     @Transactional

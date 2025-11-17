@@ -151,6 +151,25 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
+                AND (soh.code IN :codes)
+            """)
+    Stream<SoHeaderDTO> getByCodes(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
                 AND (soh.id = :id)
             """)
     Optional<SoHeaderDTO> getById(Long cid, Long id);

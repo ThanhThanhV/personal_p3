@@ -68,6 +68,18 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
+            )
+            FROM SoTransaction sot
+            WHERE sot.companyId = :cid
+              AND (sot.id IN (:ids))
+            """)
+    Stream<SoTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
     Optional<SoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<SoTransaction> findByCompanyIdAndSoHeaderId(Long cid, Long soHeaderId);
