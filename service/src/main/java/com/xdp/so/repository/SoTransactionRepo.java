@@ -168,6 +168,25 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            WHERE sot.companyId = :companyId
+              AND (sot.soHeaderId = :soHeaderId)
+              AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
+              AND (-1 = :status OR sot.status = :status)
+            """)
+    Stream<SoTransactionDTO> getSoTransactionDTOsBy(
+            @Param("companyId") Long companyId,
+            @Param("soHeaderId") Long soHeaderId,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
                 SELECT COALESCE(SUM(sot.totalAmount), 0), COALESCE(SUM(sot.discount), 0)
                 FROM SoTransaction sot
                 WHERE sot.companyId = :cid
