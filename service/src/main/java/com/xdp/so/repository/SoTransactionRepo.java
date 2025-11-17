@@ -75,6 +75,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.soHeaderId = soh.id
             WHERE sot.companyId = :cid
               AND (sot.id IN (:ids))
             """)
