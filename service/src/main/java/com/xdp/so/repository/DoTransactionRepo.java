@@ -180,6 +180,28 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            WHERE dot.companyId = :companyId
+              AND (-1 IN :soHeaderId OR doh.id IN :soHeaderId)
+              AND (-1 IN :ignoreIds OR dot.id NOT IN :ignoreIds)
+            """)
+    Stream<DoTransactionDTO> getDoTransactionDTOsBy(
+            @Param("companyId") Long companyId,
+            @Param("soHeaderId") Long soHeaderId,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON dot.doHeaderId = doh.id
             LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
             WHERE dot.companyId = :cid
               AND (-1 = :siteId OR dot.siteId = :siteId)

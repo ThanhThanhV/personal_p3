@@ -73,7 +73,7 @@ public class SoTransactionService {
     ) {
         SoHeaderDTO soHeaderDTO = soHeaderService.getById(context, headerId);
 
-        // Chi xoa duoc khi PO Header o trang thai MOI
+        // Chi xoa duoc khi SO Header o trang thai MOI
         if (!Objects.equals(soHeaderDTO.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
         }

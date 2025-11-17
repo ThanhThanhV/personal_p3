@@ -15,6 +15,7 @@ import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.so.dto.search.DoTransactionSearch;
+import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.SoHeader;
@@ -58,6 +59,8 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     final SoTransactionService soTransactionService;
     final DoHeaderService doHeaderService;
 
+    final TransactionProcessor transactionProcessor;
+
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
@@ -83,6 +86,29 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         processBindData(context, list, false);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    public InfoResponse processSaveV2(
+            RequestContext context, Long headerId,
+            TransactionRequest<DoTransactionDTO> request
+    ) {
+        DoHeaderDTO doHeaderDTO = doHeaderService.getById(context, headerId);
+
+        // Chi xoa duoc khi DO Header o trang thai MOI
+        if (!Objects.equals(doHeaderDTO.getStatus(), STATUS_NEW)) {
+            return InfoResponse.builder().error(false).build();
+        }
+
+        // Xu ly luu du lieu
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.DO.getValue(), doHeaderDTO, request);
+
+        InfoResponse response = InfoResponse.builder().build();
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        }
+
+        return response;
     }
 
     @Transactional
