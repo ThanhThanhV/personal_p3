@@ -25,8 +25,11 @@ public class SoTransactionDTO extends XDPBaseDTO {
 
     String soHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
+
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
@@ -60,7 +63,7 @@ public class SoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public SoTransactionDTO(Long id, String code, Long soHeaderId, String soHeaderCode, Long itemId, String itemName,
+    public SoTransactionDTO(Long id, String code, Long soHeaderId, String soHeaderCode, Long itemId, String itemCode, String itemName,
                             Long siteId, Long warehouseId, String unit, Double quantity, Double quantityDelivered, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -70,6 +73,7 @@ public class SoTransactionDTO extends XDPBaseDTO {
         this.soHeaderId = soHeaderId;
         this.soHeaderCode = soHeaderCode;
         this.itemId = itemId;
+        this.itemCode = itemCode;
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;

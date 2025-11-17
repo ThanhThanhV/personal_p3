@@ -14,6 +14,7 @@ import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.ValidationCode;
@@ -40,7 +41,7 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class SoHeaderService {
+public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeaderSearch> {
 
     final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
@@ -50,6 +51,26 @@ public class SoHeaderService {
     final WorkflowService<SoHeader> workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SoHeaderDTO> getList(RequestContext context, SoHeaderSearch search) {
+        return soHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SoHeaderDTO getById(RequestContext context, Long id) {
+        return soHeaderRepo.getById(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SoHeaderDTO getByCode(RequestContext context, String code) {
+        return soHeaderRepo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, code));
+    }
 
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
@@ -138,7 +159,7 @@ public class SoHeaderService {
 
     @Transactional
     public SoHeader update(RequestContext context, Long id, SoHeaderDTO dto) {
-        SoHeader entity = getById(context, id);
+        SoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
         return soHeaderRepo.save(entity);
@@ -146,20 +167,15 @@ public class SoHeaderService {
 
     @Transactional
     public SoHeader changeStatus(RequestContext context, Long id, Integer status) {
-        SoHeader entity = getById(context, id);
+        SoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
         return soHeaderRepo.save(entity);
     }
 
     @Transactional(readOnly = true)
-    public SoHeader getById(RequestContext context, Long id) {
+    public SoHeader findById(RequestContext context, Long id) {
         return soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
-    }
-
-    @Transactional(readOnly = true)
-    public Optional<SoHeader> getByCode(RequestContext context, String code) {
-        return soHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code);
     }
 
     @Transactional(readOnly = true)

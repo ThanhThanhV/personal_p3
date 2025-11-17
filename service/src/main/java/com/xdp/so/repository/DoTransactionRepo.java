@@ -20,7 +20,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
-                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
                 dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -76,7 +77,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
-                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
                 dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -97,7 +99,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
-                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
                 dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -118,7 +121,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
-                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
                 dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -140,7 +144,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
-                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
                 dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -166,7 +171,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
-                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
                 dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
@@ -189,7 +195,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
-                dot.itemId, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
                 dot.unitCost, dot.totalAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,

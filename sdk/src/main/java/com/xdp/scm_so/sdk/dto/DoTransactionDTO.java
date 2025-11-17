@@ -1,5 +1,6 @@
 package com.xdp.scm_so.sdk.dto;
 
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -16,15 +17,13 @@ import java.util.List;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Giao dich xuat kho ban hang (Delivery Order)
-public class DoTransactionDTO extends XDPBaseDTO {
+public class DoTransactionDTO extends BaseTransactionDTO {
+
+    Long id;
 
     String type;
 
     String code;
-
-    Long refId;
-
-    String refCode;
 
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
     Long doHeaderId;
@@ -40,6 +39,15 @@ public class DoTransactionDTO extends XDPBaseDTO {
 
     // ID giao dich ban hang (Lay tu Yeu cau mua hang trong so_service.so_transaction)
     Long soTransactionId;
+
+    // ID tham chieu Giao dich
+    Long refId;
+
+    // Ma tham chieu Giao dich
+    String refCode;
+
+    // Ma tham chieu cua Phieu
+    String refHeaderCode;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
@@ -85,8 +93,10 @@ public class DoTransactionDTO extends XDPBaseDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    public DoTransactionDTO(Long id, String code, Long doHeaderId, String doHeaderCode, String soHeaderCode, Long soHeaderId, Long soTransactionId,
-                            Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
+    public DoTransactionDTO(Long id, String code, Long doHeaderId, String doHeaderCode,
+                            String soHeaderCode, Long soHeaderId, Long soTransactionId,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
                             Double soQuantity, Double soQuantityDelivered, Double quantity, Double invQuantityReceived,
                             BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -98,7 +108,11 @@ public class DoTransactionDTO extends XDPBaseDTO {
         this.soHeaderCode = soHeaderCode;
         this.soHeaderId = soHeaderId;
         this.soTransactionId = soTransactionId;
+        this.refId = refId;
+        this.refCode = refCode;
+        this.refHeaderCode = refHeaderCode;
         this.itemId = itemId;
+        this.itemCode = itemCode;
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;

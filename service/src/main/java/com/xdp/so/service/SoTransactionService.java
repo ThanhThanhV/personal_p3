@@ -70,7 +70,7 @@ public class SoTransactionService {
         boolean showError = request.isShowError();
         Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
-        SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
+        SoHeader soHeader = soHeaderService.findById(context, soHeaderId);
 
         // Chi cho phep cap nhat khi trang thai la New
         if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {
@@ -142,7 +142,7 @@ public class SoTransactionService {
     @Transactional
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
         validate(null, dto);
-        SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
+        SoHeader soHeader = soHeaderService.findById(context, soHeaderId);
         SoTransaction entity = SoTransaction.create(context, soHeader.getId(), dto);
         return soTransactionRepo.save(entity);
     }
@@ -159,7 +159,7 @@ public class SoTransactionService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         SoTransaction entity = getById(context, id);
-        SoHeader soHeader = soHeaderService.getById(context, entity.getSoHeaderId());
+        SoHeader soHeader = soHeaderService.findById(context, entity.getSoHeaderId());
 
         // Chi cho phep cap nhat khi trang thai la New
         if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {

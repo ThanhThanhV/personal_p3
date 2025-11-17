@@ -1,6 +1,7 @@
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
 import com.xdp.so.model.DoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -77,6 +78,61 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
+                doh.transaction, doh.period, doh.customerCode, doh.documentNo, doh.documentDate, doh.currency,
+                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            JOIN DoTransaction dot ON dot.doHeaderId = doh.id
+            WHERE doh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (-1 = :status OR doh.status = :status)
+            """)
+    Stream<DoHeaderDTO> getList(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
+                doh.transaction, doh.period, doh.customerCode, doh.documentNo, doh.documentDate, doh.currency,
+                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            WHERE doh.companyId = :cid
+                AND (doh.id = :id)
+            """)
+    Optional<DoHeaderDTO> getById(Long cid, Long id);
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
+                doh.transaction, doh.period, doh.customerCode, doh.documentNo, doh.documentDate, doh.currency,
+                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            WHERE doh.companyId = :cid
+                AND (doh.code = :code)
+            """)
+    Optional<DoHeaderDTO> getByCode(Long cid, String code);
 
     Optional<DoHeader> findByCompanyIdAndCode(Long cid, String code);
 
