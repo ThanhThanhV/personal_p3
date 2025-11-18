@@ -1,11 +1,16 @@
 package com.xdp.scm_so.sdk.dto;
 
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Optional;
 
 @Setter
 @Getter
@@ -14,7 +19,9 @@ import java.util.Date;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Giao dich don ban hang
-public class SoTransactionDTO extends XDPBaseDTO {
+public class SoTransactionDTO extends BaseTransactionDTO {
+
+    Long id;
 
     Long checkId;
 
@@ -25,8 +32,11 @@ public class SoTransactionDTO extends XDPBaseDTO {
 
     String soHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
+
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
@@ -60,7 +70,7 @@ public class SoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public SoTransactionDTO(Long id, String code, Long soHeaderId, String soHeaderCode, Long itemId, String itemName,
+    public SoTransactionDTO(Long id, String code, Long soHeaderId, String soHeaderCode, Long itemId, String itemCode, String itemName,
                             Long siteId, Long warehouseId, String unit, Double quantity, Double quantityDelivered, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -70,6 +80,7 @@ public class SoTransactionDTO extends XDPBaseDTO {
         this.soHeaderId = soHeaderId;
         this.soHeaderCode = soHeaderCode;
         this.itemId = itemId;
+        this.itemCode = itemCode;
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
@@ -82,6 +93,54 @@ public class SoTransactionDTO extends XDPBaseDTO {
         this.totalAmountDiscount = totalAmountDiscount;
         this.description = description;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public static SoTransactionDTO create(RequestContext context, SoHeaderDTO soHeaderDTO, SoTransactionDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return SoTransactionDTO.builder()
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .soHeaderId(soHeaderDTO.getId())
+                .itemId(dto.getItemId())
+                .itemCode(dto.getItemCode())
+                .itemName(dto.getItemName())
+                .siteId(dto.getSiteId())
+                .warehouseId(dto.getWarehouseId())
+                .unit(dto.getUnit())
+                .quantity(dto.getQuantity())
+                .quantityDelivered(dto.getQuantityDelivered())
+                .unitCost(dto.getUnitCost())
+                .totalAmount(dto.getTotalAmount())
+                .discount(dto.getDiscount())
+                .totalAmountDiscount(dto.getTotalAmountDiscount())
+                .description(dto.getDescription())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(Constants.ENTITY_ACTIVE)
+                .isNew(true)
+                .build();
+    }
+
+    public void update(RequestContext context, SoTransactionDTO dto) {
+        this.setItemId(dto.getItemId());
+        this.setItemCode(dto.getItemCode());
+        this.setItemName(dto.getItemName());
+        this.setSiteId(dto.getSiteId());
+        this.setWarehouseId(dto.getWarehouseId());
+        this.setUnit(dto.getUnit());
+        this.setQuantity(dto.getQuantity());
+        this.setUnitCost(dto.getUnitCost());
+        this.setTotalAmount(dto.getTotalAmount());
+        this.setDiscount(dto.getDiscount());
+        this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
     }
 
 }

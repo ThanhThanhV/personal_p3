@@ -1,5 +1,6 @@
 package com.xdp.so.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
@@ -7,10 +8,10 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.lib.dto.RequestContext;
-import com.xdp.so.dto.request.SoTransactionRequest;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
@@ -19,6 +20,7 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.ApplicationConstants.BusinessType;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +51,8 @@ public class SoTransactionService {
     final SoHeaderService soHeaderService;
     final SupportService supportService;
 
+    final TransactionProcessor transactionProcessor;
+
     @Transactional(readOnly = true)
     public Page<SoTransactionDTO> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
         return soTransactionRepo.search(
@@ -63,6 +67,29 @@ public class SoTransactionService {
         );
     }
 
+    public InfoResponse processSaveV2(
+            RequestContext context, Long headerId,
+            TransactionRequest<SoTransactionDTO> request
+    ) {
+        SoHeaderDTO soHeaderDTO = soHeaderService.getById(context, headerId);
+
+        // Chi xoa duoc khi SO Header o trang thai MOI
+        if (!Objects.equals(soHeaderDTO.getStatus(), STATUS_NEW)) {
+            return InfoResponse.builder().error(false).build();
+        }
+
+        // Xu ly luu du lieu
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.SO.getValue(), soHeaderDTO, request);
+
+        InfoResponse response = InfoResponse.builder().build();
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        }
+
+        return response;
+    }
+
     @Transactional
     public InfoResponse processSave(RequestContext context, Long soHeaderId, TransactionRequest<SoTransactionDTO> request) {
         InfoResponse response = InfoResponse.builder().error(false).build();
@@ -70,7 +97,7 @@ public class SoTransactionService {
         boolean showError = request.isShowError();
         Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
-        SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
+        SoHeader soHeader = soHeaderService.findById(context, soHeaderId);
 
         // Chi cho phep cap nhat khi trang thai la New
         if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {
@@ -142,7 +169,7 @@ public class SoTransactionService {
     @Transactional
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
         validate(null, dto);
-        SoHeader soHeader = soHeaderService.getById(context, soHeaderId);
+        SoHeader soHeader = soHeaderService.findById(context, soHeaderId);
         SoTransaction entity = SoTransaction.create(context, soHeader.getId(), dto);
         return soTransactionRepo.save(entity);
     }
@@ -159,7 +186,7 @@ public class SoTransactionService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         SoTransaction entity = getById(context, id);
-        SoHeader soHeader = soHeaderService.getById(context, entity.getSoHeaderId());
+        SoHeader soHeader = soHeaderService.findById(context, entity.getSoHeaderId());
 
         // Chi cho phep cap nhat khi trang thai la New
         if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {

@@ -28,7 +28,7 @@ import java.util.Optional;
                 @Index(name = "do_transaction_idx_do_header", columnList = "companyId, doHeaderId"),
                 @Index(name = "do_transaction_idx_so_header", columnList = "companyId, soHeaderCode, soHeaderId, soTransactionId"),
                 @Index(name = "do_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "do_transaction_idx_item", columnList = "companyId, item"),
+                @Index(name = "do_transaction_idx_item", columnList = "companyId, itemId, itemCode"),
                 @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
         }
 )
@@ -61,9 +61,21 @@ public class DoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long soTransactionId;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    // ID tham chieu Giao dich
+    Long refId;
+
+    // Ma tham chieu Giao dich
+    String refCode;
+
+    // Ma tham chieu cua Phieu
+    String refHeaderCode;
+
+    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)
     Long itemId;
+
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
@@ -103,7 +115,11 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .soHeaderId(dto.getSoHeaderId())
                 .soTransactionId(dto.getSoTransactionId())
+                .refId(dto.getRefId())
+                .refCode(dto.getRefCode())
+                .refHeaderCode(dto.getRefHeaderCode())
                 .itemId(dto.getItemId())
+                .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
@@ -140,7 +156,11 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .soHeaderId(soTransactionDTO.getSoHeaderId())
                 .soHeaderCode(soTransactionDTO.getSoHeaderCode())
                 .soTransactionId(soTransactionDTO.getId())
+                .refId(soTransactionDTO.getId())
+                .refCode(soTransactionDTO.getCode())
+                .refHeaderCode(soTransactionDTO.getSoHeaderCode())
                 .itemId(soTransactionDTO.getItemId())
+                .itemCode(soTransactionDTO.getItemCode())
                 .itemName(soTransactionDTO.getItemName())
                 .siteId(soTransactionDTO.getSiteId())
                 .warehouseId(soTransactionDTO.getWarehouseId())
@@ -160,6 +180,7 @@ public class DoTransaction extends PersistableEntity<Long> {
 
     public void update(RequestContext context, DoTransactionDTO dto) {
         this.setItemId(dto.getItemId());
+        this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());

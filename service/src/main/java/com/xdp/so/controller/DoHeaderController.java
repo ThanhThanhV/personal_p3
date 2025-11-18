@@ -1,10 +1,10 @@
 package com.xdp.so.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.service.DoHeaderService;
@@ -13,9 +13,9 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,12 +25,17 @@ import java.util.Set;
 @Slf4j
 @RestController
 @RequestMapping("do-header")
-@RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "DoHeaderController", description = "Do Header Controller")
-public class DoHeaderController {
+public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHeaderSearch> {
 
     final DoHeaderService doHeaderService;
+
+    @Autowired
+    public DoHeaderController(DoHeaderService doHeaderService) {
+        super(doHeaderService);
+        this.doHeaderService = doHeaderService;
+    }
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -95,13 +100,13 @@ public class DoHeaderController {
 
     @GetMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getById(
+    public ResponseEntity<?> findById(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doHeaderService.getById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(doHeaderService.findById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

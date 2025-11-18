@@ -114,6 +114,83 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Stream<SoHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
+            SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            JOIN SoTransaction sot ON sot.soHeaderId = soh.id
+            WHERE soh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (-1 = :status OR soh.status = :status)
+            """)
+    Stream<SoHeaderDTO> getList(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+                AND (soh.code IN :codes)
+            """)
+    Stream<SoHeaderDTO> getByCodes(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+                AND (soh.id = :id)
+            """)
+    Optional<SoHeaderDTO> getById(Long cid, Long id);
+
+    @Query("""
+            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
+                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+                AND (soh.code = :code)
+            """)
+    Optional<SoHeaderDTO> getByCode(Long cid, String code);
+
+    @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,

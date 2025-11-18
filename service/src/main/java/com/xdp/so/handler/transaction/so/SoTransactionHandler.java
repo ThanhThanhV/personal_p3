@@ -1,0 +1,134 @@
+package com.xdp.so.handler.transaction.so;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.tenant.TenantManager;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
+import com.xdp.scm_inv.sdk.utils.IdCollector;
+import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.scm_so.sdk.dto.response.RefTransactionResponse;
+import com.xdp.so.handler.transaction.BaseTransactionHandler;
+import com.xdp.so.handler.transaction.BusinessHandler;
+import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.repository.custom.SoHeaderCustomRepo;
+import com.xdp.so.repository.custom.SoTransactionCustomRepo;
+import com.xdp.so.utils.ApplicationConstants.BusinessType;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.jdbc.datasource.DataSourceUtils;
+import org.springframework.stereotype.Component;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Component
+@FieldDefaults(level = AccessLevel.PROTECTED)
+public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, SoTransactionDTO> {
+
+    final DataSource dataSource;
+
+    final SoHeaderCustomRepo soHeaderCustomRepo;
+    final SoTransactionRepo soTransactionRepo;
+    final SoTransactionCustomRepo soTransactionCustomRepo;
+
+    protected SoTransactionBusiness getBusiness() {
+        return StaticContextAccessor.getBean(SoTransactionBusiness.class);
+    }
+
+    protected SoTransactionHandler(
+            TenantManager tenantManager,
+            DataSource dataSource,
+            SoHeaderCustomRepo soHeaderCustomRepo,
+            SoTransactionRepo soTransactionRepo,
+            SoTransactionCustomRepo soTransactionCustomRepo
+    ) {
+        super(tenantManager);
+        this.dataSource = dataSource;
+        this.soHeaderCustomRepo = soHeaderCustomRepo;
+        this.soTransactionRepo = soTransactionRepo;
+        this.soTransactionCustomRepo = soTransactionCustomRepo;
+    }
+
+    @Override
+    protected BusinessHandler<SoHeaderDTO, SoTransactionDTO> getBusinessHandler() {
+        return getBusiness();
+    }
+
+    @Override
+    public List<String> getTypes() {
+        return List.of(BusinessType.SO.getValue());
+    }
+
+    @Override
+    protected void enrichReferences(
+            RequestContext context,
+            boolean showError,
+            SoHeaderDTO soHeaderDTO,
+            IdCollector idCollector,
+            RefTransactionResponse<SoTransactionDTO> refResponse,
+            List<SoTransactionDTO> records,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        if (ObjectUtils.isEmpty(records)) {
+            return;
+        }
+
+        // Lay du lieu cu de cap nhap
+        Map<Long, SoTransactionDTO> soTransactionByMap = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderDTO.getId(), refResponse.getDeleteIds())
+                .collect(Collectors.toMap(SoTransactionDTO::getId, transaction -> transaction));
+        refResponse.setTransactionDTOMap(soTransactionByMap);
+    }
+
+    @Override
+    protected void persistAll(RequestContext context, SoHeaderDTO soHeaderDTO, RefTransactionResponse<SoTransactionDTO> response, Set<Long> deleteIds) {
+        List<SoTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+
+        Connection connection = DataSourceUtils.getConnection(dataSource);
+        try {
+            connection.setAutoCommit(false);
+
+            if (ObjectUtils.isNotEmpty(deleteIds)) {
+                soTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
+            }
+
+            if (ObjectUtils.isNotEmpty(prTransactionDTOs)) {
+                soTransactionCustomRepo.processSaveAll(connection, context, prTransactionDTOs);
+            }
+
+            // Tinh tong
+            TransactionTotalDTO totalDTO = calculateTotals(prTransactionDTOs);
+            soHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            // Luu PrHeader
+            soHeaderCustomRepo.updateAmount(connection, context, soHeaderDTO);
+
+            // Xu ly subclass thuc hien them custom save logic
+            postPersist(context, connection, response);
+
+            connection.commit();
+        } catch (Exception e) {
+            log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
+            throw new BusinessException("1997", e.getMessage());
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
+    /**
+     * Cho subclass override neu can xu ly them sau khi batch xong.
+     */
+    protected void postPersist(RequestContext context, Connection connection, RefTransactionResponse<SoTransactionDTO> response) throws Exception {
+        // Default: Khong lam gi
+    }
+
+}

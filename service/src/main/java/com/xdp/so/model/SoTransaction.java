@@ -25,7 +25,7 @@ import java.util.Optional;
         indexes = {
                 @Index(name = "so_transaction_idx_so_header", columnList = "companyId, soHeaderId"),
                 @Index(name = "so_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "so_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "so_transaction_idx_item", columnList = "companyId, itemId, itemCode"),
                 @Index(name = "so_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
         }
 )
@@ -46,9 +46,12 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long soHeaderId;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)
     Long itemId;
+
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
@@ -94,6 +97,7 @@ public class SoTransaction extends PersistableEntity<Long> {
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .soHeaderId(soHeaderId)
                 .itemId(dto.getItemId())
+                .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
@@ -116,6 +120,7 @@ public class SoTransaction extends PersistableEntity<Long> {
 
     public void update(RequestContext context, SoTransactionDTO dto) {
         this.setItemId(dto.getItemId());
+        this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());

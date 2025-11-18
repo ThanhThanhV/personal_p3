@@ -38,10 +38,10 @@ public class DoHeaderDTO extends XDPBaseDTO {
     @Column(length = 15)
     String transType;
 
-    String transaction;
-
     // Ngay giao dich
     Date transDate;
+
+    String transaction;
 
     // Ky ke toan
     String period;
@@ -90,5 +90,38 @@ public class DoHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
+
+    public DoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
+                       Date transDate, String transaction, String period, String customerCode, String documentNo, Date documentDate,
+                       String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
+                       BigDecimal totalAmount, String requester, String deliveryStatus,
+                       String responsibleId, Long processInstanceId, String state,
+                       Long companyId, Date createDate, String createBy, Date modifiedDate,
+                       String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.type = type;
+        this.salesStyle = salesStyle;
+        this.transCode = transCode;
+        this.transType = transType;
+        this.transDate = transDate;
+        this.transaction = transaction;
+        this.period = period;
+        this.customerCode = customerCode;
+        this.documentNo = documentNo;
+        this.documentDate = documentDate;
+        this.currency = currency;
+        this.exchangeType = exchangeType;
+        this.exchangeRateEffectDate = exchangeRateEffectDate;
+        this.exchangeRate = exchangeRate;
+        this.totalAmount = totalAmount;
+        this.requester = requester;
+        this.deliveryStatus = deliveryStatus;
+        this.responsibleId = responsibleId;
+        this.processInstanceId = processInstanceId;
+        this.state = state;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
 
 }
