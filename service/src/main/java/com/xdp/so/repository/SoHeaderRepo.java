@@ -43,6 +43,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
                  AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+            ORDER BY soh.createDate DESC
             """)
     Page<SoHeaderDTO> search(
             @Param("companyId") Long companyId,
@@ -81,6 +82,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
                       AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
                       AND (soh.status = 1)
+                    ORDER BY soh.createDate DESC
                     """,
             countQuery = """
                     SELECT COUNT(DISTINCT soh.id)
@@ -96,6 +98,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
                       AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
                       AND (soh.status = 1)
+                    ORDER BY soh.createDate DESC
                     """
     )
     Page<SoHeaderDTO> searchForRef(
