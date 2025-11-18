@@ -143,6 +143,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
+                .isNew(true)
                 .build();
     }
 
