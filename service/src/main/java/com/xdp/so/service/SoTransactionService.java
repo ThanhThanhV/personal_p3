@@ -3,16 +3,13 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
-import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.DoTransactionRepo;
@@ -30,9 +27,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 import static com.xdp.so.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.so.utils.ApplicationConstants.ValidationCode;
@@ -44,9 +42,9 @@ import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class SoTransactionService {
 
-    final SoHeaderRepo soHeaderRepo;
+    // final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
-    final DoTransactionRepo doTransactionRepo;
+    // final DoTransactionRepo doTransactionRepo;
 
     final SoHeaderService soHeaderService;
     final SupportService supportService;
@@ -90,7 +88,7 @@ public class SoTransactionService {
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public InfoResponse processSave(RequestContext context, Long soHeaderId, TransactionRequest<SoTransactionDTO> request) {
         InfoResponse response = InfoResponse.builder().error(false).build();
 
@@ -164,7 +162,7 @@ public class SoTransactionService {
         soTransactionRepo.saveAll(processEntities);
 
         return response;
-    }
+    }*/
 
     @Transactional
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
@@ -212,12 +210,12 @@ public class SoTransactionService {
         return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
-    @Transactional
+    /*@Transactional
     public void restoreData(RequestContext context, Set<Long> doTransactionIds) {
         Map<Long, Double> soTransactionByMap = doTransactionRepo
                 .findByCompanyIdAndIdIn(context.getCompanyId(), doTransactionIds)
                 .collect(Collectors.toMap(
-                        DoTransaction::getSoTransactionId,
+                        DoTransaction::getRefId,
                         DoTransaction::getQuantity,
                         Double::sum
                 ));
@@ -238,31 +236,31 @@ public class SoTransactionService {
                 .collect(Collectors.toList());
 
         soTransactionRepo.saveAll(soTransactions);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public void updateTransactionDeliveredQuantity(RequestContext context, DoTransactionDTO dto) {
         updateTransactionDeliveredQuantityInternal(
                 context,
                 dto.getId(),
-                dto.getSoTransactionId(),
+                dto.getRefId(),
                 dto.getQuantity(),
                 true // Cong them (Khi thuc hien them moi hoac cap nhat)
         );
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public void updateTransactionDeliveredQuantity(RequestContext context, DoTransaction entity) {
         updateTransactionDeliveredQuantityInternal(
                 context,
                 entity.getId(),
-                entity.getSoTransactionId(),
+                entity.getRefId(),
                 entity.getQuantity(),
                 false // Khong cong them (Khi thuc hien xoa)
         );
-    }
+    }*/
 
-    private void updateTransactionDeliveredQuantityInternal(
+    /*private void updateTransactionDeliveredQuantityInternal(
             RequestContext context,
             Long id,
             Long soTransactionId,
@@ -288,9 +286,9 @@ public class SoTransactionService {
         }
 
         soTransactionRepo.save(entity);
-    }
+    }*/
 
-    public void processTotalAmount(List<SoTransaction> transactions, SoHeader header) {
+    /*public void processTotalAmount(List<SoTransaction> transactions, SoHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (SoTransaction transaction : transactions) {
             if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
@@ -300,7 +298,7 @@ public class SoTransactionService {
         header.setTotalAmount(totalAmount);
 
         soHeaderRepo.save(header);
-    }
+    }*/
 
     private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,

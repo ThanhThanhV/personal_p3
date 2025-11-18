@@ -19,7 +19,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -29,7 +29,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
               AND (dot.doHeaderId = :doHeaderId)
               AND (:itemId = -1L OR dot.itemId = :itemId)
@@ -76,7 +76,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -86,7 +86,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (dot.code = :code)
               AND (dot.status IN (1, 2, 5))
@@ -98,7 +98,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -108,7 +108,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (dot.code IN :codes)
               AND (dot.status IN (1, 2, 5))
@@ -120,7 +120,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -130,7 +130,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
               AND (doh.code = :doHeaderCode)
               AND (-1 = :status OR dot.status = :status)
@@ -143,7 +143,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -153,7 +153,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
               AND (-1 = :doHeaderId OR dot.doHeaderId = :doHeaderId)
               AND (-1 IN :ids OR dot.id IN :ids)
@@ -169,8 +169,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -180,7 +180,7 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
               AND (-1 IN :doHeaderId OR doh.id IN :doHeaderId)
               AND (-1 IN :ignoreIds OR dot.id NOT IN :ignoreIds)
@@ -193,7 +193,7 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -203,7 +203,7 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (-1 = :siteId OR dot.siteId = :siteId)
               AND (dot.doHeaderId IN :headerIds)
@@ -217,7 +217,7 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
 
     @Query("""
             SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
-                dot.id, dot.code, dot.doHeaderId, doh.code, dot.soHeaderCode, dot.soHeaderId, dot.soTransactionId,
+                dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
                 sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
@@ -227,7 +227,7 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
             )
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.doHeaderId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.soTransactionId = sot.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (-1 = :siteId OR dot.siteId = :siteId)
               AND (-1 IN :transactionIds OR dot.id IN :transactionIds)
@@ -244,7 +244,7 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 FROM DoTransaction dot
                 JOIN DoHeader doh ON doh.id = dot.doHeaderId
                 WHERE dot.companyId = :companyId
-                    AND (dot.soTransactionId = :soTransactionId)
+                    AND (dot.refId = :soTransactionId)
                     AND (-1 = :ignoreId OR dot.id <> :ignoreId)
                     AND (doh.status NOT IN (0, 3, 4))
             """)
@@ -255,13 +255,13 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
     );
 
     @Query("""
-                SELECT dot.soTransactionId, COALESCE(SUM(dot.quantity), 0)
+                SELECT dot.refId, COALESCE(SUM(dot.quantity), 0)
                 FROM DoTransaction dot
                 JOIN DoHeader doh ON doh.id = dot.doHeaderId
                 WHERE dot.companyId = :companyId
-                  AND (dot.soTransactionId IN :soTransactionIds)
+                  AND (dot.refId IN :soTransactionIds)
                   AND (doh.status NOT IN (0, 3, 4))
-                GROUP BY dot.soTransactionId
+                GROUP BY dot.refId
             """)
     List<Object[]> sumQuantityDeliveredBySoTransactionIds(
             @Param("companyId") Long companyId,
@@ -272,11 +272,11 @@ SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
                 SELECT COALESCE(SUM(dot.totalAmount), 0)
                 FROM DoTransaction dot
                 WHERE dot.companyId = :cid
-                  AND dot.soHeaderId = :headerId
+                  AND dot.refHeaderCode = :headerCode
                   AND (:ignoreIds IS NULL OR dot.id NOT IN :ignoreIds)
             """)
     Object[] getTotalAndDiscount(@Param("cid") Long cid,
-                                 @Param("headerId") Long headerId,
+                                 @Param("headerCode") String headerCode,
                                  @Param("ignoreIds") Set<Long> ignoreIds);
 
 }

@@ -183,7 +183,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         return soHeaderRepo.getByIds(context.getCompanyId(), ids);
     }
 
-    @Transactional
+    /*@Transactional
     public void calculateTotalAmount(RequestContext context, SoHeader header, Set<Long> ignoreTransactionIds) {
         if (ObjectUtils.isEmpty(header)) {
             return;
@@ -199,7 +199,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         header.setTotalAmount(totalAmountDiscount);
 
         soHeaderRepo.save(header);
-    }
+    }*/
 
     @Transactional
     public void processSoTransactionWithWarehouse(RequestContext context, Long soHeaderId, boolean restore) {
