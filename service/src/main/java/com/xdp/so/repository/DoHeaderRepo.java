@@ -41,6 +41,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND (dh.documentDate <= COALESCE(:toDocumentDate, dh.documentDate))
                  AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR dh.totalAmount >= :fromTotalAmount)
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR dh.totalAmount <= :toTotalAmount)
+            ORDER BY dh.createDate DESC
             """)
     Page<DoHeader> search(
             @Param("companyId") Long companyId,
@@ -70,6 +71,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
               AND (:remainingStock = false OR (dot.quantity - COALESCE(dot.invQuantityReceived, 0) > 0))
               AND (-1 = :siteId OR dot.siteId = :siteId)
               AND (doh.status = 1)
+            ORDER BY doh.createDate DESC
             """)
     Page<DoHeader> searchForRef(
             @Param("companyId") Long companyId,

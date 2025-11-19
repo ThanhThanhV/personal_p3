@@ -1,11 +1,11 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.StringUtils;
 import jakarta.persistence.*;
@@ -25,11 +25,13 @@ import java.util.Optional;
 @Table(
         name = "do_transaction",
         indexes = {
-                @Index(name = "do_transaction_idx_do_header", columnList = "companyId, doHeaderId"),
-                @Index(name = "do_transaction_idx_so_header", columnList = "companyId, soHeaderCode, soHeaderId, soTransactionId"),
                 @Index(name = "do_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "do_transaction_idx_item", columnList = "companyId, itemId, itemCode"),
                 @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
+                @Index(name = "do_transaction_idx_do_header", columnList = "companyId, doHeaderId"),
+                @Index(name = "do_transaction_idx_ref_id", columnList = "companyId, refId"),
+                @Index(name = "do_transaction_idx_ref_code", columnList = "companyId, refCode"),
+                @Index(name = "do_transaction_idx_ref_header_code", columnList = "companyId, refHeaderCode"),
         }
 )
 @IdClass(Identity.class)
@@ -48,18 +50,6 @@ public class DoTransaction extends PersistableEntity<Long> {
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
     @Column(nullable = false)
     Long doHeaderId;
-
-    // Code don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
-    @Column(nullable = false)
-    String soHeaderCode;
-
-    // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
-    @Column(nullable = false)
-    Long soHeaderId;
-
-    // ID giao dich ban hang (Lay tu Yeu cau mua hang trong so_service.so_transaction)
-    @Column(nullable = false)
-    Long soTransactionId;
 
     // ID tham chieu Giao dich
     Long refId;
@@ -113,8 +103,6 @@ public class DoTransaction extends PersistableEntity<Long> {
         return DoTransaction.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .soHeaderId(dto.getSoHeaderId())
-                .soTransactionId(dto.getSoTransactionId())
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
@@ -140,22 +128,17 @@ public class DoTransaction extends PersistableEntity<Long> {
     public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
         DoTransaction base = baseBuild(context, dto);
         base.setDoHeaderId(dto.getDoHeaderId());
-        base.setSoHeaderCode(dto.getSoHeaderCode());
         return base;
     }
 
     public static DoTransaction create(RequestContext context, DoHeader header, DoTransactionDTO dto) {
         DoTransaction base = baseBuild(context, dto);
         base.setDoHeaderId(header.getId());
-        base.setSoHeaderCode(dto.getSoHeaderCode());
         return base;
     }
 
     public static DoTransactionDTO create(RequestContext context, SoTransactionDTO soTransactionDTO) {
         return DoTransactionDTO.builder()
-                .soHeaderId(soTransactionDTO.getSoHeaderId())
-                .soHeaderCode(soTransactionDTO.getSoHeaderCode())
-                .soTransactionId(soTransactionDTO.getId())
                 .refId(soTransactionDTO.getId())
                 .refCode(soTransactionDTO.getCode())
                 .refHeaderCode(soTransactionDTO.getSoHeaderCode())
