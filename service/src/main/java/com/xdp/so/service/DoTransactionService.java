@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -61,7 +62,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
+    final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional(readOnly = true)
@@ -539,11 +540,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
-                : new HashMap<>();
-
+        Map<Long, ItemDTO> itemDTOByMap =  itemClient.getMapByIds(context,new HashSet<>(itemIds));
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
                 ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
