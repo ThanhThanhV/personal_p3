@@ -133,19 +133,19 @@ public class DoHeaderService implements IBaseHeaderService<DoHeaderDTO, DoHeader
         return doHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
     }
 
-    @Transactional
+    /*@Transactional
     public void calculateTotalAmount(RequestContext context, DoHeader header, Set<Long> ignoreTransactionIds) {
         if (ObjectUtils.isEmpty(header)) {
             return;
         }
 
-        Object[] result = doTransactionRepo.getTotalAndDiscount(context.getCompanyId(), header.getId(), ignoreTransactionIds);
+        Object[] result = doTransactionRepo.getTotalAndDiscount(context.getCompanyId(), header.getCode(), ignoreTransactionIds);
         BigDecimal totalAmount = (BigDecimal) result[0];
 
         header.setTotalAmount(totalAmount);
 
         doHeaderRepo.save(header);
-    }
+    }*/
 
     @Transactional
     public DoHeader startRequest(RequestContext context, Long id) {

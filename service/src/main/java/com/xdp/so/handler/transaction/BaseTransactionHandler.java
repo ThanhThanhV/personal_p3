@@ -88,7 +88,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         // 2, Load du lieu tham chieu tu nhieu nguon (Song song)
         RefTransactionResponse<Z> refResponse = loadReferences(context, idCollector, deleteIds);
 
-        // 3.1, Bo sung lay du lieu mo rong (ItemWarehouse, LotTransaction,...)
+        // 3.1, Bo sung lay du lieu mo rong (ItemWarehouse,...)
         enrichReferences(context, header, idCollector, refResponse, records);
 
         // 3.2, Bo sung lay du lieu mo rong (ItemWarehouse, LotTransaction,...)

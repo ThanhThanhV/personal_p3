@@ -19,8 +19,6 @@ import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
-import com.xdp.so.model.SoHeader;
-import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.DoHeaderRepo;
 import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -53,11 +51,11 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     final DoHeaderRepo doHeaderRepo;
     final DoTransactionRepo doTransactionRepo;
-    final SoHeaderRepo soHeaderRepo;
-    final SoTransactionRepo soTransactionRepo;
+    // final SoHeaderRepo soHeaderRepo;
+    // final SoTransactionRepo soTransactionRepo;
 
     final SoHeaderService soHeaderService;
-    final SoTransactionService soTransactionService;
+    // final SoTransactionService soTransactionService;
     final DoHeaderService doHeaderService;
 
     final TransactionProcessor transactionProcessor;
@@ -112,7 +110,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public InfoResponse processSave(RequestContext context, Long doHeaderId, TransactionRequest<DoTransactionDTO> request) {
         Long cid = context.getCompanyId();
 
@@ -270,7 +268,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         doTransactionRepo.saveAll(processEntities);
 
         return response;
-    }
+    }*/
 
     @Transactional
     public void updateQuantityInv(RequestContext context, Map<String, Double> updateByMap) {
@@ -297,11 +295,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
         validate(context, null, dto);
 
-        soTransactionService.updateTransactionDeliveredQuantity(context, dto);
+        // soTransactionService.updateTransactionDeliveredQuantity(context, dto);
         DoHeader doHeader = doHeaderService.findById(context, doHeaderId);
-        SoHeader soHeader = soHeaderService.findById(context, dto.getSoHeaderId());
+        soHeaderService.getByCode(context, dto.getRefHeaderCode());
 
-        dto.setSoHeaderCode(soHeader.getCode());
         DoTransaction entity = DoTransaction.create(context, doHeader, dto);
         return doTransactionRepo.save(entity);
     }
@@ -310,7 +307,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public DoTransaction update(RequestContext context, Long id, DoTransactionDTO dto) {
         DoTransaction entity = getById(context, id);
         validate(context, entity, dto);
-        soTransactionService.updateTransactionDeliveredQuantity(context, dto);
+        // soTransactionService.updateTransactionDeliveredQuantity(context, dto);
         entity.update(context, dto);
         return doTransactionRepo.save(entity);
     }
@@ -324,7 +321,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             throw new BusinessException(ValidationCode.not_support_state);
         }
 
-        soTransactionService.updateTransactionDeliveredQuantity(context, entity);
+        // soTransactionService.updateTransactionDeliveredQuantity(context, entity);
 
         doTransactionRepo.delete(entity);
     }
@@ -380,13 +377,13 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                     ValidationCode.do_transaction_not_blank_do_header_id
             );
         }
-        if (ObjectUtils.isEmpty(dto.getSoHeaderId())) {
+        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "soHeaderId",
                     ValidationCode.do_transaction_not_blank_so_header_id
             );
         }
-        if (ObjectUtils.isEmpty(dto.getSoTransactionId())) {
+        if (ObjectUtils.isEmpty(dto.getRefId())) {
             handleInfoMessages(
                     showError, infoMessages, id, "soTransactionId",
                     ValidationCode.do_transaction_not_blank_so_transaction_id
@@ -425,14 +422,14 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     }
 
     private void validate(RequestContext context, DoTransaction entity, DoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getSoHeaderId())) {
+        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_so_header_id);
         } else {
-            SoHeaderDTO soHeaderDTO = soHeaderService.getById(context, dto.getSoHeaderId());
-            dto.setSoHeaderCode(soHeaderDTO.getCode());
+            SoHeaderDTO soHeaderDTO = soHeaderService.getByCode(context, dto.getRefHeaderCode());
+            entity.setRefHeaderCode(soHeaderDTO.getCode());
         }
 
-        if (ObjectUtils.isEmpty(dto.getSoTransactionId())) {
+        if (ObjectUtils.isEmpty(dto.getRefId())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_so_transaction_id);
         }
 
@@ -441,16 +438,16 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 throw new BusinessException(ValidationCode.do_transaction_not_blank_do_header_id);
             } else {
                 DoHeaderDTO doHeaderDTO = doHeaderService.getById(context, dto.getDoHeaderId());
-                dto.setDoHeaderCode(doHeaderDTO.getCode());
+                entity.setDoHeaderId(doHeaderDTO.getId());
             }
 
             if (!Objects.equals(entity.getDoHeaderId(), dto.getDoHeaderId())) {
                 throw new BusinessException(ValidationCode.do_transaction_not_change_do_header_id);
             }
-            if (!Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
+            if (!Objects.equals(entity.getRefHeaderCode(), dto.getRefHeaderCode())) {
                 throw new BusinessException(ValidationCode.do_transaction_not_change_so_header_id);
             }
-            if (!Objects.equals(entity.getSoTransactionId(), dto.getSoTransactionId())) {
+            if (!Objects.equals(entity.getRefId(), dto.getRefId())) {
                 throw new BusinessException(ValidationCode.do_transaction_not_change_so_transaction_id);
             }
         }
@@ -463,11 +460,11 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             throw new BusinessException(ValidationCode.do_transaction_not_blank_do_header_id);
         }
 
-        if (ObjectUtils.isEmpty(dto.getSoHeaderId())) {
+        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_so_header_id);
         }
 
-        if (ObjectUtils.isEmpty(dto.getSoTransactionId())) {
+        if (ObjectUtils.isEmpty(dto.getRefId())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_so_transaction_id);
         }
 

@@ -35,15 +35,6 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     // Ma phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
     String doHeaderCode;
 
-    // Ma don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
-    String soHeaderCode;
-
-    // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
-    Long soHeaderId;
-
-    // ID giao dich ban hang (Lay tu Yeu cau mua hang trong so_service.so_transaction)
-    Long soTransactionId;
-
     // ID tham chieu Giao dich
     Long refId;
 
@@ -98,7 +89,6 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     List<InfoExchangeDTO> infoExchanges;
 
     public DoTransactionDTO(Long id, String code, Long doHeaderId, String doHeaderCode,
-                            String soHeaderCode, Long soHeaderId, Long soTransactionId,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
                             Double soQuantity, Double soQuantityDelivered, Double quantity, Double invQuantityReceived,
@@ -109,9 +99,6 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.code = code;
         this.doHeaderId = doHeaderId;
         this.doHeaderCode = doHeaderCode;
-        this.soHeaderCode = soHeaderCode;
-        this.soHeaderId = soHeaderId;
-        this.soTransactionId = soTransactionId;
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
@@ -156,6 +143,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
+                .isNew(true)
                 .build();
     }
 
