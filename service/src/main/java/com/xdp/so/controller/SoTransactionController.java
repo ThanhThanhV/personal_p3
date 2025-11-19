@@ -117,7 +117,7 @@ public class SoTransactionController {
         }
     }
 
-    @GetMapping("/by-header/{soHeaderId}")
+    @GetMapping("/header/{soHeaderId}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByPoHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -131,7 +131,7 @@ public class SoTransactionController {
         }
     }
 
-    @GetMapping("/by-header/{soHeaderCode}")
+    @GetMapping("/header-code/{soHeaderCode}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByPoHeaderCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,

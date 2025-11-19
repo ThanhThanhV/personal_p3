@@ -180,7 +180,7 @@ public class DoTransactionController {
         }
     }
 
-    @GetMapping("/by-header/{doHeaderId}")
+    @GetMapping("/header/{doHeaderId}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByDoHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -194,7 +194,7 @@ public class DoTransactionController {
         }
     }
 
-    @GetMapping("/by-header/{doHeaderCode}")
+    @GetMapping("/header-code/{doHeaderCode}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByDoHeaderCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
