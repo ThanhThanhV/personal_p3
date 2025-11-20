@@ -191,7 +191,6 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             WHERE sot.companyId = :companyId
               AND (sot.soHeaderId = :soHeaderId)
               AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
-              AND (-1 = :status OR sot.status = :status)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
             @Param("companyId") Long companyId,
