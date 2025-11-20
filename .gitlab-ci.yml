@@ -17,7 +17,4 @@ variables:
   PROD_BUILD: native
   KUBE_NAMESPACE: scm
   KUBE_DEPLOYMENT: scm-so-service
-stages:
-  - dev-deploy
-  - qas-deploy
-  - prod-deploy
+
