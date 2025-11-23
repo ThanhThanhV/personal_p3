@@ -2,6 +2,8 @@ package com.xdp.so.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.ApplicationConstants.EntityType;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -17,13 +19,14 @@ import java.util.Map;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
 
-    public SoHeaderCustomRepo(DataSource dataSource) {
-        super(dataSource);
+    @Override
+    protected String getName() {
+        return SoHeaderCustomRepo.class.getSimpleName();
     }
 
     @Override
     protected String getTableName() {
-        return "so_header";
+        return EntityType.so_header.getValue();
     }
 
     @Override

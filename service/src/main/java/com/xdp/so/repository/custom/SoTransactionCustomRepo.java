@@ -1,7 +1,6 @@
 package com.xdp.so.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.StringUtils;
@@ -9,11 +8,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Service;
 
-import javax.sql.DataSource;
 import java.sql.*;
 import java.util.Date;
 import java.util.List;
@@ -24,14 +20,17 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class SoTransactionCustomRepo implements XDPBaseSqlProvider {
+public class SoTransactionCustomRepo extends AbstractSqlProvider {
 
-    @Value("${DB_SCHEMA:scm_so_service}")
-    String dbSchema;
+    @Override
+    protected String getName() {
+        return SoTransactionCustomRepo.class.getSimpleName();
+    }
 
-    final SnowflakeId snowflakeId = SnowflakeId.getInstance();
-
-    final DataSource dataSource;
+    @Override
+    protected String getTableName() {
+        return ApplicationConstants.EntityType.so_transaction.getValue();
+    }
 
     @Override
     public StringBuilder getInsertSql() {
@@ -43,7 +42,7 @@ public class SoTransactionCustomRepo implements XDPBaseSqlProvider {
         sql.append("unit, quantity, quantity_delivered, unit_cost, total_amount, discount, total_amount_discount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
-        return new StringBuilder(sql.toString().replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
     }
 
     @Override
@@ -57,13 +56,13 @@ public class SoTransactionCustomRepo implements XDPBaseSqlProvider {
                 WHERE company_id = ? AND id = ? \s
                 """;
 
-        return new StringBuilder(sql.replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
     }
 
     @Override
     public StringBuilder getDeleteSql() {
         String sql = "DELETE FROM {db_schema}.so_transaction WHERE company_id = ? AND id = ?";
-        return new StringBuilder(sql.replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
     }
 
     @Override
@@ -96,23 +95,6 @@ public class SoTransactionCustomRepo implements XDPBaseSqlProvider {
         );
     }
 
-    public void deleteByIds(RequestContext context, Set<Long> ids) {
-        Connection connection = null;
-        try {
-            connection = DataSourceUtils.getConnection(dataSource);
-
-            XDPBaseBatchSaver.processDeleteAll(
-                    connection,
-                    context,
-                    ids,
-                    SoTransactionCustomRepo.class.getSimpleName(),
-                    this,
-                    this::deletePrepared
-            );
-        } finally {
-            DataSourceUtils.releaseConnection(connection, dataSource);
-        }
-    }
 
     private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, SoTransactionDTO dto) throws SQLException {
         Timestamp createdAt = new Timestamp(System.currentTimeMillis());
@@ -163,11 +145,6 @@ public class SoTransactionCustomRepo implements XDPBaseSqlProvider {
         preparedStatement.setObject(17, dto.getDescription());
         preparedStatement.setObject(18, context.getCompanyId());
         preparedStatement.setObject(19, dto.getId());
-    }
-
-    private void deletePrepared(PreparedStatement ps, RequestContext context, Long id) throws SQLException {
-        ps.setLong(1, context.getCompanyId());
-        ps.setLong(2, id);
     }
 
 }
