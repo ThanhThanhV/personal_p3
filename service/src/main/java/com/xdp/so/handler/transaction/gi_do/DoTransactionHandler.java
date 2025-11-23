@@ -2,7 +2,6 @@ package com.xdp.so.handler.transaction.gi_do;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
@@ -41,8 +40,6 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, DoTransactionDTO> {
 
-    final DataSource dataSource;
-
     final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
     final DoHeaderCustomRepo doHeaderCustomRepo;
@@ -54,16 +51,12 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
     }
 
     protected DoTransactionHandler(
-            TenantManager tenantManager,
-            DataSource dataSource,
             SoHeaderRepo soHeaderRepo,
             SoTransactionRepo soTransactionRepo,
             DoHeaderCustomRepo doHeaderCustomRepo,
             DoTransactionRepo doTransactionRepo,
             DoTransactionCustomRepo doTransactionCustomRepo
     ) {
-        super(tenantManager);
-        this.dataSource = dataSource;
         this.soHeaderRepo = soHeaderRepo;
         this.soTransactionRepo = soTransactionRepo;
         this.doHeaderCustomRepo = doHeaderCustomRepo;
@@ -127,8 +120,11 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
     protected void persistAll(RequestContext context, DoHeaderDTO poHeaderDTO, RefTransactionResponse<DoTransactionDTO> response, Set<Long> deleteIds) {
         List<DoTransactionDTO> doTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
-        Connection connection = DataSourceUtils.getConnection(dataSource);
+        DataSource dataSource = null;
+        Connection connection = null;
         try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
             connection.setAutoCommit(false);
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {
