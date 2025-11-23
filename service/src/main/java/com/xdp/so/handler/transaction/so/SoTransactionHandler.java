@@ -2,7 +2,6 @@ package com.xdp.so.handler.transaction.so;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
@@ -36,8 +35,6 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, SoTransactionDTO> {
 
-    final DataSource dataSource;
-
     final SoHeaderCustomRepo soHeaderCustomRepo;
     final SoTransactionRepo soTransactionRepo;
     final SoTransactionCustomRepo soTransactionCustomRepo;
@@ -47,14 +44,10 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
     }
 
     protected SoTransactionHandler(
-            TenantManager tenantManager,
-            DataSource dataSource,
             SoHeaderCustomRepo soHeaderCustomRepo,
             SoTransactionRepo soTransactionRepo,
             SoTransactionCustomRepo soTransactionCustomRepo
     ) {
-        super(tenantManager);
-        this.dataSource = dataSource;
         this.soHeaderCustomRepo = soHeaderCustomRepo;
         this.soTransactionRepo = soTransactionRepo;
         this.soTransactionCustomRepo = soTransactionCustomRepo;
@@ -94,8 +87,11 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
     protected void persistAll(RequestContext context, SoHeaderDTO soHeaderDTO, RefTransactionResponse<SoTransactionDTO> response, Set<Long> deleteIds) {
         List<SoTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
-        Connection connection = DataSourceUtils.getConnection(dataSource);
+        DataSource dataSource = null;
+        Connection connection = null;
         try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
             connection.setAutoCommit(false);
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {
