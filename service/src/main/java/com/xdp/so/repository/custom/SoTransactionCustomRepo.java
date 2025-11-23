@@ -75,7 +75,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
                 connection,
                 context,
                 ids,
-                SoTransactionCustomRepo.class.getSimpleName(),
+                getName(),
                 this,
                 this::deletePrepared
         );
@@ -86,7 +86,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
                 connection,
                 context,
                 records,
-                SoTransactionCustomRepo.class.getSimpleName(),
+                getName(),
                 this,
                 this::insertPrePared,
                 this::updatePrePared,
