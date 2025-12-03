@@ -1,22 +1,12 @@
 package com.xdp.so.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
-import com.xdp.scm_so.sdk.dto.request.DoRequest;
-import com.xdp.scm_so.sdk.dto.response.DoResponse;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.repository.DoTransactionRepo;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.ObjectUtils;
-import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
@@ -56,7 +46,7 @@ public class DoTransactionCacheService {
     // =========================
     // Get List By (Cache + DB)
     // =========================
-    @Transactional(readOnly = true)
+    /*@Transactional(readOnly = true)
     public DoResponse getListBy(RequestContext context, DoRequest request) {
         if (ObjectUtils.isEmpty(request)) {
             return DoResponse.builder().build();
@@ -128,7 +118,7 @@ public class DoTransactionCacheService {
             // Fallback: loi cache thi tra rong (hoac log + fallback DB)
             return DoResponse.builder().build();
         }
-    }
+    }*/
 
     // =========================
     // Clear cache when update/delete

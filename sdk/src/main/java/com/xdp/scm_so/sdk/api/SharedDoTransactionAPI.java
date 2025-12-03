@@ -2,8 +2,6 @@ package com.xdp.scm_so.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
-import com.xdp.scm_so.sdk.dto.request.DoRequest;
-import com.xdp.scm_so.sdk.dto.response.DoResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
@@ -13,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -73,28 +70,6 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
                 .toUriString();
 
         return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
-                }, false
-        );
-    }
-
-    public DoResponse getListBy(Long cid, String uid, DoRequest request) {
-        String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
-                .path("/do-transaction/by-header/list-by")
-                .toUriString();
-
-        return exchange(URI, HttpMethod.POST, request, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
-                }, false
-        );
-    }
-
-    public void updateQuantityInv(Long cid, String uid, Map<String, Double> updateByMap) {
-        String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
-                .path("/do-transaction/update-quantity-inv")
-                .toUriString();
-
-        exchange(URI, HttpMethod.PUT, updateByMap, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
     }

@@ -1,4 +1,4 @@
-package com.xdp.scm_so.sdk.dto;
+package com.xdp.so.dto;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
@@ -92,6 +92,8 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.discount = discount;
         this.totalAmountDiscount = totalAmountDiscount;
         this.description = description;
+
+        // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
