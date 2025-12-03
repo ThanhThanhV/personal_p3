@@ -2,6 +2,7 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.BaseEntity;
+import com.xdp.lib.models.PersistableEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -21,7 +22,7 @@ import java.util.Date;
 @Table(indexes = {
         @Index(name = "idx_item_price_date", columnList = "type, fromDate, toDate, companyId")
 })
-public class ItemPrice extends BaseEntity<Long> {
+public class ItemPrice extends PersistableEntity<Long> {
     @Id
     private Long id;
     private Long companyId;

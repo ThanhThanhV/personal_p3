@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,11 @@ public class ItemPriceService {
         valid(context, request, null);
         request.setCompanyId(context.getCompanyId());
         request.setId(SnowflakeId.getInstance().nextId());
+        request.setCreateDate(new Date());
+        request.setCreateBy(context.getRequester());
+        request.setModifiedDate(new Date());
+        request.setUpdateBy(context.getRequester());
+        request.setStatus(ApplicationConstants.ENTITY_ACTIVE);
         return repo.save(request);
     }
 
@@ -41,6 +47,8 @@ public class ItemPriceService {
         itemPrice.setType(request.getType());
         itemPrice.setFromDate(request.getFromDate());
         itemPrice.setToDate(request.getToDate());
+        itemPrice.setModifiedDate(new Date());
+        itemPrice.setUpdateBy(context.getRequester());
         valid(context, itemPrice, id);
         return repo.save(itemPrice);
     }
@@ -64,6 +72,8 @@ public class ItemPriceService {
         if (itemPrice.getCurrency() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.currency_invalid);
         if (itemPrice.getPrice() == null)
+            throw new BusinessException(ApplicationConstants.ValidationCode.price_invalid);
+        else if(itemPrice.getPrice().compareTo(BigDecimal.ZERO) <= 0)
             throw new BusinessException(ApplicationConstants.ValidationCode.price_invalid);
         if (itemPrice.getType() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.type_required);
