@@ -1,7 +1,7 @@
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
+import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.model.DoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -82,9 +82,9 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     );
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.DoHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.so.dto.DoHeaderDTO(
                 doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.documentNo, doh.documentDate, doh.currency,
+                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
                 doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
@@ -107,9 +107,9 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoHeaderDTO(
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
                 doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.documentNo, doh.documentDate, doh.currency,
+                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
                 doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
@@ -122,9 +122,9 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     Optional<DoHeaderDTO> getById(Long cid, Long id);
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoHeaderDTO(
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
                 doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.documentNo, doh.documentDate, doh.currency,
+                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
                 doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,

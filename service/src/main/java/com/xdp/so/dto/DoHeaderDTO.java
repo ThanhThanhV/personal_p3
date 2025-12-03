@@ -1,6 +1,7 @@
-package com.xdp.scm_so.sdk.dto;
+package com.xdp.so.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
@@ -49,6 +50,9 @@ public class DoHeaderDTO extends XDPBaseDTO {
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
+    // So hop dong
+    String contractNo;
+
     // So chung tu
     String documentNo;
 
@@ -92,9 +96,9 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String state;
 
     public DoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
-                       Date transDate, String transaction, String period, String customerCode, String documentNo, Date documentDate,
-                       String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
-                       BigDecimal totalAmount, String requester, String deliveryStatus,
+                       Date transDate, String transaction, String period, String customerCode, String contractNo,
+                       String documentNo, Date documentDate, String currency, String exchangeType, Date exchangeRateEffectDate,
+                       Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
                        String updateBy, Long version, Integer status) {
@@ -109,6 +113,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.transaction = transaction;
         this.period = period;
         this.customerCode = customerCode;
+        this.contractNo = contractNo;
         this.documentNo = documentNo;
         this.documentDate = documentDate;
         this.currency = currency;
@@ -121,6 +126,8 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;
+
+        // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 

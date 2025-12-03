@@ -6,7 +6,7 @@ import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
@@ -70,6 +70,10 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
+
+    // So hop dong
+    @Column(length = 30)
+    String contractNo;
 
     // Han muc cong no
     @Column(length = 15)
@@ -170,6 +174,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .transType(transType)
                 .transaction(transaction)
                 .customerCode(dto.getCustomerCode())
+                .contractNo(dto.getContractNo())
                 .debtLimit(dto.getDebtLimit())
                 .applicablePrice(dto.getApplicablePrice())
                 .currency(dto.getCurrency())
@@ -209,6 +214,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setTransType(transType);
         this.setTransaction(transaction);
         this.setCustomerCode(dto.getCustomerCode());
+        this.setContractNo(dto.getContractNo());
         this.setDebtLimit(dto.getDebtLimit());
         this.setApplicablePrice(dto.getApplicablePrice());
         this.setCurrency(dto.getCurrency());

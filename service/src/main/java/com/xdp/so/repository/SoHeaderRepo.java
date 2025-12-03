@@ -1,7 +1,7 @@
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.model.SoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,10 +19,10 @@ import java.util.stream.Stream;
 public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -61,10 +61,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query(
             value = """
-                    SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+                    SELECT DISTINCT NEW com.xdp.so.dto.SoHeaderDTO(
                         soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                        soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                        soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                        soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                        soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                         soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                         soh.responsibleId, soh.processInstanceId, soh.state,
                         soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -117,10 +117,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Stream<SoHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -143,10 +143,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -162,10 +162,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -178,10 +178,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Optional<SoHeaderDTO> getById(Long cid, Long id);
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -194,10 +194,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Optional<SoHeaderDTO> getByCode(Long cid, String code);
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoHeaderDTO(
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType, soh.exchangeRateEffectDate,
-                soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,

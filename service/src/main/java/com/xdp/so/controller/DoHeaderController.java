@@ -4,7 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
-import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
+import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.service.DoHeaderService;
