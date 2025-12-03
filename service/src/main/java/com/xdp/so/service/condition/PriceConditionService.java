@@ -1,6 +1,6 @@
 package com.xdp.so.service.condition;
 
-import com.xdp.so.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.model.PriceCondition;
 import com.xdp.so.repository.PriceConditionRepo;
 import lombok.extern.slf4j.Slf4j;
