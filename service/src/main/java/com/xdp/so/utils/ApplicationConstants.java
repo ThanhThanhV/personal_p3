@@ -318,6 +318,14 @@ public class ApplicationConstants extends Constants {
         import_error("3000", "import_error", "import_error"),
         not_found("3001", "not_found", "not_found"),
         entity_not_found("3002", "entity_not_found", "entity_not_found"),
+        from_date_invalid("3003", "from_date_invalid", "from_date_invalid"),
+        to_date_invalid("3004", "to_date_invalid", "to_date_invalid"),
+        from_to_date_invalid("3005", "from_to_date_invalid", "from_to_date_invalid"),
+        item_price_date_invalid("3006", "item_price_date_invalid", "item_price_date_invalid"),
+        item_price_id_invalid("3007", "item_price_id_invalid", "item_price_id_invalid"),
+        item_price_code_invalid("3007", "item_price_code_invalid", "item_price_code_invalid"),
+        currency_invalid("3008", "currency_invalid", "currency_invalid"),
+        price_invalid("3009", "price_invalid", "price_invalid"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),
@@ -389,6 +397,7 @@ public class ApplicationConstants extends Constants {
         so_type_code_exits("3044", "so_type_code_exits", "so_type_code_exits"),
         so_type_code_required("3045", "so_type_code_required", "so_type_code_required"),
         so_type_name_required("3046", "so_type_name_required", "so_type_name_required"),
+
 
         ;
 

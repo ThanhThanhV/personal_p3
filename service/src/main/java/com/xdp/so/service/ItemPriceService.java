@@ -1,0 +1,98 @@
+package com.xdp.so.service;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.so.model.ItemPrice;
+import com.xdp.so.repository.ItemPriceRepo;
+import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.MapUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class ItemPriceService {
+
+    @Autowired
+    private ItemPriceRepo repo;
+
+    public ItemPrice findById(RequestContext context, Long id) {
+        return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(ItemPrice.class, id));
+    }
+
+    public ItemPrice create(RequestContext context, ItemPrice request) {
+        valid(context, request, null);
+        request.setCompanyId(context.getCompanyId());
+        request.setId(SnowflakeId.getInstance().nextId());
+        return repo.save(request);
+    }
+
+    public ItemPrice update(RequestContext context, Long id, ItemPrice request) {
+        ItemPrice itemPrice = findById(context, id);
+        itemPrice.setCurrency(request.getCurrency());
+        itemPrice.setPrice(request.getPrice());
+        itemPrice.setType(request.getType());
+        itemPrice.setFromDate(request.getFromDate());
+        itemPrice.setToDate(request.getToDate());
+        valid(context, itemPrice, id);
+        return repo.save(itemPrice);
+    }
+
+    public Page<ItemPrice> search(RequestContext context, Map<String, Object> request, Pageable pageable) {
+        List<Long> itemIds = List.of(-1L);
+        if (request.get("itemId") != null && request.get("itemId") instanceof List<?> list) {
+            itemIds = list.stream().map(item -> Long.parseLong(item.toString())).toList();
+        } else if (request.get("itemId") != null && request.get("itemId") instanceof Long itemId) {
+            itemIds = List.of(itemId);
+        }
+        String type = MapUtils.getString(request, "type", "#");
+        return repo.search(context.getCompanyId(), itemIds, type, pageable);
+    }
+
+    private void valid(RequestContext context, ItemPrice itemPrice, Long id) {
+        if (itemPrice.getItemId() == null)
+            throw new BusinessException(ApplicationConstants.ValidationCode.item_price_id_invalid);
+        if (itemPrice.getItemCode() == null)
+            throw new BusinessException(ApplicationConstants.ValidationCode.item_price_code_invalid);
+        if (itemPrice.getCurrency() == null)
+            throw new BusinessException(ApplicationConstants.ValidationCode.currency_invalid);
+        if (itemPrice.getPrice() == null)
+            throw new BusinessException(ApplicationConstants.ValidationCode.price_invalid);
+        if (itemPrice.getType() == null)
+            throw new BusinessException(ApplicationConstants.ValidationCode.type_required);
+        if (itemPrice.getType().equals("fix")) {
+            if (repo.checkExistItemPriceFix(context.getCompanyId(), itemPrice.getItemId(), id != null ? id : -1))
+                throw new BusinessException(ApplicationConstants.ValidationCode.item_price_date_invalid);
+        } else if (itemPrice.getType().equals("period")) {
+            if (itemPrice.getFromDate() == null)
+                throw new BusinessException(ApplicationConstants.ValidationCode.from_date_invalid);
+            if (itemPrice.getToDate() != null) {
+                if (itemPrice.getToDate().before(itemPrice.getFromDate()))
+                    throw new BusinessException(ApplicationConstants.ValidationCode.from_to_date_invalid);
+            }
+            if (repo.checkExistItemPricePeriod(context.getCompanyId(), itemPrice.getItemId(), id != null ? id : -1, itemPrice.getFromDate(), itemPrice.getToDate())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.item_price_date_invalid);
+            }
+        }
+    }
+
+    public List<ItemPrice> getList(RequestContext context, Map<String, Object> request) {
+        List<Long> itemIds = List.of(-1L);
+        if (request.get("itemId") != null && request.get("itemId") instanceof List<?> list) {
+            itemIds = list.stream().map(item -> Long.parseLong(item.toString())).toList();
+        } else if (request.get("itemId") != null && request.get("itemId") instanceof Long itemId) {
+            itemIds = List.of(itemId);
+        }
+        String type = MapUtils.getString(request, "type", "#");
+        Date date = MapUtils.getDate(request, "date");
+        return repo.getList(context.getCompanyId(), itemIds, type, date);
+    }
+
+}
