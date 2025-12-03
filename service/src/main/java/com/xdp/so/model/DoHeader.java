@@ -3,10 +3,10 @@ package com.xdp.so.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
-import com.xdp.lib.dto.RequestContext;
+import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
@@ -85,6 +85,10 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
+    // So hop dong
+    @Column(length = 30)
+    String contractNo;
+
     // So chung tu
     @Column(length = 30)
     String documentNo;
@@ -158,6 +162,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .transaction(transaction)
                 .period(dto.getPeriod())
                 .customerCode(dto.getCustomerCode())
+                .contractNo(dto.getContractNo())
                 .documentNo(dto.getDocumentNo())
                 .documentDate(dto.getDocumentDate())
                 .currency(dto.getCurrency())
@@ -194,6 +199,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setTransaction(transaction);
         this.setPeriod(dto.getPeriod());
         this.setCustomerCode(dto.getCustomerCode());
+        this.setContractNo(dto.getContractNo());
         this.setDocumentNo(dto.getDocumentNo());
         this.setCurrency(dto.getCurrency());
         this.setExchangeType(dto.getExchangeType());

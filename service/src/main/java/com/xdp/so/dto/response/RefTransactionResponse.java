@@ -1,11 +1,11 @@
-package com.xdp.scm_so.sdk.dto.response;
+package com.xdp.so.dto.response;
 
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
-import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.dto.SoTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;

@@ -1,7 +1,7 @@
 package com.xdp.so.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_so.sdk.dto.DoHeaderDTO;
+import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.utils.ApplicationConstants.EntityType;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;

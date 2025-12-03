@@ -4,7 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.scm_so.sdk.dto.response.RefTransactionResponse;
+import com.xdp.so.dto.response.RefTransactionResponse;
 
 import java.util.List;
 import java.util.Map;

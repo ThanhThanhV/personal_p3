@@ -1,6 +1,7 @@
-package com.xdp.scm_so.sdk.dto;
+package com.xdp.so.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -40,6 +41,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
+
+    // So hop dong
+    String contractNo;
 
     // Han muc cong no
     String debtLimit;
@@ -119,7 +123,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     List<SoTransactionDTO> soTransactionDTOs;
 
     public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
-                       String transaction, String customerCode, String debtLimit, String applicablePrice, String currency,
+                       String transaction, String customerCode, String contractNo, String debtLimit, String applicablePrice, String currency,
                        String exchangeType, Date exchangeRateEffectDate, Double exchangeRate, Date paymentDeadline,
                        Date shippingDate, Date invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
                        BigDecimal totalAmount, String requester, String orderStatus,
@@ -135,6 +139,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.transType = transType;
         this.transaction = transaction;
         this.customerCode = customerCode;
+        this.contractNo = contractNo;
         this.debtLimit = debtLimit;
         this.applicablePrice = applicablePrice;
         this.currency = currency;
@@ -152,6 +157,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;
+
+        // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
