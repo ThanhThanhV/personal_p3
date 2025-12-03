@@ -28,6 +28,7 @@ public class PriceCondition extends BaseEntity<Long> {
     private String name;
     private String conditionType; // loại điều kiện
     private String conditionCode; // # nếu áp dụng all
+    private Long conditionId;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date validFrom;
