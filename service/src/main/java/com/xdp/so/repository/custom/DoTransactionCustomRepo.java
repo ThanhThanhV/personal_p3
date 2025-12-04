@@ -1,7 +1,7 @@
 package com.xdp.so.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.EntityType;
 import com.xdp.so.utils.StringUtils;

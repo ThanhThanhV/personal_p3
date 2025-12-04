@@ -1,7 +1,7 @@
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
+import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.model.SoTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
@@ -44,7 +44,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
@@ -69,7 +69,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
@@ -105,7 +105,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
@@ -121,7 +121,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
@@ -139,7 +139,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
@@ -161,7 +161,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
@@ -181,7 +181,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.SoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status

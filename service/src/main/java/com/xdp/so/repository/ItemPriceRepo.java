@@ -1,0 +1,66 @@
+package com.xdp.so.repository;
+
+import com.xdp.so.model.ItemPrice;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
+
+    Optional<ItemPrice> findByCompanyIdAndId(Long cid, Long id);
+
+    @Query(value = "select exists (select 1 " +
+            "from ItemPrice i " +
+            "where i.companyId = :cid " +
+            "and i.itemId = :itemId " +
+            "and i.id != :id)")
+    boolean checkExistItemPriceFix(@Param("cid") Long cid,
+                                   @Param("itemId") Long itemId,
+                                   @Param("id") Long id);
+
+    @Query(value = """
+            select exists (select 1
+                           from {h-schema}item_price i
+                           where i.company_id = :cid
+                             and i.item_id = :itemId
+                             and i.id != :id
+                             and (i.type = 'fix'
+                               or ((i.from_date <= coalesce(:toDate, i.from_date) or (coalesce(:toDate, i.from_date) = i.from_date))
+                                   and (i.to_date >= coalesce(:fromDate, i.to_date) or i.to_date is null))))
+            """, nativeQuery = true)
+    boolean checkExistItemPricePeriod(@Param("cid") Long cid,
+                                      @Param("itemId") Long itemId,
+                                      @Param("id") Long id,
+                                      @Param("fromDate") Date fromDate,
+                                      @Param("toDate") Date toDate);
+
+    @Query(value = "select i " +
+            "from ItemPrice i " +
+            "where i.companyId = :cid " +
+            "and (i.itemId in :itemIds or -1 in:itemIds) " +
+            "and (i.type = :type or :type = '#')")
+    Page<ItemPrice> search(@Param("cid") Long cid,
+                           @Param("itemIds") List<Long> itemIds,
+                           @Param("type") String type,
+                           Pageable pageable);
+
+    @Query(value = "select i " +
+            "from ItemPrice i " +
+            "where i.companyId = :cid " +
+            "and (i.itemId in :itemIds or -1 in :itemIds) " +
+            "and (i.type = :type or :type = '#') " +
+            "and (i.type = 'fix' " +
+            "or (:date is null or (i.fromDate <= :date and (i.toDate is null or i.toDate >= :date))))")
+    List<ItemPrice> getList(@Param("cid") Long cid,
+                            @Param("itemIds") List<Long> itemIds,
+                            @Param("type") String type,
+                            @Param("date") Date date);
+}

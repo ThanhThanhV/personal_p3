@@ -5,8 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
-import com.xdp.scm_so.sdk.dto.request.DoRequest;
+import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.cache.DoTransactionCacheService;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.service.DoTransactionService;
@@ -203,20 +202,6 @@ public class DoTransactionController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.getByDoHeaderCode(RequestContext.of(cid, uid), doHeaderCode));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @PostMapping("/by-header/list-by")
-    @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getListBy(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody DoRequest request
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(doTransactionCacheService.getListBy(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

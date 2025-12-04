@@ -1,7 +1,7 @@
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
+import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.model.DoTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
@@ -75,7 +75,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
@@ -97,7 +97,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
@@ -119,7 +119,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
@@ -142,7 +142,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
@@ -169,7 +169,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
@@ -192,7 +192,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
@@ -216,7 +216,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_so.sdk.dto.DoTransactionDTO(
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
