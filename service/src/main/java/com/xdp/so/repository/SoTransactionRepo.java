@@ -18,14 +18,14 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :companyId
-              AND (sot.soHeaderId = :soHeaderId)
+              AND (sot.headerId = :headerId)
               AND (:itemId = -1L OR sot.itemId = :itemId)
               AND (:siteId = -1L OR sot.siteId = :siteId)
               AND (:warehouseId = -1L OR sot.warehouseId = :warehouseId)
@@ -34,7 +34,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             """)
     Page<SoTransactionDTO> search(
             @Param("companyId") Long companyId,
-            @Param("soHeaderId") Long soHeaderId,
+            @Param("headerId") Long headerId,
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
@@ -45,12 +45,12 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :companyId
               AND (-1L = :status OR soh.status = :status)
               AND (
@@ -70,12 +70,12 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :cid
               AND (sot.id IN (:ids))
             """)
@@ -83,11 +83,11 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     Optional<SoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
-    Stream<SoTransaction> findByCompanyIdAndSoHeaderId(Long cid, Long soHeaderId);
+    Stream<SoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 
     Stream<SoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    boolean existsByCompanyIdAndSoHeaderId(Long companyId, Long soHeaderId);
+    boolean existsByCompanyIdAndHeaderId(Long companyId, Long headerId);
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
@@ -95,39 +95,39 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             SELECT sot
             FROM SoTransaction sot
             WHERE sot.companyId = :companyId
-              AND (sot.soHeaderId = :soHeaderId)
+              AND (sot.headerId = :headerId)
               AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
             """)
     Stream<SoTransaction> getSoTransactionBy(
             @Param("companyId") Long companyId,
-            @Param("soHeaderId") Long soHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :companyId
-              AND (soh.id = :soHeaderId)
+              AND (soh.id = :headerId)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("soHeaderId") Long soHeaderId
+            @Param("headerId") Long headerId
     );
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :companyId
               AND (soh.code = :poHeaderCode)
               AND (-1 = :status OR sot.status = :status)
@@ -140,73 +140,73 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :companyId
-              AND (-1 = :soHeaderId OR sot.soHeaderId = :soHeaderId)
+              AND (-1 = :headerId OR sot.headerId = :headerId)
               AND (-1 IN :ids OR sot.id IN :ids)
-              AND (-1 IN :soHeaderIds OR sot.soHeaderId IN :soHeaderIds)
+              AND (-1 IN :headerIds OR sot.headerId IN :headerIds)
               AND (-1 = :status OR sot.status = :status)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("soHeaderId") Long soHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ids") Set<Long> ids,
-            @Param("soHeaderIds") Set<Long> soHeaderIds,
+            @Param("headerIds") Set<Long> headerIds,
             @Param("status") Integer status
     );
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :companyId
-              AND (-1 IN :soHeaderIds OR sot.soHeaderId IN :soHeaderIds)
+              AND (-1 IN :headerIds OR sot.headerId IN :headerIds)
               AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
               AND (-1 = :status OR sot.status = :status)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("soHeaderIds") Set<Long> soHeaderIds,
+            @Param("headerIds") Set<Long> headerIds,
             @Param("ignoreIds") Set<Long> ignoreIds,
             @Param("status") Integer status
     );
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, sot.soHeaderId, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.soHeaderId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :companyId
-              AND (sot.soHeaderId = :soHeaderId)
+              AND (sot.headerId = :headerId)
               AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("soHeaderId") Long soHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
-    @Query("""
+    /*@Query("""
                 SELECT COALESCE(SUM(sot.totalAmount), 0), COALESCE(SUM(sot.discount), 0)
                 FROM SoTransaction sot
                 WHERE sot.companyId = :cid
-                  AND sot.soHeaderId = :headerId
+                  AND sot.headerId = :headerId
                   AND (:ignoreIds IS NULL OR sot.id NOT IN :ignoreIds)
             """)
     Object[] getTotalAndDiscount(@Param("cid") Long cid,
                                  @Param("headerId") Long headerId,
-                                 @Param("ignoreIds") Set<Long> ignoreIds);
+                                 @Param("ignoreIds") Set<Long> ignoreIds);*/
 
 }

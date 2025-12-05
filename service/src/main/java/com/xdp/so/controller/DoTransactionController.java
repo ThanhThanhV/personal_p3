@@ -5,8 +5,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.cache.DoTransactionCacheService;
+import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.service.DoTransactionService;
 import com.xdp.so.utils.ApplicationPermission;
@@ -58,7 +58,7 @@ public class DoTransactionController {
             @Parameter(description = "Payload Request") @RequestBody SiteRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doTransactionService.getListByForInv(com.xdp.lib.dto.RequestContext.of(cid, uid), request));
+            return ResponseUtils.handlerSuccess(doTransactionService.getListByForInv(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

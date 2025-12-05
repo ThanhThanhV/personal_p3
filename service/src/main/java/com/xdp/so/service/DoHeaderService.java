@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.so.dto.DoHeaderDTO;
+import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.model.DoHeader;
@@ -13,21 +14,23 @@ import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.StringUtils;
+import com.xdp.so.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static com.xdp.so.utils.ApplicationConstants.STATUS_APPROVED;
 
 @Slf4j
 @Service
@@ -98,6 +101,39 @@ public class DoHeaderService implements IBaseHeaderService<DoHeaderDTO, DoHeader
         );
     }
 
+    @Transactional(readOnly = true)
+    public List<DoHeaderDTO> getListByForInvoice(RequestContext context, DoHeaderSearch search) {
+        Set<String> customerCodes = ObjectUtils.isEmpty(search.getCustomerCodes()) ? Set.of("#") : search.getCustomerCodes();
+        Set<String> soHeaderCodes = ObjectUtils.isEmpty(search.getSoHeaderCodes()) ? Set.of("#") : search.getSoHeaderCodes();
+        Set<String> doHeaderCodes = ObjectUtils.isEmpty(search.getDoHeaderCodes()) ? Set.of("#") : search.getDoHeaderCodes();
+
+        List<DoTransactionDTO> list = doTransactionRepo.getListBy(
+                context.getCompanyId(),
+                customerCodes,
+                soHeaderCodes,
+                doHeaderCodes,
+                search.getFromTransDate(),
+                search.getToTransDate(),
+                STATUS_APPROVED
+        ).toList();
+
+        if (list.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Gom nhom theo doHeaderCode
+        Map<Long, List<DoTransactionDTO>> grouped = list
+                .stream()
+                .collect(Collectors.groupingBy(DoTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
+
+        return doHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
+                .peek(header -> {
+                    List<DoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                    header.setTransactions(transactions);
+                })
+                .toList();
+    }
+
     @Transactional
     public DoHeader create(RequestContext context, DoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
@@ -152,25 +188,12 @@ public class DoHeaderService implements IBaseHeaderService<DoHeaderDTO, DoHeader
                 .findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeader.class, id));
 
-        Set<Integer> statusAllows = Set.of(
-                ApplicationConstants.STATUS_NEW,
-                ApplicationConstants.STATUS_RE_OPEN
-        );
-        if (!statusAllows.contains(entity.getStatus())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
-        }
+        // Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+        validateHasTransaction(context, id);
 
-        boolean exists = doTransactionRepo.existsByCompanyIdAndDoHeaderId(context.getCompanyId(), id);
-        if (!exists) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
-        }
-
-        String entityName = Pattern
-                .compile("(?=\\p{Upper})")
-                .splitAsStream(DoHeader.class.getSimpleName())
-                .map(String::toLowerCase)
-                .collect(Collectors.joining("_"));
-
+        // Kiem tra cau hinh quy trinh
+        String entityName = StringUtils.toEntityName(DoHeader.class);
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
         log.info("---> DoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
@@ -188,21 +211,25 @@ public class DoHeaderService implements IBaseHeaderService<DoHeaderDTO, DoHeader
     }
 
     @Transactional
-    public DoHeader cancelRequest(RequestContext context, WorkflowRequest request) {
+    public DoHeader cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        // Validate trang thai
+        ValidateUtils.validateStatusCancel(processStatus);
 
         DoHeader rootEntity = doHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeader.class, rootId));
 
         if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
+            rootEntity.setStatus(processStatus);
             doHeaderRepo.save(rootEntity);
             return rootEntity;
         }
 
         DoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
-        result.setStatus(ApplicationConstants.STATUS_CANCELLED);
+        result.setStatus(processStatus);
         doHeaderRepo.save(result);
 
         return result;
@@ -276,6 +303,13 @@ public class DoHeaderService implements IBaseHeaderService<DoHeaderDTO, DoHeader
 
     public String generateCode(RequestContext context, DoHeaderDTO dto) {
         return supportService.generateCode(context, ApplicationConstants.EntityType.do_header);
+    }
+
+    private void validateHasTransaction(RequestContext context, Long headerId) {
+        boolean exists = doTransactionRepo.existsByCompanyIdAndHeaderId(context.getCompanyId(), headerId);
+        if (!exists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
+        }
     }
 
 }

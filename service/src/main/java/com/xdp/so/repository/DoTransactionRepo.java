@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
+import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -28,10 +28,10 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
-              AND (dot.doHeaderId = :doHeaderId)
+              AND (dot.headerId = :headerId)
               AND (:itemId = -1L OR dot.itemId = :itemId)
               AND (:siteId = -1L OR dot.siteId = :siteId)
               AND (:warehouseId = -1L OR dot.warehouseId = :warehouseId)
@@ -40,7 +40,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             """)
     Page<DoTransactionDTO> search(
             @Param("companyId") Long companyId,
-            @Param("doHeaderId") Long doHeaderId,
+            @Param("headerId") Long headerId,
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
@@ -49,15 +49,47 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
+                dot.id, dot.code, doh.id, doh.code,
+                dot.refId, dot.refCode, dot.refHeaderCode,
+                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                sot.quantity, sot.quantityDelivered, dot.quantity, dot.invQuantityReceived,
+                dot.unitCost, dot.totalAmount, dot.description,
+                dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
+                dot.updateBy, dot.version, dot.status
+            )
+            FROM DoTransaction dot
+            INNER JOIN DoHeader doh ON dot.headerId = doh.id
+            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
+            INNER JOIN SoHeader soh ON soh.id = sot.headerId
+            WHERE dot.companyId = :cid
+              AND ('#' IN :customerCodes OR doh.customerCode IN :customerCodes)
+              AND ('#' IN :soHeaderCodes OR doh.code IN :soHeaderCodes)
+              AND ('#' IN :doHeaderCodes OR doh.code IN :doHeaderCodes)
+              AND (doh.transDate >= COALESCE(:fromTransDate, doh.transDate))
+              AND (doh.transDate <= COALESCE(:toTransDate, doh.transDate))
+              AND (-1 = :status OR doh.status = :status)
+            """)
+    Stream<DoTransactionDTO> getListBy(
+            @Param("cid") Long cid,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("soHeaderCodes") Set<String> soHeaderCodes,
+            @Param("doHeaderCodes") Set<String> doHeaderCodes,
+            @Param("fromTransDate") Date fromTransDate,
+            @Param("toTransDate") Date toTransDate,
+            @Param("status") Integer status
+    );
+
     Optional<DoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<DoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     Stream<DoTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
 
-    Stream<DoTransaction> findByCompanyIdAndDoHeaderId(Long cid, Long doHeaderId);
+    Stream<DoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 
-    boolean existsByCompanyIdAndDoHeaderId(Long companyId, Long doHeaderId);
+    boolean existsByCompanyIdAndHeaderId(Long companyId, Long headerId);
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
@@ -65,12 +97,12 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT dot
             FROM DoTransaction dot
             WHERE dot.companyId = :companyId
-              AND (dot.doHeaderId = :doHeaderId)
+              AND (dot.headerId = :headerId)
               AND (-1 IN :ignoreIds OR dot.id NOT IN :ignoreIds)
             """)
     Stream<DoTransaction> getDoTransactionBy(
             @Param("companyId") Long companyId,
-            @Param("doHeaderId") Long doHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
@@ -85,7 +117,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (dot.code = :code)
@@ -107,7 +139,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (dot.code IN :codes)
@@ -129,7 +161,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
               AND (doh.code = :doHeaderCode)
@@ -152,19 +184,19 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
-              AND (-1 = :doHeaderId OR dot.doHeaderId = :doHeaderId)
+              AND (-1 = :headerId OR dot.headerId = :headerId)
               AND (-1 IN :ids OR dot.id IN :ids)
-              AND (-1 IN :doHeaderIds OR dot.doHeaderId IN :doHeaderIds)
+              AND (-1 IN :headerIds OR dot.headerId IN :headerIds)
               AND (-1 = :status OR dot.status = :status)
             """)
     Stream<DoTransactionDTO> getDoTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("doHeaderId") Long doHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ids") Set<Long> ids,
-            @Param("doHeaderIds") Set<Long> doHeaderIds,
+            @Param("headerIds") Set<Long> headerIds,
             @Param("status") Integer status
     );
 
@@ -179,15 +211,15 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :companyId
-              AND (-1 IN :doHeaderId OR doh.id IN :doHeaderId)
+              AND (-1 IN :headerId OR doh.id IN :headerId)
               AND (-1 IN :ignoreIds OR dot.id NOT IN :ignoreIds)
             """)
     Stream<DoTransactionDTO> getDoTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("doHeaderId") Long doHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
@@ -202,11 +234,11 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (-1 = :siteId OR dot.siteId = :siteId)
-              AND (dot.doHeaderId IN :headerIds)
+              AND (dot.headerId IN :headerIds)
               AND (doh.status = 1)
             """)
     Stream<DoTransactionDTO> getListDataByHeaderIds(
@@ -226,7 +258,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.updateBy, dot.version, dot.status
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.doHeaderId = doh.id
+            JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
               AND (-1 = :siteId OR dot.siteId = :siteId)
@@ -239,10 +271,10 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             @Param("transactionIds") Set<Long> transactionIds
     );
 
-    @Query("""
+    /*@Query("""
                 SELECT COALESCE(SUM(dot.quantity), 0)
                 FROM DoTransaction dot
-                JOIN DoHeader doh ON doh.id = dot.doHeaderId
+                JOIN DoHeader doh ON doh.id = dot.headerId
                 WHERE dot.companyId = :companyId
                     AND (dot.refId = :soTransactionId)
                     AND (-1 = :ignoreId OR dot.id <> :ignoreId)
@@ -252,12 +284,12 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             @Param("companyId") Long companyId,
             @Param("ignoreId") Long ignoreId,
             @Param("soTransactionId") Long soTransactionId
-    );
+    );*/
 
-    @Query("""
+    /*@Query("""
                 SELECT dot.refId, COALESCE(SUM(dot.quantity), 0)
                 FROM DoTransaction dot
-                JOIN DoHeader doh ON doh.id = dot.doHeaderId
+                JOIN DoHeader doh ON doh.id = dot.headerId
                 WHERE dot.companyId = :companyId
                   AND (dot.refId IN :soTransactionIds)
                   AND (doh.status NOT IN (0, 3, 4))
@@ -266,9 +298,9 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     List<Object[]> sumQuantityDeliveredBySoTransactionIds(
             @Param("companyId") Long companyId,
             @Param("soTransactionIds") Set<Long> soTransactionIds
-    );
+    );*/
 
-    @Query("""
+    /*@Query("""
                 SELECT COALESCE(SUM(dot.totalAmount), 0)
                 FROM DoTransaction dot
                 WHERE dot.companyId = :cid
@@ -277,6 +309,6 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             """)
     Object[] getTotalAndDiscount(@Param("cid") Long cid,
                                  @Param("headerCode") String headerCode,
-                                 @Param("ignoreIds") Set<Long> ignoreIds);
+                                 @Param("ignoreIds") Set<Long> ignoreIds);*/
 
 }

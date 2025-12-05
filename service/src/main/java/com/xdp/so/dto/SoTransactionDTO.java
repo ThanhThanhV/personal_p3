@@ -28,9 +28,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     String code;
 
     // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
-    Long soHeaderId;
+    Long headerId;
 
-    String soHeaderCode;
+    // Ma don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
+    String headerCode;
 
     // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
@@ -70,15 +71,15 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     String description;
 
-    public SoTransactionDTO(Long id, String code, Long soHeaderId, String soHeaderCode, Long itemId, String itemCode, String itemName,
+    public SoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long itemId, String itemCode, String itemName,
                             Long siteId, Long warehouseId, String unit, Double quantity, Double quantityDelivered, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
-        this.soHeaderId = soHeaderId;
-        this.soHeaderCode = soHeaderCode;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
         this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
@@ -97,12 +98,13 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public static SoTransactionDTO create(RequestContext context, SoHeaderDTO soHeaderDTO, SoTransactionDTO dto) {
+    public static SoTransactionDTO create(RequestContext context, SoHeaderDTO headerDTO, SoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return SoTransactionDTO.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .soHeaderId(soHeaderDTO.getId())
+                .headerId(headerDTO.getId())
+                .headerCode(headerDTO.getCode())
                 .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())

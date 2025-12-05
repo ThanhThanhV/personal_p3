@@ -11,6 +11,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 @Setter
@@ -94,6 +95,8 @@ public class DoHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
+
+    List<DoTransactionDTO> transactions;
 
     public DoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
                        Date transDate, String transaction, String period, String customerCode, String contractNo,

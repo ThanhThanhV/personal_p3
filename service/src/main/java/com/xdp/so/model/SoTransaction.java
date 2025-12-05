@@ -1,10 +1,10 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.SoTransactionDTO;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
@@ -23,7 +23,7 @@ import java.util.Optional;
 @Table(
         name = "so_transaction",
         indexes = {
-                @Index(name = "so_transaction_idx_so_header", columnList = "companyId, soHeaderId"),
+                @Index(name = "so_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "so_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "so_transaction_idx_item", columnList = "companyId, itemId, itemCode"),
                 @Index(name = "so_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
@@ -44,7 +44,11 @@ public class SoTransaction extends PersistableEntity<Long> {
 
     // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
     @Column(nullable = false)
-    Long soHeaderId;
+    Long headerId;
+
+    // Ma don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
+    @Column(length = 50)
+    String headerCode;
 
     // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)
@@ -90,12 +94,13 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    public static SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
+    public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return SoTransaction.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .soHeaderId(soHeaderId)
+                .headerId(soHeader.getId())
+                .headerCode(soHeader.getCode())
                 .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())

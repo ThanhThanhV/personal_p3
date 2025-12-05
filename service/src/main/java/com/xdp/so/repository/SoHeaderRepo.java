@@ -71,7 +71,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.updateBy, soh.version, soh.status
                     )
                     FROM SoHeader soh
-                    JOIN SoTransaction sot ON sot.soHeaderId = soh.id
+                    JOIN SoTransaction sot ON sot.headerId = soh.id
                     WHERE soh.companyId = :cid
                       AND (
                             LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
@@ -87,7 +87,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             countQuery = """
                     SELECT COUNT(DISTINCT soh.id)
                     FROM SoHeader soh
-                    JOIN SoTransaction sot ON sot.soHeaderId = soh.id
+                    JOIN SoTransaction sot ON sot.headerId = soh.id
                     WHERE soh.companyId = :cid
                       AND (
                             LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
@@ -127,7 +127,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.updateBy, soh.version, soh.status
             )
             FROM SoHeader soh
-            JOIN SoTransaction sot ON sot.soHeaderId = soh.id
+            JOIN SoTransaction sot ON sot.headerId = soh.id
             WHERE soh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))

@@ -312,7 +312,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     @Transactional
     public void delete(RequestContext context, Long id) {
         DoTransaction entity = getById(context, id);
-        DoHeader doHeader = doHeaderService.findById(context, entity.getDoHeaderId());
+        DoHeader doHeader = doHeaderService.findById(context, entity.getHeaderId());
 
         if (!Objects.equals(doHeader.getStatus(), STATUS_NEW)) {
             throw new BusinessException(ValidationCode.not_support_state);
@@ -368,7 +368,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id, DoTransactionDTO dto
     ) {
-        if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
+        if (ObjectUtils.isEmpty(dto.getHeaderId())) {
             handleInfoMessages(
                     showError, infoMessages, id, "doHeaderId",
                     ValidationCode.do_transaction_not_blank_do_header_id
@@ -431,14 +431,15 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         }
 
         if (ObjectUtils.isNotEmpty(entity)) {
-            if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
+            if (ObjectUtils.isEmpty(dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.do_transaction_not_blank_do_header_id);
             } else {
-                DoHeaderDTO doHeaderDTO = doHeaderService.getById(context, dto.getDoHeaderId());
-                entity.setDoHeaderId(doHeaderDTO.getId());
+                DoHeaderDTO headerDTO = doHeaderService.getById(context, dto.getHeaderId());
+                entity.setHeaderId(headerDTO.getId());
+                entity.setHeaderCode(headerDTO.getCode());
             }
 
-            if (!Objects.equals(entity.getDoHeaderId(), dto.getDoHeaderId())) {
+            if (!Objects.equals(entity.getHeaderId(), dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.do_transaction_not_change_do_header_id);
             }
             if (!Objects.equals(entity.getRefHeaderCode(), dto.getRefHeaderCode())) {
@@ -453,7 +454,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     }
 
     private void validate(DoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getDoHeaderId())) {
+        if (ObjectUtils.isEmpty(dto.getHeaderId())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_do_header_id);
         }
 
@@ -518,7 +519,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         list.forEach(dto -> {
             if (hasRef) {
                 // Bind du lieu cho FE do phai tu gan lai
-                dto.setRefHeaderCode(dto.getDoHeaderCode());
+                dto.setRefHeaderCode(dto.getHeaderCode());
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
@@ -534,7 +535,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        Map<Long, ItemDTO> itemDTOByMap =  itemClient.getMapByIds(context,new HashSet<>(itemIds));
+        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, new HashSet<>(itemIds));
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
                 ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
