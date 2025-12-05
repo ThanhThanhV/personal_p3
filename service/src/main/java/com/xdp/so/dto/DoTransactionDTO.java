@@ -30,10 +30,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     String code;
 
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
-    Long doHeaderId;
+    Long headerId;
 
     // Ma phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
-    String doHeaderCode;
+    String headerCode;
 
     // ID tham chieu Giao dich
     Long refId;
@@ -88,7 +88,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    public DoTransactionDTO(Long id, String code, Long doHeaderId, String doHeaderCode,
+    public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
                             Double soQuantity, Double soQuantityDelivered, Double quantity, Double invQuantityReceived,
@@ -97,8 +97,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
-        this.doHeaderId = doHeaderId;
-        this.doHeaderCode = doHeaderCode;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
@@ -120,13 +120,13 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public static DoTransactionDTO create(RequestContext context, DoHeaderDTO doHeaderDTO, DoTransactionDTO dto) {
+    public static DoTransactionDTO create(RequestContext context, DoHeaderDTO headerDTO, DoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return DoTransactionDTO.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .doHeaderId(doHeaderDTO.getId())
-                .doHeaderCode(doHeaderDTO.getCode())
+                .headerId(headerDTO.getId())
+                .headerCode(headerDTO.getCode())
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())

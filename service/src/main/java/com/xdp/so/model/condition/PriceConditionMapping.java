@@ -1,4 +1,4 @@
-package com.xdp.so.model;
+package com.xdp.so.model.condition;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.BaseEntity;
@@ -18,22 +18,23 @@ import java.util.Date;
 @NoArgsConstructor
 @SuperBuilder
 @Table(indexes = {
-        @Index(name = "idx_condition_active_time", columnList = "status, validFrom, validTo,companyId")
+        @Index(name = "idx_cond_mapping_type_target", columnList = "priceConditionId, scope, referType, referCode, fromDate, toDate, companyId"),
+//        @Index(name = "idx_cond_mapping_active", columnList = "validFrom, validTo")
 })
-public class PriceCondition extends BaseEntity<Long> {
+public class PriceConditionMapping extends BaseEntity<Long> {
     @Id
     private Long id;
     private Long companyId;
-    private String code;
-    private String name;
-    private String conditionType; // loại điều kiện
-    private String conditionCode; // # nếu áp dụng all
-    private Long conditionId;
+    private Long priceConditionId;
+    private String scope; // customer or item
+    private String referType; // nếu scope là customer thì là customer hoặc group customer, nếu là item thì là item
+    private String referCode; // customer or group customer or itemCode
+    private Long referId; //
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date validFrom;
+    private Date fromDate;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date validTo;
-    private Integer status;
+    private Date toDate;
+    private String hash;
 }

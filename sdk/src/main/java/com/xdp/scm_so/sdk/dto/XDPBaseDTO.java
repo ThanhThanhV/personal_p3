@@ -45,7 +45,7 @@ public class XDPBaseDTO {
 
     String updateBy;
 
-    boolean isNew;
+//    boolean isNew;
 
     public void setAuditFields(Long companyId, Date createDate, String createBy,
                                Date modifiedDate, String updateBy, Long version, Integer status) {

@@ -28,7 +28,7 @@ import java.util.Optional;
                 @Index(name = "do_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "do_transaction_idx_item", columnList = "companyId, itemId, itemCode"),
                 @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
-                @Index(name = "do_transaction_idx_do_header", columnList = "companyId, doHeaderId"),
+                @Index(name = "do_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "do_transaction_idx_ref_id", columnList = "companyId, refId"),
                 @Index(name = "do_transaction_idx_ref_code", columnList = "companyId, refCode"),
                 @Index(name = "do_transaction_idx_ref_header_code", columnList = "companyId, refHeaderCode"),
@@ -47,9 +47,13 @@ public class DoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false, length = 50)
     String code;
 
-    // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
+    // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.do_header)
     @Column(nullable = false)
-    Long doHeaderId;
+    Long headerId;
+
+    // Ma don dat hang (Lay tu Yeu cau mua hang trong po_service.do_header)
+    @Column(length = 50)
+    String headerCode;
 
     // ID tham chieu Giao dich
     Long refId;
@@ -127,13 +131,15 @@ public class DoTransaction extends PersistableEntity<Long> {
 
     public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
         DoTransaction base = baseBuild(context, dto);
-        base.setDoHeaderId(dto.getDoHeaderId());
+        base.setHeaderId(dto.getHeaderId());
+        base.setHeaderCode(dto.getHeaderCode());
         return base;
     }
 
     public static DoTransaction create(RequestContext context, DoHeader header, DoTransactionDTO dto) {
         DoTransaction base = baseBuild(context, dto);
-        base.setDoHeaderId(header.getId());
+        base.setHeaderId(header.getId());
+        base.setHeaderCode(header.getCode());
         return base;
     }
 
@@ -141,7 +147,7 @@ public class DoTransaction extends PersistableEntity<Long> {
         return DoTransactionDTO.builder()
                 .refId(soTransactionDTO.getId())
                 .refCode(soTransactionDTO.getCode())
-                .refHeaderCode(soTransactionDTO.getSoHeaderCode())
+                .refHeaderCode(soTransactionDTO.getHeaderCode())
                 .itemId(soTransactionDTO.getItemId())
                 .itemCode(soTransactionDTO.getItemCode())
                 .itemName(soTransactionDTO.getItemName())
@@ -151,7 +157,7 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .quantity(soTransactionDTO.getQuantity())
                 .unitCost(soTransactionDTO.getUnitCost())
                 .totalAmount(soTransactionDTO.getTotalAmount())
-                .key(StringUtils.buildMultiKey(soTransactionDTO.getSoHeaderId(), soTransactionDTO.getId()))
+                .key(StringUtils.buildMultiKey(soTransactionDTO.getHeaderId(), soTransactionDTO.getId()))
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())

@@ -61,7 +61,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     @Query("""
             SELECT DISTINCT doh
             FROM DoHeader doh
-            JOIN DoTransaction dot ON dot.doHeaderId = doh.id
+            JOIN DoTransaction dot ON dot.headerId = doh.id
             WHERE doh.companyId = :companyId
               AND (
                     LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''), COALESCE(doh.transType, '')))
@@ -91,7 +91,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.updateBy, doh.version, doh.status
             )
             FROM DoHeader doh
-            JOIN DoTransaction dot ON dot.doHeaderId = doh.id
+            JOIN DoTransaction dot ON dot.headerId = doh.id
             WHERE doh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, '')))
@@ -135,6 +135,28 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 AND (doh.code = :code)
             """)
     Optional<DoHeaderDTO> getByCode(Long cid, String code);
+
+    @Query("""
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
+                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
+                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            JOIN DoTransaction dot ON dot.headerId = doh.id
+            WHERE doh.companyId = :cid
+              AND (doh.id IN :ids)
+              AND (-1 = :status OR doh.status = :status)
+            ORDER BY doh.createDate DESC
+            """)
+    Stream<DoHeaderDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("status") Integer status
+    );
 
     Optional<DoHeader> findByCompanyIdAndCode(Long cid, String code);
 

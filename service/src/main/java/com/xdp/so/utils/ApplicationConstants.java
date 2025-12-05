@@ -326,6 +326,15 @@ public class ApplicationConstants extends Constants {
         item_price_code_invalid("3007", "item_price_code_invalid", "item_price_code_invalid"),
         currency_invalid("3008", "currency_invalid", "currency_invalid"),
         price_invalid("3009", "price_invalid", "price_invalid"),
+        code_invalid("3010", "code_invalid", "code_invalid"),
+        name_invalid("3011", "name_invalid", "name_invalid"),
+        condition_type_invalid("3012", "condition_type_invalid", "condition_type_invalid"),
+        condition_id_invalid("3013", "condition_id_invalid", "condition_id_invalid"),
+        condition_code_invalid("3014", "condition_code_invalid", "condition_code_invalid"),
+        discount_type_invalid("3015", "discount_type_invalid", "discount_type_invalid"),
+        discount_value_invalid("3016", "discount_value_invalid", "discount_value_invalid"),
+        condition_invalid("3017", "condition_invalid", "condition_invalid"),
+        status_is_not_draft("3018", "status_is_not_draft", "status_is_not_draft"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),

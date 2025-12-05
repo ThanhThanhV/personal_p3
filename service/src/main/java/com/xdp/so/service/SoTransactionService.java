@@ -166,7 +166,7 @@ public class SoTransactionService {
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
         validate(null, dto);
         SoHeader soHeader = soHeaderService.findById(context, soHeaderId);
-        SoTransaction entity = SoTransaction.create(context, soHeader.getId(), dto);
+        SoTransaction entity = SoTransaction.create(context, soHeader, dto);
         return soTransactionRepo.save(entity);
     }
 
@@ -174,7 +174,7 @@ public class SoTransactionService {
     public SoTransaction update(RequestContext context, Long id, SoTransactionDTO dto) {
         SoTransaction entity = getById(context, id);
         validate(entity, dto);
-        soHeaderService.getById(context, entity.getSoHeaderId());
+        soHeaderService.getById(context, entity.getHeaderId());
         entity.update(context, dto);
         return soTransactionRepo.save(entity);
     }
@@ -182,7 +182,7 @@ public class SoTransactionService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         SoTransaction entity = getById(context, id);
-        SoHeader soHeader = soHeaderService.findById(context, entity.getSoHeaderId());
+        SoHeader soHeader = soHeaderService.findById(context, entity.getHeaderId());
 
         // Chi cho phep cap nhat khi trang thai la New
         if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {
@@ -336,7 +336,7 @@ public class SoTransactionService {
 
     private void validate(SoTransaction entity, SoTransactionDTO dto) {
         if (ObjectUtils.isNotEmpty(entity)) {
-            if (!Objects.equals(entity.getSoHeaderId(), dto.getSoHeaderId())) {
+            if (!Objects.equals(entity.getHeaderId(), dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.so_transaction_not_change_so_header_id);
             }
             if (!Objects.equals(entity.getCode(), dto.getCode())) {

@@ -18,12 +18,13 @@ import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.ValidationCode;
+import com.xdp.so.utils.StringUtils;
+import com.xdp.so.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -32,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -127,7 +127,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         // Group item theo soHeaderId
         Map<Long, List<SoTransactionDTO>> transactionsByHeaderId = page.getContent().stream()
-                .collect(Collectors.groupingBy(SoTransactionDTO::getSoHeaderId));
+                .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
 
         // Lay header va build map
         Map<Long, SoHeaderDTO> headerMap = getByIds(context, transactionsByHeaderId.keySet())
@@ -217,58 +217,71 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional
     public SoHeader startRequest(RequestContext context, Long id) {
+        // Lay Entity
         SoHeader entity = soHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
 
-        Set<Integer> statusAllows = Set.of(
-                ApplicationConstants.STATUS_NEW,
-                ApplicationConstants.STATUS_RE_OPEN
-        );
-        if (!statusAllows.contains(entity.getStatus())) {
-            throw new BusinessException(ValidationCode.not_change_record);
-        }
+        // Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+        validateHasTransaction(context, id);
 
-        List<SoTransactionDTO> soTransactionDTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id).toList();
-        if (ObjectUtils.isEmpty(soTransactionDTOs)) {
-            throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
-        }
-
-        // Xu ly ton kho
-        processSoTransactionWithWarehouse(context, id, false);
-
-        String entityName = Pattern
-                .compile("(?=\\p{Upper})")
-                .splitAsStream(SoHeader.class.getSimpleName())
-                .map(String::toLowerCase)
-                .collect(Collectors.joining("_"));
-
+        // Kiem tra cau hinh quy trinh
+        String entityName = StringUtils.toEntityName(SoHeader.class);
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
         log.info("---> SoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
-        SoHeader result = workflowService.startRequest(
-                entity, context.getCompanyId(), context.getRequester(), entityName, null,
-                workflowConfig.getWorkflowCode(), entity.getName(), context.getLocale()
-        );
+        boolean hasError = false;
 
-        result.setStatus(ApplicationConstants.STATUS_PENDING);
-        soHeaderRepo.save(result);
+        try {
+            // Xu ly ton kho
+            processSoTransactionWithWarehouse(context, id, false);
 
-        return result;
+            // Gui Workflow (Co the fail)
+            SoHeader result = workflowService.startRequest(
+                    entity, context.getCompanyId(), context.getRequester(), entityName, null,
+                    workflowConfig.getWorkflowCode(), entity.getName(), context.getLocale()
+            );
+
+            // Update status
+            result.setStatus(ApplicationConstants.STATUS_PENDING);
+            soHeaderRepo.save(result);
+            entity = result;
+
+        } catch (Exception ex) {
+            hasError = true;
+            log.error("---> SoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        } finally {
+            if (hasError) {
+                // Rollback ItemWarehouse
+                try {
+                    processSoTransactionWithWarehouse(context, id, true);
+                } catch (Exception exWare) {
+                    log.error("---> Rollback Item Warehouse ---> FAILED: {}", exWare.getMessage(), exWare);
+                }
+            }
+        }
+
+        return entity;
     }
 
     @Transactional
-    public SoHeader cancelRequest(RequestContext context, WorkflowRequest request) {
+    public SoHeader cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        // Validate trang thai
+        ValidateUtils.validateStatusCancel(processStatus);
 
         SoHeader rootEntity = soHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
 
         if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
+            rootEntity.setStatus(processStatus);
             soHeaderRepo.save(rootEntity);
             return rootEntity;
         }
@@ -277,7 +290,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         processSoTransactionWithWarehouse(context, rootId, true);
 
         SoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
-        result.setStatus(ApplicationConstants.STATUS_CANCELLED);
+        result.setStatus(processStatus);
         soHeaderRepo.save(result);
 
         return result;
@@ -348,6 +361,17 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     public String generateCode(RequestContext context, SoHeaderDTO dto) {
         return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);
+    }
+
+    private void validateHasTransaction(RequestContext context, Long headerId) {
+        boolean exists = soTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
+                .findAny()
+                .isPresent();
+
+        if (!exists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
+        }
     }
 
 }

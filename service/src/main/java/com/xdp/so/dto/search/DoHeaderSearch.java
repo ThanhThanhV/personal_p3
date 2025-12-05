@@ -24,6 +24,12 @@ public class DoHeaderSearch extends BasicSearch {
     @Builder.Default
     Set<String> customerCodes = Set.of("#");
 
+    @Builder.Default
+    Set<String> soHeaderCodes = Set.of("#");
+
+    @Builder.Default
+    Set<String> doHeaderCodes = Set.of("#");
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -40,6 +46,22 @@ public class DoHeaderSearch extends BasicSearch {
     )
     Date toDocumentDate;
 
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date fromTransDate;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date toTransDate;
+
     @Builder.Default
     BigDecimal fromTotalAmount = BigDecimal.valueOf(-1);
 
@@ -48,6 +70,14 @@ public class DoHeaderSearch extends BasicSearch {
 
     public void setCustomerCodes(Set<String> customerCodes) {
         this.customerCodes = ObjectUtils.isEmpty(customerCodes) ? Set.of("#") : customerCodes;
+    }
+
+    public void setSoHeaderCodes(Set<String> soHeaderCodes) {
+        this.soHeaderCodes = ObjectUtils.isEmpty(soHeaderCodes) ? Set.of("#") : soHeaderCodes;
+    }
+
+    public void setDoHeaderCodes(Set<String> doHeaderCodes) {
+        this.doHeaderCodes = ObjectUtils.isEmpty(doHeaderCodes) ? Set.of("#") : doHeaderCodes;
     }
 
     public void setFromTotalAmount(BigDecimal fromTotalAmount) {

@@ -1,6 +1,6 @@
 package com.xdp.so.repository;
 
-import com.xdp.so.model.PriceConditionMapping;
+import com.xdp.so.model.condition.PriceConditionMapping;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
