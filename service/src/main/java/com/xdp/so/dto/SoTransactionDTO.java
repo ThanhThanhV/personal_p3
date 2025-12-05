@@ -55,7 +55,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     Double quantity;
 
     // So luong da giao
-    Double quantityDelivered;
+    // Double quantityDelivered;
 
     // Don gia
     BigDecimal unitCost;
@@ -72,7 +72,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     String description;
 
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, String unit, Double quantity, Double quantityDelivered, BigDecimal unitCost,
+                            Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -87,7 +87,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
-        this.quantityDelivered = quantityDelivered;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.discount = discount;
@@ -112,7 +111,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
-                .quantityDelivered(dto.getQuantityDelivered())
+                //.quantityDelivered(dto.getQuantityDelivered())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .discount(dto.getDiscount())

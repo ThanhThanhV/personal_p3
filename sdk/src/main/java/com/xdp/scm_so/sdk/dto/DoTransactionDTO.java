@@ -56,12 +56,6 @@ public class DoTransactionDTO extends XDPBaseDTO {
     // Don vi tinh
     String unit;
 
-    // So luong xuat trong SO
-    Double soQuantity;
-
-    // So luong da xuat cua SO
-    Double soQuantityDelivered;
-
     // So luong
     Double quantity;
 
@@ -70,9 +64,6 @@ public class DoTransactionDTO extends XDPBaseDTO {
 
     // Tong tien = unitCost * quantity
     BigDecimal totalAmount;
-
-    // So luong da ghi nhan o kho
-    Double invQuantityReceived;
 
     String description;
 

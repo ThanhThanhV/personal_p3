@@ -80,7 +80,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                           )
                       AND (-1 = :siteId OR sot.siteId = :siteId)
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
-                      AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
                       AND (soh.status = 1)
                     ORDER BY soh.createDate DESC
                     """,
@@ -96,7 +95,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                           )
                       AND (-1 = :siteId OR sot.siteId = :siteId)
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
-                      AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
                       AND (soh.status = 1)
                     ORDER BY soh.createDate DESC
                     """
@@ -106,7 +104,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("customerCode") String customerCode,
-            @Param("remainingStock") boolean remainingStock,
+            //@Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
