@@ -22,10 +22,10 @@ public class DoTransactionDTO extends XDPBaseDTO {
     String code;
 
     // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
-    Long doHeaderId;
+    Long headerId;
 
     // Ma phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
-    String doHeaderCode;
+    String headerCode;
 
     // ID tham chieu Giao dich
     Long refId;

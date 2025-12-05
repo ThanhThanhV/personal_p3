@@ -55,7 +55,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String type;
 
     // Kieu ban hang
-    @Column(length = 30)
+    @Column(length = 255)
     String salesStyle;
 
     // Loai giao dich lay tu MD transactionType lay truong Code
@@ -80,7 +80,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String debtLimit;
 
     // Bang gia ap dung
-    @Column(length = 15)
+    @Column(length = 255)
     String applicablePrice;
 
     // Loai tien te
