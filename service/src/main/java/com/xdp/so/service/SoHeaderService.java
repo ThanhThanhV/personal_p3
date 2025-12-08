@@ -378,4 +378,11 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
+    @Transactional(readOnly = true)
+    public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
+                .toList();
+    }
+
+
 }
