@@ -91,8 +91,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> searchForRef(
-            RequestContext context, String keyword, Long siteId,
-            String customerCode, boolean remainingStock, Pageable pageable
+            RequestContext context,
+            String keyword,
+            Long siteId,
+            String customerCode,
+            boolean remainingStock,
+            Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
@@ -102,7 +106,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 keyword,
                 siteId,
                 customerCode,
-                remainingStock,
+                // remainingStock,
                 pageable
         );
     }
@@ -373,5 +377,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
         }
     }
+
+    @Transactional(readOnly = true)
+    public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
+                .toList();
+    }
+
 
 }

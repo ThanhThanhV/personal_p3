@@ -57,7 +57,7 @@ public class SoTransactionService {
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
-                search.isRemainingStock(),
+                // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );

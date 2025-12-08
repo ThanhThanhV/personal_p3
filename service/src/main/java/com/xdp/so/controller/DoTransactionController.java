@@ -79,7 +79,7 @@ public class DoTransactionController {
         }
     }
 
-    @PutMapping("/update-quantity-inv")
+    /*@PutMapping("/update-quantity-inv")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> updateQuantityInv(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -91,7 +91,7 @@ public class DoTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @PostMapping("/by-header/{doHeaderId}")
     @ActionMapping(action = ApplicationPermission.CREATE)
