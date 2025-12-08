@@ -54,9 +54,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
-    // So luong da giao
-    // Double quantityDelivered;
-
     // Don gia
     BigDecimal unitCost;
 
@@ -111,7 +108,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
-                //.quantityDelivered(dto.getQuantityDelivered())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .discount(dto.getDiscount())
