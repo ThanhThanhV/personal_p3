@@ -68,7 +68,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
-                search.isRemainingStock(),
+                // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
@@ -267,7 +267,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return response;
     }*/
 
-    @Transactional
+    /*@Transactional
     public void updateQuantityInv(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
             return;
@@ -286,7 +286,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 .collect(Collectors.toList());
 
         doTransactionRepo.saveAll(transactions);
-    }
+    }*/
 
     @Transactional
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {

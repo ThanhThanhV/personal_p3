@@ -19,7 +19,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -29,7 +29,6 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
               AND (:itemId = -1L OR sot.itemId = :itemId)
               AND (:siteId = -1L OR sot.siteId = :siteId)
               AND (:warehouseId = -1L OR sot.warehouseId = :warehouseId)
-              AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
               AND (:status = -1 OR sot.status = :status)
             """)
     Page<SoTransactionDTO> search(
@@ -38,7 +37,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
-            @Param("remainingStock") boolean remainingStock,
+            // @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
     );
@@ -46,7 +45,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -71,7 +70,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -107,7 +106,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -123,7 +122,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -141,7 +140,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -163,7 +162,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -183,7 +182,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.quantityDelivered, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot

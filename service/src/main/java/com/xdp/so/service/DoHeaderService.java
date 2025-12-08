@@ -86,8 +86,11 @@ public class DoHeaderService implements IBaseHeaderService<DoHeaderDTO, DoHeader
 
     @Transactional(readOnly = true)
     public Page<DoHeader> searchForRef(
-            RequestContext context, String keyword, Long siteId,
-            boolean remainingStock, Pageable pageable
+            RequestContext context,
+            String keyword,
+            Long siteId,
+            boolean remainingStock,
+            Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
@@ -96,7 +99,7 @@ public class DoHeaderService implements IBaseHeaderService<DoHeaderDTO, DoHeader
                 context.getCompanyId(),
                 keyword,
                 siteId,
-                remainingStock,
+                // remainingStock,
                 pageable
         );
     }

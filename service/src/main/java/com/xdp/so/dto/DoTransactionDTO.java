@@ -65,10 +65,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     String unit;
 
     // So luong xuat trong SO
-    Double soQuantity;
+    // Double soQuantity;
 
     // So luong da xuat cua SO
-    Double soQuantityDelivered;
+    // Double soQuantityDelivered;
 
     // So luong
     Double quantity;
@@ -80,7 +80,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     BigDecimal totalAmount;
 
     // So luong da ghi nhan o kho
-    Double invQuantityReceived;
+    // Double invQuantityReceived;
 
     String description;
 
@@ -91,8 +91,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double soQuantity, Double soQuantityDelivered, Double quantity, Double invQuantityReceived,
-                            BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -108,10 +107,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.unit = unit;
-        this.soQuantity = soQuantity;
-        this.soQuantityDelivered = soQuantityDelivered;
         this.quantity = quantity;
-        this.invQuantityReceived = invQuantityReceived;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
