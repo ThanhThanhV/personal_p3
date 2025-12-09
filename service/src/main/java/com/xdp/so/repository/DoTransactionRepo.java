@@ -49,7 +49,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.so.dto.DoTransactionDTO(
+            SELECT DISTINCT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
