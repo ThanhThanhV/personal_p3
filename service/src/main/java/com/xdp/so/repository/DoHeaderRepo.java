@@ -21,7 +21,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     @Query("""
             SELECT dh
             FROM DoHeader dh
-            WHERE dh.companyId = :companyId
+            WHERE dh.companyId = :cid
                  AND (
                         LOWER(CONCAT(
                                 COALESCE(dh.code, ''),
@@ -44,7 +44,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             ORDER BY dh.createDate DESC
             """)
     Page<DoHeader> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
@@ -62,7 +62,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             SELECT DISTINCT doh
             FROM DoHeader doh
             JOIN DoTransaction dot ON dot.headerId = doh.id
-            WHERE doh.companyId = :companyId
+            WHERE doh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''), COALESCE(doh.transType, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -73,7 +73,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             ORDER BY doh.createDate DESC
             """)
     Page<DoHeader> searchForRef(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             // @Param("remainingStock") boolean remainingStock,

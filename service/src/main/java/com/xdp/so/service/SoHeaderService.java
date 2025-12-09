@@ -106,7 +106,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 keyword,
                 siteId,
                 customerCode,
-                // remainingStock,
+                remainingStock,
                 pageable
         );
     }
