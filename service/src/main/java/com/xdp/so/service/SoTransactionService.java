@@ -227,12 +227,12 @@ public class SoTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<SoTransactionDTO> getBySoHeaderId(RequestContext context, Long soHeaderId) {
+    public List<SoTransactionDTO> getByHeaderId(RequestContext context, Long soHeaderId) {
         return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<SoTransactionDTO> getBySoHeaderCode(RequestContext context, String headerCode) {
+    public List<SoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
     }
 
