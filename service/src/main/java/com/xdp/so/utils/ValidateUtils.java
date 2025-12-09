@@ -36,6 +36,12 @@ public class ValidateUtils {
         }
     }
 
+    public static void validateInput(Long rootId, Long processInstanceId) {
+        if (rootId == 0L && processInstanceId == 0L) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        }
+    }
+
     public static <K, V> void checkExists(Map<K, V> map, K key, BusinessState error) {
         if (ObjectUtils.isNotEmpty(key) && !map.containsKey(key)) {
             throw new BusinessException(error);
