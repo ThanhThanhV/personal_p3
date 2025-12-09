@@ -122,6 +122,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     List<SoTransactionDTO> soTransactionDTOs;
 
+    List<SoTransactionDTO> transactions;
+
     public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
                        String transaction, String customerCode, String contractNo, String debtLimit, String applicablePrice, String currency,
                        String exchangeType, Date exchangeRateEffectDate, Double exchangeRate, Date paymentDeadline,

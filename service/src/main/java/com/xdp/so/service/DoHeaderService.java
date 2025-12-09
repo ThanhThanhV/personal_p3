@@ -131,7 +131,7 @@ public class DoHeaderService
             return Collections.emptyList();
         }
 
-        // Gom nhom theo doHeaderCode
+        // Gom nhom theo headerId
         Map<Long, List<DoTransactionDTO>> grouped = list
                 .stream()
                 .collect(Collectors.groupingBy(DoTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
