@@ -110,8 +110,8 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
 
     protected abstract String getTargetType();
 
-    protected abstract List<TAR> loadTargetTransactions(RequestContext context, Long targetId);
-
     protected abstract List<SRC> loadSourceTransactions(RequestContext context, Set<Long> refIds);
+
+    protected abstract List<TAR> loadTargetTransactions(RequestContext context, Long targetId);
 
 }
