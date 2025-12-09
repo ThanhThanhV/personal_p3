@@ -78,6 +78,10 @@ public class ApplicationConstants extends Constants {
         daily, none, over_max_sequence
     }
 
+    public enum LogSyncDataStatus {
+        APPROVED, ERROR, INIT, SUCCESS
+    }
+
     @Getter
     public enum BusinessType {
         SO("SO"),
