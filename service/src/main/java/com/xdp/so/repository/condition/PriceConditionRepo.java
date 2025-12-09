@@ -1,4 +1,4 @@
-package com.xdp.so.repository;
+package com.xdp.so.repository.condition;
 
 import com.xdp.scm_so.sdk.dto.PriceConditionDTO;
 import com.xdp.so.model.condition.PriceCondition;

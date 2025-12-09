@@ -21,11 +21,12 @@ public class PriceConditionDTO {
     private Long companyId;
     private String code;
     private String name;
-    private Map<String, Object> condition;
+    private Map<String, Object> config;
     private Date fromDate;
     private Date toDate;
-    private String discountType;
-    private BigDecimal discountValue;
+//    private String discountScope; // period, fix
+//    private String discountType;
+//    private BigDecimal discountValue;
     private String description;
     private Integer status;
     private Date createDate;
@@ -33,16 +34,15 @@ public class PriceConditionDTO {
     private Date modifiedDate;
     private String updateBy;
 
-    public PriceConditionDTO(Long id, String code, String name, Date fromDate, Date toDate,
-                             String discountType, BigDecimal discountValue,String description, Integer status, Date createDate,
+    public PriceConditionDTO(Long id, String code, String name, Date fromDate, Date toDate,String description, Integer status, Date createDate,
                              String createBy, Date modifiedDate, String updateBy) {
         this.id = id;
         this.code = code;
         this.name = name;
         this.fromDate = fromDate;
         this.toDate = toDate;
-        this.discountType = discountType;
-        this.discountValue = discountValue;
+//        this.discountType = discountType;
+//        this.discountValue = discountValue;
         this.description = description;
         this.status = status;
         this.createDate = createDate;

@@ -26,8 +26,6 @@ import java.util.Map;
                                 @ColumnResult(name = "name", type = String.class),
                                 @ColumnResult(name = "fromDate", type = Date.class),
                                 @ColumnResult(name = "toDate", type = Date.class),
-                                @ColumnResult(name = "discountType", type = String.class),
-                                @ColumnResult(name = "discountValue", type = BigDecimal.class),
                                 @ColumnResult(name = "description", type = String.class),
                                 @ColumnResult(name = "status", type = Integer.class),
                                 @ColumnResult(name = "createDate", type = Date.class),
@@ -47,8 +45,6 @@ import java.util.Map;
                                pc.name           as name,
                                pc.from_date      as fromDate,
                                pc.to_date        as toDate,
-                               pc.discount_type  as discountType,
-                               pc.discount_value as discountValue,
                                pc.description    as description,
                                pc.status         as status,
                                pc.create_date    as createDate,
@@ -84,15 +80,16 @@ public class PriceCondition extends PersistableEntity<Long> {
     private String name;
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
-    private Map<String, Object> condition;
+    private Map<String, Object> config;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date fromDate;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date toDate;
-    private String discountType; // percent, amount, fix
-    private BigDecimal discountValue;
+//    private String discountScope; // period, fix
+//    private String discountType; // percent, amount, fix
+//    private BigDecimal discountValue;
     @Column(columnDefinition = "text")
     private String description;
     private Integer status;
@@ -103,7 +100,7 @@ public class PriceCondition extends PersistableEntity<Long> {
                 .companyId(context.getCompanyId())
                 .code(request.getCode())
                 .name(request.getName())
-                .condition(request.getCondition())
+                .config(request.getConfig())
                 .fromDate(request.getFromDate())
                 .toDate(request.getToDate())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -111,8 +108,6 @@ public class PriceCondition extends PersistableEntity<Long> {
                 .createDate(new Date())
                 .updateBy(context.getRequester())
                 .modifiedDate(new Date())
-                .discountType(request.getDiscountType())
-                .discountValue(request.getDiscountValue())
                 .build();
     }
 
@@ -122,11 +117,9 @@ public class PriceCondition extends PersistableEntity<Long> {
                 .companyId(getCompanyId())
                 .code(getCode())
                 .name(getName())
-                .condition(getCondition())
+                .config(getConfig())
                 .fromDate(getFromDate())
                 .toDate(getToDate())
-                .discountType(getDiscountType())
-                .discountValue(getDiscountValue())
                 .status(getStatus())
                 .createBy(getCreateBy())
                 .createDate(getCreateDate())
