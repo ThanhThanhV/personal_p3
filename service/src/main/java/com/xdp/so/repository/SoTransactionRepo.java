@@ -252,7 +252,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     Stream<SoTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
-            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
+            SELECT DISTINCT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
                 sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
