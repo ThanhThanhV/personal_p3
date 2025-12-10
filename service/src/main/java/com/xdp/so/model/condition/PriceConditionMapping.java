@@ -19,7 +19,7 @@ import lombok.experimental.SuperBuilder;
 @Table(indexes = {
         @Index(name = "idx_condition_detail", columnList = "priceConditionId, conditionType, conditionCode,companyId")
 })
-public class PriceConditionDetail extends BaseEntity<Long> {
+public class PriceConditionMapping extends BaseEntity<Long> {
     @Id
     private Long id;
     private Long companyId;

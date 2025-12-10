@@ -87,9 +87,6 @@ public class PriceCondition extends PersistableEntity<Long> {
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date toDate;
-//    private String discountScope; // period, fix
-//    private String discountType; // percent, amount, fix
-//    private BigDecimal discountValue;
     @Column(columnDefinition = "text")
     private String description;
     private Integer status;
