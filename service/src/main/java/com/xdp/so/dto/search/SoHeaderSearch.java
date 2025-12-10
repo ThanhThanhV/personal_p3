@@ -21,6 +21,12 @@ import java.util.Set;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class SoHeaderSearch extends BasicSearch {
 
+    @Builder.Default
+    Set<String> customerCodes = Set.of("#");
+
+    @Builder.Default
+    Set<String> soHeaderCodes = Set.of("#");
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -42,6 +48,14 @@ public class SoHeaderSearch extends BasicSearch {
 
     @Builder.Default
     BigDecimal toTotalAmount = BigDecimal.valueOf(-1);
+
+    public void setCustomerCodes(Set<String> customerCodes) {
+        this.customerCodes = ObjectUtils.isEmpty(customerCodes) ? Set.of("#") : customerCodes;
+    }
+
+    public void setSoHeaderCodes(Set<String> soHeaderCodes) {
+        this.soHeaderCodes = ObjectUtils.isEmpty(soHeaderCodes) ? Set.of("#") : soHeaderCodes;
+    }
 
     public void setFromTotalAmount(BigDecimal fromTotalAmount) {
         this.fromTotalAmount = fromTotalAmount == null ? BigDecimal.valueOf(-1) : fromTotalAmount;

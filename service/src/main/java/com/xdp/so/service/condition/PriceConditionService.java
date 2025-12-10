@@ -5,16 +5,17 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_so.sdk.dto.PriceConditionDTO;
 import com.xdp.so.model.condition.PriceCondition;
-import com.xdp.so.repository.PriceConditionRepo;
+import com.xdp.so.observer.event.PriceConditionEvent;
+import com.xdp.so.repository.condition.PriceConditionRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.MapUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.Map;
 
 @Service
@@ -23,6 +24,8 @@ public class PriceConditionService {
 
     @Autowired
     private PriceConditionRepo repo;
+    @Autowired
+    private ApplicationEventPublisher applicationEventPublisher;
 
     public PriceConditionDTO getById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).map(PriceCondition::toDTO).orElseThrow(() -> new EntityNotFoundException(PriceCondition.class, id));
@@ -32,32 +35,35 @@ public class PriceConditionService {
         valid(context, condition);
         PriceCondition priceCondition = PriceCondition.ofCreate(context, condition);
         repo.save(priceCondition);
+        PriceConditionEvent event = new PriceConditionEvent(this, priceCondition);
+        applicationEventPublisher.publishEvent(event);
         return priceCondition.toDTO();
     }
 
     public void valid(RequestContext context, PriceConditionDTO condition) {
         if (condition.getCode() == null) throw new BusinessException(ApplicationConstants.ValidationCode.code_invalid);
         if (condition.getName() == null) throw new BusinessException(ApplicationConstants.ValidationCode.name_invalid);
-        if (condition.getCondition() == null || condition.getCondition().isEmpty()) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.condition_type_invalid);
+        if (condition.getConfig() == null || condition.getConfig().isEmpty()) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.config_invalid);
         }
-        if (condition.getDiscountType() == null)
-            throw new BusinessException(ApplicationConstants.ValidationCode.discount_type_invalid);
-        switch (condition.getDiscountType()) {
-            case "amount":
-            case "fix": {
-                if (condition.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0)
-                    throw new BusinessException(ApplicationConstants.ValidationCode.discount_value_invalid);
-                break;
-            }
-            case "percent": {
-                if (condition.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0 || condition.getDiscountValue().compareTo(BigDecimal.valueOf(100L)) > 0)
-                    throw new BusinessException(ApplicationConstants.ValidationCode.discount_value_invalid);
-                break;
-            }
-            default:
-                throw new BusinessException(ApplicationConstants.ValidationCode.discount_type_invalid);
-        }
+//        if (condition.getDiscountScope() == null) throw new BusinessException(ApplicationConstants.ValidationCode.discount_type_invalid);
+//        if (condition.getDiscountType() == null)
+//            throw new BusinessException(ApplicationConstants.ValidationCode.discount_type_invalid);
+//        switch (condition.getDiscountType()) {
+//            case "amount":
+//            case "fix": {
+//                if (condition.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0)
+//                    throw new BusinessException(ApplicationConstants.ValidationCode.discount_value_invalid);
+//                break;
+//            }
+//            case "percent": {
+//                if (condition.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0 || condition.getDiscountValue().compareTo(BigDecimal.valueOf(100L)) > 0)
+//                    throw new BusinessException(ApplicationConstants.ValidationCode.discount_value_invalid);
+//                break;
+//            }
+//            default:
+//                throw new BusinessException(ApplicationConstants.ValidationCode.discount_type_invalid);
+//        }
     }
 
     public PriceConditionDTO update(RequestContext context, Long id, PriceConditionDTO condition) {
@@ -67,8 +73,10 @@ public class PriceConditionService {
         priceCondition.setFromDate(condition.getFromDate());
         priceCondition.setToDate(condition.getToDate());
         priceCondition.setStatus(condition.getStatus());
-        priceCondition.setCondition(condition.getCondition());
+        priceCondition.setConfig(condition.getConfig());
         repo.save(priceCondition);
+        PriceConditionEvent event = new PriceConditionEvent(this, priceCondition);
+        applicationEventPublisher.publishEvent(event);
         return priceCondition.toDTO();
     }
 

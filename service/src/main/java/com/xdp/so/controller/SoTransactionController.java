@@ -44,6 +44,21 @@ public class SoTransactionController {
         }
     }
 
+    @PostMapping("/search-for-do")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchForDO(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody SoTransactionSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soTransactionService.searchForDO(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/process-save/{soHeaderId}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> processSave(
@@ -119,13 +134,13 @@ public class SoTransactionController {
 
     @GetMapping("/header/{soHeaderId}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPoHeaderId(
+    public ResponseEntity<?> getByHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable PoHeaderID") @PathVariable("soHeaderId") Long soHeaderId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soTransactionService.getBySoHeaderId(RequestContext.of(cid, uid), soHeaderId));
+            return ResponseUtils.handlerSuccess(soTransactionService.getByHeaderId(RequestContext.of(cid, uid), soHeaderId));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -133,13 +148,13 @@ public class SoTransactionController {
 
     @GetMapping("/header-code/{soHeaderCode}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPoHeaderCode(
+    public ResponseEntity<?> getByHeaderCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable PoHeaderCode") @PathVariable("soHeaderCode") String soHeaderCode
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soTransactionService.getBySoHeaderCode(RequestContext.of(cid, uid), soHeaderCode));
+            return ResponseUtils.handlerSuccess(soTransactionService.getByHeaderCode(RequestContext.of(cid, uid), soHeaderCode));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

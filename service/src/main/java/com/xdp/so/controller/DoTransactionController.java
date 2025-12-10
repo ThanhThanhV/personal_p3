@@ -181,13 +181,13 @@ public class DoTransactionController {
 
     @GetMapping("/header/{doHeaderId}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByDoHeaderId(
+    public ResponseEntity<?> getByHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable DoHeaderID") @PathVariable("doHeaderId") Long doHeaderId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doTransactionService.getByDoHeaderId(RequestContext.of(cid, uid), doHeaderId));
+            return ResponseUtils.handlerSuccess(doTransactionService.getByHeaderId(RequestContext.of(cid, uid), doHeaderId));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -195,13 +195,13 @@ public class DoTransactionController {
 
     @GetMapping("/header-code/{doHeaderCode}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByDoHeaderCode(
+    public ResponseEntity<?> getByHeaderCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable DoHeaderCode") @PathVariable("doHeaderCode") String doHeaderCode
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doTransactionService.getByDoHeaderCode(RequestContext.of(cid, uid), doHeaderCode));
+            return ResponseUtils.handlerSuccess(doTransactionService.getByHeaderCode(RequestContext.of(cid, uid), doHeaderCode));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

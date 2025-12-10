@@ -11,6 +11,11 @@ import java.util.Map;
 import java.util.regex.Matcher;
 
 public class MapUtils extends com.xdp.lib.utils.MapUtils {
+
+    public static Double safe(Double d) {
+        return d == null ? 0D : d;
+    }
+
     public static List<Map<String, Object>> getListMap(Map<String, Object> map, String key) {
         List<Map<String, Object>> result = new ArrayList<>();
         if (map != null) {
@@ -53,7 +58,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     public static Map<String, Object> convertStringToMap(String str) {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
-            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {});
+            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
+            });
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -61,6 +67,7 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> toMap(Object obj) {
-        return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {});
+        return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {
+        });
     }
 }

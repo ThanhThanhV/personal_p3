@@ -79,6 +79,34 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum Entity {
+        so_header("so_header"),
+        so_transaction("so_transaction"),
+        do_header("do_header"),
+        do_transaction("do_transaction"),
+        ref_usage("ref_usage");
+
+        private final String value;
+
+        Entity(String value) {
+            this.value = value;
+        }
+
+        public static Entity fromValue(String value) {
+            for (Entity entity : Entity.values()) {
+                if (entity.getValue().equalsIgnoreCase(value)) {
+                    return entity;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Entity cho giá trị: " + value);
+        }
+    }
+
+    public enum LogSyncDataStatus {
+        APPROVED, ERROR, INIT, SUCCESS
+    }
+
+    @Getter
     public enum BusinessType {
         SO("SO"),
         DO("DO");
@@ -313,6 +341,15 @@ public class ApplicationConstants extends Constants {
         do_transaction_not_change_do_header_id("6200", "do_transaction.validate.not_change.do_header_id", "do_transaction.validate.not_change.do_header_id"),
         do_transaction_not_change_so_header_id("6201", "do_transaction.validate.not_change.so_header_id", "do_transaction.validate.not_change.so_header_id"),
         do_transaction_not_change_so_transaction_id("6202", "do_transaction.validate.not_change.so_transaction_id", "do_transaction.validate.not_change.so_transaction_id"),
+        // Ref Usage
+        ref_usage_validate_not_found_source("7000", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
+        ref_usage_validate_not_found_item("7001", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
+        ref_usage_validate_not_found_item_exchange("7001", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
+        ref_usage_validate_not_blank_source_type("7100", "ref_usage.validate.not_blank.source_type", "ref_usage.validate.not_blank.source_type"),
+        ref_usage_validate_not_blank_source_code("7101", "ref_usage.validate.not_blank.source_code", "ref_usage.validate.not_blank.source_code"),
+        ref_usage_validate_not_blank_target_type("7102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),
+        ref_usage_validate_not_blank_target_code("7103", "ref_usage.validate.not_blank.target_code", "ref_usage.validate.not_blank.target_code"),
+        ref_usage_validate_check_value_quantity("7200", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
@@ -335,6 +372,8 @@ public class ApplicationConstants extends Constants {
         discount_value_invalid("3016", "discount_value_invalid", "discount_value_invalid"),
         condition_invalid("3017", "condition_invalid", "condition_invalid"),
         status_is_not_draft("3018", "status_is_not_draft", "status_is_not_draft"),
+        discount_scope_invalid("3015", "discount_scope_invalid", "discount_scope_invalid"),
+        config_invalid("3019", "config_invalid", "config_invalid"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),

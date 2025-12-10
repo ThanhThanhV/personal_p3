@@ -2,6 +2,7 @@ package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.model.SoTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -24,7 +26,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
-            WHERE sot.companyId = :companyId
+            WHERE sot.companyId = :cid
               AND (sot.headerId = :headerId)
               AND (:itemId = -1L OR sot.itemId = :itemId)
               AND (:siteId = -1L OR sot.siteId = :siteId)
@@ -32,12 +34,181 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
               AND (:status = -1 OR sot.status = :status)
             """)
     Page<SoTransactionDTO> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
             // @Param("remainingStock") boolean remainingStock,
+            @Param("status") Integer status,
+            Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    WITH 
+                    /* === 1) Lấy danh sách SO liên quan === */
+                    base_so AS MATERIALIZED (
+                        SELECT id
+                        FROM scm_so_service.so_transaction sot
+                        WHERE sot.company_id = :cid
+                          AND sot.header_id = :headerId
+                          AND (:itemId = -1 OR sot.item_id = :itemId)
+                          AND (:siteId = -1 OR sot.site_id = :siteId)
+                          AND (:warehouseId = -1 OR sot.warehouse_id = :warehouseId)
+                          AND (:status = -1 OR sot.status = :status)
+                    ),
+
+                    /* === 2) Tổng quantity của SO === */
+                    po_total AS MATERIALIZED (
+                        SELECT 
+                            sot.id AS ref_id,
+                            SUM(sot.quantity) AS total_quantity
+                        FROM scm_so_service.so_transaction sot
+                        WHERE sot.id IN (SELECT id FROM base_so)
+                        GROUP BY sot.id
+                    ),
+
+                    /* === 3) Tổng draft DO status=5 theo ref SO === */
+                    draft_total AS MATERIALIZED (
+                        SELECT 
+                            dot.ref_id AS ref_id,
+                            SUM(dot.quantity) AS total_draft
+                        FROM scm_so_service.do_transaction dot
+                        JOIN scm_so_service.do_header doh 
+                            ON doh.id = dot.header_id
+                        WHERE doh.status = 5
+                          AND dot.ref_id IN (SELECT id FROM base_so)
+                        GROUP BY dot.ref_id
+                    ),
+
+                    /* === 4) Draft thuộc GR khác === */
+                    draft_other AS MATERIALIZED (
+                        SELECT 
+                            dot.ref_id AS ref_id,
+                            SUM(dot.quantity) AS other_draft
+                        FROM scm_so_service.do_transaction dot
+                        JOIN scm_so_service.do_header doh 
+                            ON doh.id = dot.header_id
+                        WHERE doh.status = 5
+                          AND dot.ref_id IN (SELECT id FROM base_so)
+                          AND dot.header_id <> :headerId
+                        GROUP BY dot.ref_id
+                    ),
+
+                    /* === 5) Tổng usage SO → DO === */
+                    used_total AS MATERIALIZED (
+                        SELECT 
+                            ru.source_trans_id AS ref_id,
+                            SUM(ru.quantity) AS total_used
+                        FROM scm_so_service.ref_usage ru
+                        WHERE ru.source_type = 'SO'
+                          AND ru.target_type = 'DO'
+                          AND ru.source_trans_id IN (SELECT id FROM base_so)
+                        GROUP BY ru.source_trans_id
+                    ),
+
+                    /* === 6) Usage thuộc DO khác === */
+                    used_other AS MATERIALIZED (
+                        SELECT 
+                            ru.source_trans_id AS ref_id,
+                            SUM(ru.quantity) AS other_used
+                        FROM scm_so_service.ref_usage ru
+                        WHERE ru.source_type = 'SO'
+                          AND ru.target_type = 'DO'
+                          AND ru.source_trans_id IN (SELECT id FROM base_so)
+                          AND ru.target_trans_id NOT IN (
+                              SELECT id FROM scm_so_service.do_transaction
+                              WHERE header_id = :headerId
+                          )
+                        GROUP BY ru.source_trans_id
+                    )
+
+                    SELECT 
+                        sot.id AS id,
+                        sot.code AS code,
+                        sot.header_id AS headerId,
+                        sot.header_code AS headerCode,
+                              
+                        sot.item_id AS itemId,
+                        sot.item_code AS itemCode,
+                        sot.item_name AS itemName,
+                              
+                        sot.site_id AS siteId,
+                        sot.warehouse_id AS warehouseId,
+                              
+                        sot.unit AS unit,
+                        sot.quantity AS quantity,
+                        sot.unit_cost AS unitCost,
+                              
+                        sot.discount AS discount,
+                        sot.total_amount_discount AS totalAmountDiscount,
+                        sot.total_amount AS totalAmount,
+                              
+                        sot.description AS description,
+                              
+                        sot.company_id AS companyId,
+                        sot.create_date AS createDate,
+                        sot.create_by AS createBy,
+                        sot.modified_date AS modifiedDate,
+                        sot.update_by AS updateBy,
+                        sot.version AS version,
+                        sot.status AS status,
+
+                        /* Remaining Info */
+                        COALESCE(p_t.total_quantity, 0) AS totalQuantity,
+                        COALESCE(d_t.total_draft, 0) AS draftQuantity,
+                        COALESCE(u_t.total_used, 0) AS usedQuantity,
+
+                        GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
+                        GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
+
+                        /* remaining = SO - (totalDraft + totalUsed) */
+                        COALESCE(p_t.total_quantity, 0)
+                        - COALESCE(d_t.total_draft, 0)
+                        - COALESCE(u_t.total_used, 0)
+                            AS remainingQuantity
+
+                    FROM scm_so_service.so_transaction sot
+                    LEFT JOIN po_total p_t ON p_t.ref_id = sot.id
+                    LEFT JOIN draft_total d_t ON d_t.ref_id = sot.id
+                    LEFT JOIN draft_other d_o ON d_o.ref_id = sot.id
+                    LEFT JOIN used_total u_t ON u_t.ref_id = sot.id
+                    LEFT JOIN used_other u_o ON u_o.ref_id = sot.id
+
+                    WHERE sot.company_id = :cid
+                      AND sot.header_id = :headerId
+                      AND (:itemId = -1 OR sot.item_id = :itemId)
+                      AND (:siteId = -1 OR sot.site_id = :siteId)
+                      AND (:warehouseId = -1 OR sot.warehouse_id = :warehouseId)
+                      AND (:status = -1 OR sot.status = :status)
+                      AND (
+                            :remainingStock = FALSE OR
+                            (COALESCE(p_t.total_quantity, 0)
+                            - COALESCE(d_t.total_draft, 0)
+                            - COALESCE(u_t.total_used, 0)) > 0
+                      )
+                    ORDER BY sot.id
+                    """,
+            countQuery = """
+                    SELECT COUNT(*)
+                    FROM scm_so_service.so_transaction sot
+                    WHERE sot.company_id = :cid
+                      AND sot.header_id = :headerId
+                      AND (:itemId = -1 OR sot.item_id = :itemId)
+                      AND (:siteId = -1 OR sot.site_id = :siteId)
+                      AND (:warehouseId = -1 OR sot.warehouse_id = :warehouseId)
+                      AND (:status = -1 OR sot.status = :status)
+                    """,
+            nativeQuery = true
+    )
+    Page<SoTransactionProjection> searchForDO(
+            @Param("cid") Long cid,
+            @Param("headerId") Long headerId,
+            @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
     );
@@ -50,7 +221,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
-            WHERE sot.companyId = :companyId
+            WHERE sot.companyId = :cid
               AND (-1L = :status OR soh.status = :status)
               AND (
                 LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(sot.itemName, '')))
@@ -60,7 +231,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
               AND (:itemId = -1L OR sot.itemId = :itemId)
             """)
     Page<SoTransactionDTO> searchBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("itemId") Long itemId,
             @Param("status") Integer status,
@@ -80,25 +251,49 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             """)
     Stream<SoTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
+    @Query("""
+            SELECT DISTINCT NEW com.xdp.so.dto.SoTransactionDTO(
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.headerId = soh.id
+            WHERE sot.companyId = :cid
+              AND ('#' IN :customerCodes OR soh.customerCode IN :customerCodes)
+              AND ('#' IN :soHeaderCodes OR soh.code IN :soHeaderCodes)
+              AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+              AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+              AND (-1 = :status OR soh.status = :status)
+            """)
+    Stream<SoTransactionDTO> getListBy(
+            @Param("cid") Long cid,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("soHeaderCodes") Set<String> soHeaderCodes,
+            @Param("fromShippingDate") Date fromShippingDate,
+            @Param("toShippingDate") Date toShippingDate,
+            @Param("status") Integer status
+    );
+
     Optional<SoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<SoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 
     Stream<SoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    boolean existsByCompanyIdAndHeaderId(Long companyId, Long headerId);
+    boolean existsByCompanyIdAndHeaderId(Long cid, Long headerId);
 
-    void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
+    void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
             SELECT sot
             FROM SoTransaction sot
-            WHERE sot.companyId = :companyId
+            WHERE sot.companyId = :cid
               AND (sot.headerId = :headerId)
               AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
             """)
     Stream<SoTransaction> getSoTransactionBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
@@ -111,11 +306,11 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
-            WHERE sot.companyId = :companyId
+            WHERE sot.companyId = :cid
               AND (soh.id = :headerId)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId
     );
 
@@ -127,13 +322,13 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
-            WHERE sot.companyId = :companyId
-              AND (soh.code = :poHeaderCode)
+            WHERE sot.companyId = :cid
+              AND (soh.code = :headerCode)
               AND (-1 = :status OR sot.status = :status)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
-            @Param("poHeaderCode") String poHeaderCode,
+            @Param("cid") Long cid,
+            @Param("headerCode") String headerCode,
             @Param("status") Integer status
     );
 
@@ -145,14 +340,14 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
-            WHERE sot.companyId = :companyId
+            WHERE sot.companyId = :cid
               AND (-1 = :headerId OR sot.headerId = :headerId)
               AND (-1 IN :ids OR sot.id IN :ids)
               AND (-1 IN :headerIds OR sot.headerId IN :headerIds)
               AND (-1 = :status OR sot.status = :status)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ids") Set<Long> ids,
             @Param("headerIds") Set<Long> headerIds,
@@ -167,13 +362,13 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
-            WHERE sot.companyId = :companyId
+            WHERE sot.companyId = :cid
               AND (-1 IN :headerIds OR sot.headerId IN :headerIds)
               AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
               AND (-1 = :status OR sot.status = :status)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerIds") Set<Long> headerIds,
             @Param("ignoreIds") Set<Long> ignoreIds,
             @Param("status") Integer status
@@ -187,12 +382,12 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
-            WHERE sot.companyId = :companyId
+            WHERE sot.companyId = :cid
               AND (sot.headerId = :headerId)
               AND (-1 IN :ignoreIds OR sot.id NOT IN :ignoreIds)
             """)
     Stream<SoTransactionDTO> getSoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );

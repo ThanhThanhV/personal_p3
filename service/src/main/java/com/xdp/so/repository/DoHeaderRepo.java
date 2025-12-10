@@ -21,7 +21,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     @Query("""
             SELECT dh
             FROM DoHeader dh
-            WHERE dh.companyId = :companyId
+            WHERE dh.companyId = :cid
                  AND (
                         LOWER(CONCAT(
                                 COALESCE(dh.code, ''),
@@ -44,7 +44,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             ORDER BY dh.createDate DESC
             """)
     Page<DoHeader> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
@@ -62,7 +62,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             SELECT DISTINCT doh
             FROM DoHeader doh
             JOIN DoTransaction dot ON dot.headerId = doh.id
-            WHERE doh.companyId = :companyId
+            WHERE doh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''), COALESCE(doh.transType, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -73,7 +73,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             ORDER BY doh.createDate DESC
             """)
     Page<DoHeader> searchForRef(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             // @Param("remainingStock") boolean remainingStock,
@@ -136,7 +136,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     Optional<DoHeaderDTO> getByCode(Long cid, String code);
 
     @Query("""
-            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.so.dto.DoHeaderDTO(
                 doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
                 doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
                 doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
@@ -145,7 +145,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.updateBy, doh.version, doh.status
             )
             FROM DoHeader doh
-            JOIN DoTransaction dot ON dot.headerId = doh.id
+            INNER JOIN DoTransaction dot ON dot.headerId = doh.id
             WHERE doh.companyId = :cid
               AND (doh.id IN :ids)
               AND (-1 = :status OR doh.status = :status)
