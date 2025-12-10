@@ -372,6 +372,8 @@ public class ApplicationConstants extends Constants {
         discount_value_invalid("3016", "discount_value_invalid", "discount_value_invalid"),
         condition_invalid("3017", "condition_invalid", "condition_invalid"),
         status_is_not_draft("3018", "status_is_not_draft", "status_is_not_draft"),
+        discount_scope_invalid("3015", "discount_scope_invalid", "discount_scope_invalid"),
+        config_invalid("3019", "config_invalid", "config_invalid"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),
