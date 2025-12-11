@@ -77,7 +77,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             "and i.itemCode in :itemCodes " +
             "and i.status = 1")
     Stream<ItemPriceDTO> streamByItemCodes(@Param("cid")Long cid,
-                                           @Param("ItemCodes")Set<String> itemCodes);
+                                           @Param("itemCodes")Set<String> itemCodes);
 
     @Transactional(readOnly = true)
     @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price) " +
