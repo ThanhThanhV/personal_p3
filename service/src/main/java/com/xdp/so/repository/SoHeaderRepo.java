@@ -29,7 +29,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.updateBy, soh.version, soh.status
             )
             FROM SoHeader soh
-            WHERE soh.companyId = :companyId
+            WHERE soh.companyId = :cid
                  AND (
                         LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
                         LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -46,7 +46,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             ORDER BY soh.createDate DESC
             """)
     Page<SoHeaderDTO> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("fromDate") Date fromDate,
@@ -72,6 +72,12 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     )
                     FROM SoHeader soh
                     JOIN SoTransaction sot ON sot.headerId = soh.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'SO'
+                        GROUP BY ru.sourceTransId
+                    ) soUsageSum ON soUsageSum.sid = sot.id
                     WHERE soh.companyId = :cid
                       AND (
                             LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
@@ -80,7 +86,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                           )
                       AND (-1 = :siteId OR sot.siteId = :siteId)
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
-                      AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
+                      AND (:remainingStock = false OR (sot.quantity - COALESCE(soUsageSum.totalQty, 0) > 0))
                       AND (soh.status = 1)
                     ORDER BY soh.createDate DESC
                     """,
@@ -88,6 +94,12 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     SELECT COUNT(DISTINCT soh.id)
                     FROM SoHeader soh
                     JOIN SoTransaction sot ON sot.headerId = soh.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'SO'
+                        GROUP BY ru.sourceTransId
+                    ) soUsageSum ON soUsageSum.sid = sot.id
                     WHERE soh.companyId = :cid
                       AND (
                             LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
@@ -96,7 +108,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                           )
                       AND (-1 = :siteId OR sot.siteId = :siteId)
                       AND ('#' = :customerCode OR soh.customerCode = :customerCode)
-                      AND (:remainingStock = false OR (sot.quantity - COALESCE(sot.quantityDelivered, 0) > 0))
+                      AND (:remainingStock = false OR (sot.quantity - COALESCE(soUsageSum.totalQty, 0) > 0))
                       AND (soh.status = 1)
                     ORDER BY soh.createDate DESC
                     """

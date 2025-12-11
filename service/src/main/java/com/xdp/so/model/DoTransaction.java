@@ -97,7 +97,7 @@ public class DoTransaction extends PersistableEntity<Long> {
     BigDecimal totalAmount;
 
     // So luong da ghi nhan o kho
-    Double invQuantityReceived;
+    // Double invQuantityReceived;
 
     @Column(columnDefinition = "text")
     String description;

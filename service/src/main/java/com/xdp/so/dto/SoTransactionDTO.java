@@ -4,6 +4,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import com.xdp.so.dto.projection.SoTransactionProjection;
+import com.xdp.so.utils.MapUtils;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -54,9 +56,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
-    // So luong da giao
-    Double quantityDelivered;
-
     // Don gia
     BigDecimal unitCost;
 
@@ -71,8 +70,53 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     String description;
 
+    RemainingInfoDTO remainingInfo;
+
+    public static SoTransactionDTO toDTO(SoTransactionProjection p) {
+        RemainingInfoDTO remaining = RemainingInfoDTO.builder()
+                .totalQuantity(p.getTotalQuantity())
+                .draftQuantity(p.getDraftQuantity())
+                .usedQuantity(p.getUsedQuantity())
+                .otherDraftQuantity(p.getOtherDraftQuantity())
+                .otherUsedQuantity(p.getOtherUsedQuantity())
+                .remainingQuantity(
+                        MapUtils.safe(p.getTotalQuantity())
+                                - MapUtils.safe(p.getDraftQuantity())
+                                - MapUtils.safe(p.getUsedQuantity())
+                )
+                .build();
+
+        return SoTransactionDTO.builder()
+                .id(p.getId())
+                .code(p.getCode())
+                .headerId(p.getHeaderId())
+                .headerCode(p.getHeaderCode())
+                .itemId(p.getItemId())
+                .itemCode(p.getItemCode())
+                .itemName(p.getItemName())
+                .siteId(p.getSiteId())
+                .warehouseId(p.getWarehouseId())
+                .unit(p.getUnit())
+                .quantity(p.getQuantity())
+                .unitCost(p.getUnitCost())
+                .discount(p.getDiscount())
+                .totalAmountDiscount(p.getTotalAmountDiscount())
+                .totalAmount(p.getTotalAmount())
+                .description(p.getDescription())
+                // Info Audit
+                .companyId(p.getCompanyId())
+                .createBy(p.getCreateBy())
+                .createDate(p.getCreateDate())
+                .updateBy(p.getUpdateBy())
+                .modifiedDate(p.getModifiedDate())
+                .version(p.getVersion())
+                .status(p.getStatus())
+                .remainingInfo(remaining)
+                .build();
+    }
+
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, String unit, Double quantity, Double quantityDelivered, BigDecimal unitCost,
+                            Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -87,7 +131,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
-        this.quantityDelivered = quantityDelivered;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.discount = discount;
@@ -112,7 +155,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
-                .quantityDelivered(dto.getQuantityDelivered())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .discount(dto.getDiscount())

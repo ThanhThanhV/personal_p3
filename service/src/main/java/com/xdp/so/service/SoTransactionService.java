@@ -8,6 +8,7 @@ import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoHeader;
@@ -21,6 +22,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,10 +59,36 @@ public class SoTransactionService {
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
+                // search.isRemainingStock(),
+                search.getStatus(),
+                pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SoTransactionDTO> searchForDO(RequestContext context, SoTransactionSearch search, Pageable pageable) {
+        Page<SoTransactionProjection> page = soTransactionRepo.searchForDO(
+                context.getCompanyId(),
+                search.getSoHeaderId(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getWarehouseId(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
+
+        if (page.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // Convert projection → DTO
+        List<SoTransactionDTO> list = page.getContent()
+                .stream()
+                .map(SoTransactionDTO::toDTO)
+                .toList();
+
+        return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
     public InfoResponse processSaveV2(
@@ -199,13 +227,13 @@ public class SoTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<SoTransactionDTO> getBySoHeaderId(RequestContext context, Long soHeaderId) {
+    public List<SoTransactionDTO> getByHeaderId(RequestContext context, Long soHeaderId) {
         return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<SoTransactionDTO> getBySoHeaderCode(RequestContext context, String poHeaderCode) {
-        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
+    public List<SoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
+        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
     }
 
     /*@Transactional

@@ -5,6 +5,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.so.dto.projection.DoTransactionProjection;
+import com.xdp.so.utils.MapUtils;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -64,12 +66,6 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     // Don vi tinh
     String unit;
 
-    // So luong xuat trong SO
-    Double soQuantity;
-
-    // So luong da xuat cua SO
-    Double soQuantityDelivered;
-
     // So luong
     Double quantity;
 
@@ -79,20 +75,62 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     // Tong tien = unitCost * quantity
     BigDecimal totalAmount;
 
-    // So luong da ghi nhan o kho
-    Double invQuantityReceived;
-
     String description;
 
     String key;
 
+    RemainingInfoDTO remainingInfo;
+
     List<InfoExchangeDTO> infoExchanges;
+
+    public static DoTransactionDTO toDTO(DoTransactionProjection p) {
+        RemainingInfoDTO remaining = RemainingInfoDTO.builder()
+                .totalQuantity(p.getTotalQuantity())
+                .draftQuantity(p.getDraftQuantity())
+                .usedQuantity(p.getUsedQuantity())
+                .otherDraftQuantity(p.getOtherDraftQuantity())
+                .otherUsedQuantity(p.getOtherUsedQuantity())
+                .remainingQuantity(
+                        MapUtils.safe(p.getTotalQuantity())
+                                - MapUtils.safe(p.getDraftQuantity())
+                                - MapUtils.safe(p.getUsedQuantity())
+                )
+                .build();
+
+        return DoTransactionDTO.builder()
+                .id(p.getId())
+                .code(p.getCode())
+                .headerId(p.getHeaderId())
+                .headerCode(p.getHeaderCode())
+                .refId(p.getRefId())
+                .refCode(p.getRefCode())
+                .refHeaderCode(p.getRefHeaderCode())
+                .itemId(p.getItemId())
+                .itemCode(p.getItemCode())
+                .itemName(p.getItemName())
+                .siteId(p.getSiteId())
+                .warehouseId(p.getWarehouseId())
+                .unit(p.getUnit())
+                .quantity(p.getQuantity())
+                .unitCost(p.getUnitCost())
+                .totalAmount(p.getTotalAmount())
+                .description(p.getDescription())
+                // Info Audit
+                .companyId(p.getCompanyId())
+                .createBy(p.getCreateBy())
+                .createDate(p.getCreateDate())
+                .updateBy(p.getUpdateBy())
+                .modifiedDate(p.getModifiedDate())
+                .version(p.getVersion())
+                .status(p.getStatus())
+                .remainingInfo(remaining)
+                .build();
+    }
 
     public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double soQuantity, Double soQuantityDelivered, Double quantity, Double invQuantityReceived,
-                            BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -108,10 +146,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.unit = unit;
-        this.soQuantity = soQuantity;
-        this.soQuantityDelivered = soQuantityDelivered;
         this.quantity = quantity;
-        this.invQuantityReceived = invQuantityReceived;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;

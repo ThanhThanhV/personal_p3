@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
+import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.request.WorkflowRequest;
@@ -35,6 +36,8 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static com.xdp.so.utils.ApplicationConstants.STATUS_APPROVED;
 
 @Slf4j
 @Service
@@ -91,8 +94,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> searchForRef(
-            RequestContext context, String keyword, Long siteId,
-            String customerCode, boolean remainingStock, Pageable pageable
+            RequestContext context,
+            String keyword,
+            Long siteId,
+            String customerCode,
+            boolean remainingStock,
+            Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
@@ -146,6 +153,37 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .toList();
 
         return new PageImpl<>(results, pageable, page.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoHeaderDTO> getListByForInvoice(RequestContext context, SoHeaderSearch search) {
+        Set<String> customerCodes = ObjectUtils.isEmpty(search.getCustomerCodes()) ? Set.of("#") : search.getCustomerCodes();
+        Set<String> soHeaderCodes = ObjectUtils.isEmpty(search.getSoHeaderCodes()) ? Set.of("#") : search.getSoHeaderCodes();
+
+        List<SoTransactionDTO> list = soTransactionRepo.getListBy(
+                context.getCompanyId(),
+                customerCodes,
+                soHeaderCodes,
+                search.getFromShippingDate(),
+                search.getToShippingDate(),
+                STATUS_APPROVED
+        ).toList();
+
+        if (list.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Gom nhom theo headerId
+        Map<Long, List<SoTransactionDTO>> grouped = list
+                .stream()
+                .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
+
+        return soHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet())
+                .peek(header -> {
+                    List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                    header.setTransactions(transactions);
+                })
+                .toList();
     }
 
     @Transactional
@@ -373,5 +411,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
         }
     }
+
+    @Transactional(readOnly = true)
+    public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
+                .toList();
+    }
+
 
 }

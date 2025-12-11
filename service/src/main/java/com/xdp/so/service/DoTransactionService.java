@@ -14,6 +14,7 @@ import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.dto.projection.DoTransactionProjection;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.DoHeader;
@@ -32,7 +33,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -68,7 +68,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
-                search.isRemainingStock(),
+                // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
@@ -267,7 +267,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return response;
     }*/
 
-    @Transactional
+    /*@Transactional
     public void updateQuantityInv(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
             return;
@@ -286,7 +286,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 .collect(Collectors.toList());
 
         doTransactionRepo.saveAll(transactions);
-    }
+    }*/
 
     @Transactional
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
@@ -304,7 +304,6 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public DoTransaction update(RequestContext context, Long id, DoTransactionDTO dto) {
         DoTransaction entity = getById(context, id);
         validate(context, entity, dto);
-        // soTransactionService.updateTransactionDeliveredQuantity(context, dto);
         entity.update(context, dto);
         return doTransactionRepo.save(entity);
     }
@@ -317,8 +316,6 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         if (!Objects.equals(doHeader.getStatus(), STATUS_NEW)) {
             throw new BusinessException(ValidationCode.not_support_state);
         }
-
-        // soTransactionService.updateTransactionDeliveredQuantity(context, entity);
 
         doTransactionRepo.delete(entity);
     }
@@ -343,16 +340,18 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     }
 
     @Transactional(readOnly = true)
-    public List<DoTransactionDTO> getByDoHeaderId(RequestContext context, Long doHeaderId) {
-        return doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+    public List<DoTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
+        try (Stream<DoTransactionProjection> stream = doTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
+            return stream.map(DoTransactionDTO::toDTO).toList();
+        }
     }
 
     @Transactional(readOnly = true)
-    public List<DoTransactionDTO> getByDoHeaderCode(RequestContext context, String doHeaderCode) {
+    public List<DoTransactionDTO> getByHeaderCode(RequestContext context, String doHeaderCode) {
         return doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
     }
 
-    public void processTotalAmount(List<DoTransaction> transactions, DoHeader header) {
+    /*public void processTotalAmount(List<DoTransaction> transactions, DoHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (DoTransaction transaction : transactions) {
             if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
@@ -362,7 +361,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         header.setTotalAmount(totalAmount);
 
         doHeaderRepo.save(header);
-    }
+    }*/
 
     private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
