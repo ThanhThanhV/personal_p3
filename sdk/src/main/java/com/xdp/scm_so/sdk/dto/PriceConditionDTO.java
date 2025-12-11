@@ -24,6 +24,7 @@ public class PriceConditionDTO {
     private Map<String, Object> config;
     private Date fromDate;
     private Date toDate;
+    private Integer basePriority;
 //    private String discountScope; // period, fix
 //    private String discountType;
 //    private BigDecimal discountValue;

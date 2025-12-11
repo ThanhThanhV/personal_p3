@@ -39,11 +39,27 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
             "AND (-1 = :status OR c.status = :status) " +
             "AND (:type = '#' OR c.type = :type) " +
             "ORDER BY c.createDate DESC")
-    Page<SaleOrg> findByCompanyId(
+    Page<SaleOrg> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("status") Integer status,
             @Param("type") String type,
             Pageable pageable
+    );
+
+    @Query("SELECT c FROM SaleOrg c " +
+            "WHERE c.companyId = :companyId " +
+            "AND (LOWER(CONCAT( " +
+            "       COALESCE(c.code, ''), " +
+            "       COALESCE(c.name, ''))) " +
+            "   LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#') " +
+            "AND (-1 = :status OR c.status = :status) " +
+            "AND (:type = '#' OR c.type = :type) " +
+            "ORDER BY c.createDate DESC")
+    List<SaleOrg> getList(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("type") String type
     );
 }

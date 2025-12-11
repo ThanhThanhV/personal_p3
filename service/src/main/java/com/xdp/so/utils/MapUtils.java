@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.utils.Constants;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -53,7 +54,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     public static Map<String, Object> convertStringToMap(String str) {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
-            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {});
+            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
+            });
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -61,6 +63,35 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> toMap(Object obj) {
-        return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {});
+        return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {
+        });
+    }
+
+    public static BigDecimal getBigDecimal(Map<?,?> obj, String key) {
+        if (obj == null || key == null) {
+            return null;
+        }
+        Object value = obj.get(key);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof BigDecimal) {
+            return (BigDecimal) value;
+        }
+        if (value instanceof Number) {
+            return new BigDecimal(value.toString());
+        }
+        if (value instanceof String) {
+            String str = ((String) value).trim();
+            if (str.isEmpty()) {
+                return null;
+            }
+            try {
+                return new BigDecimal(str);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return null;
     }
 }

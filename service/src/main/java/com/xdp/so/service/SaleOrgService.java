@@ -98,12 +98,17 @@ public class SaleOrgService {
 
     @Transactional(readOnly = true)
     public Page<SaleOrg> findByType(RequestContext context, String type, String keyword, Integer status, Pageable pageable) {
-        return repo.findByCompanyId(context.getCompanyId(), keyword, status, type, pageable);
+        return repo.search(context.getCompanyId(), keyword, status, type, pageable);
     }
 
     @Transactional(readOnly = true)
-    public Page<SaleOrg> getAll(RequestContext context, BasicSearch search, Pageable pageable) {
-        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#", pageable);
+    public Page<SaleOrg> search(RequestContext context, BasicSearch search, Pageable pageable) {
+        return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#", pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleOrg> getList(RequestContext context, BasicSearch search) {
+        return repo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#");
     }
 
     private void sendMd(RequestContext context, SaleOrg saleOrg, String action) {
