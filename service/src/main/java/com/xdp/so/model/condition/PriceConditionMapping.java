@@ -1,6 +1,7 @@
 package com.xdp.so.model.condition;
 
 import com.xdp.lib.models.BaseEntity;
+import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
@@ -23,8 +24,18 @@ public class PriceConditionMapping extends BaseEntity<Long> {
     @Id
     private Long id;
     private Long companyId;
-    private Long priceConditionId;
+    private String priceConditionCode;
     private String conditionType; // loại điều kiện
     private String conditionCode; // # nếu áp dụng all
-    private Long conditionId;
+
+    public static PriceConditionMapping of(Long companyId, String priceConditionCode, String conditionType, String conditionCode) {
+        return PriceConditionMapping.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .companyId(companyId)
+                .priceConditionCode(priceConditionCode)
+                .conditionType(conditionType)
+                .conditionCode(conditionCode)
+//                .conditionId(conditionId)
+                .build();
+    }
 }

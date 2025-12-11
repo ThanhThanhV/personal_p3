@@ -72,7 +72,6 @@ import java.util.Map;
 @Table(indexes = {
         @Index(name = "idx_condition_active_time", columnList = "status, fromDate, toDate,companyId")
 })
-
 public class PriceCondition extends PersistableEntity<Long> {
     @Id
     private Long id;
@@ -87,6 +86,7 @@ public class PriceCondition extends PersistableEntity<Long> {
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date toDate;
+    private Integer basePriority;
     @Column(columnDefinition = "text")
     private String description;
     private Integer status;
@@ -105,6 +105,7 @@ public class PriceCondition extends PersistableEntity<Long> {
                 .createDate(new Date())
                 .updateBy(context.getRequester())
                 .modifiedDate(new Date())
+                .basePriority(request.getBasePriority())
                 .build();
     }
 
@@ -115,6 +116,7 @@ public class PriceCondition extends PersistableEntity<Long> {
                 .code(getCode())
                 .name(getName())
                 .config(getConfig())
+                .basePriority(getBasePriority())
                 .fromDate(getFromDate())
                 .toDate(getToDate())
                 .status(getStatus())
