@@ -17,7 +17,7 @@ import lombok.experimental.SuperBuilder;
 @Getter
 @Setter
 @Table(indexes = {
-        @Index(name = "idx_condition_detail_active_time", columnList = "status, validFrom, validTo,companyId")
+        @Index(name = "idx_condition_detail_active_time", columnList = "companyId, validFrom, validTo")
 })
 public class PriceConditionDetail extends BaseEntity<Long> {
     @Id
