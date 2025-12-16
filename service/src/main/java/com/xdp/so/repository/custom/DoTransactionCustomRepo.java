@@ -36,12 +36,13 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(24, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(29, "?") + ")";
         sql.append("INSERT INTO {db_schema}.do_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
         sql.append("item_id, item_code, item_name, site_id, warehouse_id, \n");
-        sql.append("unit, quantity, unit_cost, total_amount, description) \n");
+        sql.append("unit, quantity, unit_cost, tax_code, amount_before_tax, amount_after_tax, discount, \n");
+        sql.append("total_amount, total_tax_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -53,7 +54,8 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
                 UPDATE {db_schema}.do_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
-                unit = ?, quantity = ?, unit_cost = ?, total_amount = ?, description = ? \s
+                unit = ?, quantity = ?, unit_cost = ?, tax_code = ?, amount_before_tax = ?, amount_after_tax = ?, \s
+                discount = ?, total_amount = ?, total_tax_amount = ?, description = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -122,8 +124,13 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(20, dto.getUnit());
         preparedStatement.setObject(21, dto.getQuantity());
         preparedStatement.setObject(22, dto.getUnitCost());
-        preparedStatement.setObject(23, dto.getTotalAmount());
-        preparedStatement.setObject(24, dto.getDescription());
+        preparedStatement.setObject(23, dto.getTaxCode());
+        preparedStatement.setObject(24, dto.getAmountBeforeTax());
+        preparedStatement.setObject(25, dto.getAmountAfterTax());
+        preparedStatement.setObject(26, dto.getDiscount());
+        preparedStatement.setObject(27, dto.getTotalAmount());
+        preparedStatement.setObject(28, dto.getTotalTaxAmount());
+        preparedStatement.setObject(29, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, DoTransactionDTO dto) throws SQLException {
@@ -139,10 +146,15 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(10, dto.getUnit());
         preparedStatement.setObject(11, dto.getQuantity());
         preparedStatement.setObject(12, dto.getUnitCost());
-        preparedStatement.setObject(13, dto.getTotalAmount());
-        preparedStatement.setObject(14, dto.getDescription());
-        preparedStatement.setObject(15, context.getCompanyId());
-        preparedStatement.setObject(16, dto.getId());
+        preparedStatement.setObject(13, dto.getTaxCode());
+        preparedStatement.setObject(14, dto.getAmountBeforeTax());
+        preparedStatement.setObject(15, dto.getAmountAfterTax());
+        preparedStatement.setObject(16, dto.getDiscount());
+        preparedStatement.setObject(17, dto.getTotalAmount());
+        preparedStatement.setObject(18, dto.getTotalTaxAmount());
+        preparedStatement.setObject(19, dto.getDescription());
+        preparedStatement.setObject(20, context.getCompanyId());
+        preparedStatement.setObject(21, dto.getId());
     }
 
 }
