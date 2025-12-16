@@ -5,9 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.DoTransactionDTO;
-import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.StringUtils;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -93,11 +91,22 @@ public class DoTransaction extends PersistableEntity<Long> {
     // Don gia
     BigDecimal unitCost;
 
+    // Thue
+    String taxCode;
+
+    // Gia truoc thue
+    BigDecimal amountBeforeTax;
+
+    // Gia sau thue
+    BigDecimal amountAfterTax;
+
+    // Giam gia, chiet khau
+    BigDecimal discount;
+
     // Tong tien = unitCost * quantity
     BigDecimal totalAmount;
 
-    // So luong da ghi nhan o kho
-    // Double invQuantityReceived;
+    BigDecimal totalTaxAmount;
 
     @Column(columnDefinition = "text")
     String description;
@@ -118,7 +127,12 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
+                .taxCode(dto.getTaxCode())
+                .amountBeforeTax(dto.getAmountBeforeTax())
+                .amountAfterTax(dto.getAmountAfterTax())
+                .discount(dto.getDiscount())
                 .totalAmount(dto.getTotalAmount())
+                .totalTaxAmount(dto.getTotalTaxAmount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
@@ -143,7 +157,7 @@ public class DoTransaction extends PersistableEntity<Long> {
         return base;
     }
 
-    public static DoTransactionDTO create(RequestContext context, SoTransactionDTO soTransactionDTO) {
+    /*public static DoTransactionDTO create(RequestContext context, SoTransactionDTO soTransactionDTO) {
         return DoTransactionDTO.builder()
                 .refId(soTransactionDTO.getId())
                 .refCode(soTransactionDTO.getCode())
@@ -165,7 +179,7 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
-    }
+    }*/
 
     public void update(RequestContext context, DoTransactionDTO dto) {
         this.setItemId(dto.getItemId());
@@ -176,7 +190,12 @@ public class DoTransaction extends PersistableEntity<Long> {
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
+        this.setTaxCode(dto.getTaxCode());
+        this.setAmountBeforeTax(dto.getAmountBeforeTax());
+        this.setAmountAfterTax(dto.getAmountAfterTax());
+        this.setDiscount(dto.getDiscount());
         this.setTotalAmount(BigDecimal.valueOf(dto.getQuantity() * dto.getUnitCost().doubleValue()));
+        this.setTotalTaxAmount(dto.getTotalTaxAmount());
         this.setDescription(dto.getDescription());
 
         // Audit

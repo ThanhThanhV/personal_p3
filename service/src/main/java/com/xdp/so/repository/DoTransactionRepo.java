@@ -23,7 +23,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -53,7 +54,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -207,6 +209,12 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                         dot.quantity AS quantity,
                         dot.unit_cost AS unitCost,
                         dot.total_amount AS totalAmount,
+                        
+                        dot.tax_code AS taxCode,
+                        dot.amount_before_tax AS amountBeforeTax,
+                        dot.amount_after_tax AS amountAfterTax,
+                        dot.discount AS discount,
+                        dot.total_tax_amount AS totalTaxAmount,
 
                         dot.description AS description,
 
@@ -285,7 +293,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -306,7 +315,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -327,7 +337,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -349,7 +360,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -375,7 +387,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -397,7 +410,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
@@ -420,7 +434,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
                 dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
-                sot.quantity, dot.unitCost, dot.totalAmount, dot.description,
+                sot.quantity, dot.unitCost, dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
+                dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
                 dot.updateBy, dot.version, dot.status
             )
