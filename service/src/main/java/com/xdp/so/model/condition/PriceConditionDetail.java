@@ -1,12 +1,15 @@
 package com.xdp.so.model.condition;
 
 import com.xdp.lib.models.BaseEntity;
+import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity
@@ -17,19 +20,31 @@ import lombok.experimental.SuperBuilder;
 @Getter
 @Setter
 @Table(indexes = {
-        @Index(name = "condition_detail_idx_price_id", columnList = "companyId, priceConditionId"),
-        @Index(name = "condition_detail_idx_id", columnList = "companyId, conditionId"),
-        @Index(name = "condition_detail_idx_code", columnList = "companyId, conditionCode"),
-        @Index(name = "condition_detail_idx_type", columnList = "companyId, conditionType")
+        @Index(name = "idx_condition_detail", columnList = "priceConditionId, conditionType, conditionCode,companyId")
 })
 public class PriceConditionDetail extends BaseEntity<Long> {
-
     @Id
     private Long id;
     private Long companyId;
-    private Long priceConditionId;
-    private String conditionType; // loại điều kiện
-    private String conditionCode; // # nếu áp dụng all
-    private Long conditionId;
+    private String priceConditionCode;
+    private Long itemPriceId;
+    private String itemCode;
+    private String discountType;
+    private BigDecimal discountValue;
+    private String currency;
+    private BigDecimal priceAfterDiscount;
 
+    public static PriceConditionDetail of(Long cid, String priceConditionCode, Long itemPriceId, String itemCode, String discountType, BigDecimal discountValue, String currency, BigDecimal priceAfterDiscount) {
+        return PriceConditionDetail.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .companyId(cid)
+                .priceConditionCode(priceConditionCode)
+                .itemPriceId(itemPriceId)
+                .itemCode(itemCode)
+                .discountType(discountType)
+                .discountValue(discountValue)
+                .currency(currency)
+                .priceAfterDiscount(priceAfterDiscount)
+                .build();
+    }
 }

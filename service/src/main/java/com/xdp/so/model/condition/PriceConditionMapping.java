@@ -1,15 +1,13 @@
 package com.xdp.so.model.condition;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.BaseEntity;
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import com.xdp.lib.utils.SnowflakeId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
-
-import java.util.Date;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity
@@ -17,24 +15,27 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @SuperBuilder
+@Getter
+@Setter
 @Table(indexes = {
-        @Index(name = "idx_cond_mapping_type_target", columnList = "priceConditionId, scope, referType, referCode, fromDate, toDate, companyId"),
-//        @Index(name = "idx_cond_mapping_active", columnList = "validFrom, validTo")
+        @Index(name = "idx_condition_detail", columnList = "priceConditionId, conditionType, conditionCode,companyId")
 })
 public class PriceConditionMapping extends BaseEntity<Long> {
     @Id
     private Long id;
     private Long companyId;
-    private Long priceConditionId;
-    private String scope; // customer or item
-    private String referType; // nếu scope là customer thì là customer hoặc group customer, nếu là item thì là item
-    private String referCode; // customer or group customer or itemCode
-    private Long referId; //
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date fromDate;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date toDate;
-    private String hash;
+    private String priceConditionCode;
+    private String conditionType; // loại điều kiện
+    private String conditionCode; // # nếu áp dụng all
+
+    public static PriceConditionMapping of(Long companyId, String priceConditionCode, String conditionType, String conditionCode) {
+        return PriceConditionMapping.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .companyId(companyId)
+                .priceConditionCode(priceConditionCode)
+                .conditionType(conditionType)
+                .conditionCode(conditionCode)
+//                .conditionId(conditionId)
+                .build();
+    }
 }
