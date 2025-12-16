@@ -17,9 +17,13 @@ import lombok.experimental.SuperBuilder;
 @Getter
 @Setter
 @Table(indexes = {
-        @Index(name = "idx_condition_detail_active_time", columnList = "companyId, validFrom, validTo")
+        @Index(name = "condition_detail_idx_price_id", columnList = "companyId, priceConditionId"),
+        @Index(name = "condition_detail_idx_id", columnList = "companyId, conditionId"),
+        @Index(name = "condition_detail_idx_code", columnList = "companyId, conditionCode"),
+        @Index(name = "condition_detail_idx_type", columnList = "companyId, conditionType")
 })
 public class PriceConditionDetail extends BaseEntity<Long> {
+
     @Id
     private Long id;
     private Long companyId;
@@ -27,4 +31,5 @@ public class PriceConditionDetail extends BaseEntity<Long> {
     private String conditionType; // loại điều kiện
     private String conditionCode; // # nếu áp dụng all
     private Long conditionId;
+
 }
