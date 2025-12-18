@@ -46,7 +46,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
                                       @Param("id") Long id,
                                       @Param("fromDate") Date fromDate,
                                       @Param("toDate") Date toDate,
-                                      @Param("currency")String currency);
+                                      @Param("currency") String currency);
 
     @Query(value = "select i " +
             "from ItemPrice i " +
@@ -73,16 +73,23 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
     @Transactional(readOnly = true)
     @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price) " +
             "from ItemPrice i " +
-            "where i.companyId = :cid " +
-            "and i.itemCode in :itemCodes " +
-            "and i.status = 1")
-    Stream<ItemPriceDTO> streamByItemCodes(@Param("cid")Long cid,
-                                           @Param("itemCodes")Set<String> itemCodes);
+            "where i.id in :itemPriceId and i.status = 1")
+    Stream<ItemPriceDTO> streamByItemPriceId(@Param("itemPriceId") Set<Long> itemPriceId);
+
+    @Transactional(readOnly = true)
+    @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price) " +
+            "from ItemPrice i " +
+            "where i.id in :itemPriceId and i.status = 1")
+    List<ItemPriceDTO> getListByItemPriceId(@Param("itemPriceId") Set<Long> itemPriceId);
 
     @Transactional(readOnly = true)
     @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price) " +
             "from ItemPrice i " +
             "where i.companyId = :cid " +
+            "and (i.type = 'fix' or (i.fromDate <= :toDate and (i.toDate is null or i.toDate >= :fromDate))) " +
             "and i.status = 1")
-    Stream<ItemPriceDTO> streamByCompanyId(@Param("cid")Long cid);
+    Stream<ItemPriceDTO> streamByCompanyIdAndDateFromTo(@Param("cid") Long cid,
+                                                        @Param("fromDate")Date fromDate,
+                                                        @Param("toDate")Date toDate);
+
 }

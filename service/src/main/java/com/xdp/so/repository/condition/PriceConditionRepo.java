@@ -16,6 +16,8 @@ public interface PriceConditionRepo extends JpaRepository<PriceCondition, Long> 
 
     Optional<PriceCondition> findByCompanyIdAndId(Long companyId, Long id);
 
+    Optional<PriceCondition> findByCompanyIdAndCode(Long companyId, String code);
+
     @Query(name = "PriceCondition.search",nativeQuery = true)
     Page<PriceConditionDTO> search(@Param("cid") Long cid,
                                    @Param("keyword") String keyword,

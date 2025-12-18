@@ -19,6 +19,10 @@ public class ApplicationConstants extends Constants {
     public static final Integer ENTITY_ACTIVE = 1;
     public static final Integer ENTITY_INACTIVE = 0;
 
+    public enum PriceConditionMappingType {
+        condition,itemPrice,loyaltyGroup
+    }
+
     public enum ReaderType {
         excel, rest, list
     }
@@ -374,6 +378,12 @@ public class ApplicationConstants extends Constants {
         status_is_not_draft("3018", "status_is_not_draft", "status_is_not_draft"),
         discount_scope_invalid("3015", "discount_scope_invalid", "discount_scope_invalid"),
         config_invalid("3019", "config_invalid", "config_invalid"),
+        price_condition_code_invalid("3020", "price_condition_code_invalid", "price_condition_code_invalid"),
+        code_is_existed("3021", "code_is_existed", "code_is_existed"),
+        group_tier_id_invalid("3022", "group_tier_id_invalid", "group_tier_id_invalid"),
+        entity_codes_invalid("3023", "entity_codes_invalid", "entity_codes_invalid"),
+        group_tier_entity_invalid("3024", "group_tier_entity_invalid", "group_tier_entity_invalid"),
+        group_tier_entity_status_inactive_cant_change("3025", "group_tier_entity_status_inactive_cant_change", "group_tier_entity_status_inactive_cant_change"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),

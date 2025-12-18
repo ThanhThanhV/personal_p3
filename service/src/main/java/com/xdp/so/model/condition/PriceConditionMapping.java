@@ -1,13 +1,13 @@
 package com.xdp.so.model.condition;
 
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+
+import java.util.Map;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity
@@ -25,17 +25,26 @@ public class PriceConditionMapping extends BaseEntity<Long> {
     private Long id;
     private Long companyId;
     private String priceConditionCode;
-    private String conditionType; // loại điều kiện
-    private String conditionCode; // # nếu áp dụng all
+    private String type; // condition/itemPrice/loyaltyGroup
+    private String referType; // conditionType,
+    private String referCode; // conditionCode
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String, Object> config;
 
-    public static PriceConditionMapping of(Long companyId, String priceConditionCode, String conditionType, String conditionCode) {
+    public static PriceConditionMapping of(Long companyId, String priceConditionCode, String type, String referType, String referCode) {
+        return of(companyId, priceConditionCode, type, referType, referCode, null);
+    }
+
+    public static PriceConditionMapping of(Long companyId, String priceConditionCode, String type, String referType, String referCode, Map<String, Object> config) {
         return PriceConditionMapping.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(companyId)
                 .priceConditionCode(priceConditionCode)
-                .conditionType(conditionType)
-                .conditionCode(conditionCode)
-//                .conditionId(conditionId)
+                .type(type)
+                .referType(referType)
+                .referCode(referCode)
+                .config(config)
                 .build();
     }
 }

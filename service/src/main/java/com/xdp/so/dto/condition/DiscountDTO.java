@@ -14,9 +14,8 @@ import java.math.BigDecimal;
 public class DiscountDTO {
     private String type;
     private BigDecimal value;
-    private String currency;
 
-    public static DiscountDTO of(String type, BigDecimal value, String currency) {
-        return DiscountDTO.builder().type(type).value(value).currency(currency).build();
+    public static DiscountDTO of(String type, BigDecimal value) {
+        return DiscountDTO.builder().type(type).value(value).build();
     }
 }

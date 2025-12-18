@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Table(indexes = {
-        @Index(name = "idx_condition_detail", columnList = "priceConditionId, conditionType, conditionCode,companyId")
+        @Index(name = "idx_price_condition_detail", columnList = "priceConditionCode, itemPriceId, companyId")
 })
 public class PriceConditionDetail extends BaseEntity<Long> {
     @Id

@@ -2,6 +2,7 @@ package com.xdp.so.model.condition;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.BaseEntity;
+import com.xdp.lib.models.PersistableEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -18,7 +19,7 @@ import java.util.Date;
 @SuperBuilder
 @Getter
 @Setter
-public class Condition extends BaseEntity<Long> {
+public class Condition extends PersistableEntity<Long> {
     @Id
     private Long id;
     private String code;
@@ -28,13 +29,4 @@ public class Condition extends BaseEntity<Long> {
     private String description;
     private Date createDate;
     private Date modifiedDate;
-    private Long version;
-
-    private Integer status;
-
-    private Long companyId;
-    @CreatedBy
-    private String createBy;
-    @LastModifiedBy
-    private String updateBy;
 }
