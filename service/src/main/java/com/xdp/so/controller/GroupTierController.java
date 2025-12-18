@@ -78,7 +78,7 @@ public class GroupTierController {
         }
     }
 
-    @PostMapping("/{type}/get-all")
+    @PostMapping("/{type}/list")
     @ActionMapping(method = Permission.VIEW)
     public ResponseEntity<?> searchGroup(
             @PathVariable("type") String type,
@@ -86,7 +86,7 @@ public class GroupTierController {
             , @RequestHeader("uid") String uid
             , @RequestBody Map<String, Object> filter) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAll(RequestContext.of(cid, uid), type, filter));
+            return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), type, filter));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

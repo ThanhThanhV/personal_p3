@@ -64,7 +64,7 @@ public class GroupTierService {
         return repo.search(context.getCompanyId(), status, search, level, type, pageable);
     }
 
-    public List<GroupTier> getAll(RequestContext context, String type, Map<String, Object> request) {
+    public List<GroupTier> getList(RequestContext context, String type, Map<String, Object> request) {
         Integer status = MapUtils.getInteger(request, "status", -1);
         String search = MapUtils.getQueryLikeParam(request, "search");
         Integer level = com.xdp.so.utils.MapUtils.getInteger(request, "level", -1);
