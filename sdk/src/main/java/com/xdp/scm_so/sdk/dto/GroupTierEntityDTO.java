@@ -18,12 +18,11 @@ import java.util.List;
 public class GroupTierEntityDTO extends XDPBaseDTO {
 
     private Long groupTierId;
-    private String entityCode;
+    private Object entityCode;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date fromDate;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date toDate;
-    private List<String> entityCodes;
 }

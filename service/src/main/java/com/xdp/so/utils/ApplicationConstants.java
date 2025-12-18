@@ -381,7 +381,7 @@ public class ApplicationConstants extends Constants {
         price_condition_code_invalid("3020", "price_condition_code_invalid", "price_condition_code_invalid"),
         code_is_existed("3021", "code_is_existed", "code_is_existed"),
         group_tier_id_invalid("3022", "group_tier_id_invalid", "group_tier_id_invalid"),
-        entity_codes_invalid("3023", "entity_codes_invalid", "entity_codes_invalid"),
+        entity_code_invalid("3023", "entity_code_invalid", "entity_code_invalid"),
         group_tier_entity_invalid("3024", "group_tier_entity_invalid", "group_tier_entity_invalid"),
         group_tier_entity_status_inactive_cant_change("3025", "group_tier_entity_status_inactive_cant_change", "group_tier_entity_status_inactive_cant_change"),
 
