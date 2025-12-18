@@ -24,11 +24,21 @@ public class GroupTierEntityService {
     @Autowired
     private GroupTierEntityRepo repo;
 
-    public List<GroupTierEntity> create(RequestContext context, GroupTierEntityDTO request) {
+    public Object create(RequestContext context, GroupTierEntityDTO request) {
         valid(context, request.getGroupTierId(), request);
-        List<GroupTierEntity> listSave = new ArrayList<>();
-        request.getEntityCodes().forEach(entityCode -> listSave.add(GroupTierEntity.of(context, request, entityCode)));
-        return repo.saveAll(listSave);
+        if (request.getEntityCode() instanceof String entityCode) {
+            GroupTierEntity groupTierEntity = GroupTierEntity.of(context, request, entityCode);
+            repo.save(groupTierEntity);
+            return groupTierEntity;
+        } else if (request.getEntityCode() instanceof List<?> entityCodes) {
+            List<GroupTierEntity> listSave = new ArrayList<>();
+            entityCodes.forEach(code -> {
+                GroupTierEntity groupTierEntity = GroupTierEntity.of(context, request, code.toString());
+                listSave.add(groupTierEntity);
+            });
+            return repo.saveAll(listSave);
+        }
+        throw new BusinessException(ApplicationConstants.ValidationCode.entity_code_invalid);
     }
 
     public GroupTierEntity update(RequestContext context, Long id, GroupTierEntityDTO request) {
@@ -47,13 +57,13 @@ public class GroupTierEntityService {
     }
 
     public Page<GroupTierEntity> search(RequestContext context, Map<String, Object> request, Pageable pageable) {
-        Long groupTierId = MapUtils.getLong(request,"groupTierId",-1L);
+        Long groupTierId = MapUtils.getLong(request, "groupTierId", -1L);
         String entityCode = MapUtils.getString(request, "entityCode", "#");
         return repo.search(context.getCompanyId(), groupTierId, entityCode, pageable);
     }
 
     public List<GroupTierEntity> getList(RequestContext context, Map<String, Object> request) {
-        Long groupTierId = MapUtils.getLong(request,"groupTierId",-1L);
+        Long groupTierId = MapUtils.getLong(request, "groupTierId", -1L);
         String entityCode = MapUtils.getString(request, "entityCode", "#");
         return repo.getList(context.getCompanyId(), groupTierId, entityCode);
     }
@@ -61,13 +71,19 @@ public class GroupTierEntityService {
     private void valid(RequestContext context, Long groupTierId, GroupTierEntityDTO dto) {
         if (groupTierId == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.group_tier_id_invalid);
-        if (dto.getEntityCodes() == null || dto.getEntityCodes().isEmpty())
-            throw new BusinessException(ApplicationConstants.ValidationCode.entity_codes_invalid);
+        if (dto.getEntityCode() == null)
+            throw new BusinessException(ApplicationConstants.ValidationCode.entity_code_invalid);
         if (dto.getFromDate() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.from_date_invalid);
         if (dto.getToDate() != null && dto.getToDate().before(dto.getFromDate()))
             throw new BusinessException(ApplicationConstants.ValidationCode.from_to_date_invalid);
-        if (repo.checkExistEntityFromTo(context.getCompanyId(), groupTierId, dto.getEntityCodes(), dto.getFromDate(), dto.getToDate(), ApplicationConstants.ENTITY_ACTIVE)) {
+        List<String> entityCodes = new ArrayList<>();
+        if(dto.getEntityCode() instanceof String entityCode){
+            entityCodes.add(entityCode);
+        }else if(dto.getEntityCode() instanceof List<?> e){
+            entityCodes.addAll(e.stream().map(Object::toString).toList());
+        }
+        if (repo.checkExistEntityFromTo(context.getCompanyId(), groupTierId, entityCodes, dto.getFromDate(), dto.getToDate(), ApplicationConstants.ENTITY_ACTIVE)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.group_tier_entity_invalid);
         }
     }
