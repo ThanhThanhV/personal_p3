@@ -53,6 +53,7 @@ public class GroupTierService {
         group.setLevel(dto.getLevel());
         group.setUpdateBy(context.getRequester());
         group.setModifiedDate(new Date());
+        group.setStatus(dto.getStatus() != null ? dto.getStatus() : group.getStatus());
         repo.save(group);
         return group.toDTO();
     }

@@ -20,7 +20,7 @@ public interface GroupTierRepo extends JpaRepository<GroupTier, Long> {
             "from GroupTier c " +
             "where c.companyId = :cid " +
             "and c.code = :code " +
-            "and c.id != coalesce(:id,-1L)" +
+            "and c.id != coalesce(:id,-1L) " +
             "and c.type = :type)")
     Boolean existsByCompanyIdAndCodeAndIdIsNot(@Param("cid") Long companyId,
                                                @Param("code") String code,
