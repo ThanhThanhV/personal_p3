@@ -34,10 +34,10 @@ public class Category extends PersistableEntity<Long> {
     private Long id;
     //DeliveryTerms
     private String type;
-
     private String name;
     private String code;
     private Long parentId;
+    private String parentCode;
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> locale;

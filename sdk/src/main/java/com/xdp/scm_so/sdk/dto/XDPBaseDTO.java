@@ -16,13 +16,9 @@ import java.util.Date;
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class XDPBaseDTO {
-
     Long id;
-
     Long companyId;
-
     Long version;
-
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -30,7 +26,6 @@ public class XDPBaseDTO {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date createDate;
-
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -38,11 +33,8 @@ public class XDPBaseDTO {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date modifiedDate;
-
     Integer status;
-
     String createBy;
-
     String updateBy;
 
 //    boolean isNew;
