@@ -49,7 +49,8 @@ public class GroupTierEntityController {
 
     @PostMapping()
     @ActionMapping(method = Permission.CREATE)
-    public ResponseEntity<?> create(@RequestHeader("cid") Long cid
+    public ResponseEntity<?> create(
+            @RequestHeader("cid") Long cid
             , @RequestHeader("uid") String uid
             , @RequestBody GroupTierEntityDTO request) {
         try {
@@ -62,7 +63,8 @@ public class GroupTierEntityController {
 
     @PostMapping("/{id}")
     @ActionMapping(method = Permission.UPDATE)
-    public ResponseEntity<?> update(@RequestHeader("cid") Long cid
+    public ResponseEntity<?> update(
+            @RequestHeader("cid") Long cid
             , @RequestHeader("uid") String uid
             , @RequestBody GroupTierEntityDTO request
             , @PathVariable Long id) {

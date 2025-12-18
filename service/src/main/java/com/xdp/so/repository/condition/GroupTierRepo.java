@@ -34,7 +34,7 @@ public interface GroupTierRepo extends JpaRepository<GroupTier, Long> {
             and c.type = :type
             and (:search = '#' or LOWER(unaccent(concat(c.code,' ',c.name,' ',coalesce(c.description,'')))) like lower(unaccent(concat('%', cast(:search as text), '%'))))
             and (c.level = :level or :level = -1)
-            and (g.status = :status or :status = -1) """, nativeQuery = true)
+            and (c.status = :status or :status = -1) """, nativeQuery = true)
     Page<GroupTier> search(@Param("cid") Long companyId,
                            @Param("status") Integer status,
                            @Param("search") String search,
@@ -49,7 +49,7 @@ public interface GroupTierRepo extends JpaRepository<GroupTier, Long> {
             and c.type = :type
             and (:search = '#' or LOWER(unaccent(concat(c.code,' ',c.name,' ',coalesce(c.description,'')))) like lower(unaccent(concat('%', cast(:search as text), '%'))))
             and (c.level = :level or :level = -1)
-            and (g.status = :status or :status = -1) """, nativeQuery = true)
+            and (c.status = :status or :status = -1) """, nativeQuery = true)
     List<GroupTier> getList(@Param("cid") Long companyId,
                             @Param("status") Integer status,
                             @Param("search") String search,
