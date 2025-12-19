@@ -5,7 +5,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.request.WorkflowRequest;
@@ -76,7 +75,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
-        SoHeaderSearch.setDefaultData(search);
         return soHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
@@ -87,7 +85,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 search.getToShippingDate(),
                 search.getFromTotalAmount(),
                 search.getToTotalAmount(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getTaskStatuses(),
                 pageable
         );
     }
