@@ -74,7 +74,6 @@ public class DoHeaderService
 
     @Transactional(readOnly = true)
     public Page<DoHeader> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
-        DoHeaderSearch.setDefaultData(search);
         return doHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
@@ -86,7 +85,9 @@ public class DoHeaderService
                 search.getToDocumentDate(),
                 search.getFromTotalAmount(),
                 search.getToTotalAmount(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getTaskStatuses(),
                 pageable
         );
     }

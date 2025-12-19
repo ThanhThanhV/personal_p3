@@ -34,13 +34,23 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                       )
                  AND ('#' IN :transCodes OR dh.transCode IN :transCodes)
                  AND ('#' IN :customerCodes OR dh.customerCode IN :customerCodes)
-                 AND (-1 IN :statuses OR dh.status IN :statuses)
                  AND (dh.createDate >= COALESCE(:fromDate, dh.createDate))
                  AND (dh.createDate <= COALESCE(:toDate, dh.createDate))
                  AND (dh.documentDate >= COALESCE(:fromDocumentDate, dh.documentDate))
                  AND (dh.documentDate <= COALESCE(:toDocumentDate, dh.documentDate))
                  AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR dh.totalAmount >= :fromTotalAmount)
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR dh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR dh.createBy IN :creators)
+                 AND (-1 IN :statuses OR dh.status IN :statuses)
+                 AND (-1 IN :taskStatuses OR
+                    EXISTS (
+                        SELECT 1 FROM WorkflowActivity wa
+                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            AND wt.status IN (:taskStatuses)
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = dh.processInstanceId
+                    )
+                 )
             ORDER BY dh.createDate DESC
             """)
     Page<DoHeader> search(
@@ -54,7 +64,9 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("toDocumentDate") Date toDocumentDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
+            @Param("taskStatuses") Set<Integer> taskStatuses,
             Pageable pageable
     );
 
