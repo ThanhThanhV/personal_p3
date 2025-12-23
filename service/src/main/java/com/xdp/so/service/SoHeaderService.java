@@ -7,6 +7,7 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
@@ -73,10 +74,16 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, code));
     }
 
+    @Override
+    public TaskCountResponse countTask(RequestContext context) {
+        return soHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
         return soHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTransCodes(),
                 search.getFromDate(),
@@ -87,7 +94,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 search.getToTotalAmount(),
                 search.getCreators(),
                 search.getStatuses(),
-                search.getTaskStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }

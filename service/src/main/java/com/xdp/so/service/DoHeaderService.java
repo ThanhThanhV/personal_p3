@@ -6,6 +6,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.model.DoHeader;
@@ -72,10 +73,16 @@ public class DoHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(DoHeaderDTO.class, code));
     }
 
+    @Override
+    public TaskCountResponse countTask(RequestContext context) {
+        return doHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
     @Transactional(readOnly = true)
     public Page<DoHeader> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
         return doHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTransCodes(),
                 search.getCustomerCodes(),
@@ -87,7 +94,7 @@ public class DoHeaderService
                 search.getToTotalAmount(),
                 search.getCreators(),
                 search.getStatuses(),
-                search.getTaskStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }

@@ -2,6 +2,7 @@ package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.model.SoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +30,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.updateBy, soh.version, soh.status
             )
             FROM SoHeader soh
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = soh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
             WHERE soh.companyId = :cid
                  AND (
                         LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
@@ -44,19 +53,16 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
-                 AND (-1 IN :taskStatuses OR
-                    EXISTS (
-                        SELECT 1 FROM WorkflowActivity wa
-                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            AND wt.status IN (:taskStatuses)
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = soh.processInstanceId
-                    )
+                 AND (
+                    :statusWork = -1
+                    OR (:statusWork = 0 AND soh.createBy = :uid)
+                    OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
                  )
             ORDER BY soh.createDate DESC
             """)
     Page<SoHeaderDTO> search(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("fromDate") Date fromDate,
@@ -67,7 +73,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("taskStatuses") Set<Integer> taskStatuses,
+            @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
 
@@ -132,6 +138,43 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
+    );
+
+    @Query("""
+                SELECT
+                    COUNT(soh.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status IN (1, 3)
+                        ) THEN 1 ELSE 0 END
+                    ) AS countApproved,
+                    SUM(
+                        CASE WHEN soh.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM SoHeader soh
+                WHERE soh.companyId = :cid
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
     );
 
     Optional<SoHeader> findByCompanyIdAndCode(Long cid, String code);
