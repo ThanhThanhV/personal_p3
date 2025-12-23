@@ -2,6 +2,7 @@ package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.so.dto.DoHeaderDTO;
+import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.model.DoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,42 +20,47 @@ import java.util.stream.Stream;
 public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
-            SELECT dh
-            FROM DoHeader dh
-            WHERE dh.companyId = :cid
+            SELECT doh
+            FROM DoHeader doh
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = doh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
+            WHERE doh.companyId = :cid
                  AND (
                         LOWER(CONCAT(
-                                COALESCE(dh.code, ''),
-                                COALESCE(dh.name, ''),
-                                COALESCE(dh.customerCode, ''),
-                                COALESCE(dh.documentNo, ''))
+                                COALESCE(doh.code, ''),
+                                COALESCE(doh.name, ''),
+                                COALESCE(doh.customerCode, ''),
+                                COALESCE(doh.documentNo, ''))
                             )
                         LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                       )
-                 AND ('#' IN :transCodes OR dh.transCode IN :transCodes)
-                 AND ('#' IN :customerCodes OR dh.customerCode IN :customerCodes)
-                 AND (dh.createDate >= COALESCE(:fromDate, dh.createDate))
-                 AND (dh.createDate <= COALESCE(:toDate, dh.createDate))
-                 AND (dh.documentDate >= COALESCE(:fromDocumentDate, dh.documentDate))
-                 AND (dh.documentDate <= COALESCE(:toDocumentDate, dh.documentDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR dh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR dh.totalAmount <= :toTotalAmount)
-                 AND ('#' IN :creators OR dh.createBy IN :creators)
-                 AND (-1 IN :statuses OR dh.status IN :statuses)
-                 AND (-1 IN :taskStatuses OR
-                    EXISTS (
-                        SELECT 1 FROM WorkflowActivity wa
-                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            AND wt.status IN (:taskStatuses)
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = dh.processInstanceId
-                    )
+                 AND ('#' IN :transCodes OR doh.transCode IN :transCodes)
+                 AND ('#' IN :customerCodes OR doh.customerCode IN :customerCodes)
+                 AND (doh.createDate >= COALESCE(:fromDate, doh.createDate))
+                 AND (doh.createDate <= COALESCE(:toDate, doh.createDate))
+                 AND (doh.documentDate >= COALESCE(:fromDocumentDate, doh.documentDate))
+                 AND (doh.documentDate <= COALESCE(:toDocumentDate, doh.documentDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR doh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR doh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR doh.createBy IN :creators)
+                 AND (-1 IN :statuses OR doh.status IN :statuses)
+                 AND (
+                    :statusWork = -1
+                    OR (:statusWork = 0 AND doh.createBy = :uid)
+                    OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
                  )
-            ORDER BY dh.createDate DESC
+            ORDER BY doh.createDate DESC
             """)
     Page<DoHeader> search(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
@@ -66,7 +72,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("taskStatuses") Set<Integer> taskStatuses,
+            @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
 
@@ -115,6 +121,43 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("status") Integer status
+    );
+
+    @Query("""
+                SELECT
+                    COUNT(doh.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = doh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = doh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status IN (1, 3)
+                        ) THEN 1 ELSE 0 END
+                    ) AS countApproved,
+                    SUM(
+                        CASE WHEN doh.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM DoHeader doh
+                WHERE doh.companyId = :cid
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
     );
 
     @Query("""
