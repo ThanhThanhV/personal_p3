@@ -1,13 +1,10 @@
 package com.xdp.so.model.condition;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.models.PersistableEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.springframework.data.annotation.CreatedBy;
-import org.springframework.data.annotation.LastModifiedBy;
 
 import java.util.Date;
 
@@ -19,14 +16,26 @@ import java.util.Date;
 @SuperBuilder
 @Getter
 @Setter
+@Table(indexes = {
+        @Index(name = "idx_condition_code", columnList = "companyId,code,status")
+})
 public class Condition extends PersistableEntity<Long> {
     @Id
     private Long id;
     private String code;
     private String name;
-    private String type;
-    private String parentCode;
+    private String conditionType;
+    private Long parentId;
+    @Column(columnDefinition = "ltree")
+    private String path;
     private String description;
-    private Date createDate;
-    private Date modifiedDate;
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    private Date effectiveDate;
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    private Date expiryDate;
+    @Builder.Default
+    private String sourceType = "create";
+    private String application;
 }

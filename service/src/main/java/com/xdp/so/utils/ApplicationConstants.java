@@ -384,6 +384,8 @@ public class ApplicationConstants extends Constants {
         entity_code_invalid("3023", "entity_code_invalid", "entity_code_invalid"),
         group_tier_entity_invalid("3024", "group_tier_entity_invalid", "group_tier_entity_invalid"),
         group_tier_entity_status_inactive_cant_change("3025", "group_tier_entity_status_inactive_cant_change", "group_tier_entity_status_inactive_cant_change"),
+        operator_support_invalid("3026", "operator_support_invalid", "operator_support_invalid"),
+        field_key_invalid("3027", "field_key_invalid", "field_key_invalid"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),

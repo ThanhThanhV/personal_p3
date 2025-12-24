@@ -1,0 +1,49 @@
+package com.xdp.so.repository.condition;
+
+import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
+import com.xdp.so.model.condition.Condition;
+import com.xdp.so.model.condition.ConditionType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
+
+    Optional<ConditionType> findByCompanyIdAndId(Long companyId, Long conditionTypeId);
+
+    @Query(nativeQuery = true,name = "ConditionType.search")
+    Page<ConditionTypeDTO> search(@Param("cid")Long cid,
+                                  @Param("search")String search,
+                                  @Param("status")Integer status,
+                                  Pageable pageable);
+
+    @Query(nativeQuery = true,name = "ConditionType.search")
+    List<ConditionTypeDTO> getList(@Param("cid")Long cid,
+                                  @Param("search")String search,
+                                  @Param("status")Integer status);
+
+    @Query(value = "select exists (select c " +
+            "from ConditionType c " +
+            "where c.companyId = :cid " +
+            "and c.code = :code " +
+            "and c.application = :application " +
+            "and c.id != :id)")
+    Boolean existsCodeAndApp(@Param("cid")Long cid,
+                             @Param("code")String code,
+                             @Param("application")String application,
+                             @Param("id")Long id);
+
+    @Query(value = "select exists (select c " +
+            "from ConditionType c " +
+            "where c.companyId = :cid " +
+            "and c.fieldKey = :fieldKey)")
+    Boolean existsFieldKey(@Param("cid")Long cid,
+                           @Param("fieldKey")String fieldKey);
+}

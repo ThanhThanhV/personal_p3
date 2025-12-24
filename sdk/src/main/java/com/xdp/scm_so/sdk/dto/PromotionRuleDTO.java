@@ -1,12 +1,8 @@
 package com.xdp.scm_so.sdk.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Map;
 
@@ -16,12 +12,12 @@ import java.util.Map;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PriceConditionDTO {
+public class PromotionRuleDTO {
     private Long id;
     private Long companyId;
     private String code;
     private String name;
-    private Map<String, Object> config;
+    private Map<String, Object> configs;
     private Date fromDate;
     private Date toDate;
     private Integer basePriority;
@@ -35,8 +31,8 @@ public class PriceConditionDTO {
     private Date modifiedDate;
     private String updateBy;
 
-    public PriceConditionDTO(Long id, String code, String name, Date fromDate, Date toDate,String description, Integer status, Date createDate,
-                             String createBy, Date modifiedDate, String updateBy) {
+    public PromotionRuleDTO(Long id, String code, String name, Date fromDate, Date toDate, String description, Integer status, Date createDate,
+                            String createBy, Date modifiedDate, String updateBy) {
         this.id = id;
         this.code = code;
         this.name = name;
