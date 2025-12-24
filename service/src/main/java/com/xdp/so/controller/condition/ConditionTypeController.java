@@ -1,10 +1,11 @@
-package com.xdp.so.controller;
+package com.xdp.so.controller.condition;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.so.model.condition.ItemPrice;
-import com.xdp.so.service.condition.ItemPriceService;
+import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
+import com.xdp.so.model.condition.ConditionType;
+import com.xdp.so.service.condition.ConditionTypeService;
 import com.xdp.so.utils.ApplicationPermission;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
@@ -14,18 +15,18 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("item-price")
-public class ItemPriceController {
+@RequestMapping("condition-type")
+public class ConditionTypeController {
 
     @Autowired
-    private ItemPriceService service;
+    private ConditionTypeService service;
 
     @PostMapping
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestBody ItemPrice request
+            @RequestBody ConditionTypeDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.create(RequestContext.of(cid, uid), request));
@@ -40,7 +41,7 @@ public class ItemPriceController {
             @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @PathVariable Long id,
-            @RequestBody ItemPrice request
+            @RequestBody ConditionTypeDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.update(RequestContext.of(cid, uid), id, request));

@@ -1,10 +1,10 @@
-package com.xdp.so.controller;
+package com.xdp.so.controller.condition;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.scm_so.sdk.dto.PriceConditionDTO;
-import com.xdp.so.service.condition.PriceConditionService;
+import com.xdp.scm_so.sdk.dto.PromotionRuleDTO;
+import com.xdp.so.service.condition.PromotionRuleService;
 import com.xdp.so.utils.ApplicationPermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,17 +17,17 @@ import java.util.Map;
 @RestController
 @RequestMapping("price-condition")
 @RequiredArgsConstructor
-public class PriceConditionController {
+public class PromotionRuleController {
 
     @Autowired
-    private PriceConditionService service;
+    private PromotionRuleService service;
 
     @PostMapping
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestBody PriceConditionDTO request
+            @RequestBody PromotionRuleDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.create(RequestContext.of(cid, uid), request));
@@ -42,7 +42,7 @@ public class PriceConditionController {
             @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @PathVariable Long id,
-            @RequestBody PriceConditionDTO request
+            @RequestBody PromotionRuleDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.update(RequestContext.of(cid, uid), id, request));

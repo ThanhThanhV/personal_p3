@@ -5,21 +5,23 @@ import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.PriceConditionDTO;
+import com.xdp.scm_so.sdk.dto.PromotionRuleDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 @SqlResultSetMappings({
         @SqlResultSetMapping(
                 name = "PriceConditionDTOBase",
                 classes = @ConstructorResult(
-                        targetClass = PriceConditionDTO.class,
+                        targetClass = PromotionRuleDTO.class,
                         columns = {
                                 @ColumnResult(name = "id", type = Long.class),
                                 @ColumnResult(name = "code", type = String.class),
@@ -38,25 +40,25 @@ import java.util.Map;
 
 @NamedNativeQueries(value = {
         @NamedNativeQuery(
-                name = "PriceCondition.search",
+                name = "PromotionRule.search",
                 query = """
-                        select pc.id             as id,
-                               pc.code           as code,
-                               pc.name           as name,
-                               pc.from_date      as fromDate,
-                               pc.to_date        as toDate,
-                               pc.description    as description,
-                               pc.status         as status,
-                               pc.create_date    as createDate,
-                               pc.create_by      as createBy,
-                               pc.modified_date  as modifiedDate,
-                               pc.update_by      as updateBy
-                        from {h-schema}price_condition pc
-                        where pc.company_id = :cid
-                          and (pc.discount_type = :discountType or :discountType = '#')
-                          and (:keyword = '#' or LOWER(unaccent(concat(pc.code, ' ', pc.name, ' ', coalesce(pc.description, '')))) like
+                        select pr.id             as id,
+                               pr.code           as code,
+                               pr.name           as name,
+                               pr.from_date      as fromDate,
+                               pr.to_date        as toDate,
+                               pr.description    as description,
+                               pr.status         as status,
+                               pr.create_date    as createDate,
+                               pr.create_by      as createBy,
+                               pr.modified_date  as modifiedDate,
+                               pr.update_by      as updateBy
+                        from {h-schema}promotion_rule pr
+                        where pr.company_id = :cid
+                          and (pr.discount_type = :discountType or :discountType = '#')
+                          and (:keyword = '#' or LOWER(unaccent(concat(pr.code, ' ', pr.name, ' ', coalesce(pr.description, '')))) like
                                                 lower(unaccent(concat('%', cast(:keyword as text), '%'))))
-                          and (pc.status = :status or :status = -1)
+                          and (pr.status = :status or :status = -1)
                         """,
                 resultSetMapping = "PriceConditionDTOBase"),
 })
@@ -69,17 +71,17 @@ import java.util.Map;
 @SuperBuilder
 @Getter
 @Setter
-@Table(indexes = {
-        @Index(name = "idx_condition_active_time", columnList = "status, fromDate, toDate,companyId")
-})
-public class PriceCondition extends PersistableEntity<Long> {
+//@Table(indexes = {
+//        @Index(name = "idx_condition_active_time", columnList = "status, fromDate, toDate,companyId")
+//})
+public class PromotionRule extends PersistableEntity<Long> {
     @Id
     private Long id;
     private String code;
     private String name;
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
-    private Map<String, Object> config;
+    private Map<String, Object> configs;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date fromDate;
@@ -89,15 +91,17 @@ public class PriceCondition extends PersistableEntity<Long> {
     private Integer basePriority;
     @Column(columnDefinition = "text")
     private String description;
-    private Integer status;
+    @Column(columnDefinition = "TEXT[]")
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> conditionRefers;
 
-    public static PriceCondition ofCreate(RequestContext context, PriceConditionDTO request) {
-        return PriceCondition.builder()
+    public static PromotionRule ofCreate(RequestContext context, PromotionRuleDTO request) {
+        return PromotionRule.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .code(request.getCode())
                 .name(request.getName())
-                .config(request.getConfig())
+                .configs(request.getConfigs())
                 .fromDate(request.getFromDate())
                 .toDate(request.getToDate())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -109,13 +113,13 @@ public class PriceCondition extends PersistableEntity<Long> {
                 .build();
     }
 
-    public PriceConditionDTO toDTO() {
-        return PriceConditionDTO.builder()
+    public PromotionRuleDTO toDTO() {
+        return PromotionRuleDTO.builder()
                 .id(getId())
                 .companyId(getCompanyId())
                 .code(getCode())
                 .name(getName())
-                .config(getConfig())
+                .configs(getConfigs())
                 .basePriority(getBasePriority())
                 .fromDate(getFromDate())
                 .toDate(getToDate())

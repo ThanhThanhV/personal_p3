@@ -2,9 +2,9 @@ package com.xdp.so.observer.event.listener;
 
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.tenant.TenantNotFoundException;
-import com.xdp.so.model.condition.PriceCondition;
+import com.xdp.so.model.condition.PromotionRule;
 import com.xdp.so.observer.event.PriceConditionEvent;
-import com.xdp.so.service.condition.PriceConditionMappingService;
+import com.xdp.so.service.condition.RuleConditionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
@@ -19,15 +19,15 @@ public class PriceConditionListener {
     @Autowired
     private TenantManager tenantManager;
     @Autowired
-    private PriceConditionMappingService masterIndexMappingService;
+    private RuleConditionService ruleConditionService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async
     public void saveMapping(PriceConditionEvent event) {
-        PriceCondition index = event.getPriceCondition();
+        PromotionRule index = event.getPromotionRule();
         try {
             tenantManager.setCurrentTenant(String.valueOf(index.getCompanyId()));
-            masterIndexMappingService.saveMappingCondition(index);
+//            ruleConditionService.saveMappingCondition(index);
         } catch (TenantNotFoundException e) {
             log.error("saveMapping error", e);
         }

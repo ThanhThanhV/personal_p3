@@ -1,21 +1,19 @@
 package com.xdp.so.observer.event;
 
-import com.xdp.so.model.condition.PriceCondition;
+import com.xdp.so.model.condition.PromotionRule;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.context.ApplicationEvent;
-
-import java.time.Clock;
 
 @Getter
 @Setter
 public class PriceConditionEvent extends ApplicationEvent {
 
-    private PriceCondition priceCondition;
+    private PromotionRule promotionRule;
 
-    public PriceConditionEvent(Object source, PriceCondition priceCondition) {
+    public PriceConditionEvent(Object source, PromotionRule promotionRule) {
         super(source);
-        this.priceCondition = priceCondition;
+        this.promotionRule = promotionRule;
     }
 
 }
