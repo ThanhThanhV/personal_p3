@@ -1,16 +1,18 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.SaleOrgRequest;
+import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.Type;
 
 import java.util.List;
 
@@ -33,6 +35,10 @@ public class SaleOrg extends PersistableEntity<Long> {
     private String name;
     private String description;
     private String type;
+    @Type(ListArrayType.class)
+    @Column(name = "orgs", columnDefinition = "bigint[]")
+    private List<Long> orgs;
+
 
     public static SaleOrg of(RequestContext context, SaleOrgRequest dto) {
         return SaleOrg.builder()
@@ -41,6 +47,7 @@ public class SaleOrg extends PersistableEntity<Long> {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .parentId(dto.getParentId())
+                .orgs(dto.getOrgs())
                 .code(dto.getCode())
                 .name(dto.getName())
                 .type(dto.getType())
@@ -62,6 +69,7 @@ public class SaleOrg extends PersistableEntity<Long> {
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
         this.setType(request.getType());
+        this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
