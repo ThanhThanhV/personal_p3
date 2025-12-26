@@ -29,7 +29,7 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                                   @Param("search")String search,
                                   @Param("status")Integer status);
 
-    @Query(value = "select exists (select c " +
+    @Query(value = "select exists (select 1 " +
             "from ConditionType c " +
             "where c.companyId = :cid " +
             "and c.code = :code " +
@@ -40,7 +40,7 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                              @Param("application")String application,
                              @Param("id")Long id);
 
-    @Query(value = "select exists (select c " +
+    @Query(value = "select exists (select 1 " +
             "from ConditionType c " +
             "where c.companyId = :cid " +
             "and c.fieldKey = :fieldKey)")
