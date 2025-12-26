@@ -12,5 +12,5 @@ public class RuleActionService {
     @Autowired
     private RuleActionRepo repo;
 
-    public RuleAction
+//    public RuleAction
 }
