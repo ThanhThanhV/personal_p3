@@ -22,7 +22,8 @@ public class ConditionTypeDTO extends XDPBaseDTO{
     private String application;
     private Map<String, Object> configs;
 
-    public ConditionTypeDTO(String code, String name,String fieldKey, String description,Integer status,String application) {
+    public ConditionTypeDTO(Long id,String code, String name,String fieldKey, String description,Integer status,String application) {
+        this.id = id;
         this.code = code;
         this.name = name;
         this.fieldKey = fieldKey;

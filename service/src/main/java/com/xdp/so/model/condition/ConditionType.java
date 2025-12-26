@@ -36,7 +36,7 @@ import java.util.Map;
         @NamedNativeQuery(
                 name = "ConditionType.search",
                 query = """
-                        select c.code as code,c.name as name,c.field_key as fieldKey,c.description as description,c.status as status,c.application as application
+                        select c.id as id, c.code as code,c.name as name,c.field_key as fieldKey,c.description as description,c.status as status,c.application as application
                         from {h-schema}condition_type c
                         where c.company_id = :cid
                         and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
