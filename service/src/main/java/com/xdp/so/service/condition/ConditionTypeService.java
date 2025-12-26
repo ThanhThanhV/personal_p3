@@ -30,7 +30,7 @@ public class ConditionTypeService {
 
     public ConditionType create(RequestContext context, ConditionTypeDTO request) {
         valid(context, -1L, request);
-        ConditionType conditionType = ConditionType.of(context,request);
+        ConditionType conditionType = ConditionType.of(context, request);
         return repo.save(conditionType);
     }
 
@@ -47,15 +47,13 @@ public class ConditionTypeService {
         return repo.save(conditionType);
     }
 
-    public List<ConditionTypeDTO> getList(RequestContext context, Map<String, Object> request) {
-        String search = MapUtils.getQueryLikeParam(request, "search");
-        Integer status = MapUtils.getInteger(request, "status", -1);
+    public List<ConditionTypeDTO> getList(RequestContext context, String search, Integer status) {
+        if (!search.equals("#")) search = "%" + search + "%";
         return repo.getList(context.getCompanyId(), search, status);
     }
 
-    public Page<ConditionTypeDTO> search(RequestContext context, Map<String, Object> request, Pageable pageable) {
-        String search = MapUtils.getQueryLikeParam(request, "search");
-        Integer status = MapUtils.getInteger(request, "status", -1);
+    public Page<ConditionTypeDTO> search(RequestContext context, String search, Integer status, Pageable pageable) {
+        if (!search.equals("#")) search = "%" + search + "%";
         return repo.search(context.getCompanyId(), search, status, pageable);
     }
 
