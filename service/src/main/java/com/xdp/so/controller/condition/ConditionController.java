@@ -64,30 +64,36 @@ public class ConditionController {
         }
     }
 
-    @PostMapping("/search")
+    @GetMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
             @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestBody Map<String, Object> search,
+            @RequestParam(name = "search", defaultValue = "#") String search,
+            @RequestParam(name = "status", defaultValue = "-1") Integer status,
+            @RequestParam(name = "application", defaultValue = "#") String application,
+            @RequestParam(name = "conditionType", defaultValue = "#") String conditionType,
             Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.search(RequestContext.of(cid, uid), search, pageable));
+            return ResponseUtils.handlerSuccess(service.search(RequestContext.of(cid, uid), application, conditionType, search, status, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @PostMapping("/list")
+    @GetMapping("/list")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getList(
             @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestBody Map<String, Object> search
+            @RequestParam(name = "search", defaultValue = "#") String search,
+            @RequestParam(name = "status", defaultValue = "-1") Integer status,
+            @RequestParam(name = "application", defaultValue = "#") String application,
+            @RequestParam(name = "conditionType", defaultValue = "#") String conditionType
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), search));
+            return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), application, conditionType, search, status));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

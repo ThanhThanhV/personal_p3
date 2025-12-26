@@ -22,6 +22,7 @@ import java.util.Map;
                 classes = @ConstructorResult(
                         targetClass = ConditionTypeDTO.class,
                         columns = {
+                                @ColumnResult(name = "id", type = Long.class),
                                 @ColumnResult(name = "code", type = String.class),
                                 @ColumnResult(name = "name", type = String.class),
                                 @ColumnResult(name = "fieldKey", type = String.class),
