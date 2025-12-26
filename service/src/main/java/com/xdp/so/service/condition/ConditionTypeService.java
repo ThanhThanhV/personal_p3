@@ -45,12 +45,12 @@ public class ConditionTypeService {
         return repo.save(conditionType);
     }
 
-    public List<ConditionTypeDTO> getList(RequestContext context, String search, Integer status) {
+    public List<ConditionType> getList(RequestContext context, String search, Integer status) {
         if (!search.equals("#")) search = "%" + search + "%";
         return repo.getList(context.getCompanyId(), search, status);
     }
 
-    public Page<ConditionTypeDTO> search(RequestContext context, String search, Integer status, Pageable pageable) {
+    public Page<ConditionType> search(RequestContext context, String search, Integer status, Pageable pageable) {
         if (!search.equals("#")) search = "%" + search + "%";
         return repo.search(context.getCompanyId(), search, status, pageable);
     }

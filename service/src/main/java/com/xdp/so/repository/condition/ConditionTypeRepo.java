@@ -18,16 +18,28 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
 
     Optional<ConditionType> findByCompanyIdAndId(Long companyId, Long conditionTypeId);
 
-    @Query(nativeQuery = true, name = "ConditionType.search")
-    Page<ConditionTypeDTO> search(@Param("cid") Long cid,
-                                  @Param("search") String search,
-                                  @Param("status") Integer status,
-                                  Pageable pageable);
+    @Query(value = """
+                        select *
+                        from {h-schema}condition_type c
+                        where c.company_id = :cid
+                        and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
+                        and (c.status = :status or :status = -1)
+            """, nativeQuery = true)
+    Page<ConditionType> search(@Param("cid") Long cid,
+                               @Param("search") String search,
+                               @Param("status") Integer status,
+                               Pageable pageable);
 
-    @Query(nativeQuery = true, name = "ConditionType.search")
-    List<ConditionTypeDTO> getList(@Param("cid") Long cid,
-                                   @Param("search") String search,
-                                   @Param("status") Integer status);
+    @Query(value = """
+                        select *
+                        from {h-schema}condition_type c
+                        where c.company_id = :cid
+                        and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
+                        and (c.status = :status or :status = -1)
+            """, nativeQuery = true)
+    List<ConditionType> getList(@Param("cid") Long cid,
+                                @Param("search") String search,
+                                @Param("status") Integer status);
 
     @Query(value = "select exists (select 1 " +
             "from ConditionType c " +
