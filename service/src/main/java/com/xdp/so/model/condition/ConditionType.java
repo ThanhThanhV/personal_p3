@@ -42,7 +42,7 @@ import java.util.Map;
                         and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
                         and (c.status = :status or :status = -1)
                         """,
-                resultSetMapping = "LevelMappingSheetDTO"),
+                resultSetMapping = "ConditionTypeDTO"),
 })
 
 @EqualsAndHashCode(callSuper = false)

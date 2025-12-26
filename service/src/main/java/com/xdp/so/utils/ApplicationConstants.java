@@ -20,7 +20,7 @@ public class ApplicationConstants extends Constants {
     public static final Integer ENTITY_INACTIVE = 0;
 
     public enum PriceConditionMappingType {
-        condition,itemPrice,loyaltyGroup
+        condition, itemPrice, loyaltyGroup
     }
 
     public enum ReaderType {
@@ -51,6 +51,15 @@ public class ApplicationConstants extends Constants {
      */
     public enum TransactionType {
         LOT, ADJUSTMENT
+    }
+
+    public enum RuleActionType {
+        DISCOUNT_ITEM_PRICE,
+        BUY_X_GET_Y_FREE
+    }
+
+    public enum DiscountItemPriceType {
+        PERCENT, AMOUNT, FIXED, GIFT
     }
 
     public enum Command {
@@ -386,6 +395,8 @@ public class ApplicationConstants extends Constants {
         group_tier_entity_status_inactive_cant_change("3025", "group_tier_entity_status_inactive_cant_change", "group_tier_entity_status_inactive_cant_change"),
         operator_support_invalid("3026", "operator_support_invalid", "operator_support_invalid"),
         field_key_invalid("3027", "field_key_invalid", "field_key_invalid"),
+        cant_update_source_type_sync("3028", "cant_update_source_type_sync", "cant_update_source_type_sync"),
+        business_key_invalid("3029", "business_key_invalid", "business_key_invalid"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),

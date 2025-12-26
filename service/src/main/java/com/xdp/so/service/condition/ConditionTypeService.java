@@ -39,7 +39,7 @@ public class ConditionTypeService {
         ConditionType conditionType = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(ConditionType.class, id));
         conditionType.setCode(request.getCode());
         conditionType.setName(request.getName());
-        conditionType.setOperatorSupport(request.getOperatorSupport());
+//        conditionType.setOperatorSupport(request.getOperatorSupport());
         conditionType.setFieldKey(request.getFieldKey());
         conditionType.setUpdateBy(context.getRequester());
         conditionType.setModifiedDate(new Date());
@@ -64,9 +64,9 @@ public class ConditionTypeService {
             throw new BusinessException(ApplicationConstants.ValidationCode.code_invalid);
         if (request.getName() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.name_invalid);
-        if (request.getOperatorSupport() == null || request.getOperatorSupport().isEmpty()) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.operator_support_invalid);
-        }
+//        if (request.getOperatorSupport() == null || request.getOperatorSupport().isEmpty()) {
+//            throw new BusinessException(ApplicationConstants.ValidationCode.operator_support_invalid);
+//        }
         if (request.getApplication() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_application);
         if (repo.existsCodeAndApp(context.getCompanyId(), request.getCode(), request.getApplication(), id)) {
