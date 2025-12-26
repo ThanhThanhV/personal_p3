@@ -26,7 +26,11 @@ import java.util.Date;
                                 @ColumnResult(name = "effectiveDate", type = Date.class),
                                 @ColumnResult(name = "expiryDate", type = Date.class),
                                 @ColumnResult(name = "application", type = String.class),
-                                @ColumnResult(name = "status", type = Integer.class)
+                                @ColumnResult(name = "status", type = Integer.class),
+                                @ColumnResult(name = "createBy", type = Integer.class),
+                                @ColumnResult(name = "createDate", type = Date.class),
+                                @ColumnResult(name = "updateBy", type = String.class),
+                                @ColumnResult(name = "modifiedDate", type = Date.class),
                         }
                 )),
 })
@@ -36,7 +40,8 @@ import java.util.Date;
                 name = "Condition.search",
                 query = """
                         select c.id as id, c.code as code, c.name as name, c.condition_type as conditionType, c.parent_id as parentId,
-                               c.effective_date as effective_date, c.expiry_date as expiryDate, c.application as application, c.status as status
+                               c.effective_date as effective_date, c.expiry_date as expiryDate, c.application as application, c.status as status,
+                               c.create_by as createBy, c.create_date as createDate, c.update_by as updateBy, c.modified_date as modifiedDate
                         from {h-schema}condition c
                         where c.company_id = :cid
                         and (c.application = :application or :application = '#')
