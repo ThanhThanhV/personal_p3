@@ -70,7 +70,7 @@ public class ConditionTypeService {
         }
         if (request.getFieldKey() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.field_key_invalid);
-        if (repo.existsFieldKey(context.getCompanyId(), request.getFieldKey())) {
+        if (repo.existsFieldKey(context.getCompanyId(), request.getFieldKey(), id)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.field_key_invalid);
         }
     }
