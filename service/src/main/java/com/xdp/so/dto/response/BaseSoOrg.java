@@ -12,7 +12,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class BasePurOrg implements Serializable {
+public class BaseSoOrg implements Serializable {
     private Long id;
     private Long parentId;
     private String code;
@@ -21,8 +21,8 @@ public class BasePurOrg implements Serializable {
     private String description;
     private Integer status;
 
-    public static BasePurOrg of(SaleOrg purOrg) {
-        return BasePurOrg.builder()
+    public static BaseSoOrg of(SaleOrg purOrg) {
+        return BaseSoOrg.builder()
                 .id(purOrg.getId())
                 .parentId(purOrg.getParentId())
                 .code(purOrg.getCode())

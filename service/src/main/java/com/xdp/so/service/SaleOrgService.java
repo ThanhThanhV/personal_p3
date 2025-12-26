@@ -2,7 +2,7 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.SaleOrgRequest;
-import com.xdp.so.dto.response.BasePurOrg;
+import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.SaleOrg;
 import com.xdp.so.repository.SaleOrgRepo;
@@ -92,7 +92,7 @@ public class SaleOrgService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BasePurOrg> findByIds(RequestContext context, Set<Long> ids) {
+    public Stream<BaseSoOrg> findByIds(RequestContext context, Set<Long> ids) {
         return repo.findByIds(context.getCompanyId(), ids);
     }
 

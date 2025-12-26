@@ -3,9 +3,7 @@ package com.xdp.so.service.condition;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
-import com.xdp.so.model.condition.Condition;
 import com.xdp.so.model.condition.ConditionType;
 import com.xdp.so.repository.condition.ConditionTypeRepo;
 import com.xdp.so.utils.ApplicationConstants;
@@ -30,7 +28,7 @@ public class ConditionTypeService {
 
     public ConditionType create(RequestContext context, ConditionTypeDTO request) {
         valid(context, -1L, request);
-        ConditionType conditionType = ConditionType.of(context,request);
+        ConditionType conditionType = ConditionType.of(context, request);
         return repo.save(conditionType);
     }
 

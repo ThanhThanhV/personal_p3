@@ -1,6 +1,6 @@
 package com.xdp.so.repository;
 
-import com.xdp.so.dto.response.BasePurOrg;
+import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.model.SaleOrg;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -28,7 +28,7 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
 
     @Query("select new com.xdp.so.dto.response.BasePurOrg(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
             " from SaleOrg c where c.companyId = :cid and c.id in :ids ")
-    Stream<BasePurOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+    Stream<BaseSoOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("SELECT c FROM SaleOrg c " +
             "WHERE c.companyId = :companyId " +

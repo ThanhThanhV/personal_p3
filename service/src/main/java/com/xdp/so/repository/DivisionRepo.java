@@ -1,6 +1,6 @@
 package com.xdp.so.repository;
 
-import com.xdp.so.dto.response.BasePurGroup;
+import com.xdp.so.dto.response.BaseSoGroup;
 import com.xdp.so.model.Division;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -28,7 +28,7 @@ public interface DivisionRepo extends BaseRepo<Division, Long> {
 
     @Query("select new com.xdp.so.dto.response.BasePurGroup(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
             " from Division c where c.companyId = :cid and c.id in :ids ")
-    Stream<BasePurGroup> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+    Stream<BaseSoGroup> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("SELECT c FROM Division c " +
             "WHERE c.companyId = :companyId " +

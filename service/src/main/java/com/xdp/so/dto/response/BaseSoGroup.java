@@ -12,7 +12,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class BasePurGroup implements Serializable {
+public class BaseSoGroup implements Serializable {
     private Long id;
     private Long parentId;
     private String code;
@@ -21,8 +21,8 @@ public class BasePurGroup implements Serializable {
     private String description;
     private Integer status;
 
-    public static BasePurGroup of(Division purGroup) {
-        return BasePurGroup.builder()
+    public static BaseSoGroup of(Division purGroup) {
+        return BaseSoGroup.builder()
                 .id(purGroup.getId())
                 .parentId(purGroup.getParentId())
                 .code(purGroup.getCode())
