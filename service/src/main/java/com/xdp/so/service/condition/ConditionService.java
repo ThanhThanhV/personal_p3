@@ -52,6 +52,7 @@ public class ConditionService {
         condition.setUpdateBy(context.getRequester());
         condition.setModifiedDate(context.getRequestTime());
         condition.setParentId(request.getParentId());
+        condition.setDescription(request.getDescription());
         setPath(context, condition);
         repo.save(condition);
         if (check) {
