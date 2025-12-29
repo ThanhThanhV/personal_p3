@@ -26,7 +26,7 @@ public interface DivisionRepo extends BaseRepo<Division, Long> {
 
     Optional<Division> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select new com.xdp.so.dto.response.BasePurGroup(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
+    @Query("select new com.xdp.so.dto.response.BaseSoGroup(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
             " from Division c where c.companyId = :cid and c.id in :ids ")
     Stream<BaseSoGroup> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
