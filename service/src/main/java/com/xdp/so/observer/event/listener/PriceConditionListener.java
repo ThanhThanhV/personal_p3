@@ -27,7 +27,7 @@ public class PriceConditionListener {
         PromotionRule index = event.getPromotionRule();
         try {
             tenantManager.setCurrentTenant(String.valueOf(index.getCompanyId()));
-//            ruleConditionService.saveMappingCondition(index);
+            ruleConditionService.saveMappingCondition(index);
         } catch (TenantNotFoundException e) {
             log.error("saveMapping error", e);
         }
