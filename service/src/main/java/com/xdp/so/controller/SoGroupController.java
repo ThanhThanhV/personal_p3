@@ -113,13 +113,13 @@ public class SoGroupController {
         }
     }
 
-    @GetMapping("/search")
+    @PostMapping("/search")
     @Operation(summary = "Search purGroups")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
-            @ModelAttribute BasicSearch search,
+            @RequestBody BasicSearch search,
             Pageable pageable) {
         try {
             return ResponseUtils.handlerSuccess(purGroupService.search(RequestContext.of(companyId, requester), search, pageable));
