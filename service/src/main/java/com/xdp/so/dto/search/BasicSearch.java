@@ -33,7 +33,8 @@ public class BasicSearch {
     @Builder.Default
     String keyword = DEFAULT_STRING;
 
-    String type;
+    @Builder.Default
+    String type=DEFAULT_STRING;
 
     @Builder.Default
     String transType = DEFAULT_STRING;
