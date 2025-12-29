@@ -18,16 +18,28 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
 
     Optional<ConditionType> findByCompanyIdAndId(Long companyId, Long conditionTypeId);
 
-    @Query(nativeQuery = true,name = "ConditionType.search")
-    Page<ConditionTypeDTO> search(@Param("cid")Long cid,
-                                  @Param("search")String search,
-                                  @Param("status")Integer status,
-                                  Pageable pageable);
+    @Query(value = """
+                        select *
+                        from {h-schema}condition_type c
+                        where c.company_id = :cid
+                        and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
+                        and (c.status = :status or :status = -1)
+            """, nativeQuery = true)
+    Page<ConditionType> search(@Param("cid") Long cid,
+                               @Param("search") String search,
+                               @Param("status") Integer status,
+                               Pageable pageable);
 
-    @Query(nativeQuery = true,name = "ConditionType.search")
-    List<ConditionTypeDTO> getList(@Param("cid")Long cid,
-                                  @Param("search")String search,
-                                  @Param("status")Integer status);
+    @Query(value = """
+                        select *
+                        from {h-schema}condition_type c
+                        where c.company_id = :cid
+                        and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
+                        and (c.status = :status or :status = -1)
+            """, nativeQuery = true)
+    List<ConditionType> getList(@Param("cid") Long cid,
+                                @Param("search") String search,
+                                @Param("status") Integer status);
 
     @Query(value = "select exists (select 1 " +
             "from ConditionType c " +
@@ -35,15 +47,17 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
             "and c.code = :code " +
             "and c.application = :application " +
             "and c.id != :id)")
-    Boolean existsCodeAndApp(@Param("cid")Long cid,
-                             @Param("code")String code,
-                             @Param("application")String application,
-                             @Param("id")Long id);
+    Boolean existsCodeAndApp(@Param("cid") Long cid,
+                             @Param("code") String code,
+                             @Param("application") String application,
+                             @Param("id") Long id);
 
     @Query(value = "select exists (select 1 " +
             "from ConditionType c " +
             "where c.companyId = :cid " +
-            "and c.fieldKey = :fieldKey)")
-    Boolean existsFieldKey(@Param("cid")Long cid,
-                           @Param("fieldKey")String fieldKey);
+            "and c.fieldKey = :fieldKey " +
+            "and c.id != :id)")
+    Boolean existsFieldKey(@Param("cid") Long cid,
+                           @Param("fieldKey") String fieldKey,
+                           @Param("id") Long id);
 }

@@ -52,6 +52,7 @@ public class ConditionService {
         condition.setUpdateBy(context.getRequester());
         condition.setModifiedDate(context.getRequestTime());
         condition.setParentId(request.getParentId());
+        condition.setDescription(request.getDescription());
         setPath(context, condition);
         repo.save(condition);
         if (check) {
@@ -60,19 +61,13 @@ public class ConditionService {
         return condition.toDTO();
     }
 
-    public Page<ConditionDTO> search(RequestContext context, Map<String, Object> request, Pageable pageable) {
-        String application = MapUtils.getString(request, "application", "#");
-        String conditionType = MapUtils.getString(request, "conditionType", "#");
-        String search = MapUtils.getQueryLikeParam(request, "search");
-        Integer status = MapUtils.getInteger(request, "status", -1);
+    public Page<ConditionDTO> search(RequestContext context, String application,String conditionType,String search,Integer status, Pageable pageable) {
+        if (!search.equals("#")) search = "%" + search + "%";
         return repo.search(context.getCompanyId(), application, conditionType, search, status, pageable);
     }
 
-    public List<ConditionDTO> getList(RequestContext context, Map<String, Object> request) {
-        String application = MapUtils.getString(request, "application", "#");
-        String conditionType = MapUtils.getString(request, "conditionType", "#");
-        String search = MapUtils.getQueryLikeParam(request, "search");
-        Integer status = MapUtils.getInteger(request, "status", -1);
+    public List<ConditionDTO> getList(RequestContext context, String application,String conditionType,String search,Integer status) {
+        if (!search.equals("#")) search = "%" + search + "%";
         return repo.getList(context.getCompanyId(), application, conditionType, search, status);
     }
 

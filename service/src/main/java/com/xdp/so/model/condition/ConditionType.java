@@ -16,34 +16,35 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
-@SqlResultSetMappings({
-        @SqlResultSetMapping(
-                name = "ConditionTypeDTO",
-                classes = @ConstructorResult(
-                        targetClass = ConditionTypeDTO.class,
-                        columns = {
-                                @ColumnResult(name = "code", type = String.class),
-                                @ColumnResult(name = "name", type = String.class),
-                                @ColumnResult(name = "fieldKey", type = String.class),
-                                @ColumnResult(name = "description", type = String.class),
-                                @ColumnResult(name = "status", type = Integer.class),
-                                @ColumnResult(name = "application", type = String.class)
-                        }
-                )),
-})
-
-@NamedNativeQueries(value = {
-        @NamedNativeQuery(
-                name = "ConditionType.search",
-                query = """
-                        select c.code as code,c.name as name,c.field_key as fieldKey,c.description as description,c.status as status,c.application as application
-                        from {h-schema}condition_type c
-                        where c.company_id = :cid
-                        and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
-                        and (c.status = :status or :status = -1)
-                        """,
-                resultSetMapping = "ConditionTypeDTO"),
-})
+//@SqlResultSetMappings({
+//        @SqlResultSetMapping(
+//                name = "ConditionTypeDTO",
+//                classes = @ConstructorResult(
+//                        targetClass = ConditionTypeDTO.class,
+//                        columns = {
+//                                @ColumnResult(name = "id", type = Long.class),
+//                                @ColumnResult(name = "code", type = String.class),
+//                                @ColumnResult(name = "name", type = String.class),
+//                                @ColumnResult(name = "fieldKey", type = String.class),
+//                                @ColumnResult(name = "description", type = String.class),
+//                                @ColumnResult(name = "status", type = Integer.class),
+//                                @ColumnResult(name = "application", type = String.class)
+//                        }
+//                )),
+//})
+//
+//@NamedNativeQueries(value = {
+//        @NamedNativeQuery(
+//                name = "ConditionType.search",
+//                query = """
+//                        select c.id as id, c.code as code,c.name as name,c.field_key as fieldKey,c.description as description,c.status as status,c.application as application
+//                        from {h-schema}condition_type c
+//                        where c.company_id = :cid
+//                        and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
+//                        and (c.status = :status or :status = -1)
+//                        """,
+//                resultSetMapping = "ConditionTypeDTO"),
+//})
 
 @EqualsAndHashCode(callSuper = false)
 @Entity

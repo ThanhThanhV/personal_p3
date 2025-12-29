@@ -45,15 +45,13 @@ public class ConditionTypeService {
         return repo.save(conditionType);
     }
 
-    public List<ConditionTypeDTO> getList(RequestContext context, Map<String, Object> request) {
-        String search = MapUtils.getQueryLikeParam(request, "search");
-        Integer status = MapUtils.getInteger(request, "status", -1);
+    public List<ConditionType> getList(RequestContext context, String search, Integer status) {
+        if (!search.equals("#")) search = "%" + search + "%";
         return repo.getList(context.getCompanyId(), search, status);
     }
 
-    public Page<ConditionTypeDTO> search(RequestContext context, Map<String, Object> request, Pageable pageable) {
-        String search = MapUtils.getQueryLikeParam(request, "search");
-        Integer status = MapUtils.getInteger(request, "status", -1);
+    public Page<ConditionType> search(RequestContext context, String search, Integer status, Pageable pageable) {
+        if (!search.equals("#")) search = "%" + search + "%";
         return repo.search(context.getCompanyId(), search, status, pageable);
     }
 
@@ -72,7 +70,7 @@ public class ConditionTypeService {
         }
         if (request.getFieldKey() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.field_key_invalid);
-        if (repo.existsFieldKey(context.getCompanyId(), request.getFieldKey())) {
+        if (repo.existsFieldKey(context.getCompanyId(), request.getFieldKey(), id)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.field_key_invalid);
         }
     }
