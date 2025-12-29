@@ -30,6 +30,20 @@ public abstract class BaseHeaderController<H, S extends BasicSearch> {
         }
     }
 
+    @PostMapping("/export")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> export(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody S search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.export(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/get-by-id/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     protected ResponseEntity<?> getById(
