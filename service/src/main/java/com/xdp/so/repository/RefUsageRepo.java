@@ -61,4 +61,29 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("targetType") String targetType
     );
 
+    @Query("""
+                SELECT ru
+                FROM RefUsage ru
+                WHERE ru.companyId = :cid
+                    AND ru.status = 1
+                    AND CONCAT(ru.sourceType, '#', ru.sourceCode, '#', ru.sourceTransId) IN :keys
+            """)
+    Stream<RefUsage> findBySources(
+            @Param("cid") Long cid, @Param("keys") Set<String> keys
+    );
+
+    @Query("""
+                SELECT ru
+                FROM RefUsage ru
+                WHERE ru.companyId = :cid
+                    AND ru.status = 1
+                    AND CONCAT(
+                            ru.sourceType, '#', ru.sourceCode, '#', ru.sourceTransId, '#',
+                            ru.targetType, '#', ru.targetCode, '#', ru.targetTransId
+                      ) IN (:keys)
+            """)
+    Stream<RefUsage> findExistingUsageKeys(
+            @Param("cid") Long cid, @Param("keys") Set<String> keys
+    );
+
 }
