@@ -60,6 +60,53 @@ public class DoHeaderService
     }
 
     @Override
+    public List<DoHeaderDTO> export(RequestContext context, DoHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<DoHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = doHeaderRepo.getByIds(cid, headerIds, -1).toList();
+        } else {
+            headers = doHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getCustomerCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromDocumentDate(),
+                    search.getToDocumentDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(DoHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<DoTransactionDTO>> transactionByHeaderId =
+                doTransactionRepo
+                        .getByIds(cid, headerIds)
+                        .collect(Collectors.groupingBy(DoTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public DoHeaderDTO getById(RequestContext context, Long id) {
         return doHeaderRepo.getById(context.getCompanyId(), id)
@@ -79,7 +126,7 @@ public class DoHeaderService
     }
 
     @Transactional(readOnly = true)
-    public Page<DoHeader> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
+    public Page<DoHeaderDTO> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
         return doHeaderRepo.search(
                 context.getCompanyId(),
                 context.getRequester(),
