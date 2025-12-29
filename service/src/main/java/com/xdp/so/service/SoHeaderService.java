@@ -61,6 +61,52 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     @Override
+    public List<SoHeaderDTO> export(RequestContext context, SoHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<SoHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = soHeaderRepo.getByIds(cid, headerIds).toList();
+        } else {
+            headers = soHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromShippingDate(),
+                    search.getToShippingDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(SoHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<SoTransactionDTO>> transactionByHeaderId =
+                soTransactionRepo
+                        .getByIds(cid, headerIds)
+                        .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public SoHeaderDTO getById(RequestContext context, Long id) {
         return soHeaderRepo.getById(context.getCompanyId(), id)

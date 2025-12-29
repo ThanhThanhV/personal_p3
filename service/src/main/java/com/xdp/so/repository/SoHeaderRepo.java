@@ -30,14 +30,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.updateBy, soh.version, soh.status
             )
             FROM SoHeader soh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = soh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE soh.companyId = :cid
                  AND (
                         LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
@@ -56,7 +48,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (
                     :statusWork = -1
                     OR (:statusWork = 0 AND soh.createBy = :uid)
-                    OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+                    OR (
+                        :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND (
+                                    (:statusWork = 1 AND wt.status = 0)
+                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                )
+                        )
+                    )
                  )
             ORDER BY soh.createDate DESC
             """)
@@ -138,6 +144,69 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
+                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
+                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
+                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR soh.createBy IN :creators)
+                 AND (-1 IN :statuses OR soh.status IN :statuses)
+                 AND (
+                    :statusWork = -1
+                    OR (:statusWork = 0 AND soh.createBy = :uid)
+                    OR (
+                        :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND (
+                                    (:statusWork = 1 AND wt.status = 0)
+                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                )
+                        )
+                    )
+                 )
+            ORDER BY soh.createDate DESC
+            """)
+    Stream<SoHeaderDTO> list(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromShippingDate") Date fromShippingDate,
+            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork
     );
 
     @Query("""
