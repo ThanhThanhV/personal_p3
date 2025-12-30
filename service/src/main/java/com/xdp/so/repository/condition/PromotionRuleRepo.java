@@ -22,6 +22,5 @@ public interface PromotionRuleRepo extends JpaRepository<PromotionRule, Long> {
     Page<PromotionRuleDTO> search(@Param("cid") Long cid,
                                   @Param("keyword") String keyword,
                                   @Param("status") Integer status,
-                                  @Param("discountType") String discountType,
                                   Pageable pageable);
 }

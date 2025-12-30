@@ -67,8 +67,7 @@ public class PromotionRuleService {
 
     public Page<PromotionRuleDTO> search(RequestContext context, Map<String, Object> request, Pageable pageable) {
         String keyword = MapUtils.getQueryLikeParam(request, "keyword");
-        String discountType = MapUtils.getString(request, "discountType","#");
         Integer status = MapUtils.getInteger(request, "status", -1);
-        return repo.search(context.getCompanyId(),keyword,status,discountType,pageable);
+        return repo.search(context.getCompanyId(),keyword,status,pageable);
     }
 }
