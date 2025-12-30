@@ -55,7 +55,6 @@ import java.util.Map;
                                pr.update_by      as updateBy
                         from {h-schema}promotion_rule pr
                         where pr.company_id = :cid
-                          and (pr.discount_type = :discountType or :discountType = '#')
                           and (:keyword = '#' or LOWER(unaccent(concat(pr.code, ' ', pr.name, ' ', coalesce(pr.description, '')))) like
                                                 lower(unaccent(concat('%', cast(:keyword as text), '%'))))
                           and (pr.status = :status or :status = -1)
