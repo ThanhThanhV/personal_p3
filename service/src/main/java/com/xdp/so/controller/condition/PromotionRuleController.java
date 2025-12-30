@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("price-condition")
+@RequestMapping("promotion-rule")
 @RequiredArgsConstructor
 public class PromotionRuleController {
 
