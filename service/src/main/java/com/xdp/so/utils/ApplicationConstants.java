@@ -309,6 +309,9 @@ public class ApplicationConstants extends Constants {
         workflow_config_not_blank_type("1702", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // SO Header
         so_header_not_found("3000", "so_header.validate.not_found", "so_header.validate.not_found"),
+        so_header_validate_not_found_transaction("3001", "so_header.validate.not_found.transaction", "so_header.validate.not_found.transaction"),
+        so_header_validate_not_found_transaction_type("3002", "so_header.validate.not_found.transaction_type", "so_header.validate.not_found.transaction_type"),
+        so_header_validate_not_found_trans_code("3003", "so_header.validate.not_found.trans_code", "so_header.validate.not_found.trans_code"),
         so_header_not_blank_trans_code("3101", "so_header.validate.not_blank.trans_code", "so_header.validate.not_blank.trans_code"),
         so_header_not_blank_transaction("3102", "so_header.validate.not_blank.transaction", "so_header.validate.not_blank.transaction"),
         so_header_not_blank_sales_style("3103", "so_header.validate.not_blank.sales_style", "so_header.validate.not_blank.sales_style"),
@@ -329,6 +332,9 @@ public class ApplicationConstants extends Constants {
         so_transaction_check_exceed_delivered_quantity("4300", "so_transaction.validate.check_exceed.delivered_quantity", "so_transaction.validate.check_exceed.delivered_quantity"),
         // DO Header
         do_header_not_found("5000", "do_header.validate.not_found", "do_header.validate.not_found"),
+        do_header_validate_not_found_transaction("5001", "do_header.validate.not_found.transaction", "do_header.validate.not_found.transaction"),
+        do_header_validate_not_found_transaction_type("5002", "do_header.validate.not_found.transaction_type", "do_header.validate.not_found.transaction_type"),
+        do_header_validate_not_found_trans_code("5003", "do_header.validate.not_found.trans_code", "do_header.validate.not_found.trans_code"),
         do_header_not_blank_transaction("5100", "do_header.validate.not_blank.transaction", "do_header.validate.not_blank.transaction"),
         do_header_not_blank_sales_style("5101", "do_header.validate.not_blank.sales_style", "do_header.validate.not_blank.sales_style"),
         do_header_not_blank_exchange_rate("5102", "do_header.validate.not_blank.exchange_rate", "do_header.validate.not_blank.exchange_rate"),
