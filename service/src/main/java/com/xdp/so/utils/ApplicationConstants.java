@@ -412,6 +412,7 @@ public class ApplicationConstants extends Constants {
         field_key_invalid("3027", "field_key_invalid", "field_key_invalid"),
         cant_update_source_type_sync("3028", "cant_update_source_type_sync", "cant_update_source_type_sync"),
         business_key_invalid("3029", "business_key_invalid", "business_key_invalid"),
+        condition_type_api_cant_not_create("3030", "condition_type_api_cant_not_create", "condition_type_api_cant_not_create"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),
