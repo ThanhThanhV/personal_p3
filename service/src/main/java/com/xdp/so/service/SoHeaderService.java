@@ -3,6 +3,8 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.TransactionTypeDTO;
+import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.SoHeaderDTO;
@@ -53,6 +55,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final WorkflowService<SoHeader> workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final TransactionTypeSharedService transactionTypeSharedService;
 
     @Override
     @Transactional(readOnly = true)
@@ -242,7 +245,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     @Transactional
     public SoHeader create(RequestContext context, SoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
+        // Validate du lieu
         validate(dto);
+        // Validate du lieu TransType
+        validateAndBindTransactionType(context, dto);
         SoHeader entity = SoHeader.create(context, dto);
         return soHeaderRepo.save(entity);
     }
@@ -450,8 +456,23 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
-    public String generateCode(RequestContext context, SoHeaderDTO dto) {
-        return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);
+    private void validateAndBindTransactionType(RequestContext context, SoHeaderDTO dto) {
+        TransactionTypeDTO typeDTO = transactionTypeSharedService.getByCode(
+                context.getCompanyId(),
+                context.getRequester(),
+                dto.getTransCode()
+        );
+
+        if (ObjectUtils.isEmpty(typeDTO)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_validate_not_found_transaction_type);
+        }
+
+        String type = typeDTO.getType();
+        if (StringUtils.isBlank(type)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_validate_not_found_trans_code);
+        }
+
+        dto.setTransType(type);
     }
 
     private void validateHasTransaction(RequestContext context, Long headerId) {
@@ -463,6 +484,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
         }
+    }
+
+    public String generateCode(RequestContext context, SoHeaderDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);
     }
 
     @Transactional(readOnly = true)

@@ -3,6 +3,8 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.TransactionTypeDTO;
+import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
@@ -52,6 +54,8 @@ public class DoHeaderService
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<DoHeader> workflowService;
+
+    final TransactionTypeSharedService transactionTypeSharedService;
 
     @Override
     @Transactional(readOnly = true)
@@ -202,7 +206,10 @@ public class DoHeaderService
     @Transactional
     public DoHeader create(RequestContext context, DoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
+        // Validate du lieu
         validate(dto);
+        // Validate du lieu TransType
+        validateAndBindTransactionType(context, dto);
         DoHeader entity = DoHeader.create(context, dto);
         return doHeaderRepo.save(entity);
     }
@@ -407,15 +414,34 @@ public class DoHeaderService
         }
     }
 
-    public String generateCode(RequestContext context, DoHeaderDTO dto) {
-        return supportService.generateCode(context, ApplicationConstants.EntityType.do_header);
-    }
-
     private void validateHasTransaction(RequestContext context, Long headerId) {
         boolean exists = doTransactionRepo.existsByCompanyIdAndHeaderId(context.getCompanyId(), headerId);
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
         }
+    }
+
+    private void validateAndBindTransactionType(RequestContext context, DoHeaderDTO dto) {
+        TransactionTypeDTO typeDTO = transactionTypeSharedService.getByCode(
+                context.getCompanyId(),
+                context.getRequester(),
+                dto.getTransCode()
+        );
+
+        if (ObjectUtils.isEmpty(typeDTO)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_validate_not_found_transaction_type);
+        }
+
+        String type = typeDTO.getType();
+        if (StringUtils.isBlank(type)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_validate_not_found_trans_code);
+        }
+
+        dto.setTransType(type);
+    }
+
+    public String generateCode(RequestContext context, DoHeaderDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.do_header);
     }
 
     @Override
