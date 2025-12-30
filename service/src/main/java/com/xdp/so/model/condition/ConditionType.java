@@ -66,6 +66,7 @@ public class ConditionType extends PersistableEntity<Long> {
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
     private Map<String, Object> configs;
+    private String sourceType; //api,custom
 
     public static ConditionType of(RequestContext context, ConditionTypeDTO dto) {
         return ConditionType.builder()
@@ -82,6 +83,7 @@ public class ConditionType extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .configs(dto.getConfigs())
+                .sourceType(dto.getSourceType() != null ? dto.getSourceType() : "custom")
                 .build();
     }
 }

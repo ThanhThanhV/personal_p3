@@ -18,6 +18,8 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
 
     Optional<ConditionType> findByCompanyIdAndId(Long companyId, Long conditionTypeId);
 
+    Optional<ConditionType> findByCompanyIdAndCodeAndApplication(Long companyId, String code, String application);
+
     @Query(value = """
                         select *
                         from {h-schema}condition_type c

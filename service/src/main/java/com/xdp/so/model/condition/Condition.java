@@ -79,8 +79,8 @@ public class Condition extends PersistableEntity<Long> {
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date expiryDate;
-    @Builder.Default
-    private String sourceType = "create";
+//    @Builder.Default
+//    private String sourceType = "create";
     private String application;
     private String businessKey;
     private String businessKeyParent;
@@ -96,7 +96,7 @@ public class Condition extends PersistableEntity<Long> {
                 .description(request.getDescription())
                 .effectiveDate(request.getEffectiveDate())
                 .expiryDate(request.getExpiryDate())
-                .sourceType("create")
+//                .sourceType("create")
                 .application(request.getApplication())
                 .createBy(context.getRequester())
                 .createDate(new Date())
@@ -118,7 +118,7 @@ public class Condition extends PersistableEntity<Long> {
                 .application(getApplication())
                 .businessKey(getBusinessKey())
                 .businessKeyParent(getBusinessKeyParent())
-                .sourceType(getSourceType())
+//                .sourceType(getSourceType())
                 .status(getStatus())
                 .path(getPath())
                 .createBy(getCreateBy())

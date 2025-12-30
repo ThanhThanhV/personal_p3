@@ -27,8 +27,8 @@ public class ConditionDTO extends XDPBaseDTO {
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date expiryDate;
-    @Builder.Default
-    private String sourceType = "create";
+//    @Builder.Default
+//    private String sourceType = "create";
     private String application;
     private String businessKey;
     private String businessKeyParent;

@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_so.sdk.dto.ConditionDTO;
 import com.xdp.so.model.condition.Condition;
+import com.xdp.so.model.condition.ConditionType;
 import com.xdp.so.repository.condition.ConditionRepo;
 import com.xdp.so.repository.condition.ConditionTypeRepo;
 import com.xdp.so.utils.ApplicationConstants;
@@ -42,8 +43,6 @@ public class ConditionService {
     public ConditionDTO update(RequestContext context, Long id, ConditionDTO request) {
         valid(context, request);
         Condition condition = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(Condition.class, id));
-        if (!condition.getSourceType().equals("create"))
-            throw new BusinessException(ApplicationConstants.ValidationCode.cant_update_source_type_sync);
         boolean check = ObjectUtils.compare(condition.getParentId(), request.getParentId()) != 0;
         condition.setCode(request.getCode());
         condition.setName(request.getName());
@@ -107,10 +106,8 @@ public class ConditionService {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_application);
         if (request.getConditionType() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.condition_type_invalid);
-        if (!conditionTypeRepo.existsCodeAndApp(context.getCompanyId(), request.getConditionType(), request.getApplication(), -1L)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.condition_type_invalid);
-        }
-
+        ConditionType conditionType = conditionTypeRepo.findByCompanyIdAndCodeAndApplication(context.getCompanyId(),request.getConditionType(),request.getApplication()).orElseThrow(()->new EntityNotFoundException(ConditionType.class));
+        if(!conditionType.getSourceType().equals("custom")) throw new BusinessException(ApplicationConstants.ValidationCode.condition_type_api_cant_not_create);
     }
 
     private void validCreate(RequestContext context, Long id, ConditionDTO request) {
