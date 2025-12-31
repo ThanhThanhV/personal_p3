@@ -29,6 +29,8 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     String type;
 
+    String refCode;
+
     // Kieu ban hang
     String salesStyle;
 
