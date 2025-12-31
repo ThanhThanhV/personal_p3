@@ -14,7 +14,7 @@ import java.util.Map;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ConditionTypeDTO extends XDPBaseDTO{
+public class ConditionTypeDTO extends XDPBaseDTO {
     private String code;
     private String name;
     private String fieldKey;
@@ -23,7 +23,7 @@ public class ConditionTypeDTO extends XDPBaseDTO{
     private Map<String, Object> configs;
     private String sourceType; //api,custom
 
-    public ConditionTypeDTO(Long id,String code, String name,String fieldKey, String description,Integer status,String application,String sourceType) {
+    public ConditionTypeDTO(Long id, String code, String name, String fieldKey, String description, Integer status, String application, String sourceType) {
         this.id = id;
         this.code = code;
         this.name = name;
