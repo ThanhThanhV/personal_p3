@@ -309,7 +309,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         soRequest.setShowError(false);
         soRequest.setRestore(restore);
         soRequest.setTransactions(soTransactionDTOs);
-        sharedItemWarehouseAPI.processInventoryBySoTransaction(context.getCompanyId(), context.getRequester(), soRequest);
+        sharedItemWarehouseAPI.processInventoryBySoTransaction(context, soRequest);
     }
 
     @Transactional
@@ -334,7 +334,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         try {
             // Xu ly ton kho
-            processSoTransactionWithWarehouse(context, id, false);
+            // processSoTransactionWithWarehouse(context, id, false);
 
             // Gui Workflow (Co the fail)
             SoHeader result = workflowService.startRequest(
@@ -348,18 +348,18 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             entity = result;
 
         } catch (Exception ex) {
-            hasError = true;
+            // hasError = true;
             log.error("---> SoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         } finally {
-            if (hasError) {
+            /*if (hasError) {
                 // Rollback ItemWarehouse
                 try {
                     processSoTransactionWithWarehouse(context, id, true);
                 } catch (Exception exWare) {
                     log.error("---> Rollback Item Warehouse ---> FAILED: {}", exWare.getMessage(), exWare);
                 }
-            }
+            }*/
         }
 
         return entity;
