@@ -309,7 +309,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         soRequest.setShowError(false);
         soRequest.setRestore(restore);
         soRequest.setTransactions(soTransactionDTOs);
-        sharedItemWarehouseAPI.processInventoryBySoTransaction(context.getCompanyId(), context.getRequester(), soRequest);
+        sharedItemWarehouseAPI.processInventoryBySoTransaction(context, soRequest);
     }
 
     @Transactional
