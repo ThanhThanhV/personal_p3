@@ -32,6 +32,7 @@ import java.util.Optional;
                 @Index(name = "do_header_unique", columnList = "companyId, code", unique = true),
                 @Index(name = "do_header_idx_trans_code", columnList = "companyId, transCode"),
                 @Index(name = "do_header_idx_code", columnList = "companyId, code"),
+                @Index(name = "do_header_idx_ref_code", columnList = "companyId, refCode"),
                 @Index(name = "do_header_idx_transaction", columnList = "companyId, transaction"),
                 @Index(name = "do_header_idx_status", columnList = "companyId, status"),
         }
@@ -53,6 +54,9 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     @Column(length = 15)
     String type;
+
+    @Column(length = 50)
+    String refCode;
 
     // Kieu ban hang
     @Column(length = 30)
@@ -182,6 +186,44 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
+                .build();
+    }
+
+    public static DoHeader createByOdoo(RequestContext context, DoHeaderDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return DoHeader.builder()
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
+                .name(dto.getName())
+                .type(dto.getType())
+                .refCode(dto.getRefCode())
+                .salesStyle(dto.getSalesStyle())
+                .transCode("ODOO")
+                .transType("ODOO")
+                .transDate(dto.getTransDate())
+                .transaction("ODOO")
+                .period(dto.getPeriod())
+                .customerCode(dto.getCustomerCode())
+                .contractNo(dto.getContractNo())
+                .documentNo(dto.getDocumentNo())
+                .documentDate(dto.getDocumentDate())
+                .currency(dto.getCurrency())
+                .exchangeType(dto.getExchangeType())
+                .exchangeRateEffectDate(dto.getExchangeRateEffectDate())
+                .exchangeRate(dto.getExchangeRate())
+                .totalAmount(dto.getTotalAmount())
+                .requester(dto.getRequester())
+                .deliveryStatus(dto.getDeliveryStatus())
+                .description(dto.getDescription())
+                .responsibleId(dto.getResponsibleId())
+                .processInstanceId(dto.getProcessInstanceId())
+                .state(dto.getState())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.STATUS_APPROVED)
                 .build();
     }
 

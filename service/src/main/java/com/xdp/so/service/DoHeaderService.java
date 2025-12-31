@@ -3,8 +3,11 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
@@ -12,6 +15,7 @@ import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.model.DoHeader;
+import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.DoHeaderRepo;
 import com.xdp.so.repository.DoTransactionRepo;
@@ -56,6 +60,8 @@ public class DoHeaderService
     final WorkflowService<DoHeader> workflowService;
 
     final TransactionTypeSharedService transactionTypeSharedService;
+
+    final ItemClient itemClient;
 
     @Override
     @Transactional(readOnly = true)
@@ -212,6 +218,55 @@ public class DoHeaderService
         validateAndBindTransactionType(context, dto);
         DoHeader entity = DoHeader.create(context, dto);
         return doHeaderRepo.save(entity);
+    }
+
+    @Transactional
+    public DoHeaderDTO createByOdoo(RequestContext context, DoHeaderDTO dto) {
+        // Generate code
+        dto.setCode(generateCode(context, dto));
+
+        // Validate du lieu
+        validateOdoo(context, dto);
+
+        List<DoTransactionDTO> transactionDTOs = dto.getTransactions();
+        if (ObjectUtils.isEmpty(transactionDTOs)) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.so_header_not_blank_transaction
+            );
+        }
+
+        // Tao entity header
+        DoHeader header = DoHeader.createByOdoo(context, dto);
+        header = doHeaderRepo.save(header);
+
+        final DoHeader savedHeader = header;
+
+        // Tao du lieu giao dich
+        List<DoTransaction> transactions = transactionDTOs.stream()
+                .map(t -> {
+                    DoTransaction transaction = DoTransaction.createByOdoo(context, savedHeader, t);
+
+                    List<ItemDTO> itemDTOs = itemClient.getByCode(context, transaction.getItemCode());
+                    if (ObjectUtils.isEmpty(itemDTOs)) {
+                        throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item_id);
+                    }
+
+                    return transaction;
+                })
+                .toList();
+
+        // Luu du lieu giao dich
+        doTransactionRepo.saveAll(transactions);
+
+        // Map lai ket qua
+        DoHeaderDTO result = MapperUtils.copy(header, new DoHeaderDTO());
+        result.setTransactions(
+                transactions.stream()
+                        .map(t -> MapperUtils.copy(t, new DoTransactionDTO()))
+                        .toList()
+        );
+
+        return result;
     }
 
     @Transactional
@@ -380,6 +435,21 @@ public class DoHeaderService
         result.put("id", entity.getId());
 
         return result;
+    }
+
+    private void validateOdoo(RequestContext context, DoHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getRefCode())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_ref_code);
+        }
+        if (ObjectUtils.isEmpty(dto.getCurrency())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_currency);
+        }
+        if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_exchange_rate);
+        }
+        if (ObjectUtils.isEmpty(dto.getTransDate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_date);
+        }
     }
 
     private void validate(DoHeaderDTO dto) {
