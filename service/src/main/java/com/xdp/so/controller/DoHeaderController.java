@@ -229,4 +229,21 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
         }
     }
 
+    @PostMapping("/sync-inventory")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> syncInventory(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param Sync Auto") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
+            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+    ) {
+        try {
+            Long rootId = request.getRootId();
+            doHeaderService.syncInventory(RequestContext.of(cid, uid), rootId, syncAuto);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

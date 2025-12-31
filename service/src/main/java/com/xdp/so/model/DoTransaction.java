@@ -5,7 +5,6 @@ import com.xdp.config.share.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;

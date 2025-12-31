@@ -98,6 +98,10 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     String state;
 
+    boolean syncAuto;
+
+    boolean odoo;
+
     List<DoTransactionDTO> transactions;
 
     public DoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,

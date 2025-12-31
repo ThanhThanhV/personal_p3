@@ -210,6 +210,27 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum ODOO {
+        WAREHOUSE("WHJB"), // Kho
+        SITE("MS");
+
+        private final String value;
+
+        ODOO(String value) {
+            this.value = value;
+        }
+
+        public static ODOO fromValue(String value) {
+            for (ODOO odoo : ODOO.values()) {
+                if (odoo.getValue().equalsIgnoreCase(value)) {
+                    return odoo;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy ODOO cho giá trị: " + value);
+        }
+    }
+
+    @Getter
     public enum KeyMapper {
         id("id"), code("code"), states("states"), isInit("isInit"), isComplete("isComplete"), to("to"), subject("subject"), content("content"), title("title"),
         from("from"), cid("cid"), application("application"), refId("refId"), refType("refType"), web("web"), email("email"), status("status"), type("type"),
@@ -348,6 +369,8 @@ public class ApplicationConstants extends Constants {
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item_id("6001", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),
+        do_transaction_not_found_warehouse("6001", "do_transaction.validate.not_found.warehouse", "do_transaction.validate.not_found.warehouse"),
+        do_transaction_not_found_site("6001", "do_transaction.validate.not_found.site", "do_transaction.validate.not_found.site"),
         do_transaction_not_blank_id("6100", "do_transaction.validate.not_blank.id", "do_transaction.validate.not_blank.id"),
         do_transaction_not_blank_type("6101", "do_transaction.validate.not_blank.type", "do_transaction.validate.not_blank.type"),
         do_transaction_not_blank_so_header_id("6102", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.so_header_id"),
