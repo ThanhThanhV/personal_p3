@@ -41,7 +41,6 @@ public class ConditionTypeService {
         conditionType.setUpdateBy(context.getRequester());
         conditionType.setModifiedDate(new Date());
         conditionType.setConfigs(request.getConfigs());
-        conditionType.setSourceType(request.getSourceType());
         return repo.save(conditionType);
     }
 
