@@ -1,8 +1,10 @@
 package com.xdp.so.service.condition;
 
+import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.scm_so.sdk.dto.ConditionDTO;
 import com.xdp.so.model.condition.Condition;
 import com.xdp.so.model.condition.ConditionType;
@@ -74,10 +76,10 @@ public class ConditionService {
         if (ct.getSourceType().equals("custom")) {
             return repo.getList(context.getCompanyId(), application, conditionType, search, status);
         } else {
-            Map<String,Object> configs = ct.getConfigs();
-            String apiCode = MapUtils.getString(configs,"apiCode");
-            if(apiCode == null) throw new BusinessException("apiCode-invalid");
-            return eventService.getByCode(context.getCompanyId(),context.getRequester(),apiCode,null,Object.class);
+            Map<String, Object> configs = ct.getConfigs();
+            String apiCode = MapUtils.getString(configs, "apiCode");
+            if (apiCode == null) throw new BusinessException("apiCode-invalid");
+            return eventService.getListConditionByEvenCode(context.getCompanyId(), context.getRequester(), apiCode);
         }
     }
 
