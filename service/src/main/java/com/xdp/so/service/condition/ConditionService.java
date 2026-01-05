@@ -8,6 +8,7 @@ import com.xdp.so.model.condition.Condition;
 import com.xdp.so.model.condition.ConditionType;
 import com.xdp.so.repository.condition.ConditionRepo;
 import com.xdp.so.repository.condition.ConditionTypeRepo;
+import com.xdp.so.service.EventService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
@@ -27,6 +28,8 @@ public class ConditionService {
     private ConditionRepo repo;
     @Autowired
     private ConditionTypeRepo conditionTypeRepo;
+    @Autowired
+    private EventService eventService;
 
     public ConditionDTO findById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(Condition.class, id)).toDTO();
@@ -60,14 +63,22 @@ public class ConditionService {
         return condition.toDTO();
     }
 
-    public Page<ConditionDTO> search(RequestContext context, String application,String conditionType,String search,Integer status, Pageable pageable) {
+    public Page<ConditionDTO> search(RequestContext context, String application, String conditionType, String search, Integer status, Pageable pageable) {
         if (!search.equals("#")) search = "%" + search + "%";
         return repo.search(context.getCompanyId(), application, conditionType, search, status, pageable);
     }
 
-    public List<ConditionDTO> getList(RequestContext context, String application,String conditionType,String search,Integer status) {
+    public Object getList(RequestContext context, String application, String conditionType, String search, Integer status) throws Exception {
         if (!search.equals("#")) search = "%" + search + "%";
-        return repo.getList(context.getCompanyId(), application, conditionType, search, status);
+        ConditionType ct = conditionTypeRepo.findByCompanyIdAndCodeAndApplication(context.getCompanyId(), conditionType, application).orElseThrow(() -> new EntityNotFoundException(ConditionType.class));
+        if (ct.getSourceType().equals("custom")) {
+            return repo.getList(context.getCompanyId(), application, conditionType, search, status);
+        } else {
+            Map<String,Object> configs = ct.getConfigs();
+            String apiCode = MapUtils.getString(configs,"apiCode");
+            if(apiCode == null) throw new BusinessException("apiCode-invalid");
+            return eventService.getByCode(context.getCompanyId(),context.getRequester(),apiCode,null,Object.class);
+        }
     }
 
     private void setPath(RequestContext context, Condition condition) {
@@ -106,8 +117,9 @@ public class ConditionService {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_application);
         if (request.getConditionType() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.condition_type_invalid);
-        ConditionType conditionType = conditionTypeRepo.findByCompanyIdAndCodeAndApplication(context.getCompanyId(),request.getConditionType(),request.getApplication()).orElseThrow(()->new EntityNotFoundException(ConditionType.class));
-        if(!conditionType.getSourceType().equals("custom")) throw new BusinessException(ApplicationConstants.ValidationCode.condition_type_api_cant_not_create);
+        ConditionType conditionType = conditionTypeRepo.findByCompanyIdAndCodeAndApplication(context.getCompanyId(), request.getConditionType(), request.getApplication()).orElseThrow(() -> new EntityNotFoundException(ConditionType.class));
+        if (!conditionType.getSourceType().equals("custom"))
+            throw new BusinessException(ApplicationConstants.ValidationCode.condition_type_api_cant_not_create);
     }
 
     private void validCreate(RequestContext context, Long id, ConditionDTO request) {

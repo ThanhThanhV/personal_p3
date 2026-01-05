@@ -37,11 +37,11 @@ public class ConditionTypeService {
         ConditionType conditionType = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(ConditionType.class, id));
         conditionType.setCode(request.getCode());
         conditionType.setName(request.getName());
-//        conditionType.setOperatorSupport(request.getOperatorSupport());
         conditionType.setFieldKey(request.getFieldKey());
         conditionType.setUpdateBy(context.getRequester());
         conditionType.setModifiedDate(new Date());
         conditionType.setConfigs(request.getConfigs());
+        conditionType.setSourceType(request.getSourceType());
         return repo.save(conditionType);
     }
 
