@@ -1,4 +1,5 @@
 package com.xdp.so.service.condition;
+
 import com.xdp.so.model.condition.PromotionRule;
 import com.xdp.so.model.condition.RuleCondition;
 import com.xdp.so.repository.condition.RuleConditionRepo;
@@ -27,13 +28,7 @@ public class RuleConditionService {
         if (config != null) {
             if (config.get("conditions") != null && config.get("conditions") instanceof List<?> conditions) {
                 conditions.forEach(object -> {
-                    Map<String,Object> condition = (Map<String, Object>) object;
-                    String expression = MapUtils.getString(condition, "expression");
-                    List<String> fieldKeys = MapUtils.getObjectToList(condition,"fieldKeys");
-                    Integer score = MapUtils.getInteger(condition,"score");
-                    String description = MapUtils.getString(condition,"description");
-                    RuleCondition ruleCondition = RuleCondition.of(promotionRule.getCompanyId(), promotionRule.getId(), score, expression, fieldKeys, description);
-                    mappings.add(ruleCondition);
+                    recursiveChild(promotionRule.getId(), promotionRule.getId(), null, (Map<String, Object>) object, mappings);
                 });
             }
         }
@@ -41,5 +36,14 @@ public class RuleConditionService {
         repo.saveAll(mappings);
     }
 
-
+    private void recursiveChild(Long cid, Long promotionRuleId, Long parentId, Map<String, Object> condition, List<RuleCondition> saveAll) {
+        RuleCondition ruleCondition = RuleCondition.of(cid, promotionRuleId, parentId, condition);
+        saveAll.add(ruleCondition);
+        if(condition.get("conditions") != null && condition.get("conditions") instanceof List<?> conditions){
+            conditions.forEach(object -> {
+                Map<String, Object> conditionChild = (Map<String, Object>) object;
+                recursiveChild(cid, promotionRuleId, ruleCondition.getId(), conditionChild, saveAll);
+            });
+        }
+    }
 }
