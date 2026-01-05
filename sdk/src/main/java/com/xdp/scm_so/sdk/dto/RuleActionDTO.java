@@ -2,19 +2,21 @@ package com.xdp.scm_so.sdk.dto;
 
 import jakarta.persistence.Column;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
 
 @Setter
 @Getter
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RuleActionDTO {
-    private Long id;
-    private Long companyId;
+public class RuleActionDTO extends XDPBaseDTO{
     private Long promotionRuleId;
-    private String type;
-    private String discountType;
-    private String BigDecimal;
-
+    private String type; // all,group,item
     private String description;
+    private String discountType;
+    private BigDecimal discountValue;
+    private String itemGroup;
+    private Long ItemPriceId;
 }
