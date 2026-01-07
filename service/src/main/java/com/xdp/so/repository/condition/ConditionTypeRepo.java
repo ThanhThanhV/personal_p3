@@ -20,7 +20,7 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
 
     Optional<ConditionType> findByCompanyIdAndCodeAndApplication(Long companyId, String code, String application);
 
-    @Query(value = "select new com.xdp.condition.sdk.dto.ConditionTypeDTO(c.code,c.application,c.sourceType,c.configs) " +
+    @Query(value = "select new com.xdp.condition.sdk.dto.ConditionTypeDTO(c.code,c.application,c.sourceType,c.configs,c.fieldKey) " +
             "from ConditionType c " +
             "where c.companyId = :cid " +
             "and c.fieldKey in :fieldKeys " +

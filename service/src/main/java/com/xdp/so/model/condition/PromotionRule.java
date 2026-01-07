@@ -109,6 +109,8 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .modifiedDate(new Date())
                 .basePriority(request.getBasePriority())
+                .fromDate(request.getFromDate())
+                .toDate(request.getToDate())
                 .build();
     }
 

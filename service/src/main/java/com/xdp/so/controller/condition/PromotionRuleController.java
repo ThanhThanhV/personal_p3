@@ -79,4 +79,18 @@ public class PromotionRuleController {
             return ResponseUtils.handlerException(e);
         }
     }
+
+    @PostMapping("/check")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> check(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody Map<String, Object> request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getPriority(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 }
