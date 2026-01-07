@@ -1,10 +1,10 @@
 package com.xdp.so.model.condition;
 
+import com.xdp.condition.sdk.dto.ConditionTypeDTO;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;

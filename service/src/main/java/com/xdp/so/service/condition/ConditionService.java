@@ -1,10 +1,10 @@
 package com.xdp.so.service.condition;
 
+import com.xdp.condition.sdk.dto.ConditionDTO;
+import com.xdp.condition.sdk.dto.ConditionTypeDTO;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.scm_so.sdk.dto.ConditionDTO;
-import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
 import com.xdp.so.model.condition.Condition;
 import com.xdp.so.model.condition.ConditionType;
 import com.xdp.so.repository.condition.ConditionRepo;

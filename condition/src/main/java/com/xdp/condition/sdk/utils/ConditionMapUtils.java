@@ -1,4 +1,4 @@
-package com.xdp.scm_so.sdk.utils;
+package com.xdp.condition.sdk.utils;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Matcher;
 
-public class MapUtils extends com.xdp.lib.utils.MapUtils {
+public class ConditionMapUtils extends com.xdp.lib.utils.MapUtils {
 
     public static Double safe(Double d) {
         return d == null ? 0D : d;

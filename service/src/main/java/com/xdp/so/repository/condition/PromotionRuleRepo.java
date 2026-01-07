@@ -1,6 +1,6 @@
 package com.xdp.so.repository.condition;
 
-import com.xdp.scm_so.sdk.dto.PromotionRuleDTO;
+import com.xdp.condition.sdk.dto.PromotionRuleDTO;
 import com.xdp.so.model.condition.PromotionRule;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,10 +9,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface PromotionRuleRepo extends JpaRepository<PromotionRule, Long> {
+
+    List<PromotionRule> findByCompanyIdAndIdIn(Long companyId, List<Long> ids);
 
     Optional<PromotionRule> findByCompanyIdAndId(Long companyId, Long id);
 

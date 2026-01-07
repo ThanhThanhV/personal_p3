@@ -1,11 +1,12 @@
 package com.xdp.so.service.condition;
 
+import com.xdp.condition.sdk.dto.ConditionDTO;
+import com.xdp.condition.sdk.dto.PromotionRuleDTO;
+import com.xdp.condition.sdk.dto.RuleConditionDTO;
+import com.xdp.condition.sdk.service.PromotionRuleEvaluationService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.scm_so.sdk.dto.ConditionDTO;
-import com.xdp.scm_so.sdk.dto.PromotionRuleDTO;
-import com.xdp.scm_so.sdk.dto.RuleConditionDTO;
 import com.xdp.so.model.condition.PromotionRule;
 import com.xdp.so.observer.event.PriceConditionEvent;
 import com.xdp.so.repository.condition.ConditionTypeRepo;
@@ -34,7 +35,7 @@ public class PromotionRuleService {
     @Autowired
     private ApplicationEventPublisher applicationEventPublisher;
     @Autowired
-    private ConditionTypeRepo conditionTypeRepo;
+    private PromotionRuleEvaluationService promotionRuleEvaluationService;
     @Autowired
     private ConditionService conditionService;
     @Autowired
@@ -88,6 +89,6 @@ public class PromotionRuleService {
         Set<String> fieldKeys = request.keySet().stream().map("#"::concat).collect(Collectors.toSet());
         Map<String, List<ConditionDTO>> mapCondition = conditionService.getConditionByFieldKeys(context, fieldKeys);
         Map<Long, List<RuleConditionDTO>> mapRuleCondition = ruleConditionService.getRuleConditionDTOByFieldKey(context.getCompanyId(),fieldKeys);
-        return null;
+        return promotionRuleEvaluationService.evaluateFirstRule(request, mapCondition, mapRuleCondition);
     }
 }

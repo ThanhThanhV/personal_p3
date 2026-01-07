@@ -1,6 +1,6 @@
-package com.xdp.scm_so.sdk.dto;
+package com.xdp.condition.sdk.dto;
 
-import com.xdp.scm_so.sdk.utils.MapUtils;
+import com.xdp.condition.sdk.utils.ConditionMapUtils;
 import lombok.*;
 
 import java.util.List;
@@ -50,9 +50,9 @@ public class RuleConditionDTO {
         this.expression = expression;
         this.depth = depth;
         if (isMultiple) {
-            this.listValue = MapUtils.parseJsonValue(value);
+            this.listValue = ConditionMapUtils.parseJsonValue(value);
         } else {
-            this.value = MapUtils.parseJsonSingle(value);
+            this.value = ConditionMapUtils.parseJsonSingle(value);
         }
     }
 }

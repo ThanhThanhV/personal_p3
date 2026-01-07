@@ -1,8 +1,8 @@
 package com.xdp.so.service.condition;
 
+import com.xdp.condition.sdk.dto.RuleActionDTO;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_so.sdk.dto.RuleActionDTO;
 import com.xdp.so.model.condition.PromotionRule;
 import com.xdp.so.model.condition.RuleAction;
 import com.xdp.so.repository.condition.PromotionRuleRepo;

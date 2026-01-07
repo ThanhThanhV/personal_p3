@@ -1,4 +1,4 @@
-package com.xdp.scm_so.sdk.dto;
+package com.xdp.condition.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.MappedSuperclass;
