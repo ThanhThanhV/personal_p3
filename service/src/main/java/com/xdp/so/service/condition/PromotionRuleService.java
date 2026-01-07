@@ -88,7 +88,7 @@ public class PromotionRuleService {
     public Object getPriority(RequestContext context, Map<String, Object> request) {
         Set<String> fieldKeys = request.keySet().stream().map("#"::concat).collect(Collectors.toSet());
         Map<String, List<ConditionDTO>> mapCondition = conditionService.getConditionByFieldKeys(context, fieldKeys);
-        Map<Long, List<RuleConditionDTO>> mapRuleCondition = ruleConditionService.getRuleConditionDTOByFieldKey(context.getCompanyId(),fieldKeys);
-        return promotionRuleEvaluationService.evaluateFirstRule(request, mapCondition, mapRuleCondition);
+        Map<Long, List<RuleConditionDTO>> mapRuleCondition = ruleConditionService.getRuleConditionDTOByFieldKey(context.getCompanyId(), fieldKeys);
+        return promotionRuleEvaluationService.evaluateAllRules(request, mapCondition, mapRuleCondition);
     }
 }
