@@ -121,7 +121,7 @@ public class ConditionMapUtils extends com.xdp.lib.utils.MapUtils {
             return Collections.emptyList();
         }
         try {
-            return mapper.readValue(jsonStr, new TypeReference<List<Object>>() {});
+            return mapper.readValue(jsonStr, new TypeReference<>() {});
         } catch (Exception e) {
             throw new RuntimeException("Lỗi parse JSON: " + jsonStr, e);
         }

@@ -19,9 +19,8 @@ public class SingleValueStrategy implements ValuePreparationStrategy {
         return expandWithChildren(rawValue, condition.getFieldKey(), mapCondition, condition.getValueType());
     }
 
-    public Object convertByType(Object value, String valueType) {
+    Object convertByType(Object value, String valueType) {
         if (value == null) return null;
-
         switch (valueType.toLowerCase()) {
             case "number":
                 return value instanceof Number ? value : Double.parseDouble(value.toString());
@@ -34,9 +33,9 @@ public class SingleValueStrategy implements ValuePreparationStrategy {
         }
     }
 
-    public Object expandWithChildren(Object value, String fieldKey,
-                                      Map<String, List<ConditionDTO>> mapCondition,
-                                      String valueType) {
+    Object expandWithChildren(Object value, String fieldKey,
+                              Map<String, List<ConditionDTO>> mapCondition,
+                              String valueType) {
         List<ConditionDTO> conditions = mapCondition.get(fieldKey);
         if (conditions == null || conditions.isEmpty()) {
             return convertByType(value, valueType);
