@@ -7,7 +7,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.model.condition.ItemPrice;
 import com.xdp.so.repository.condition.ItemPriceRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

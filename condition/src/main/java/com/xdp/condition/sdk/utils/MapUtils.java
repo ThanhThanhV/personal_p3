@@ -1,14 +1,11 @@
-package com.xdp.so.utils;
+package com.xdp.scm_so.sdk.utils;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.utils.Constants;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 
 public class MapUtils extends com.xdp.lib.utils.MapUtils {
@@ -72,7 +69,7 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         });
     }
 
-    public static BigDecimal getBigDecimal(Map<?,?> obj, String key) {
+    public static BigDecimal getBigDecimal(Map<?, ?> obj, String key) {
         if (obj == null || key == null) {
             return null;
         }
@@ -98,5 +95,40 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
             }
         }
         return null;
+    }
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    public static String toJsonValue(Object value) {
+        try {
+            if (value == null) {
+                return null;
+            }
+            if (value instanceof List<?> list) {
+                return mapper.writeValueAsString(list);
+            } else {
+                // Single value -> bọc trong list
+                Object wrapped = Collections.singletonList(value);
+                return mapper.writeValueAsString(wrapped);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi convert sang JSON: " + e.getMessage(), e);
+        }
+    }
+
+    public static List<Object> parseJsonValue(String jsonStr) {
+        if (jsonStr == null || jsonStr.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        try {
+            return mapper.readValue(jsonStr, new TypeReference<List<Object>>() {});
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi parse JSON: " + jsonStr, e);
+        }
+    }
+
+    public static Object parseJsonSingle(String jsonStr) {
+        List<Object> list = parseJsonValue(jsonStr);
+        return list.isEmpty() ? null : list.getFirst();
     }
 }

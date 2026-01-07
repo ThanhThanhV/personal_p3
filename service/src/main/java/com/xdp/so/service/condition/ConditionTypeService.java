@@ -7,7 +7,6 @@ import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
 import com.xdp.so.model.condition.ConditionType;
 import com.xdp.so.repository.condition.ConditionTypeRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class ConditionTypeService {

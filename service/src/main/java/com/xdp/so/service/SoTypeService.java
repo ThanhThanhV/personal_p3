@@ -7,7 +7,7 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.SoType;
 import com.xdp.so.repository.SoTypeRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.exceptions.BusinessException;

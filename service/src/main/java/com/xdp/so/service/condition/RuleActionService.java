@@ -8,7 +8,6 @@ import com.xdp.so.model.condition.RuleAction;
 import com.xdp.so.repository.condition.PromotionRuleRepo;
 import com.xdp.so.repository.condition.RuleActionRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

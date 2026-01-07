@@ -11,8 +11,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface ConditionRepo extends JpaRepository<Condition, Long> {
@@ -42,10 +44,10 @@ public interface ConditionRepo extends JpaRepository<Condition, Long> {
             "and c.conditionType = :conditionType " +
             "and c.application = :application)")
     Boolean existsCodeByBusinessKey(@Param("cid") Long cid,
-                       @Param("code") String code,
-                       @Param("businessKey") String businessKey,
-                       @Param("conditionType") String conditionType,
-                       @Param("application") String application);
+                                    @Param("code") String code,
+                                    @Param("businessKey") String businessKey,
+                                    @Param("conditionType") String conditionType,
+                                    @Param("application") String application);
 
     @Modifying
     @Transactional
@@ -73,22 +75,33 @@ public interface ConditionRepo extends JpaRepository<Condition, Long> {
             FROM subtree s
             WHERE g.id = s.id
               AND g.path IS DISTINCT FROM s.path;
-            """,nativeQuery = true)
-    void updatePathByConditionId(@Param("cid")Long cid,
-                                 @Param("conditionId")Long conditionId);
+            """, nativeQuery = true)
+    void updatePathByConditionId(@Param("cid") Long cid,
+                                 @Param("conditionId") Long conditionId);
 
-    @Query(name = "Condition.search",nativeQuery = true)
-    Page<ConditionDTO> search(@Param("cid")Long cid,
-                              @Param("application")String application,
-                              @Param("conditionType")String conditionType,
-                              @Param("search")String search,
-                              @Param("status")Integer status,
+    @Query(name = "Condition.search", nativeQuery = true)
+    Page<ConditionDTO> search(@Param("cid") Long cid,
+                              @Param("application") String application,
+                              @Param("conditionType") String conditionType,
+                              @Param("search") String search,
+                              @Param("status") Integer status,
                               Pageable pageable);
 
-    @Query(name = "Condition.search",nativeQuery = true)
-    List<ConditionDTO> getList(@Param("cid")Long cid,
-                              @Param("application")String application,
-                              @Param("conditionType")String conditionType,
-                              @Param("search")String search,
-                              @Param("status")Integer status);
+    @Query(name = "Condition.search", nativeQuery = true)
+    List<ConditionDTO> getList(@Param("cid") Long cid,
+                               @Param("application") String application,
+                               @Param("conditionType") String conditionType,
+                               @Param("search") String search,
+                               @Param("status") Integer status);
+
+    @Query(value = "select new com.xdp.scm_so.sdk.dto.ConditionDTO(c.id,c.code,c.name,c.parentId,c.conditionType,c.application,ct.fieldKey) " +
+            "from Condition c " +
+            "inner join ConditionType ct on c.companyId = ct.companyId and c.application = ct.application and c.conditionType = ct.code " +
+            "where c.companyId = :cid " +
+            "and ct.fieldKey in :fieldKeys " +
+            "and ct.status = 1 " +
+            "and c.effectiveDate <= current_timestamp " +
+            "and (c.expiryDate is null or c.expiryDate >= current_timestamp)")
+    List<ConditionDTO> getByFieldKeyAvailable(@Param("cid") Long cid,
+                                              @Param("fieldKeys") Set<String> fieldKeys);
 }

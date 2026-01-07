@@ -14,7 +14,7 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.Category;
 import com.xdp.so.repository.CategoryRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.utils.ValidateUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;

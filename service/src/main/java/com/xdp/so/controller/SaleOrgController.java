@@ -104,6 +104,21 @@ public class SaleOrgController {
         }
     }
 
+    @GetMapping("/list-base")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getList(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestParam(name = "status",defaultValue = "1") Integer status,
+            @RequestParam(name = "type",defaultValue = "#") String type
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(saleOrgService.getListBase(RequestContext.of(cid, uid), status,type));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/type/{type}")
     @Operation(summary = "Get sale orgs by type")
     @ActionMapping(action = ApplicationPermission.VIEW)
