@@ -1,28 +1,27 @@
 package com.xdp.so.service.condition;
 
-import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.scm_so.sdk.dto.ConditionDTO;
+import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
 import com.xdp.so.model.condition.Condition;
 import com.xdp.so.model.condition.ConditionType;
 import com.xdp.so.repository.condition.ConditionRepo;
 import com.xdp.so.repository.condition.ConditionTypeRepo;
 import com.xdp.so.service.EventService;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
+@Slf4j
 @Service
 public class ConditionService {
 
@@ -92,26 +91,6 @@ public class ConditionService {
         }
     }
 
-    public void syncData(RequestContext context, ConditionDTO request) {
-        validSync(context, request);
-        Optional<Condition> optional = repo.findByCompanyIdAndBusinessKeyAndApplicationAndConditionType(context.getCompanyId(), request.getBusinessKey(), request.getApplication(), request.getConditionType());
-        Condition condition;
-        if (optional.isPresent()) {
-            condition = optional.get();
-        } else {
-
-        }
-    }
-
-    private void validSync(RequestContext context, ConditionDTO request) {
-        valid(context, request);
-        if (request.getBusinessKey() == null)
-            throw new BusinessException(ApplicationConstants.ValidationCode.business_key_invalid);
-        if (repo.existsCodeByBusinessKey(context.getCompanyId(), request.getCode(), request.getBusinessKey(), request.getConditionType(), request.getApplication())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.code_is_existed);
-        }
-    }
-
     private void valid(RequestContext context, ConditionDTO request) {
         if (request.getCode() == null) throw new BusinessException(ApplicationConstants.ValidationCode.code_invalid);
         if (request.getName() == null) throw new BusinessException(ApplicationConstants.ValidationCode.name_invalid);
@@ -129,5 +108,31 @@ public class ConditionService {
         if (repo.existsCode(context.getCompanyId(), request.getCode(), id, request.getConditionType(), request.getApplication())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.code_is_existed);
         }
+    }
+
+    public Map<String, List<ConditionDTO>> getConditionByFieldKeys(RequestContext context, Set<String> fieldKeys) {
+        Map<String, List<ConditionDTO>> result = new HashMap<>();
+        List<ConditionTypeDTO> listConditionType = conditionTypeRepo.getByFieldKeyActive(context.getCompanyId(), fieldKeys);
+        Set<String> fieldCodeCustom = new HashSet<>();
+        listConditionType.forEach(conditionTypeDTO -> {
+            if (conditionTypeDTO.getSourceType().equals("api")) {
+                Map<String, Object> configs = conditionTypeDTO.getConfigs();
+                String apiCode = MapUtils.getString(configs, "apiCode");
+                if (apiCode != null) {
+                    try {
+                        List<ConditionDTO> conditions = eventService.getListConditionByEvenCode(context.getCompanyId(), context.getRequester(), apiCode);
+                        result.put(conditionTypeDTO.getFieldKey(), conditions);
+                    } catch (Exception e) {
+                        log.error("getConditionByFieldKeys error", e);
+                    }
+                }
+            } else {
+                fieldCodeCustom.add(conditionTypeDTO.getFieldKey());
+            }
+        });
+        repo.getByFieldKeyAvailable(context.getCompanyId(), fieldCodeCustom).forEach(condition -> {
+            result.computeIfAbsent(condition.getFieldKey(), k -> new ArrayList<>()).add(condition);
+        });
+        return result;
     }
 }

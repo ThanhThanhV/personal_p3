@@ -13,7 +13,7 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.Division;
 import com.xdp.so.repository.DivisionRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;

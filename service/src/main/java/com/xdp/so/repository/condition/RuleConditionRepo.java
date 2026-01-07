@@ -1,5 +1,6 @@
 package com.xdp.so.repository.condition;
 
+import com.xdp.scm_so.sdk.dto.RuleConditionDTO;
 import com.xdp.so.model.condition.RuleCondition;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -7,6 +8,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface RuleConditionRepo extends JpaRepository<RuleCondition, Long> {
@@ -17,4 +22,17 @@ public interface RuleConditionRepo extends JpaRepository<RuleCondition, Long> {
     @Query(value = "delete from RuleCondition " +
             "where companyId = :cid and promotionRuleId = :promotionRuleId")
     void deleteByPromotionRuleId(@Param("cid") Long cid, @Param("promotionRuleId") Long promotionRuleId);
+
+    @Query(value = """
+            select new com.xdp.scm_so.sdk.dto.RuleConditionDTO(r.id, r.parentId, r.promotionRuleId, r.itemType, r.sourceApplication,
+                                                               r.sourceType, r.sourceCode, r.fieldKey, r.operator, r.valueKey, r.valueType,
+                                                               r.value, r.includeChildren, r.isMultiple, r.score, r.expression, r.depth)
+            from RuleCondition r
+            where r.promotionRuleId in (select distinct rc.promotionRuleId
+                                        from RuleCondition rc
+                                        where rc.companyId = :cid
+                                        and rc.fieldKey in :fieldKeys)
+            """)
+    List<RuleConditionDTO> getByFieldKey(@Param("cid")Long cid,
+                                         @Param("fieldKeys") Collection<String> fieldKeys);
 }

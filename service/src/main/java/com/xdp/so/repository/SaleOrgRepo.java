@@ -1,5 +1,6 @@
 package com.xdp.so.repository;
 
+import com.xdp.scm_so.sdk.dto.SaleOrgDTO;
 import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.model.SaleOrg;
 import com.xdp.lib.repo.BaseRepo;
@@ -47,18 +48,31 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
             Pageable pageable
     );
 
-    @Query("SELECT c FROM SaleOrg c " +
+    @Query("SELECT c " +
+            "FROM SaleOrg c " +
             "WHERE c.companyId = :companyId " +
             "AND (LOWER(CONCAT( " +
             "       COALESCE(c.code, ''), " +
             "       COALESCE(c.name, ''))) " +
             "   LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#') " +
-            "AND (-1 = :status OR c.status = :status) " +
+            "AND (:status = -1 OR c.status = :status) " +
             "AND (:type = '#' OR c.type = :type) " +
             "ORDER BY c.createDate DESC")
     List<SaleOrg> getList(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("type") String type
+    );
+
+    @Query("SELECT new com.xdp.scm_so.sdk.dto.SaleOrgDTO(c.id,c.parentId,c.code,c.name,c.type,c.status) " +
+            "FROM SaleOrg c " +
+            "WHERE c.companyId = :companyId " +
+            "AND (:status = -1 OR c.status = :status) " +
+            "AND (:type = '#' OR c.type = :type) " +
+            "ORDER BY c.createDate DESC")
+    List<SaleOrgDTO> getListBase(
+            @Param("companyId") Long companyId,
             @Param("status") Integer status,
             @Param("type") String type
     );

@@ -1,7 +1,6 @@
 package com.xdp.so.repository.condition;
 
 import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
-import com.xdp.so.model.condition.Condition;
 import com.xdp.so.model.condition.ConditionType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
@@ -19,6 +19,14 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
     Optional<ConditionType> findByCompanyIdAndId(Long companyId, Long conditionTypeId);
 
     Optional<ConditionType> findByCompanyIdAndCodeAndApplication(Long companyId, String code, String application);
+
+    @Query(value = "select new com.xdp.scm_so.sdk.dto.ConditionTypeDTO(c.code,c.application,c.sourceType,c.configs) " +
+            "from ConditionType c " +
+            "where c.companyId = :cid " +
+            "and c.fieldKey in :fieldKeys " +
+            "and c.status = 1")
+    List<ConditionTypeDTO> getByFieldKeyActive(@Param("cid") Long cid,
+                                               @Param("fieldKeys") Set<String> fieldKeys);
 
     @Query(value = """
                         select *

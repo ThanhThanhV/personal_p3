@@ -1,19 +1,13 @@
 package com.xdp.so.model.condition;
 
-import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.BaseEntity;
-import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
-import java.util.List;
 import java.util.Map;
 
 @EqualsAndHashCode(callSuper = false)
@@ -35,21 +29,24 @@ public class RuleCondition extends BaseEntity<Long> {
     private String sourceType;
     private String sourceCode;
     private String fieldKey;
+    private String valueKey;
     private String operator;
     private String valueType;
     @Column(columnDefinition = "text")
     private String value; // array to String or String to String
     private boolean includeChildren;
     private boolean isMultiple;
-    private String description;
+    //    private String description;
     private Integer score;
     @Column(columnDefinition = "text")
     private String expression;
     private Integer depth;
 
 
-    public static RuleCondition of(Long companyId,Long promotionRuleId, Long parentId, Map<String,Object> condition) {
-        String itemType = MapUtils.getString(condition, "itemType","group");
+    public static RuleCondition of(Long companyId, Long promotionRuleId, Long parentId, Integer depth, Map<String, Object> condition) {
+        String itemType = MapUtils.getString(condition, "itemType", "group");
+        Boolean isMultiple = MapUtils.getBoolean(condition, "isMultiple", false);
+        String valueType = MapUtils.getString(condition, "valueType", "string");
         RuleConditionBuilder builder = RuleCondition
                 .builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -57,21 +54,22 @@ public class RuleCondition extends BaseEntity<Long> {
                 .parentId(parentId)
                 .promotionRuleId(promotionRuleId)
                 .itemType(itemType)
-                .depth(MapUtils.getInteger(condition, "depth", 0))
+                .depth(depth)
                 .expression(MapUtils.getString(condition, "expression"))
-                .sourceApplication(MapUtils.getString(condition,"sourceApplication"))
-                .sourceType(MapUtils.getString(condition,"sourceType"))
-                .sourceCode(MapUtils.getString(condition,"sourceCode"))
-                .fieldKey(MapUtils.getString(condition,"fieldKey"))
-                .valueType(MapUtils.getString(condition,"valueType"))
-                .value(MapUtils.getString(condition,"value"))
-                .includeChildren(MapUtils.getBoolean(condition,"includeChildren"))
-                .isMultiple(MapUtils.getBoolean(condition,"isMultiple"))
-                .description(MapUtils.getString(condition,"description"))
-                .score(MapUtils.getInteger(condition,"score"));
-        if(itemType.equals("group")){
+                .sourceApplication(MapUtils.getString(condition, "sourceApplication"))
+                .sourceType(MapUtils.getString(condition, "sourceType"))
+                .sourceCode(MapUtils.getString(condition, "sourceCode"))
+                .fieldKey(MapUtils.getString(condition, "fieldKey"))
+                .valueKey(MapUtils.getString(condition, "valueKey"))
+                .valueType(valueType)
+                .value(MapUtils.toJsonValue(MapUtils.getString(condition, "value")))
+                .includeChildren(MapUtils.getBoolean(condition, "includeChildren"))
+                .isMultiple(isMultiple)
+//                .description(MapUtils.getString(condition,"description"))
+                .score(MapUtils.getInteger(condition, "score"));
+        if (itemType.equals("group")) {
             builder.operator(MapUtils.getString(condition, "logicalOperator"));
-        }else{
+        } else {
             builder.operator(MapUtils.getString(condition, "compareOperator"));
         }
         return builder.build();

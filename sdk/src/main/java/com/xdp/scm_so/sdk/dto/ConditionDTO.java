@@ -30,8 +30,7 @@ public class ConditionDTO extends XDPBaseDTO {
 //    @Builder.Default
 //    private String sourceType = "create";
     private String application;
-    private String businessKey;
-    private String businessKeyParent;
+    private String fieldKey;
 
     public ConditionDTO(Long id, String code, String name, String conditionType, Long parentId, Date effectiveDate, Date expiryDate, String application, Integer status,
                         String createBy, Date createDate, String updateBy, Date modifiedDate) {
@@ -48,5 +47,15 @@ public class ConditionDTO extends XDPBaseDTO {
         this.createDate = createDate;
         this.updateBy = updateBy;
         this.modifiedDate = modifiedDate;
+    }
+
+    public ConditionDTO(Long id,String code,String name,Long parentId,String conditionType,String application,String fieldKey){
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.parentId = parentId;
+        this.conditionType = conditionType;
+        this.application = application;
+        this.fieldKey = fieldKey;
     }
 }
