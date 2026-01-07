@@ -9,7 +9,6 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import java.util.Collection;
-import java.util.Collections;
 
 public class ConditionNode implements RuleNode {
     private final RuleConditionDTO condition;
@@ -26,7 +25,7 @@ public class ConditionNode implements RuleNode {
             String validationError = validateData(context);
             if (validationError != null) {
                 return EvaluationResult.builder()
-                        .conditionId(condition.getId())
+                        .ruleConditionId(condition.getId())
                         .passed(false)
                         .score(0)
                         .expression(condition.getExpression())
@@ -45,7 +44,7 @@ public class ConditionNode implements RuleNode {
             Boolean result = expression.getValue(spelContext, Boolean.class);
 
             return EvaluationResult.builder()
-                    .conditionId(condition.getId())
+                    .ruleConditionId(condition.getId())
                     .passed(result != null && result)
                     .score(result != null && result ? condition.getScore() : 0)
                     .expression(condition.getExpression())
@@ -53,7 +52,7 @@ public class ConditionNode implements RuleNode {
         } catch (Exception e) {
             // Bất kỳ lỗi gì → trả về false
             return EvaluationResult.builder()
-                    .conditionId(condition.getId())
+                    .ruleConditionId(condition.getId())
                     .passed(false)
                     .score(0)
                     .expression(condition.getExpression())
