@@ -20,8 +20,13 @@ public class PromotionRuleEvaluationService {
     @Autowired
     private RuleTreeBuilder treeBuilder;
 
-    public List<PromotionScore> evaluateAllRules(Map<String, Object> inputData, Map<String, List<ConditionDTO>> mapCondition, Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
+    public List<PromotionScore> evaluateAllRules(
+            Map<String, Object> inputData,
+            Map<String, List<ConditionDTO>> mapCondition,
+            Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
+
         List<PromotionScore> results = new ArrayList<>();
+
         for (Long promotionRuleId : mapRuleCondition.keySet()) {
             try {
                 PromotionScore score = evaluateRule(promotionRuleId, inputData,
@@ -32,46 +37,67 @@ public class PromotionRuleEvaluationService {
                 results.add(PromotionScore.failed(promotionRuleId, e.getMessage()));
             }
         }
+
         // Sort by score descending
         results.sort(Comparator.comparing(PromotionScore::getScore).reversed());
+
         return results;
     }
 
-    public PromotionScore evaluateFirstRule(Map<String, Object> inputData, Map<String, List<ConditionDTO>> mapCondition, Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
-        List<PromotionScore> results = evaluateAllRules(inputData, mapCondition, mapRuleCondition);
-        return results.getFirst();
-    }
+    public PromotionScore evaluateRule(
+            Long promotionRuleId,
+            Map<String, Object> inputData,
+            Map<String, List<ConditionDTO>> mapCondition,
+            Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
 
-    public PromotionScore evaluateRule(Long promotionRuleId, Map<String, Object> inputData, Map<String, List<ConditionDTO>> mapCondition, Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
-        // Step 1: Build rule tree
-        RuleNode rootNode = treeBuilder.buildTree(promotionRuleId, mapRuleCondition);
+        // Step 1: Build TẤT CẢ root nodes (depth=0)
+        List<RuleNode> rootNodes = treeBuilder.buildRootNodes(promotionRuleId, mapRuleCondition);
 
         // Step 2: Prepare values (includeChildren expansion)
         EvaluationContext context = prepareEvaluationContext(
                 inputData, mapCondition, mapRuleCondition.get(promotionRuleId));
 
-        // Step 3: Evaluate tree
-        EvaluationResult result = rootNode.evaluate(context);
+        // Step 3: Evaluate TẤT CẢ roots và tính tổng score
+        List<EvaluationResult> rootResults = new ArrayList<>();
+        int totalScore = 0;
 
-        // Step 4: Return score
+        for (RuleNode rootNode : rootNodes) {
+            EvaluationResult result = rootNode.evaluate(context);
+            rootResults.add(result);
+
+            // Cộng score nếu root này pass
+            // Nếu root fail → score = 0, không ảnh hưởng tổng
+            totalScore += result.getScore();
+        }
+
+        // Step 4: Return tổng score
+        // Promotion passed = có ít nhất 1 root passed
+        boolean anyRootPassed = rootResults.stream().anyMatch(EvaluationResult::isPassed);
+
         return PromotionScore.builder()
                 .promotionRuleId(promotionRuleId)
-                .score(result.getScore())
-                .passed(result.isPassed())
-                .evaluationResult(result)
+                .score(totalScore)
+                .passed(anyRootPassed)
+                .rootResults(rootResults) // Lưu kết quả từng root
                 .build();
     }
 
-    private EvaluationContext prepareEvaluationContext(Map<String, Object> inputData, Map<String, List<ConditionDTO>> mapCondition, List<RuleConditionDTO> ruleConditions) {
+    private EvaluationContext prepareEvaluationContext(
+            Map<String, Object> inputData,
+            Map<String, List<ConditionDTO>> mapCondition,
+            List<RuleConditionDTO> ruleConditions) {
+
         EvaluationContext context = new EvaluationContext(inputData);
+
         // Prepare value cho từng RuleConditionDTO
-        for (RuleConditionDTO ruleConditionDTO : ruleConditions) {
-            if (ConditionConstants.itemType.condition.name().equalsIgnoreCase(ruleConditionDTO.getItemType())) {
-                ValuePreparationStrategy strategy = ValuePreparationStrategyFactory.getStrategy(ruleConditionDTO);
-                Object preparedValue = strategy.prepareValue(ruleConditionDTO, mapCondition);
-                context.setPreparedValue(ruleConditionDTO.getId(), preparedValue);
+        for (RuleConditionDTO condition : ruleConditions) {
+            if ("condition".equalsIgnoreCase(condition.getItemType())) {
+                ValuePreparationStrategy strategy = ValuePreparationStrategyFactory.getStrategy(condition);
+                Object preparedValue = strategy.prepareValue(condition, mapCondition);
+                context.setPreparedValue(condition.getId(), preparedValue);
             }
         }
+
         return context;
     }
 }

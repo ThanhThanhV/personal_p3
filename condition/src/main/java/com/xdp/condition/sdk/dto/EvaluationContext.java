@@ -12,12 +12,16 @@ public class EvaluationContext {
     private final Map<String, Object> inputValues;
     private final Map<Long, Object> preparedValues = new HashMap<>();
 
+    public EvaluationContext(Map<String, Object> inputValues) {
+        this.inputValues = inputValues;
+    }
+
     public Object getInputValue(String fieldKey) {
         return inputValues.get(fieldKey.replace("#", ""));
     }
 
-    public void setPreparedValue(Long ruleConditionId, Object value) {
-        preparedValues.put(ruleConditionId, value);
+    public void setPreparedValue(Long conditionId, Object value) {
+        preparedValues.put(conditionId, value);
     }
 
     public Object getPreparedValue(Long conditionId) {

@@ -8,25 +8,36 @@ import org.springframework.stereotype.Service;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class RuleTreeBuilder {
 
-    public RuleNode buildTree(Long promotionRuleId,
-                              Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
+    /**
+     * Build tất cả root nodes (depth = 0) cho một promotion
+     * Một promotion có thể có NHIỀU roots
+     */
+    public List<RuleNode> buildRootNodes(Long promotionRuleId,
+                                         Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
         List<RuleConditionDTO> conditions = mapRuleCondition.get(promotionRuleId);
         if (conditions == null || conditions.isEmpty()) {
             throw new IllegalArgumentException("No conditions found for promotionRuleId: " + promotionRuleId);
         }
 
-        // Tìm root node (depth = 0)
-        RuleConditionDTO root = conditions.stream()
+        // Tìm TẤT CẢ root nodes (depth = 0)
+        List<RuleConditionDTO> roots = conditions.stream()
                 .filter(c -> c.getDepth() == 0)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No root condition found"));
+                .sorted(Comparator.comparing(RuleConditionDTO::getId))
+                .collect(Collectors.toList());
 
-        // Build từ root
-        return buildNode(root, conditions);
+        if (roots.isEmpty()) {
+            throw new IllegalArgumentException("No root conditions found for promotionRuleId: " + promotionRuleId);
+        }
+
+        // Build từng root thành RuleNode
+        return roots.stream()
+                .map(root -> buildNode(root, conditions))
+                .collect(Collectors.toList());
     }
 
     private RuleNode buildNode(RuleConditionDTO dto, List<RuleConditionDTO> allConditions) {
@@ -39,7 +50,7 @@ public class RuleTreeBuilder {
             List<RuleConditionDTO> children = allConditions.stream()
                     .filter(c -> dto.getId().equals(c.getParentId()))
                     .sorted(Comparator.comparing(RuleConditionDTO::getId))
-                    .toList();
+                    .collect(Collectors.toList());
 
             // Recursively build children
             for (RuleConditionDTO child : children) {
