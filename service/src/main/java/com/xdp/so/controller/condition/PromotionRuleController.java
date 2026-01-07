@@ -1,9 +1,9 @@
 package com.xdp.so.controller.condition;
 
+import com.xdp.condition.sdk.dto.PromotionRuleDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.scm_so.sdk.dto.PromotionRuleDTO;
 import com.xdp.so.service.condition.PromotionRuleService;
 import com.xdp.so.utils.ApplicationPermission;
 import lombok.RequiredArgsConstructor;

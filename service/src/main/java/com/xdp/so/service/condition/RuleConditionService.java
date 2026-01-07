@@ -1,8 +1,9 @@
 package com.xdp.so.service.condition;
 
-import com.xdp.scm_so.sdk.dto.RuleConditionDTO;
+import com.xdp.condition.sdk.dto.RuleConditionDTO;
 import com.xdp.so.model.condition.PromotionRule;
 import com.xdp.so.model.condition.RuleCondition;
+import com.xdp.so.repository.condition.PromotionRuleRepo;
 import com.xdp.so.repository.condition.RuleConditionRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,20 @@ public class RuleConditionService {
 
     @Autowired
     private RuleConditionRepo repo;
+    @Autowired
+    private PromotionRuleRepo promotionRuleRepo;
+
+    public void reRunSave(Long cid, Map<String,Object> request) {
+        List<Long> promotionRuleIds = new ArrayList<>();
+        if(request.get("ids") != null && request.get("ids") instanceof List<?> list){
+            promotionRuleIds.addAll(list.stream().map(item -> Long.parseLong(item.toString())).toList());
+        }
+        if(request.get("id") != null && request.get("id") instanceof Long id){
+            promotionRuleIds.add(id);
+        }
+        List<PromotionRule> list = promotionRuleRepo.findByCompanyIdAndIdIn(cid,promotionRuleIds);
+        list.forEach(this::saveMappingCondition);
+    }
 
     public void saveMappingCondition(PromotionRule promotionRule) {
         Map<String, Object> config = promotionRule.getConfigs();
@@ -24,7 +39,7 @@ public class RuleConditionService {
         if (config != null) {
             if (config.get("conditions") != null && config.get("conditions") instanceof List<?> conditions) {
                 conditions.forEach(object -> {
-                    recursiveChild(promotionRule.getId(), promotionRule.getId(), null, 0, (Map<String, Object>) object, mappings);
+                    recursiveChild(promotionRule.getCompanyId(), promotionRule.getId(), null, 0, (Map<String, Object>) object, mappings);
                 });
             }
         }

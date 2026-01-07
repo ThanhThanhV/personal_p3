@@ -1,6 +1,6 @@
 package com.xdp.so.repository.condition;
 
-import com.xdp.scm_so.sdk.dto.ConditionDTO;
+import com.xdp.condition.sdk.dto.ConditionDTO;
 import com.xdp.so.model.condition.Condition;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -94,7 +93,7 @@ public interface ConditionRepo extends JpaRepository<Condition, Long> {
                                @Param("search") String search,
                                @Param("status") Integer status);
 
-    @Query(value = "select new com.xdp.scm_so.sdk.dto.ConditionDTO(c.id,c.code,c.name,c.parentId,c.conditionType,c.application,ct.fieldKey) " +
+    @Query(value = "select new com.xdp.condition.sdk.dto.ConditionDTO(c.id,c.code,c.name,c.parentId,c.conditionType,c.application,ct.fieldKey) " +
             "from Condition c " +
             "inner join ConditionType ct on c.companyId = ct.companyId and c.application = ct.application and c.conditionType = ct.code " +
             "where c.companyId = :cid " +

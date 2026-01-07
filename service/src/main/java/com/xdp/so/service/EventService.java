@@ -1,9 +1,8 @@
 package com.xdp.so.service;
 
-import com.xdp.lib.dto.BaseResponse;
+import com.xdp.condition.sdk.dto.ConditionDTO;
 import com.xdp.lib.utils.HttpUtils;
 import com.xdp.lib.utils.MapperUtils;
-import com.xdp.scm_so.sdk.dto.ConditionDTO;
 import io.vertx.core.json.JsonObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;

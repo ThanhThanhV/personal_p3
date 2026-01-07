@@ -1,11 +1,11 @@
 package com.xdp.so.model.condition;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.condition.sdk.dto.PromotionRuleDTO;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.PromotionRuleDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;

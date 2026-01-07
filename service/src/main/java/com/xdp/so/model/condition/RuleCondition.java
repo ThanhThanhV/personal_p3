@@ -45,7 +45,7 @@ public class RuleCondition extends BaseEntity<Long> {
 
     public static RuleCondition of(Long companyId, Long promotionRuleId, Long parentId, Integer depth, Map<String, Object> condition) {
         String itemType = MapUtils.getString(condition, "itemType", "group");
-        Boolean isMultiple = MapUtils.getBoolean(condition, "isMultiple", false);
+        Boolean isMultiple = MapUtils.getBoolean(condition, "isMultiple", Boolean.FALSE);
         String valueType = MapUtils.getString(condition, "valueType", "string");
         RuleConditionBuilder builder = RuleCondition
                 .builder()
@@ -63,14 +63,14 @@ public class RuleCondition extends BaseEntity<Long> {
                 .valueKey(MapUtils.getString(condition, "valueKey"))
                 .valueType(valueType)
                 .value(MapUtils.toJsonValue(MapUtils.getString(condition, "value")))
-                .includeChildren(MapUtils.getBoolean(condition, "includeChildren"))
+                .includeChildren(MapUtils.getBoolean(condition, "includeChildren", Boolean.FALSE))
                 .isMultiple(isMultiple)
 //                .description(MapUtils.getString(condition,"description"))
                 .score(MapUtils.getInteger(condition, "score"));
         if (itemType.equals("group")) {
             builder.operator(MapUtils.getString(condition, "logicalOperator"));
         } else {
-            builder.operator(MapUtils.getString(condition, "compareOperator"));
+            builder.operator(MapUtils.getString(condition, "operator"));
         }
         return builder.build();
     }

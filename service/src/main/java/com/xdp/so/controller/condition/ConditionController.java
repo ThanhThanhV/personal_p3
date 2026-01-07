@@ -1,18 +1,15 @@
 package com.xdp.so.controller.condition;
 
+import com.xdp.condition.sdk.dto.ConditionDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.scm_so.sdk.dto.ConditionDTO;
-import com.xdp.scm_so.sdk.dto.ConditionTypeDTO;
 import com.xdp.so.service.condition.ConditionService;
 import com.xdp.so.utils.ApplicationPermission;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("condition")

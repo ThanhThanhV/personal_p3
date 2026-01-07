@@ -1,11 +1,9 @@
 package com.xdp.so.model.condition;
 
-import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.condition.sdk.dto.RuleActionDTO;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.RuleActionDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
@@ -13,7 +11,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.Map;
 
 @Entity
 @AllArgsConstructor
