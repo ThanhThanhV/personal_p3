@@ -40,7 +40,7 @@ public class GroupNode implements RuleNode {
         int totalScore = calculateScore(childResults, groupResult);
 
         return EvaluationResult.builder()
-                .conditionId(group.getId())
+                .ruleConditionId(group.getId())
                 .passed(groupResult)
                 .score(totalScore)
                 .expression(group.getExpression())

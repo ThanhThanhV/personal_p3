@@ -1,9 +1,276 @@
 package com.xdp.condition.sdk.utils;
 
+import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
+import lombok.Getter;
 
 public class ConditionConstants extends Constants {
     public enum itemType {
-        condition,group
+        condition, group
+    }
+
+    @Getter
+    public enum ValidationCode implements BusinessState {
+        // Common Data
+        data_not_found("0001", "common.data.not_found", "common.data.not_found"),
+        data_call_not_found("0002", "common.data.call.not_found", "common.data.call.not_found"),
+        data_error_when_query("0003", "common.data.error.when_query", "common.data.error.when_query"),
+        data_error_when_call_service("0004", "common.data.error.call_service", "common.data.error.call_service"),
+        data_save_error("0004", "common.data.save.error", "common.data.save.error"),
+        data_save_error_when_delete("0005", "common.data.error.when_delete", "common.data.error.when_delete"),
+        data_refresh_table_view("0006", "common.data.error.refresh.table_view", "common.data.error.refresh.table_view"),
+        data_approved("0007", "common.data.approved", "common.data.approved"),
+        data_has_closed("0008", "common.data.has_closed", "common.data.has_closed"),
+        // Not Change
+        not_change_application("1001", "common.validate.not_change.application", "common.validate.not_change.application"),
+        not_change_module("1002", "common.validate.not_change.module", "common.validate.not_change.module"),
+        not_change_code("1003", "common.validate.not_change.code", "common.validate.not_change.code"),
+        not_change_type("1004", "common.validate.not_change.type", "common.validate.not_change.type"),
+        not_change_category_type("1005", "common.validate.not_change.category_type", "common.validate.not_change.category_type"),
+        not_change_record("1006", "common.validate.not_change.record", "common.validate.not_change.record"),
+        not_change_task_type("1007", "common.validate.not_change.task_type", "common.validate.not_change.task_type"),
+        not_change_data("1008", "common.validate.not_change.data", "common.validate.not_change.data"),
+        not_change_status("1009", "common.validate.not_change.status", "common.validate.not_change.status"),
+        not_change_transaction_type("1010", "common.validate.not_change.transaction_type", "common.validate.not_change.transaction_type"),
+        not_change_document_code("1011", "common.validate.not_change.document_code", "common.validate.not_change.document_code"),
+        // Not Bank
+        not_blank_application("1101", "common.validate.not_blank.application", "common.validate.not_blank.application"),
+        not_blank_module("1102", "common.validate.not_blank.module", "common.validate.not_blank.module"),
+        not_blank_code("1103", "common.validate.not_blank.code", "common.validate.not_blank.code"),
+        not_blank_name("1104", "common.validate.not_blank.name", "common.validate.not_blank.name"),
+        not_blank_type("1105", "common.validate.not_blank.type", "common.validate.not_blank.type"),
+        not_blank_source("1106", "common.validate.not_blank.source", "common.validate.not_blank.source"),
+        not_blank_description("1107", "common.validate.not_blank.description", "common.validate.not_blank.description"),
+        not_blank_category_type("1108", "common.validate.not_blank.category_type", "common.validate.not_blank.category_type"),
+        not_blank_entity("1109", "common.validate.not_blank.entity", "common.validate.not_blank.entity"),
+        not_blank_entity_type("1110", "common.validate.not_blank.entity_type", "common.validate.not_blank.entity_type"),
+        not_blank_company_id("1111", "common.validate.not_blank.company_id", "common.validate.not_blank.company_id"),
+        not_blank_org_id("1112", "common.validate.not_blank.org_id", "common.validate.not_blank.org_id"),
+        not_blank_emp_id("1113", "common.validate.not_blank.emp_id", "common.validate.not_blank.emp_id"),
+        not_blank_ref_id("1114", "common.validate.not_blank.ref_id", "common.validate.not_blank.ref_id"),
+        not_blank_ref_type("1115", "common.validate.not_blank.ref_type", "common.validate.not_blank.ref_type"),
+        not_blank_group_id("1116", "common.validate.not_blank.group_id", "common.validate.not_blank.group_id"),
+        not_blank_request_id("1117", "common.validate.not_blank.request_id", "common.validate.not_blank.request_id"),
+        not_blank_observer_id("1118", "common.validate.not_blank.observer_id", "common.validate.not_blank.observer_id"),
+        not_blank_responsible_id("1119", "common.validate.not_blank.responsible_id", "common.validate.not_blank.responsible_id"),
+        not_blank_date("1120", "common.validate.not_blank.date", "common.validate.not_blank.date"),
+        not_blank_start_date("1121", "common.validate.not_blank.start_date", "common.validate.not_blank.start_date"),
+        not_blank_end_date("1122", "common.validate.not_blank.end_date", "common.validate.not_blank.end_date"),
+        not_blank_deadline("1123", "common.validate.not_blank.deadline", "common.validate.not_blank.deadline"),
+        // Not Found
+        not_found_type("1201", "common.validate.not_found.type", "common.validate.not_found.type"),
+        not_found_type_category("1202", "common.validate.not_found.type.category", "common.validate.not_found.type.category"),
+        not_found_entity_type("1203", "common.validate.not_found.entity_type", "common.validate.not_found.entity_type"),
+        not_found_ref_type("1204", "common.validate.not_found.ref_type", "common.validate.not_found.ref_type"),
+        not_found_task_type("1205", "common.validate.not_found.task_type", "common.validate.not_found.task_type"),
+        not_found_data("1206", "common.validate.not_found.data", "common.validate.not_found.data"),
+        not_found_company("1207", "common.validate.not_found.company", "common.validate.not_found.company"),
+        not_found_org("1208", "common.validate.not_found.org", "common.validate.not_found.org"),
+        not_found_employee("1209", "common.validate.not_found.employee", "common.validate.not_found.employee"),
+        not_found_status("1210", "common.validate.not_found.status", "common.validate.not_found.status"),
+        not_found_state("1211", "common.validate.not_found.state", "common.validate.not_found.state"),
+        not_found_application("1212", "common.validate.not_found.application", "common.validate.not_found.application"),
+        not_found_config_generate_code("1213", "common.validate.not_found.config.generate_code", "common.validate.not_found.config.generate_code"),
+        not_found_data_save("1214", "common.validate.not_found.data.save", "common.validate.not_found.data.save"),
+        not_found_data_delete("1215", "common.validate.not_found.data.delete", "common.validate.not_found.data.delete"),
+        not_found_data_parent("1216", "common.validate.not_found.data.parent", "common.validate.not_found.data.parent"),
+        // Not Support
+        not_support_status("1301", "common.validate.not_support.status", "common.validate.not_support.status"),
+        not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
+        not_support_state_alike("1303", "common.validate.not_support.state_alike", "common.validate.not_support.state_alike"),
+        // Exists
+        exists_code("1400", "common.validate.exists.code", "common.validate.exists.code"),
+        exists_data("1401", "common.validate.exists.data", "common.validate.exists.data"),
+        exists_data_detail("1402", "common.validate.exists.data_detail", "common.validate.exists.data_detail"),
+        // Request
+        request_invalid("1500", "common.validate.request.invalid", "common.validate.request.invalid"),
+        request_required("1501", "common.validate.request.required", "common.validate.request.required"),
+        request_in_workflow_or_finish("1502", "common.validate.request.workflow_or_finish", "common.validate.request.workflow_or_finish"),
+        // Format
+        format_field_code("1600", "common.validate.format.field_code", "common.validate.format.field_code"),
+        // Workflow
+        workflow_config_not_found("1700", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
+        workflow_config_not_blank_code("1701", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
+        workflow_config_not_blank_type("1702", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
+        // SO Header
+        so_header_not_found("3000", "so_header.validate.not_found", "so_header.validate.not_found"),
+        so_header_not_blank_trans_code("3101", "so_header.validate.not_blank.trans_code", "so_header.validate.not_blank.trans_code"),
+        so_header_not_blank_transaction("3102", "so_header.validate.not_blank.transaction", "so_header.validate.not_blank.transaction"),
+        so_header_not_blank_sales_style("3103", "so_header.validate.not_blank.sales_style", "so_header.validate.not_blank.sales_style"),
+        so_header_not_blank_exchange_rate("3104", "so_header.validate.not_blank.exchange_rate", "so_header.validate.not_blank.exchange_rate"),
+        so_header_not_blank_currency("3105", "so_header.validate.not_blank.currency", "so_header.validate.not_blank.currency"),
+        so_header_not_change_code("3200", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
+        // SO Transaction
+        so_transaction_not_found("4000", "so_transaction.validate.not_found", "so_transaction.validate.not_found"),
+        so_transaction_not_found_item_id("4001", "so_transaction.validate.not_found.item_id", "so_transaction.validate.not_found.item_id"),
+        so_transaction_not_blank_so_header_id("4100", "so_transaction.validate.not_blank.so_header_id", "so_transaction.validate.not_blank.po_header_id"),
+        so_transaction_not_blank_item_id("4101", "so_transaction.validate.not_blank.item_id", "so_transaction.validate.not_blank.item_id"),
+        so_transaction_not_blank_site_id("4102", "so_transaction.validate.not_blank.site_id", "so_transaction.validate.not_blank.site_id"),
+        so_transaction_not_blank_warehouse_id("4103", "so_transaction.validate.not_blank.warehouse_id", "so_transaction.validate.not_blank.warehouse_id"),
+        so_transaction_not_blank_unit("4104", "so_transaction.validate.not_blank.unit", "so_transaction.validate.not_blank.unit"),
+        so_transaction_not_blank_quantity("4105", "so_transaction.validate.not_blank.quantity", "so_transaction.validate.not_blank.quantity"),
+        so_transaction_not_change_so_header_id("4200", "so_transaction.validate.not_change.so_header_id", "so_transaction.validate.not_blank.so_header_id"),
+        so_transaction_not_change_code("4201", "so_transaction.validate.not_change.code", "so_transaction.validate.not_blank.code"),
+        so_transaction_check_exceed_delivered_quantity("4300", "so_transaction.validate.check_exceed.delivered_quantity", "so_transaction.validate.check_exceed.delivered_quantity"),
+        // DO Header
+        do_header_not_found("5000", "do_header.validate.not_found", "do_header.validate.not_found"),
+        do_header_not_blank_transaction("5100", "do_header.validate.not_blank.transaction", "do_header.validate.not_blank.transaction"),
+        do_header_not_blank_sales_style("5101", "do_header.validate.not_blank.sales_style", "do_header.validate.not_blank.sales_style"),
+        do_header_not_blank_exchange_rate("5102", "do_header.validate.not_blank.exchange_rate", "do_header.validate.not_blank.exchange_rate"),
+        do_header_not_blank_currency("5103", "do_header.validate.not_blank.currency", "do_header.validate.not_blank.currency"),
+        do_header_not_blank_trans_code("5104", "do_header.validate.not_blank.trans_code", "do_header.validate.not_blank.trans_code"),
+        do_header_not_blank_trans_type("5105", "do_header.validate.not_blank.trans_type", "do_header.validate.not_blank.trans_type"),
+        do_header_not_blank_trans_date("5106", "do_header.validate.not_blank.trans_date", "do_header.validate.not_blank.trans_date"),
+        do_header_not_blank_period("5107", "do_header.validate.not_blank.period", "do_header.validate.not_blank.period"),
+        do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
+        // SO Transaction
+        do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
+        do_transaction_not_found_item_id("6001", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),
+        do_transaction_not_blank_id("6100", "do_transaction.validate.not_blank.id", "do_transaction.validate.not_blank.id"),
+        do_transaction_not_blank_type("6101", "do_transaction.validate.not_blank.type", "do_transaction.validate.not_blank.type"),
+        do_transaction_not_blank_so_header_id("6102", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.so_header_id"),
+        do_transaction_not_blank_so_transaction_id("6103", "do_transaction.validate.not_blank.so_transaction_id", "do_transaction.validate.not_blank.so_transaction_id"),
+        do_transaction_not_blank_do_header_id("6104", "do_transaction.validate.not_blank.do_header_id", "do_transaction.validate.not_blank.do_header_id"),
+        do_transaction_not_blank_item_id("6105", "do_transaction.validate.not_blank.item_id", "do_transaction.validate.not_blank.item_id"),
+        do_transaction_not_blank_site_id("6106", "do_transaction.validate.not_blank.site_id", "do_transaction.validate.not_blank.site_id"),
+        do_transaction_not_blank_warehouse_id("6107", "do_transaction.validate.not_blank.warehouse_id", "do_transaction.validate.not_blank.warehouse_id"),
+        do_transaction_not_blank_unit("6108", "do_transaction.validate.not_blank.unit", "do_transaction.validate.not_blank.unit"),
+        do_transaction_not_blank_quantity("6109", "do_transaction.validate.not_blank.quantity", "do_transaction.validate.not_blank.quantity"),
+        do_transaction_not_change_do_header_id("6200", "do_transaction.validate.not_change.do_header_id", "do_transaction.validate.not_change.do_header_id"),
+        do_transaction_not_change_so_header_id("6201", "do_transaction.validate.not_change.so_header_id", "do_transaction.validate.not_change.so_header_id"),
+        do_transaction_not_change_so_transaction_id("6202", "do_transaction.validate.not_change.so_transaction_id", "do_transaction.validate.not_change.so_transaction_id"),
+        // Ref Usage
+        ref_usage_validate_not_found_source("7000", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
+        ref_usage_validate_not_found_item("7001", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
+        ref_usage_validate_not_found_item_exchange("7001", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
+        ref_usage_validate_not_blank_source_type("7100", "ref_usage.validate.not_blank.source_type", "ref_usage.validate.not_blank.source_type"),
+        ref_usage_validate_not_blank_source_code("7101", "ref_usage.validate.not_blank.source_code", "ref_usage.validate.not_blank.source_code"),
+        ref_usage_validate_not_blank_target_type("7102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),
+        ref_usage_validate_not_blank_target_code("7103", "ref_usage.validate.not_blank.target_code", "ref_usage.validate.not_blank.target_code"),
+        ref_usage_validate_check_value_quantity("7200", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        //
+        // Common validation codes
+        import_error("3000", "import_error", "import_error"),
+        not_found("3001", "not_found", "not_found"),
+        entity_not_found("3002", "entity_not_found", "entity_not_found"),
+        from_date_invalid("3003", "from_date_invalid", "from_date_invalid"),
+        to_date_invalid("3004", "to_date_invalid", "to_date_invalid"),
+        from_to_date_invalid("3005", "from_to_date_invalid", "from_to_date_invalid"),
+        item_price_date_invalid("3006", "item_price_date_invalid", "item_price_date_invalid"),
+        item_price_id_invalid("3007", "item_price_id_invalid", "item_price_id_invalid"),
+        item_price_code_invalid("3007", "item_price_code_invalid", "item_price_code_invalid"),
+        currency_invalid("3008", "currency_invalid", "currency_invalid"),
+        price_invalid("3009", "price_invalid", "price_invalid"),
+        code_invalid("3010", "code_invalid", "code_invalid"),
+        name_invalid("3011", "name_invalid", "name_invalid"),
+        condition_type_invalid("3012", "condition_type_invalid", "condition_type_invalid"),
+        condition_id_invalid("3013", "condition_id_invalid", "condition_id_invalid"),
+        condition_code_invalid("3014", "condition_code_invalid", "condition_code_invalid"),
+        discount_type_invalid("3015", "discount_type_invalid", "discount_type_invalid"),
+        discount_value_invalid("3016", "discount_value_invalid", "discount_value_invalid"),
+        condition_invalid("3017", "condition_invalid", "condition_invalid"),
+        status_is_not_draft("3018", "status_is_not_draft", "status_is_not_draft"),
+        discount_scope_invalid("3015", "discount_scope_invalid", "discount_scope_invalid"),
+        config_invalid("3019", "config_invalid", "config_invalid"),
+        price_condition_code_invalid("3020", "price_condition_code_invalid", "price_condition_code_invalid"),
+        code_is_existed("3021", "code_is_existed", "code_is_existed"),
+        group_tier_id_invalid("3022", "group_tier_id_invalid", "group_tier_id_invalid"),
+        entity_code_invalid("3023", "entity_code_invalid", "entity_code_invalid"),
+        group_tier_entity_invalid("3024", "group_tier_entity_invalid", "group_tier_entity_invalid"),
+        group_tier_entity_status_inactive_cant_change("3025", "group_tier_entity_status_inactive_cant_change", "group_tier_entity_status_inactive_cant_change"),
+        operator_support_invalid("3026", "operator_support_invalid", "operator_support_invalid"),
+        field_key_invalid("3027", "field_key_invalid", "field_key_invalid"),
+        cant_update_source_type_sync("3028", "cant_update_source_type_sync", "cant_update_source_type_sync"),
+        business_key_invalid("3029", "business_key_invalid", "business_key_invalid"),
+        condition_type_api_cant_not_create("3030", "condition_type_api_cant_not_create", "condition_type_api_cant_not_create"),
+
+        // Category validation codes
+        category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),
+        category_type_required("3003", "category_type_required", "category_type_required"),
+        category_code_required("3004", "category_code_required", "category_code_required"),
+        category_name_required("3005", "category_name_required", "category_name_required"),
+        // PurGroup validation codes
+        purgroup_type_code_exits("3006", "purgroup_type_code_exits", "purgroup_type_code_exits"),
+        purgroup_type_required("3007", "purgroup_type_required", "purgroup_type_required"),
+        purgroup_code_required("3008", "purgroup_code_required", "purgroup_code_required"),
+
+        // PurOrg validation codes
+        purorg_type_code_exits("3009", "purorg_type_code_exits", "purorg_type_code_exits"),
+        purorg_type_required("3010", "purorg_type_required", "purorg_type_required"),
+        purorg_code_required("3010", "purorg_code_required", "purorg_code_required"),
+
+        // Type validation codes
+        type_code_exits("3011", "type_code_exits", "type_code_exits"),
+        type_code_required("3012", "type_code_required", "type_code_required"),
+
+        // Workflow validation codes
+        type_required("3013", "type_required", "type_required"),
+        workflow_code_required("3014", "workflow_code_required", "workflow_code_required"),
+        entity_required("3015", "entity_required", "entity_required"),
+        config_duplicate("3016", "config_duplicate", "config_duplicate"),
+        not_found_config_workflow("3017", "not_found_config_workflow", "not_found_config_workflow"),
+
+        // CodeGenerator validation codes
+        invalid_code_pattern("3018", "invalid_code_pattern", "invalid_code_pattern"),
+        code_generator_already_exists("3019", "code_generator_already_exists", "code_generator_already_exists"),
+        generator_not_found("3021", "generator_not_found", "generator_not_found"),
+        dynamic_generator_exists_but_not_found("3022", "dynamic_generator_exists_but_not_found", "dynamic_generator_exists_but_not_found"),
+
+        // Calculator validation codes
+        calculator_method_not_found("3020", "calculator_method_not_found", "calculator_method_not_found"),
+
+        // Model validation codes
+        invalid_generator_type("3023", "invalid_generator_type", "invalid_generator_type"),
+        entity_cannot_be_null("3024", "entity_cannot_be_null", "entity_cannot_be_null"),
+        invalid_generator_state("3025", "invalid_generator_state", "invalid_generator_state"),
+        pattern_cannot_be_null("3026", "pattern_cannot_be_null", "pattern_cannot_be_null"),
+        invalid_sequence_config("3027", "invalid_sequence_config", "invalid_sequence_config"),
+
+        // DeliveryTerms validation codes
+        delivery_terms_type_code_exists("3028", "delivery_terms_type_code_exists", "delivery_terms_type_code_exists"),
+        delivery_terms_code_required("3029", "delivery_terms_code_required", "delivery_terms_code_required"),
+        delivery_terms_type_required("3030", "delivery_terms_type_required", "delivery_terms_type_required"),
+        delivery_terms_not_found("3031", "delivery_terms_not_found", "delivery_terms_not_found"),
+
+        // DistributionChannel validation codes
+        distribution_channel_type_code_exits("3032", "distribution_channel_type_code_exits", "distribution_channel_type_code_exits"),
+        distribution_channel_code_required("3033", "distribution_channel_code_required", "distribution_channel_code_required"),
+        distribution_channel_type_required("3034", "distribution_channel_type_required", "distribution_channel_type_required"),
+        distribution_channel_name_required("3035", "distribution_channel_name_required", "distribution_channel_name_required"),
+
+        // Division validation codes
+        division_type_code_exits("3036", "division_type_code_exits", "division_type_code_exits"),
+        division_code_required("3037", "division_code_required", "division_code_required"),
+        division_type_required("3038", "division_type_required", "division_type_required"),
+        division_name_required("3039", "division_name_required", "division_name_required"),
+
+        // SaleOrg validation codes
+        sale_org_type_code_exits("3040", "sale_org_type_code_exits", "sale_org_type_code_exits"),
+        sale_org_code_required("3041", "sale_org_code_required", "sale_org_code_required"),
+        sale_org_type_required("3042", "sale_org_type_required", "sale_org_type_required"),
+        sale_org_name_required("3043", "sale_org_name_required", "sale_org_name_required"),
+
+        // SoType validation codes
+        so_type_code_exits("3044", "so_type_code_exits", "so_type_code_exits"),
+        so_type_code_required("3045", "so_type_code_required", "so_type_code_required"),
+        so_type_name_required("3046", "so_type_name_required", "so_type_name_required"),
+
+
+        ;
+
+
+        String code;
+        String title;
+        String msg;
+
+        ValidationCode(String code, String title, String msg) {
+            this.code = code;
+            this.msg = msg;
+            this.title = title;
+        }
+
+        ValidationCode(String msg) {
+            this.msg = msg;
+        }
     }
 }

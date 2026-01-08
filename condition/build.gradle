@@ -4,7 +4,8 @@ apply plugin: 'maven-publish'
 dependencies {
     implementation 'com.xdp:ns-lib'
     implementation "com.xdp:ns-kafka"
-    implementation "com.xdp:config-share"
+//    implementation "com.xdp:config-share"
+    implementation "com.xdp:ns-permission"
     implementation "com.xdp:user-share"
     implementation 'com.xdp:ns-cache'
     implementation "com.xdp:ns-utils"
