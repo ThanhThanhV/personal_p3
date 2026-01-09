@@ -211,22 +211,41 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum ODOO {
-        WAREHOUSE("WHJB"), // Kho
-        SITE("MS");
+        WAREHOUSE("WHMS", "WHMS"),
+        SITE("MS", "MS"),
+        SELL("SELL", "SO-02"),
+        RETURN("RETURN", "SO-03");
 
         private final String value;
+        private final String type;
 
-        ODOO(String value) {
+        ODOO(String value, String type) {
             this.value = value;
+            this.type = type;
         }
 
         public static ODOO fromValue(String value) {
+            if (value == null) {
+                return null;
+            }
             for (ODOO odoo : ODOO.values()) {
-                if (odoo.getValue().equalsIgnoreCase(value)) {
+                if (odoo.value.equalsIgnoreCase(value)) {
                     return odoo;
                 }
             }
             throw new IllegalArgumentException("Không tìm thấy ODOO cho giá trị: " + value);
+        }
+
+        public static String getTypeByValue(String value) {
+            if (value == null) {
+                return null;
+            }
+            for (ODOO odoo : ODOO.values()) {
+                if (odoo.value.equalsIgnoreCase(value)) {
+                    return odoo.type;
+                }
+            }
+            return null;
         }
     }
 

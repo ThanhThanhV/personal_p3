@@ -21,9 +21,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -113,9 +114,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -182,9 +184,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -244,9 +247,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -259,9 +263,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -274,9 +279,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -310,5 +316,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                    OR (:id = 0 AND dh.processInstanceId = :processInstanceId))
             """)
     Optional<DoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
+
+    boolean existsAllByCompanyIdAndRefCode(Long cid, String refCode);
 
 }

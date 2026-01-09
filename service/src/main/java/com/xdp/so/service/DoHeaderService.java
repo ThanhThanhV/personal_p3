@@ -6,12 +6,16 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.ItemWarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
@@ -66,11 +70,12 @@ public class DoHeaderService
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<DoHeader> workflowService;
 
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final SharedItemAPI sharedItemAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
 
     final SiteClient siteClient;
     final WarehouseClient warehouseClient;
-    final ItemClient itemClient;
 
     final InventoryProcess inventoryProcess;
 
@@ -265,14 +270,29 @@ public class DoHeaderService
             );
         }
 
+        // Kiem tra du lieu ton tai chua
+        boolean checkExists = doHeaderRepo.existsAllByCompanyIdAndRefCode(context.getCompanyId(), dto.getRefCode());
+        if (checkExists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_change_code);
+        }
+
         // Create & save header
         DoHeader header = DoHeader.createByOdoo(context, dto);
         doHeaderRepo.save(header);
 
         // Preload & validate reference data (1 lan)
-        Map<String, ItemDTO> itemByCode = loadItems(context, transactionDTOs);
+        Set<Long> itemIds = new HashSet<>();
+        Map<String, ItemDTO> itemByCode = loadItems(context, transactionDTOs, itemIds);
         WarehouseDTO warehouse = loadWarehouse(context);
         SiteDTO site = loadSite(context);
+
+        // Du lieu Ton kho
+        ItemWarehouseSearch search = ItemWarehouseSearch.builder()
+                .siteIds(Set.of(site.getId()))
+                .warehouseIds(Set.of(warehouse.getId()))
+                .itemIds(itemIds)
+                .build();
+        Map<String, ItemWarehouseDTO> itemWarehouseDTOMap = sharedItemWarehouseAPI.getByMap(context, search);
 
         // Create transactions
         List<DoTransaction> transactions = transactionDTOs.stream()
@@ -473,6 +493,13 @@ public class DoHeaderService
         if (ObjectUtils.isEmpty(dto.getTransDate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_date);
         }
+        if (ObjectUtils.isNotEmpty(dto.getType())) {
+            String transCode = ApplicationConstants.ODOO.getTypeByValue(dto.getType());
+            dto.setTransCode(transCode);
+
+            // Validate du lieu TransType
+            validateAndBindTransactionType(context, dto);
+        }
     }
 
     private void validate(DoHeaderDTO dto) {
@@ -537,16 +564,23 @@ public class DoHeaderService
         return supportService.generateCode(context, ApplicationConstants.EntityType.do_header);
     }
 
-    private Map<String, ItemDTO> loadItems(RequestContext context, List<DoTransactionDTO> dtos) {
-        Set<String> itemCodes = dtos.stream()
+    private Map<String, ItemDTO> loadItems(RequestContext context, List<DoTransactionDTO> DTOs, Set<Long> itemIds) {
+        Set<String> itemCodes = DTOs.stream()
                 .map(DoTransactionDTO::getItemCode)
                 .collect(Collectors.toSet());
 
-        Map<String, ItemDTO> items = itemClient.getMapByCodes(context, itemCodes);
-        if (ObjectUtils.isEmpty(items)) {
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByCodes(context, itemCodes);
+
+        Map<String, ItemDTO> itemByMap = new HashMap<>();
+        itemDTOs.forEach(item -> {
+            itemIds.add(item.getId());
+            itemByMap.put(item.getCode(), item);
+        });
+
+        if (ObjectUtils.isEmpty(itemByMap)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item_id);
         }
-        return items;
+        return itemByMap;
     }
 
     private WarehouseDTO loadWarehouse(RequestContext context) {
