@@ -298,7 +298,7 @@ public class DoHeaderService
 
         // Create transactions
         List<DoTransaction> transactions = transactionDTOs.stream()
-                .map(data -> buildTransaction(context, header, data, itemByCode, warehouse, site))
+                .map(data -> buildTransaction(context, header, data, site, warehouse, itemByCode, itemWarehouseDTOMap))
                 .toList();
 
         // Save transactions
@@ -500,6 +500,7 @@ public class DoHeaderService
             if (ObjectUtils.isEmpty(periodCode)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_period);
             }
+            dto.setPeriod(periodCode);
         }
         if (ObjectUtils.isNotEmpty(dto.getType())) {
             String transCode = ApplicationConstants.ODOO.getTypeByValue(dto.getType());
@@ -611,18 +612,28 @@ public class DoHeaderService
             RequestContext context,
             DoHeader header,
             DoTransactionDTO dto,
-            Map<String, ItemDTO> itemByCode,
+            SiteDTO site,
             WarehouseDTO warehouse,
-            SiteDTO site
+            Map<String, ItemDTO> itemByCode,
+            Map<String, ItemWarehouseDTO> itemWarehouseDTOMap
     ) {
         DoTransaction transaction = DoTransaction.createByOdoo(context, header, dto);
 
-        if (!itemByCode.containsKey(transaction.getItemCode())) {
+        if (ObjectUtils.isEmpty(transaction.getUnit())) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.do_transaction_not_blank_unit
+            );
+        }
+
+        ItemDTO itemDTO = itemByCode.get(transaction.getItemCode());
+        if (ObjectUtils.isEmpty(itemDTO)) {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.do_transaction_not_found_item_id
             );
         }
 
+        transaction.setItemId(itemDTO.getId());
+        transaction.setItemName(itemDTO.getName());
         transaction.setWarehouseId(warehouse.getId());
         transaction.setSiteId(site.getId());
 
