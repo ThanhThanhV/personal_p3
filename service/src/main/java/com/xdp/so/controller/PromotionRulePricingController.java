@@ -12,7 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("rule-action")
+@RequestMapping("promotion-rule-pricing")
 public class PromotionRulePricingController {
     @Autowired
     private PromotionRulePricingService service;
