@@ -27,7 +27,7 @@ public interface RuleConditionRepo extends JpaRepository<RuleCondition, Long> {
     @Query(value = """
             select new com.xdp.condition.sdk.dto.RuleConditionDTO(r.id, r.parentId, r.promotionRuleId, r.itemType, r.sourceApplication,
                                                                r.sourceType, r.sourceCode, r.fieldKey, r.operator, r.valueKey, r.valueType,
-                                                               r.value, r.includeChildren, r.isMultiple, r.score, r.expression, r.depth)
+                                                               r.value, r.includeChildren, r.isMultiple, r.score, r.expression, r.depth,r.required)
             from RuleCondition r
             where r.promotionRuleId in (select distinct rc.promotionRuleId
                                         from RuleCondition rc
