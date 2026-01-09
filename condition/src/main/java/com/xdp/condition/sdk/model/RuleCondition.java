@@ -48,6 +48,8 @@ public class RuleCondition extends BaseEntity<Long> {
     private Integer score;
     @Column(columnDefinition = "text")
     private String expression;
+    @Builder.Default
+    private Boolean required = true; // TRUE = LOẠI nếu thiếu, FALSE = skip nếu thiếu
     private Integer depth;
 
 
@@ -74,7 +76,8 @@ public class RuleCondition extends BaseEntity<Long> {
                 .includeChildren(MapConditionUtils.getBoolean(condition, "includeChildren", Boolean.FALSE))
                 .isMultiple(isMultiple)
 //                .description(MapConditionUtils.getString(condition,"description"))
-                .score(MapConditionUtils.getInteger(condition, "score"));
+                .score(MapConditionUtils.getInteger(condition, "score"))
+                .required(MapConditionUtils.getBoolean(condition, "required", Boolean.TRUE));
         if (itemType.equals("group")) {
             builder.operator(MapConditionUtils.getString(condition, "logicalOperator"));
         } else {

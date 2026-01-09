@@ -17,8 +17,7 @@ public class RuleTreeBuilder {
      * Build tất cả root nodes (depth = 0) cho một promotion
      * Một promotion có thể có NHIỀU roots
      */
-    public List<RuleNode> buildRootNodes(Long promotionRuleId,
-                                         Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
+    public List<RuleNode> buildRootNodes(Long promotionRuleId, Map<Long, List<RuleConditionDTO>> mapRuleCondition) {
         List<RuleConditionDTO> conditions = mapRuleCondition.get(promotionRuleId);
         if (conditions == null || conditions.isEmpty()) {
             throw new IllegalArgumentException("No conditions found for promotionRuleId: " + promotionRuleId);
@@ -28,7 +27,7 @@ public class RuleTreeBuilder {
         List<RuleConditionDTO> roots = conditions.stream()
                 .filter(c -> c.getDepth() == 0)
                 .sorted(Comparator.comparing(RuleConditionDTO::getId))
-                .collect(Collectors.toList());
+                .toList();
 
         if (roots.isEmpty()) {
             throw new IllegalArgumentException("No root conditions found for promotionRuleId: " + promotionRuleId);
@@ -45,18 +44,15 @@ public class RuleTreeBuilder {
             return new ConditionNode(dto);
         } else if ("group".equalsIgnoreCase(dto.getItemType())) {
             GroupNode groupNode = new GroupNode(dto);
-
             // Tìm các children
             List<RuleConditionDTO> children = allConditions.stream()
                     .filter(c -> dto.getId().equals(c.getParentId()))
                     .sorted(Comparator.comparing(RuleConditionDTO::getId))
-                    .collect(Collectors.toList());
-
+                    .toList();
             // Recursively build children
             for (RuleConditionDTO child : children) {
                 groupNode.addChild(buildNode(child, allConditions));
             }
-
             return groupNode;
         } else {
             throw new IllegalArgumentException("Unknown itemType: " + dto.getItemType());

@@ -29,10 +29,12 @@ public class RuleConditionDTO {
     private Integer score;
     private String expression;
     private Integer depth;
+    @Builder.Default
+    private Boolean required = true; // TRUE = LOẠI nếu thiếu, FALSE = skip nếu thiếu
 
     public RuleConditionDTO(Long id, Long parentId, Long promotionRuleId, String itemType, String sourceApplication,
                             String sourceType, String sourceCode, String fieldKey, String operator, String valueKey, String valueType,
-                            String value, boolean includeChildren, boolean isMultiple, Integer score, String expression, Integer depth) {
+                            String value, boolean includeChildren, boolean isMultiple, Integer score, String expression, Integer depth, Boolean required) {
         this.id = id;
         this.parentId = parentId;
         this.promotionRuleId = promotionRuleId;
@@ -54,5 +56,6 @@ public class RuleConditionDTO {
         } else {
             this.value = MapConditionUtils.parseJsonSingle(value);
         }
+        this.required = required != null ? required : true;
     }
 }

@@ -4,12 +4,14 @@ import com.xdp.condition.sdk.dto.EvaluationContext;
 import com.xdp.condition.sdk.dto.EvaluationResult;
 import com.xdp.condition.sdk.dto.RuleConditionDTO;
 import com.xdp.condition.sdk.process.RuleNode;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import java.util.Collection;
 
+@Slf4j
 public class ConditionNode implements RuleNode {
     private final RuleConditionDTO condition;
     private final SpelExpressionParser parser = new SpelExpressionParser();
@@ -22,15 +24,9 @@ public class ConditionNode implements RuleNode {
     public EvaluationResult evaluate(EvaluationContext context) {
         try {
             // Validate có đủ dữ liệu không
-            String validationError = validateData(context);
+            EvaluationResult validationError = validateData(context);
             if (validationError != null) {
-                return EvaluationResult.builder()
-                        .ruleConditionId(condition.getId())
-                        .passed(false)
-                        .score(0)
-                        .expression(condition.getExpression())
-                        .errorMessage(validationError)
-                        .build();
+                return validationError;
             }
 
             // Prepare SpEL variables
@@ -43,40 +39,31 @@ public class ConditionNode implements RuleNode {
             Expression expression = parser.parseExpression(translatedExpression);
             Boolean result = expression.getValue(spelContext, Boolean.class);
 
-            return EvaluationResult.builder()
-                    .ruleConditionId(condition.getId())
-                    .passed(result != null && result)
-                    .score(result != null && result ? condition.getScore() : 0)
-                    .expression(condition.getExpression())
-                    .build();
+            return EvaluationResult.ofCondition(condition, result);
         } catch (Exception e) {
             // Bất kỳ lỗi gì → trả về false
-            return EvaluationResult.builder()
-                    .ruleConditionId(condition.getId())
-                    .passed(false)
-                    .score(0)
-                    .expression(condition.getExpression())
-                    .errorMessage(e.getMessage())
-                    .build();
+//            return EvaluationResult.builder()
+//                    .ruleConditionId(ruleCondition.getId())
+//                    .passed(false)
+//                    .score(0)
+//                    .expression(ruleCondition.getExpression())
+//                    .errorMessage(e.getMessage())
+//                    .build();
+            return EvaluationResult.failed(condition, true, e.getMessage());
         }
     }
 
-    /**
-     * Validate dữ liệu trước khi evaluate
-     * Nếu thiếu input → bỏ qua, đánh false luôn
-     */
-    private String validateData(EvaluationContext context) {
+    private EvaluationResult validateData(EvaluationContext context) {
         // Check input value (vế trái) - nếu null thì bỏ qua
         String fieldKey = condition.getFieldKey();
         Object inputValue = context.getInputValue(fieldKey);
         if (inputValue == null) {
-            return "Skip: No input value for field: " + fieldKey;
+            return EvaluationResult.skip(condition, "Skip: No input value for field: " + fieldKey);
         }
-
         // Check prepared value (vế phải) - nếu null thì bỏ qua
         Object preparedValue = context.getPreparedValue(condition.getId());
         if (preparedValue == null) {
-            return "Skip: No prepared value for condition: " + condition.getId();
+            return EvaluationResult.skip(condition, "Skip: No prepared value for condition: " + condition.getId());
         }
 
         return null; // Valid - có đủ dữ liệu
@@ -110,42 +97,39 @@ public class ConditionNode implements RuleNode {
         // Set giá trị từ input (vế trái)
         String fieldKey = condition.getFieldKey();
         Object inputValue = context.getInputValue(fieldKey);
-        spelContext.setVariable(fieldKey.replace("#",""), inputValue);
+        spelContext.setVariable(fieldKey.replace("#", ""), inputValue);
 
         // Set giá trị từ RuleCondition (vế phải) - đã xử lý includeChildren
         String valueKey = condition.getValueKey();
         Object preparedValue = context.getPreparedValue(condition.getId());
 
-        spelContext.setVariable(valueKey.replace("#",""), preparedValue);
-
+        // FIX: Đưa preparedValue trực tiếp vào variable, không wrap trong Map
+        String valueVarName = valueKey.replace("#", "");
+        spelContext.setVariable(valueVarName, preparedValue);
         return spelContext;
     }
 
-    // Helper class để wrap value
-    public static class ValueWrapper {
-        private final Object value;
-
-        public ValueWrapper(Object value) {
-            this.value = value;
-        }
-
-        public Object getValue() {
-            return value;
-        }
-
-        // Support contains() cho List/Collection
-        public boolean contains(Object item) {
-            if (value instanceof Collection) {
-                return ((Collection<?>) value).contains(item);
-            }
-            if (value != null && value.equals(item)) {
-                return true;
-            }
-            return false;
-        }
-    }
-
-    public int getScore() {
-        return condition.getScore() != null ? condition.getScore() : 0;
-    }
+//    // Helper class để wrap value
+//    public static class ValueWrapper {
+//        private final Object value;
+//
+//        public ValueWrapper(Object value) {
+//            this.value = value;
+//        }
+//
+//        public Object getValue() {
+//            return value;
+//        }
+//
+//        // Support contains() cho List/Collection
+//        public boolean contains(Object item) {
+//            if (value instanceof Collection) {
+//                return ((Collection<?>) value).contains(item);
+//            }
+//            if (value != null && value.equals(item)) {
+//                return true;
+//            }
+//            return false;
+//        }
+//    }
 }

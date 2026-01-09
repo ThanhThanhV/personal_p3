@@ -1,0 +1,91 @@
+package com.xdp.so.service;
+
+import com.xdp.condition.sdk.model.PromotionRule;
+import com.xdp.condition.sdk.repository.PromotionRuleRepo;
+import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
+import com.xdp.so.model.PromotionRulePricing;
+import com.xdp.so.repository.PromotionRulePricingRepo;
+import com.xdp.so.utils.ApplicationConstants;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+@Service
+public class PromotionRulePricingService {
+
+    @Autowired
+    private PromotionRulePricingRepo repo;
+    @Autowired
+    private PromotionRuleRepo promotionRuleRepo;
+
+    public PromotionRulePricingDTO get(RequestContext context, Long id) {
+        return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found)).toDTO();
+    }
+
+    public PromotionRulePricingDTO create(RequestContext context, PromotionRulePricingDTO request) {
+        valid(context, -1L, request);
+        PromotionRulePricing promotionRulePricing = PromotionRulePricing.of(context, request);
+        return repo.save(promotionRulePricing).toDTO();
+    }
+
+    public PromotionRulePricingDTO update(RequestContext context, Long id, PromotionRulePricingDTO request) {
+        valid(context, id, request);
+        PromotionRulePricing PromotionRulePricing = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found));
+        PromotionRulePricing.setType(request.getType());
+        PromotionRulePricing.setDescription(request.getDescription());
+        PromotionRulePricing.setDiscountType(request.getDiscountType());
+        PromotionRulePricing.setDiscountValue(request.getDiscountValue());
+        PromotionRulePricing.setItemGroup(request.getItemGroup());
+        PromotionRulePricing.setItemPriceId(request.getItemPriceId());
+        PromotionRulePricing.setModifiedDate(new Date());
+        PromotionRulePricing.setUpdateBy(context.getRequester());
+        return repo.save(PromotionRulePricing).toDTO();
+    }
+
+    public List<PromotionRulePricing> getList(RequestContext context, Long PromotionRulePricingId, String discountType, String type, Integer status) {
+        return repo.getList(context.getCompanyId(), PromotionRulePricingId, type, discountType, status);
+    }
+
+    public Page<PromotionRulePricing> getPage(RequestContext context, Long PromotionRulePricingId, String discountType, String type, Integer status, Pageable pageable) {
+        return repo.getPage(context.getCompanyId(), PromotionRulePricingId, type, discountType, status, pageable);
+    }
+
+    private void valid(RequestContext context, Long id, PromotionRulePricingDTO request) {
+        if (request.getType() == null) throw new BusinessException("type is required");
+        if (request.getPromotionRuleId() == null) throw new BusinessException("PromotionRuleId is required");
+        Optional<PromotionRule> optional = promotionRuleRepo.findByCompanyIdAndId(context.getCompanyId(), request.getPromotionRuleId());
+        if (optional.isEmpty()) throw new BusinessException("PromotionRulePricingId is invalid");
+        PromotionRule PromotionRule = optional.get();
+//        if (!PromotionRulePricing.getStatus().equals(ConditionConstants.ENTITY_DRAFT)){
+//            throw new BusinessException(ConditionConstants.ValidationCode.status_is_not_draft);
+//        }
+        switch (request.getType()) {
+            case "all": {
+                if (repo.existsByCompanyIdAndPromotionRuleIdAndTypeAll(context.getCompanyId(), request.getPromotionRuleId(), id)) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.promotion_rule_pricing_existed);
+                }
+                break;
+            }
+            case "group": {
+                if (repo.existsByCompanyIdAndPromotionRuleIdAndTypeGroup(context.getCompanyId(), request.getPromotionRuleId(), request.getItemGroup(), id)) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.promotion_rule_pricing_existed);
+                }
+                break;
+            }
+            case "item": {
+                if (repo.existsByCompanyIdAndPromotionRuleIdAndTypeItem(context.getCompanyId(), request.getPromotionRuleId(), request.getItemPriceId(), id)) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.promotion_rule_pricing_existed);
+                }
+                break;
+            }
+            default:
+                throw new BusinessException(ApplicationConstants.ValidationCode.promotion_rule_pricing_invalid);
+        }
+    }
+}

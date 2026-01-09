@@ -1,10 +1,11 @@
-package com.xdp.condition.sdk.model;
+package com.xdp.so.model;
 
-import com.xdp.condition.sdk.dto.RuleActionDTO;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
+import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -18,23 +19,20 @@ import java.util.Date;
 @SuperBuilder
 @Getter
 @Setter
-public class RuleAction extends PersistableEntity<Long> {
+public class PromotionRulePricing extends PersistableEntity<Long> {
     @Id
     private Long id;
     private Long promotionRuleId;
-    private String type; // all,group,item
-//    @Column(columnDefinition = "text")
-//    @Convert(converter = HashMapConverter.class)
-//    private Map<String, Object> configs;
+    private String type; // all,groupItem,item
     @Column(columnDefinition = "text")
     private String description;
-    private String discountType;
+    private String discountType; // percent|amount|fix
     private BigDecimal discountValue;
     private String itemGroup;
-    private Long ItemPriceId;
+    private Long itemPriceId;
 
-    public static RuleAction of(RequestContext context, RuleActionDTO request) {
-        return RuleAction.builder()
+    public static PromotionRulePricing of(RequestContext context, PromotionRulePricingDTO request) {
+        return PromotionRulePricing.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .promotionRuleId(request.getPromotionRuleId())
@@ -43,17 +41,17 @@ public class RuleAction extends PersistableEntity<Long> {
                 .discountType(request.getDiscountType())
                 .discountValue(request.getDiscountValue())
                 .itemGroup(request.getItemGroup())
-                .ItemPriceId(request.getItemPriceId())
+                .itemPriceId(request.getItemPriceId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .status(ConditionConstants.ENTITY_ACTIVE)
+                .status(ApplicationConstants.ENTITY_ACTIVE)
                 .createDate(new Date())
                 .modifiedDate(new Date())
                 .build();
     }
 
-    public RuleActionDTO toDTO(){
-        return RuleActionDTO.builder()
+    public PromotionRulePricingDTO toDTO(){
+        return PromotionRulePricingDTO.builder()
                 .id(getId())
                 .promotionRuleId(getPromotionRuleId())
                 .type(getType())
@@ -61,7 +59,7 @@ public class RuleAction extends PersistableEntity<Long> {
                 .discountType(getDiscountType())
                 .discountValue(getDiscountValue())
                 .itemGroup(getItemGroup())
-                .ItemPriceId(getItemPriceId())
+                .itemPriceId(getItemPriceId())
                 .companyId(getCompanyId())
                 .createBy(getCreateBy())
                 .createDate(getCreateDate())

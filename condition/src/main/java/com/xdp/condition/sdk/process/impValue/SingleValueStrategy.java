@@ -21,6 +21,7 @@ public class SingleValueStrategy implements ValuePreparationStrategy {
 
     Object convertByType(Object value, String valueType) {
         if (value == null) return null;
+
         switch (valueType.toLowerCase()) {
             case "number":
                 return value instanceof Number ? value : Double.parseDouble(value.toString());
