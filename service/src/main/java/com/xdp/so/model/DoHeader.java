@@ -58,6 +58,9 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 50)
     String refCode;
 
+    @Column(length = 50)
+    String relatedRef;
+
     // Kieu ban hang
     @Column(length = 30)
     String salesStyle;
@@ -197,6 +200,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .name(dto.getName())
                 .type(dto.getType())
                 .refCode(dto.getRefCode())
+                .relatedRef(dto.getRelatedRef())
                 .salesStyle(dto.getSalesStyle())
                 .transCode("ODOO")
                 .transType("ODOO")
