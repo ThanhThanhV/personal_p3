@@ -211,6 +211,7 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum ODOO {
+        VALUE_ODOO("ODOO", "ODOO"),
         WAREHOUSE("WHMS", "WHMS"),
         SITE("MS", "MS"),
         SELL("SELL", "SO-02"),
