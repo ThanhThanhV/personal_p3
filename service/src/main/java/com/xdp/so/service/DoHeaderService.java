@@ -275,7 +275,7 @@ public class DoHeaderService
         // Kiem tra du lieu ton tai chua
         boolean checkExists = doHeaderRepo.existsAllByCompanyIdAndRefCode(context.getCompanyId(), dto.getRefCode());
         if (checkExists) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_change_code);
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_exists_data);
         }
 
         // Create & save header
