@@ -619,6 +619,12 @@ public class DoHeaderService
     ) {
         DoTransaction transaction = DoTransaction.createByOdoo(context, header, dto);
 
+        if (ObjectUtils.isEmpty(transaction.getUnit())) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.do_transaction_not_blank_unit
+            );
+        }
+
         ItemDTO itemDTO = itemByCode.get(transaction.getItemCode());
         if (ObjectUtils.isEmpty(itemDTO)) {
             throw new BusinessException(
