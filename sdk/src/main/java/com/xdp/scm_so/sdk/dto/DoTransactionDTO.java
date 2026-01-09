@@ -62,8 +62,22 @@ public class DoTransactionDTO extends XDPBaseDTO {
     // Don gia
     BigDecimal unitCost;
 
+    // Thue
+    String taxCode;
+
+    // Gia truoc thue
+    BigDecimal amountBeforeTax;
+
+    // Gia sau thue
+    BigDecimal amountAfterTax;
+
+    // Giam gia, chiet khau
+    BigDecimal discount;
+
     // Tong tien = unitCost * quantity
     BigDecimal totalAmount;
+
+    BigDecimal totalTaxAmount;
 
     String description;
 

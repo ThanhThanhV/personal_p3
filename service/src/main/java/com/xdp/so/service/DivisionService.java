@@ -8,12 +8,12 @@ import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.DivisionRequest;
-import com.xdp.so.dto.response.BasePurGroup;
+import com.xdp.so.dto.response.BaseSoGroup;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.Division;
 import com.xdp.so.repository.DivisionRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -92,7 +92,7 @@ public class DivisionService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BasePurGroup> findByIds(RequestContext context, Set<Long> ids) {
+    public Stream<BaseSoGroup> findByIds(RequestContext context, Set<Long> ids) {
         return repo.findByIds(context.getCompanyId(), ids);
     }
 

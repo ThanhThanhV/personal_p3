@@ -1,13 +1,14 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_so.sdk.dto.SaleOrgDTO;
 import com.xdp.so.dto.request.SaleOrgRequest;
-import com.xdp.so.dto.response.BasePurOrg;
+import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.SaleOrg;
 import com.xdp.so.repository.SaleOrgRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.exceptions.BusinessException;
@@ -92,18 +93,28 @@ public class SaleOrgService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BasePurOrg> findByIds(RequestContext context, Set<Long> ids) {
+    public Stream<BaseSoOrg> findByIds(RequestContext context, Set<Long> ids) {
         return repo.findByIds(context.getCompanyId(), ids);
     }
 
     @Transactional(readOnly = true)
     public Page<SaleOrg> findByType(RequestContext context, String type, String keyword, Integer status, Pageable pageable) {
-        return repo.findByCompanyId(context.getCompanyId(), keyword, status, type, pageable);
+        return repo.search(context.getCompanyId(), keyword, status, type, pageable);
     }
 
     @Transactional(readOnly = true)
-    public Page<SaleOrg> getAll(RequestContext context, BasicSearch search, Pageable pageable) {
-        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#", pageable);
+    public Page<SaleOrg> search(RequestContext context, BasicSearch search, Pageable pageable) {
+        return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#", pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleOrg> getList(RequestContext context, BasicSearch search) {
+        return repo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#");
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleOrgDTO> getListBase(RequestContext context, Integer status, String type) {
+        return repo.getListBase(context.getCompanyId(), status, type);
     }
 
     private void sendMd(RequestContext context, SaleOrg saleOrg, String action) {

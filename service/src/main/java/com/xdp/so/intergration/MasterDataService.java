@@ -1,6 +1,9 @@
 package com.xdp.so.intergration;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.scm_inv.sdk.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.so.dto.md.TransactionTypeDto;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.HttpUtils;
@@ -8,8 +11,11 @@ import io.vertx.core.json.JsonObject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,8 +25,10 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class MasterDataService {
+
     @Value("${nspace.service.md.url}")
     public String uri;
+
     @Value("${nspace.service.md.headers}")
     public String headers;
 
@@ -28,11 +36,55 @@ public class MasterDataService {
 
     @Getter
     public enum ContextPath {
-        TRANSACTION_TYPE("/transaction-type/list?status=1");
+        TRANSACTION_TYPE("/erp/transaction-type/list?status=1"),
+        TRANSACTION_COA("/erp/trans-coa/list-trans-by-code/"),
+        CURRENCY("/unit/list?type=currency&status=1"),
+        ACCOUNTING("/erp/account/list?status=1"),
+        PERIOD_IS_OPEN("/erp/period/check-period-is-open"),
+        PERIOD_BY_DATE("/erp/period/get-period-by-date");
         final String path;
 
         ContextPath(String path) {
             this.path = path;
+        }
+    }
+
+    public Boolean checkPeriodIsOpen(RequestContext context, String module, Date date, boolean isThrow) {
+        try {
+            ApplicationConstants.MODULE_ID moduleType = ApplicationConstants.MODULE_ID.valueOf(module);
+
+            String url = String.format(
+                    "%s%s?moduleId=%d&date=%s",
+                    this.uri,
+                    ContextPath.PERIOD_IS_OPEN.getPath(),
+                    moduleType.getValue(),
+                    DateUtils.format(date, DateUtils.PATTERN_DATE_FORMAT_DMY)
+            );
+
+            JsonObject headersJson = new JsonObject(headers)
+                    .put("cid", context.getCompanyId())
+                    .put("uid", context.getRequester());
+
+            BaseResponse<Boolean> response = HttpUtils.internalGetRequest(url, headersJson, Boolean.class);
+
+            // false = đóng kỳ hoặc API trả null/false
+            boolean result = Boolean.TRUE.equals(response.getData());
+
+            if (isThrow && !result) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.data_has_closed_period);
+            }
+
+            return result;
+
+        } catch (Exception e) {
+            log.error("---> Error while checking period open: {}", e.getMessage(), e);
+
+            if (isThrow) {
+                // Lỗi API cũng coi là đóng kỳ
+                throw new BusinessException(ApplicationConstants.ValidationCode.data_has_closed_period);
+            }
+
+            return false; // không throw thì trả đóng kỳ
         }
     }
 
@@ -71,6 +123,21 @@ public class MasterDataService {
             }
         } catch (Exception ex) {
             log.error("Error when get from master data: {}", ex.getMessage());
+        }
+        return null;
+    }
+
+    public JsonObject fetchPeriod(RequestContext context, Date date) throws Exception {
+        String url = this.uri + ContextPath.PERIOD_BY_DATE.getPath();
+        JsonObject headerRequest = new JsonObject(headers);
+        headerRequest.put("cid", context.getCompanyId());
+        headerRequest.put("uid", context.getRequester());
+        JsonObject payload = new JsonObject();
+        payload.put("periodDate", date);
+        HttpEntity<?> httpEntity = HttpUtils.createRequestEntity(HttpMethod.POST, HttpUtils.of(headerRequest), payload);
+        BaseResponse<?> baseResponse = HttpUtils.internalRequest(url, HttpMethod.POST, httpEntity, Map.class);
+        if (baseResponse.isSuccess()) {
+            return JsonObject.mapFrom(baseResponse.getData());
         }
         return null;
     }

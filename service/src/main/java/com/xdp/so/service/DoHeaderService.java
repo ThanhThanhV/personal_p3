@@ -3,12 +3,28 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.TransactionTypeDTO;
+import com.xdp.md.sdk.shared.TransactionTypeSharedService;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.SiteClient;
+import com.xdp.scm_inv.sdk.client.WarehouseClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.ItemWarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
+import com.xdp.so.intergration.InventoryProcess;
+import com.xdp.so.intergration.MasterDataService;
 import com.xdp.so.model.DoHeader;
+import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.DoHeaderRepo;
 import com.xdp.so.repository.DoTransactionRepo;
@@ -18,9 +34,11 @@ import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.BusinessType;
+import com.xdp.so.utils.ApplicationConstants.ODOO;
 import com.xdp.so.utils.StringUtils;
 import com.xdp.so.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +46,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -52,10 +71,86 @@ public class DoHeaderService
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<DoHeader> workflowService;
 
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final SharedItemAPI sharedItemAPI;
+    final TransactionTypeSharedService transactionTypeSharedService;
+    final MasterDataService masterDataService;
+
+    final SiteClient siteClient;
+    final WarehouseClient warehouseClient;
+
+    final InventoryProcess inventoryProcess;
+
+    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+    public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
+        // Lay thong tin Header
+        DoHeaderDTO header = getById(context, headerId);
+        header.setSyncAuto(syncAuto);
+
+        // Lay thong tin Giao dich
+        List<DoTransactionDTO> transactions = doTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
+        header.setTransactions(transactions);
+
+        inventoryProcess.syncInventory(context, header);
+    }
+
+    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+    public void syncInventory(RequestContext context, DoHeaderDTO header) {
+        header.setSyncAuto(true);
+        inventoryProcess.syncInventory(context, header);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<DoHeaderDTO> getList(RequestContext context, DoHeaderSearch search) {
         return doHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
+    }
+
+    @Override
+    public List<DoHeaderDTO> export(RequestContext context, DoHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<DoHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = doHeaderRepo.getByIds(cid, headerIds, -1).toList();
+        } else {
+            headers = doHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getCustomerCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromDocumentDate(),
+                    search.getToDocumentDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(DoHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<DoTransactionDTO>> transactionByHeaderId =
+                doTransactionRepo
+                        .getByIds(cid, headerIds)
+                        .collect(Collectors.groupingBy(DoTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
     }
 
     @Override
@@ -72,11 +167,16 @@ public class DoHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(DoHeaderDTO.class, code));
     }
 
+    @Override
+    public TaskCountResponse countTask(RequestContext context) {
+        return doHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
     @Transactional(readOnly = true)
-    public Page<DoHeader> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
-        DoHeaderSearch.setDefaultData(search);
+    public Page<DoHeaderDTO> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
         return doHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTransCodes(),
                 search.getCustomerCodes(),
@@ -86,7 +186,9 @@ public class DoHeaderService
                 search.getToDocumentDate(),
                 search.getFromTotalAmount(),
                 search.getToTotalAmount(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }
@@ -147,9 +249,69 @@ public class DoHeaderService
     @Transactional
     public DoHeader create(RequestContext context, DoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
+        // Validate du lieu
         validate(dto);
+        // Validate du lieu TransType
+        validateAndBindTransactionType(context, dto);
         DoHeader entity = DoHeader.create(context, dto);
         return doHeaderRepo.save(entity);
+    }
+
+    @Transactional
+    public DoHeaderDTO createByOdoo(RequestContext context, DoHeaderDTO dto) throws Exception {
+        // Generate code
+        dto.setCode(generateCode(context, dto));
+
+        // Validate header
+        validateOdoo(context, dto);
+
+        List<DoTransactionDTO> transactionDTOs = dto.getTransactions();
+        if (ObjectUtils.isEmpty(transactionDTOs)) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.so_header_not_blank_transaction
+            );
+        }
+
+        // Kiem tra du lieu ton tai chua
+        boolean checkExists = doHeaderRepo.existsAllByCompanyIdAndRefCode(context.getCompanyId(), dto.getRefCode());
+        if (checkExists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_change_code);
+        }
+
+        // Create & save header
+        DoHeader header = DoHeader.createByOdoo(context, dto);
+        doHeaderRepo.save(header);
+
+        // Preload & validate reference data (1 lan)
+        Set<Long> itemIds = new HashSet<>();
+        Map<String, ItemDTO> itemByCode = loadItems(context, transactionDTOs, itemIds);
+        WarehouseDTO warehouse = loadWarehouse(context);
+        SiteDTO site = loadSite(context);
+
+        // Du lieu Ton kho
+        ItemWarehouseSearch search = ItemWarehouseSearch.builder()
+                .siteIds(Set.of(site.getId()))
+                .warehouseIds(Set.of(warehouse.getId()))
+                .itemIds(itemIds)
+                .build();
+        Map<String, ItemWarehouseDTO> itemWarehouseDTOMap = sharedItemWarehouseAPI.getByMap(context, search);
+
+        // Create transactions
+        List<DoTransaction> transactions = transactionDTOs.stream()
+                .map(data -> buildTransaction(context, header, data, itemByCode, warehouse, site))
+                .toList();
+
+        // Save transactions
+        doTransactionRepo.saveAll(transactions);
+
+        // Build result
+        DoHeaderDTO result = buildResult(header, transactions);
+        result.setOdoo(true);
+
+        // Sync inventory
+        syncInventory(context, result);
+
+        return result;
     }
 
     @Transactional
@@ -320,6 +482,34 @@ public class DoHeaderService
         return result;
     }
 
+    private void validateOdoo(RequestContext context, DoHeaderDTO dto) throws Exception {
+        if (ObjectUtils.isEmpty(dto.getRefCode())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_ref_code);
+        }
+        if (ObjectUtils.isEmpty(dto.getCurrency())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_currency);
+        }
+        if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_exchange_rate);
+        }
+        if (ObjectUtils.isEmpty(dto.getTransDate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_trans_date);
+        } else {
+            JsonObject period = masterDataService.fetchPeriod(context, dto.getTransDate());
+            String periodCode = ObjectUtils.isNotEmpty(period) ? period.getString("code") : null;
+            if (ObjectUtils.isEmpty(periodCode)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_period);
+            }
+        }
+        if (ObjectUtils.isNotEmpty(dto.getType())) {
+            String transCode = ApplicationConstants.ODOO.getTypeByValue(dto.getType());
+            dto.setTransCode(transCode);
+
+            // Validate du lieu TransType
+            validateAndBindTransactionType(context, dto);
+        }
+    }
+
     private void validate(DoHeaderDTO dto) {
         validateRequired(dto.getTransCode(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
     }
@@ -352,15 +542,101 @@ public class DoHeaderService
         }
     }
 
-    public String generateCode(RequestContext context, DoHeaderDTO dto) {
-        return supportService.generateCode(context, ApplicationConstants.EntityType.do_header);
-    }
-
     private void validateHasTransaction(RequestContext context, Long headerId) {
         boolean exists = doTransactionRepo.existsByCompanyIdAndHeaderId(context.getCompanyId(), headerId);
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
         }
+    }
+
+    private void validateAndBindTransactionType(RequestContext context, DoHeaderDTO dto) {
+        TransactionTypeDTO typeDTO = transactionTypeSharedService.getByCode(
+                context.getCompanyId(),
+                context.getRequester(),
+                dto.getTransCode()
+        );
+
+        if (ObjectUtils.isEmpty(typeDTO)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_validate_not_found_transaction_type);
+        }
+
+        String type = typeDTO.getType();
+        if (StringUtils.isBlank(type)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_validate_not_found_trans_code);
+        }
+
+        dto.setTransType(type);
+    }
+
+    public String generateCode(RequestContext context, DoHeaderDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.do_header);
+    }
+
+    private Map<String, ItemDTO> loadItems(RequestContext context, List<DoTransactionDTO> DTOs, Set<Long> itemIds) {
+        Set<String> itemCodes = DTOs.stream()
+                .map(DoTransactionDTO::getItemCode)
+                .collect(Collectors.toSet());
+
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByCodes(context, itemCodes);
+
+        Map<String, ItemDTO> itemByMap = new HashMap<>();
+        itemDTOs.forEach(item -> {
+            itemIds.add(item.getId());
+            itemByMap.put(item.getCode(), item);
+        });
+
+        if (ObjectUtils.isEmpty(itemByMap)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item_id);
+        }
+        return itemByMap;
+    }
+
+    private WarehouseDTO loadWarehouse(RequestContext context) {
+        return Optional.ofNullable(
+                        warehouseClient.getMapByCodes(context, Set.of(ODOO.WAREHOUSE.getValue()))
+                                .get(ODOO.WAREHOUSE.getValue())
+                )
+                .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_warehouse));
+    }
+
+    private SiteDTO loadSite(RequestContext context) {
+        return Optional.ofNullable(
+                        siteClient.getMapByCodes(context, Set.of(ODOO.SITE.getValue()))
+                                .get(ODOO.SITE.getValue())
+                )
+                .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_site));
+    }
+
+    private DoTransaction buildTransaction(
+            RequestContext context,
+            DoHeader header,
+            DoTransactionDTO dto,
+            Map<String, ItemDTO> itemByCode,
+            WarehouseDTO warehouse,
+            SiteDTO site
+    ) {
+        DoTransaction transaction = DoTransaction.createByOdoo(context, header, dto);
+
+        if (!itemByCode.containsKey(transaction.getItemCode())) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.do_transaction_not_found_item_id
+            );
+        }
+
+        transaction.setWarehouseId(warehouse.getId());
+        transaction.setSiteId(site.getId());
+
+        return transaction;
+    }
+
+    private DoHeaderDTO buildResult(DoHeader header, List<DoTransaction> transactions) {
+        DoHeaderDTO result = MapperUtils.copy(header, new DoHeaderDTO());
+        result.setTransactions(
+                transactions.stream()
+                        .map(t -> MapperUtils.copy(t, new DoTransactionDTO()))
+                        .toList()
+        );
+        return result;
     }
 
     @Override

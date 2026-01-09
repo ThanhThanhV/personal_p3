@@ -84,7 +84,36 @@ public class SaleOrgController {
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(saleOrgService.getAll(RequestContext.of(cid, uid), search, pageable));
+            return ResponseUtils.handlerSuccess(saleOrgService.search(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/list")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getList(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody BasicSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(saleOrgService.getList(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/list-base")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getList(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestParam(name = "status",defaultValue = "1") Integer status,
+            @RequestParam(name = "type",defaultValue = "#") String type
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(saleOrgService.getListBase(RequestContext.of(cid, uid), status,type));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

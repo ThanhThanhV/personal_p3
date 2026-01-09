@@ -1,0 +1,163 @@
+package com.xdp.so.service;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.so.dto.request.SoGroupRequest;
+import com.xdp.so.dto.response.BaseSoGroup;
+import com.xdp.so.dto.search.BasicSearch;
+import com.xdp.so.model.Involve;
+import com.xdp.so.model.SoGroup;
+import com.xdp.so.repository.SoGroupRepo;
+import com.xdp.so.utils.ApplicationConstants;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@Slf4j
+public class SoGroupService {
+    @Autowired
+    private SoGroupRepo repo;
+
+
+    @Autowired
+    private InvolveService involveService;
+
+    @Transactional(readOnly = true)
+    public void checkExists(RequestContext context, SoGroupRequest request) {
+        repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(SoGroup -> {
+            throw new BusinessException(ApplicationConstants.ValidationCode.type_code_exits);
+        });
+    }
+
+    private void valid(SoGroupRequest request) {
+        /*if (StringUtils.isEmpty(request.getType())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.SoGroup_type_required);
+        }*/
+        if (StringUtils.isEmpty(request.getCode())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_code);
+        }
+    }
+
+    @Transactional
+    public SoGroup create(RequestContext context, SoGroupRequest request) {
+        valid(request);
+        checkExists(context, request);
+        SoGroup soGroup = repo.save(SoGroup.of(context, request));
+        involveService.saveAll(Involve.of(context, SoGroup.class.getName(), soGroup.getId(), request.getInvolves()));
+        return soGroup;
+    }
+
+    @Transactional
+    public SoGroup update(RequestContext context, Long id, SoGroupRequest request) throws Exception {
+        SoGroup SoGroup = findById(context, id);
+        valid(request);
+        SoGroup.updateFrom(context, request);
+        SoGroup updatedSoGroup = repo.save(SoGroup);
+        involveService.updateInvolves(context, request);
+        return updatedSoGroup;
+    }
+
+    @Transactional
+    public SoGroup disable(RequestContext context, Long id) {
+        return changeStatus(context, id, ApplicationConstants.ENTITY_INACTIVE);
+    }
+
+    @Transactional
+    public SoGroup changeStatus(RequestContext context, Long id, Integer status) {
+        SoGroup SoGroup = findById(context, id);
+        SoGroup.changeStatus(context, status);
+        return  repo.save(SoGroup);
+    }
+
+    @Transactional
+    public SoGroup enable(RequestContext context, Long id) {
+        return changeStatus(context, id, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public SoGroup findById(RequestContext context, Long id) {
+        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SoGroup> search(RequestContext context, BasicSearch search, Pageable pageable) {
+        return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoGroup> findByParentId(RequestContext context, Long parentId) {
+        return repo.findByCompanyIdAndParentIdAndStatus(context.getCompanyId(), parentId, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BaseSoGroup> findByIds(RequestContext context, Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return repo.findByIds(context.getCompanyId(), ids).collect(Collectors.toList());
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<String> getCodes(RequestContext context, String type, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return repo.getCode(context.getCompanyId(), type, codes);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoGroup> getByCodes(RequestContext context, String type, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return repo.getGroupByCodes(context.getCompanyId(), type, codes).collect(Collectors.toList());
+    }
+
+
+    @Transactional
+    public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<SoGroupRequest> SoGroupRequests) throws Exception {
+        Map<String, Object> result = new HashMap<>();
+        List<SoGroup> created = new ArrayList<>();
+        List<SoGroup> updated = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+
+        for (SoGroupRequest request : SoGroupRequests) {
+            try {
+                request.setType(type);
+                if (forceUpdate) {
+                    // Try to find existing by code and type
+                    Optional<SoGroup> existing = repo.findByCompanyIdAndTypeAndCode(requestContext.getCompanyId(), type, request.getCode());
+                    if (existing.isPresent()) {
+                        SoGroup SoGroup = existing.get();
+                        SoGroup.updateFrom(requestContext, request);
+                        updated.add(repo.save(SoGroup));
+                    } else {
+                        created.add(repo.save(SoGroup.of(requestContext, request)));
+                    }
+                } else {
+                    created.add(repo.save(SoGroup.of(requestContext, request)));
+                }
+            } catch (Exception e) {
+                log.error("Error importing SoGroup: {}", request.getCode(), e);
+                errors.add("Error importing " + request.getCode() + ": " + e.getMessage());
+            }
+        }
+
+
+        result.put("created", created.size());
+        result.put("updated", updated.size());
+        result.put("errors", errors);
+        return result;
+    }
+}

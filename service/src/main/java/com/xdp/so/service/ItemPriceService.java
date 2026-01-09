@@ -7,7 +7,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.model.ItemPrice;
 import com.xdp.so.repository.ItemPriceRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -42,6 +42,8 @@ public class ItemPriceService {
 
     public ItemPrice update(RequestContext context, Long id, ItemPrice request) {
         ItemPrice itemPrice = findById(context, id);
+        if (!itemPrice.getStatus().equals(ApplicationConstants.STATUS_NEW))
+            throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);
         itemPrice.setCurrency(request.getCurrency());
         itemPrice.setPrice(request.getPrice());
         itemPrice.setType(request.getType());
@@ -73,7 +75,7 @@ public class ItemPriceService {
             throw new BusinessException(ApplicationConstants.ValidationCode.currency_invalid);
         if (itemPrice.getPrice() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.price_invalid);
-        else if(itemPrice.getPrice().compareTo(BigDecimal.ZERO) <= 0)
+        else if (itemPrice.getPrice().compareTo(BigDecimal.ZERO) <= 0)
             throw new BusinessException(ApplicationConstants.ValidationCode.price_invalid);
         if (itemPrice.getType() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.type_required);
@@ -87,7 +89,7 @@ public class ItemPriceService {
                 if (itemPrice.getToDate().before(itemPrice.getFromDate()))
                     throw new BusinessException(ApplicationConstants.ValidationCode.from_to_date_invalid);
             }
-            if (repo.checkExistItemPricePeriod(context.getCompanyId(), itemPrice.getItemId(), id != null ? id : -1, itemPrice.getFromDate(), itemPrice.getToDate())) {
+            if (repo.checkExistItemPricePeriod(context.getCompanyId(), itemPrice.getItemId(), id != null ? id : -1, itemPrice.getFromDate(), itemPrice.getToDate(), itemPrice.getCurrency())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.item_price_date_invalid);
             }
         }

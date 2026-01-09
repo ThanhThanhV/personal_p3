@@ -37,17 +37,17 @@ public class Involve extends BaseEntity<Long> {
     private String involveId;
     //follower, direct, manager
     private String role;
+    private String entity;
     private Long entityId;
-
     /**
      * request structure: {role_code: [userId 1, userId 2]}
      * example: {"follower":["user01","user02"],"manager":["user3"]}
      */
-    public static List<Involve> of(RequestContext context, Long entityId, Map<String, Set<String>> request) {
+    public static List<Involve> of(RequestContext context,String entity, Long entityId, Map<String, List<String>> request) {
         List<Involve> involves = new ArrayList<>();
         request.forEach((role, roleInvolves) -> {
             roleInvolves.forEach(involve -> {
-                involves.add(Involve.builder().createDate(new Date()).companyId(context.getCompanyId()).
+                involves.add(Involve.builder().createDate(new Date()).companyId(context.getCompanyId()).entity(entity).
                         entityId(entityId).role(role).involveId(involve).build());
             });
         });

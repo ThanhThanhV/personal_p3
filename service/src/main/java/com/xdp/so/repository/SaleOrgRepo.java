@@ -1,6 +1,7 @@
 package com.xdp.so.repository;
 
-import com.xdp.so.dto.response.BasePurOrg;
+import com.xdp.scm_so.sdk.dto.SaleOrgDTO;
+import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.model.SaleOrg;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -26,9 +27,9 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
 
     Optional<SaleOrg> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select new com.xdp.so.dto.response.BasePurOrg(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
+    @Query("select new com.xdp.so.dto.response.BaseSoOrg(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
             " from SaleOrg c where c.companyId = :cid and c.id in :ids ")
-    Stream<BasePurOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+    Stream<BaseSoOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("SELECT c FROM SaleOrg c " +
             "WHERE c.companyId = :companyId " +
@@ -39,11 +40,40 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
             "AND (-1 = :status OR c.status = :status) " +
             "AND (:type = '#' OR c.type = :type) " +
             "ORDER BY c.createDate DESC")
-    Page<SaleOrg> findByCompanyId(
+    Page<SaleOrg> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("status") Integer status,
             @Param("type") String type,
             Pageable pageable
+    );
+
+    @Query("SELECT c " +
+            "FROM SaleOrg c " +
+            "WHERE c.companyId = :companyId " +
+            "AND (LOWER(CONCAT( " +
+            "       COALESCE(c.code, ''), " +
+            "       COALESCE(c.name, ''))) " +
+            "   LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#') " +
+            "AND (:status = -1 OR c.status = :status) " +
+            "AND (:type = '#' OR c.type = :type) " +
+            "ORDER BY c.createDate DESC")
+    List<SaleOrg> getList(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("type") String type
+    );
+
+    @Query("SELECT new com.xdp.scm_so.sdk.dto.SaleOrgDTO(c.id,c.parentId,c.code,c.name,c.type,c.status) " +
+            "FROM SaleOrg c " +
+            "WHERE c.companyId = :companyId " +
+            "AND (:status = -1 OR c.status = :status) " +
+            "AND (:type = '#' OR c.type = :type) " +
+            "ORDER BY c.createDate DESC")
+    List<SaleOrgDTO> getListBase(
+            @Param("companyId") Long companyId,
+            @Param("status") Integer status,
+            @Param("type") String type
     );
 }

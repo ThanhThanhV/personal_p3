@@ -29,6 +29,10 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     String type;
 
+    String refCode;
+
+    String relatedRef;
+
     // Kieu ban hang
     String salesStyle;
 
@@ -96,9 +100,13 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     String state;
 
+    boolean syncAuto;
+
+    boolean odoo;
+
     List<DoTransactionDTO> transactions;
 
-    public DoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
+    public DoHeaderDTO(Long id, String code, String name, String type, String refCode, String relatedRef, String salesStyle, String transCode, String transType,
                        Date transDate, String transaction, String period, String customerCode, String contractNo,
                        String documentNo, Date documentDate, String currency, String exchangeType, Date exchangeRateEffectDate,
                        Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus,
@@ -109,6 +117,8 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.code = code;
         this.name = name;
         this.type = type;
+        this.refCode = refCode;
+        this.relatedRef = relatedRef;
         this.salesStyle = salesStyle;
         this.transCode = transCode;
         this.transType = transType;

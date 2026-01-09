@@ -1,7 +1,6 @@
 package com.xdp.so.dto.search;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -27,13 +26,14 @@ public class SoHeaderSearch extends BasicSearch {
     @Builder.Default
     Set<String> soHeaderCodes = Set.of("#");
 
+    @Builder.Default
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromShippingDate;
+    Date fromShippingDate = new Date(0);
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -58,46 +58,11 @@ public class SoHeaderSearch extends BasicSearch {
     }
 
     public void setFromTotalAmount(BigDecimal fromTotalAmount) {
-        this.fromTotalAmount = fromTotalAmount == null ? BigDecimal.valueOf(-1) : fromTotalAmount;
+        this.fromTotalAmount = ObjectUtils.isEmpty(fromTotalAmount) ? BigDecimal.valueOf(-1) : fromTotalAmount;
     }
 
     public void setToTotalAmount(BigDecimal toTotalAmount) {
-        this.toTotalAmount = toTotalAmount == null ? BigDecimal.valueOf(-1) : toTotalAmount;
-    }
-
-    public static void setDefaultData(SoHeaderSearch search) {
-        String defaultValue = ApplicationConstants.Symbol.HASHTAG.getValue();
-
-        if (search == null) {
-            search = SoHeaderSearch.builder().build();
-        }
-
-        // keyword
-        if (search.getKeyword() == null || search.getKeyword().isEmpty()) {
-            search.setKeyword(defaultValue);
-        } else {
-            search.setKeyword(search.getKeyword().toLowerCase());
-        }
-
-        // TransTypes
-        if (ObjectUtils.isEmpty(search.getTransCodes())) {
-            search.setTransCodes(Set.of(defaultValue));
-        }
-
-        // Status
-        if (ObjectUtils.isEmpty(search.getStatuses())) {
-            search.setStatuses(Set.of(-1));
-        }
-
-        // fromTotalAmount
-        if (ObjectUtils.isNotEmpty(search.getFromTotalAmount())) {
-            search.setFromTotalAmount(BigDecimal.valueOf(-1));
-        }
-
-        // toTotalAmount
-        if (ObjectUtils.isNotEmpty(search.getToTotalAmount())) {
-            search.setToTotalAmount(BigDecimal.valueOf(-1));
-        }
+        this.toTotalAmount = ObjectUtils.isEmpty(toTotalAmount) ? BigDecimal.valueOf(-1) : toTotalAmount;
     }
 
 }

@@ -19,6 +19,10 @@ public class ApplicationConstants extends Constants {
     public static final Integer ENTITY_ACTIVE = 1;
     public static final Integer ENTITY_INACTIVE = 0;
 
+    public enum PriceConditionMappingType {
+        condition, itemPrice, loyaltyGroup
+    }
+
     public enum ReaderType {
         excel, rest, list
     }
@@ -47,6 +51,15 @@ public class ApplicationConstants extends Constants {
      */
     public enum TransactionType {
         LOT, ADJUSTMENT
+    }
+
+    public enum RuleActionType {
+        DISCOUNT_ITEM_PRICE,
+        BUY_X_GET_Y_FREE
+    }
+
+    public enum DiscountItemPriceType {
+        PERCENT, AMOUNT, FIXED, GIFT
     }
 
     public enum Command {
@@ -197,6 +210,46 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum ODOO {
+        WAREHOUSE("WHMS", "WHMS"),
+        SITE("MS", "MS"),
+        SELL("SELL", "SO-02"),
+        RETURN("RETURN", "SO-03");
+
+        private final String value;
+        private final String type;
+
+        ODOO(String value, String type) {
+            this.value = value;
+            this.type = type;
+        }
+
+        public static ODOO fromValue(String value) {
+            if (value == null) {
+                return null;
+            }
+            for (ODOO odoo : ODOO.values()) {
+                if (odoo.value.equalsIgnoreCase(value)) {
+                    return odoo;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy ODOO cho giá trị: " + value);
+        }
+
+        public static String getTypeByValue(String value) {
+            if (value == null) {
+                return null;
+            }
+            for (ODOO odoo : ODOO.values()) {
+                if (odoo.value.equalsIgnoreCase(value)) {
+                    return odoo.type;
+                }
+            }
+            return null;
+        }
+    }
+
+    @Getter
     public enum KeyMapper {
         id("id"), code("code"), states("states"), isInit("isInit"), isComplete("isComplete"), to("to"), subject("subject"), content("content"), title("title"),
         from("from"), cid("cid"), application("application"), refId("refId"), refType("refType"), web("web"), email("email"), status("status"), type("type"),
@@ -296,6 +349,9 @@ public class ApplicationConstants extends Constants {
         workflow_config_not_blank_type("1702", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // SO Header
         so_header_not_found("3000", "so_header.validate.not_found", "so_header.validate.not_found"),
+        so_header_validate_not_found_transaction("3001", "so_header.validate.not_found.transaction", "so_header.validate.not_found.transaction"),
+        so_header_validate_not_found_transaction_type("3002", "so_header.validate.not_found.transaction_type", "so_header.validate.not_found.transaction_type"),
+        so_header_validate_not_found_trans_code("3003", "so_header.validate.not_found.trans_code", "so_header.validate.not_found.trans_code"),
         so_header_not_blank_trans_code("3101", "so_header.validate.not_blank.trans_code", "so_header.validate.not_blank.trans_code"),
         so_header_not_blank_transaction("3102", "so_header.validate.not_blank.transaction", "so_header.validate.not_blank.transaction"),
         so_header_not_blank_sales_style("3103", "so_header.validate.not_blank.sales_style", "so_header.validate.not_blank.sales_style"),
@@ -316,6 +372,9 @@ public class ApplicationConstants extends Constants {
         so_transaction_check_exceed_delivered_quantity("4300", "so_transaction.validate.check_exceed.delivered_quantity", "so_transaction.validate.check_exceed.delivered_quantity"),
         // DO Header
         do_header_not_found("5000", "do_header.validate.not_found", "do_header.validate.not_found"),
+        do_header_validate_not_found_transaction("5001", "do_header.validate.not_found.transaction", "do_header.validate.not_found.transaction"),
+        do_header_validate_not_found_transaction_type("5002", "do_header.validate.not_found.transaction_type", "do_header.validate.not_found.transaction_type"),
+        do_header_validate_not_found_trans_code("5003", "do_header.validate.not_found.trans_code", "do_header.validate.not_found.trans_code"),
         do_header_not_blank_transaction("5100", "do_header.validate.not_blank.transaction", "do_header.validate.not_blank.transaction"),
         do_header_not_blank_sales_style("5101", "do_header.validate.not_blank.sales_style", "do_header.validate.not_blank.sales_style"),
         do_header_not_blank_exchange_rate("5102", "do_header.validate.not_blank.exchange_rate", "do_header.validate.not_blank.exchange_rate"),
@@ -324,10 +383,13 @@ public class ApplicationConstants extends Constants {
         do_header_not_blank_trans_type("5105", "do_header.validate.not_blank.trans_type", "do_header.validate.not_blank.trans_type"),
         do_header_not_blank_trans_date("5106", "do_header.validate.not_blank.trans_date", "do_header.validate.not_blank.trans_date"),
         do_header_not_blank_period("5107", "do_header.validate.not_blank.period", "do_header.validate.not_blank.period"),
+        do_header_not_blank_ref_code("5108", "do_header.validate.not_blank.ref_code", "do_header.validate.not_blank.ref_code"),
         do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item_id("6001", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),
+        do_transaction_not_found_warehouse("6001", "do_transaction.validate.not_found.warehouse", "do_transaction.validate.not_found.warehouse"),
+        do_transaction_not_found_site("6001", "do_transaction.validate.not_found.site", "do_transaction.validate.not_found.site"),
         do_transaction_not_blank_id("6100", "do_transaction.validate.not_blank.id", "do_transaction.validate.not_blank.id"),
         do_transaction_not_blank_type("6101", "do_transaction.validate.not_blank.type", "do_transaction.validate.not_blank.type"),
         do_transaction_not_blank_so_header_id("6102", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.so_header_id"),
@@ -342,14 +404,23 @@ public class ApplicationConstants extends Constants {
         do_transaction_not_change_so_header_id("6201", "do_transaction.validate.not_change.so_header_id", "do_transaction.validate.not_change.so_header_id"),
         do_transaction_not_change_so_transaction_id("6202", "do_transaction.validate.not_change.so_transaction_id", "do_transaction.validate.not_change.so_transaction_id"),
         // Ref Usage
-        ref_usage_validate_not_found_source("7000", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
-        ref_usage_validate_not_found_item("7001", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
-        ref_usage_validate_not_found_item_exchange("7001", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
-        ref_usage_validate_not_blank_source_type("7100", "ref_usage.validate.not_blank.source_type", "ref_usage.validate.not_blank.source_type"),
-        ref_usage_validate_not_blank_source_code("7101", "ref_usage.validate.not_blank.source_code", "ref_usage.validate.not_blank.source_code"),
-        ref_usage_validate_not_blank_target_type("7102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),
-        ref_usage_validate_not_blank_target_code("7103", "ref_usage.validate.not_blank.target_code", "ref_usage.validate.not_blank.target_code"),
-        ref_usage_validate_check_value_quantity("7200", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        ref_usage_validate_not_found("9000", "ref_usage.validate.not_found", "ref_usage.validate.not_found"),
+        ref_usage_validate_not_found_source("9001", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
+        ref_usage_validate_not_found_source_with_key("9002", "ref_usage.validate.not_found.source_with_key", "ref_usage.validate.not_found.source_with_key"),
+        ref_usage_validate_not_found_item("9003", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
+        ref_usage_validate_not_found_item_with_id("9004", "ref_usage.validate.not_found.item_with_id", "ref_usage.validate.not_found.item_with_id"),
+        ref_usage_validate_not_found_item_with_code("9005", "ref_usage.validate.not_found.item_with_code", "ref_usage.validate.not_found.item_with_code"),
+        ref_usage_validate_not_found_item_exchange("9006", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
+        ref_usage_validate_not_blank_source_type("9100", "ref_usage.validate.not_blank.source_type", "ref_usage.validate.not_blank.source_type"),
+        ref_usage_validate_not_blank_source_code("9101", "ref_usage.validate.not_blank.source_code", "ref_usage.validate.not_blank.source_code"),
+        ref_usage_validate_not_blank_target_type("9102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),
+        ref_usage_validate_not_blank_target_code("9103", "ref_usage.validate.not_blank.target_code", "ref_usage.validate.not_blank.target_code"),
+        ref_usage_validate_not_blank_target_item("9104", "ref_usage.validate.not_blank.target_item", "ref_usage.validate.not_blank.target_item"),
+        ref_usage_validate_exists_data("9200", "ref_usage_validate.exists.data", "ref_usage_validate.exists.data"),
+        ref_usage_validate_exists_data_with_key("9201", "ref_usage_validate.exists.data.with.key", "ref_usage_validate.exists.data.with.key"),
+        ref_usage_validate_check_value_quantity("9300", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        ref_usage_validate_check_value_remain_quantity("9302", "ref_usage.validate.check_value.remain_quantity", "ref_usage.validate.check_value.remain_quantity"),
+        ref_usage_validate_check_value_cancel_overflow("9303", "ref_usage.validate.check_value.cancel_overflow", "ref_usage.validate.check_value.cancel_overflow"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
@@ -374,6 +445,19 @@ public class ApplicationConstants extends Constants {
         status_is_not_draft("3018", "status_is_not_draft", "status_is_not_draft"),
         discount_scope_invalid("3015", "discount_scope_invalid", "discount_scope_invalid"),
         config_invalid("3019", "config_invalid", "config_invalid"),
+        price_condition_code_invalid("3020", "price_condition_code_invalid", "price_condition_code_invalid"),
+        code_is_existed("3021", "code_is_existed", "code_is_existed"),
+        group_tier_id_invalid("3022", "group_tier_id_invalid", "group_tier_id_invalid"),
+        entity_code_invalid("3023", "entity_code_invalid", "entity_code_invalid"),
+        group_tier_entity_invalid("3024", "group_tier_entity_invalid", "group_tier_entity_invalid"),
+        group_tier_entity_status_inactive_cant_change("3025", "group_tier_entity_status_inactive_cant_change", "group_tier_entity_status_inactive_cant_change"),
+        operator_support_invalid("3026", "operator_support_invalid", "operator_support_invalid"),
+        field_key_invalid("3027", "field_key_invalid", "field_key_invalid"),
+        cant_update_source_type_sync("3028", "cant_update_source_type_sync", "cant_update_source_type_sync"),
+        business_key_invalid("3029", "business_key_invalid", "business_key_invalid"),
+        condition_type_api_cant_not_create("3030", "condition_type_api_cant_not_create", "condition_type_api_cant_not_create"),
+        promotion_rule_pricing_invalid("3031", "promotion_rule_pricing_invalid", "promotion_rule_pricing_invalid"),
+        promotion_rule_pricing_existed("3032", "promotion_rule_pricing_existed", "promotion_rule_pricing_existed"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),

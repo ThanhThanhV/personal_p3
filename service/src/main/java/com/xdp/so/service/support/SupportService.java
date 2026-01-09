@@ -4,7 +4,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.MdServiceShare;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;

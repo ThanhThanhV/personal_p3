@@ -17,6 +17,7 @@ import java.util.Map;
 public class CategoryRequest {
     private Long id;
     private Long parentId;
+    private String parentCode;
     private String name;
     private String code;
     private String type;

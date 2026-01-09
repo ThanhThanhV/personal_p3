@@ -6,7 +6,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.so.dto.projection.DoTransactionProjection;
-import com.xdp.so.utils.MapUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -72,8 +72,22 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     // Don gia
     BigDecimal unitCost;
 
+    // Thue
+    String taxCode;
+
+    // Gia truoc thue
+    BigDecimal amountBeforeTax;
+
+    // Gia sau thue
+    BigDecimal amountAfterTax;
+
+    // Giam gia, chiet khau
+    BigDecimal discount;
+
     // Tong tien = unitCost * quantity
     BigDecimal totalAmount;
+
+    BigDecimal totalTaxAmount;
 
     String description;
 
@@ -113,7 +127,12 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .unit(p.getUnit())
                 .quantity(p.getQuantity())
                 .unitCost(p.getUnitCost())
+                .taxCode(p.getTaxCode())
+                .amountBeforeTax(p.getAmountBeforeTax())
+                .amountAfterTax(p.getAmountAfterTax())
+                .discount(p.getDiscount())
                 .totalAmount(p.getTotalAmount())
+                .totalTaxAmount(p.getTotalTaxAmount())
                 .description(p.getDescription())
                 // Info Audit
                 .companyId(p.getCompanyId())
@@ -130,7 +149,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Double quantity, BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
+                            BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -148,7 +168,12 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
+        this.taxCode = taxCode;
+        this.amountBeforeTax = amountBeforeTax;
+        this.amountAfterTax = amountAfterTax;
+        this.discount = discount;
         this.totalAmount = totalAmount;
+        this.totalTaxAmount = totalTaxAmount;
         this.description = description;
 
         // Audit
@@ -173,7 +198,12 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
+                .taxCode(dto.getTaxCode())
+                .amountBeforeTax(dto.getAmountBeforeTax())
+                .amountAfterTax(dto.getAmountAfterTax())
+                .discount(dto.getDiscount())
                 .totalAmount(BigDecimal.valueOf(dto.getQuantity() * dto.getUnitCost().doubleValue()))
+                .totalTaxAmount(dto.getTotalTaxAmount())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -193,7 +223,12 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
+        this.setTaxCode(dto.getTaxCode());
+        this.setAmountBeforeTax(dto.getAmountBeforeTax());
+        this.setAmountAfterTax(dto.getAmountAfterTax());
+        this.setDiscount(dto.getDiscount());
         this.setTotalAmount(BigDecimal.valueOf(dto.getQuantity() * dto.getUnitCost().doubleValue()));
+        this.setTotalTaxAmount(dto.getTotalTaxAmount());
         this.setDescription(dto.getDescription());
 
         // Audit
