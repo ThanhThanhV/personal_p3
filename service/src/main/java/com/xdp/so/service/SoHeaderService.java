@@ -3,6 +3,8 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.TransactionTypeDTO;
+import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.SoHeaderDTO;
@@ -53,11 +55,58 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final WorkflowService<SoHeader> workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final TransactionTypeSharedService transactionTypeSharedService;
 
     @Override
     @Transactional(readOnly = true)
     public List<SoHeaderDTO> getList(RequestContext context, SoHeaderSearch search) {
         return soHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
+    }
+
+    @Override
+    public List<SoHeaderDTO> export(RequestContext context, SoHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<SoHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = soHeaderRepo.getByIds(cid, headerIds).toList();
+        } else {
+            headers = soHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromShippingDate(),
+                    search.getToShippingDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(SoHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<SoTransactionDTO>> transactionByHeaderId =
+                soTransactionRepo
+                        .getByIds(cid, headerIds)
+                        .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
     }
 
     @Override
@@ -196,7 +245,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     @Transactional
     public SoHeader create(RequestContext context, SoHeaderDTO dto) {
         dto.setCode(generateCode(context, dto));
+        // Validate du lieu
         validate(dto);
+        // Validate du lieu TransType
+        validateAndBindTransactionType(context, dto);
         SoHeader entity = SoHeader.create(context, dto);
         return soHeaderRepo.save(entity);
     }
@@ -257,7 +309,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         soRequest.setShowError(false);
         soRequest.setRestore(restore);
         soRequest.setTransactions(soTransactionDTOs);
-        sharedItemWarehouseAPI.processInventoryBySoTransaction(context.getCompanyId(), context.getRequester(), soRequest);
+        sharedItemWarehouseAPI.processInventoryBySoTransaction(context, soRequest);
     }
 
     @Transactional
@@ -282,7 +334,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         try {
             // Xu ly ton kho
-            processSoTransactionWithWarehouse(context, id, false);
+            // processSoTransactionWithWarehouse(context, id, false);
 
             // Gui Workflow (Co the fail)
             SoHeader result = workflowService.startRequest(
@@ -296,18 +348,18 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             entity = result;
 
         } catch (Exception ex) {
-            hasError = true;
+            // hasError = true;
             log.error("---> SoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         } finally {
-            if (hasError) {
+            /*if (hasError) {
                 // Rollback ItemWarehouse
                 try {
                     processSoTransactionWithWarehouse(context, id, true);
                 } catch (Exception exWare) {
                     log.error("---> Rollback Item Warehouse ---> FAILED: {}", exWare.getMessage(), exWare);
                 }
-            }
+            }*/
         }
 
         return entity;
@@ -404,8 +456,23 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
-    public String generateCode(RequestContext context, SoHeaderDTO dto) {
-        return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);
+    private void validateAndBindTransactionType(RequestContext context, SoHeaderDTO dto) {
+        TransactionTypeDTO typeDTO = transactionTypeSharedService.getByCode(
+                context.getCompanyId(),
+                context.getRequester(),
+                dto.getTransCode()
+        );
+
+        if (ObjectUtils.isEmpty(typeDTO)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_validate_not_found_transaction_type);
+        }
+
+        String type = typeDTO.getType();
+        if (StringUtils.isBlank(type)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_header_validate_not_found_trans_code);
+        }
+
+        dto.setTransType(type);
     }
 
     private void validateHasTransaction(RequestContext context, Long headerId) {
@@ -417,6 +484,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
         }
+    }
+
+    public String generateCode(RequestContext context, SoHeaderDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);
     }
 
     @Transactional(readOnly = true)

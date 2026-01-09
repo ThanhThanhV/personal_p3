@@ -25,7 +25,8 @@ import java.util.Set;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @Table(indexes = {
-        @Index(name = "po_group_idx", columnList = "companyId, parentId"),
+        @Index(name = "so_group_idx", columnList = "companyId, parentId"),
+        @Index(name = "so_group_code_idx", columnList = "companyId, code"),
 })
 @SuperBuilder
 @IdClass(Identity.class)
@@ -44,7 +45,7 @@ public class SoGroup extends PersistableEntity<Long> {
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "jsonb")
-    private Map<String, Set<String>> involves;
+    private Map<String, List<String>> involves;
 
     public static SoGroup of(RequestContext context, SoGroupRequest dto) {
         return SoGroup.builder()

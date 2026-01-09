@@ -1,6 +1,7 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.config.share.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -155,6 +156,37 @@ public class DoTransaction extends PersistableEntity<Long> {
         base.setHeaderId(header.getId());
         base.setHeaderCode(header.getCode());
         return base;
+    }
+
+    public static DoTransaction createByOdoo(RequestContext context, DoHeader header, DoTransactionDTO transaction) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return DoTransaction.builder()
+                .id(id)
+                .code(Optional.ofNullable(header.getCode()).orElse(String.valueOf(id)))
+                .headerId(header.getId())
+                .headerCode(header.getCode())
+                .itemId(transaction.getItemId())
+                .itemCode(transaction.getItemCode())
+                .itemName(transaction.getItemName())
+                .siteId(transaction.getSiteId())
+                .warehouseId(transaction.getWarehouseId())
+                .unit(transaction.getUnit())
+                .quantity(transaction.getQuantity())
+                .unitCost(transaction.getUnitCost())
+                .taxCode(transaction.getTaxCode())
+                .amountBeforeTax(transaction.getAmountBeforeTax())
+                .amountAfterTax(transaction.getAmountAfterTax())
+                .discount(transaction.getDiscount())
+                .totalAmount(BigDecimal.valueOf(transaction.getQuantity() * transaction.getUnitCost().doubleValue()))
+                .totalTaxAmount(transaction.getTotalTaxAmount())
+                // Info Audit
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(Constants.ENTITY_ACTIVE)
+                .build();
     }
 
     /*public static DoTransactionDTO create(RequestContext context, SoTransactionDTO soTransactionDTO) {

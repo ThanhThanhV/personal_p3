@@ -24,24 +24,24 @@ import java.util.Set;
 public class SoGroupController {
 
     @Autowired
-    private SoGroupService purGroupService;
+    private SoGroupService soGroupService;
 
     @PostMapping
-    @Operation(summary = "Create new purGroup")
+    @Operation(summary = "Create new soGroup")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @Valid @RequestBody SoGroupRequest request) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.create(RequestContext.of(companyId, requester), request));
+            return ResponseUtils.handlerSuccess(soGroupService.create(RequestContext.of(companyId, requester), request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @PostMapping("/import/{type}")
-    @Operation(summary = "Import purGroup list")
+    @Operation(summary = "Import soGroup list")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> importData(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
@@ -50,14 +50,14 @@ public class SoGroupController {
             @RequestParam(value = "force", defaultValue = "0") boolean forceUpdate,
             @Valid @RequestBody List<SoGroupRequest> requests) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.importList(RequestContext.of(companyId, requester), forceUpdate, type, requests));
+            return ResponseUtils.handlerSuccess(soGroupService.importList(RequestContext.of(companyId, requester), forceUpdate, type, requests));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update existing purGroup")
+    @Operation(summary = "Update existing soGroup")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
@@ -65,99 +65,99 @@ public class SoGroupController {
             @PathVariable Long id,
             @Valid @RequestBody SoGroupRequest request) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.update(RequestContext.of(companyId, requester), id, request));
+            return ResponseUtils.handlerSuccess(soGroupService.update(RequestContext.of(companyId, requester), id, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @PutMapping("/{id}/enable")
-    @Operation(summary = "Enable purGroup")
+    @Operation(summary = "Enable soGroup")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @PathVariable Long id) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.enable(RequestContext.of(companyId, requester), id));
+            return ResponseUtils.handlerSuccess(soGroupService.enable(RequestContext.of(companyId, requester), id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Disable purGroup")
+    @Operation(summary = "Disable soGroup")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> disable(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @PathVariable Long id) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.disable(RequestContext.of(companyId, requester), id));
+            return ResponseUtils.handlerSuccess(soGroupService.disable(RequestContext.of(companyId, requester), id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get purGroup by ID")
+    @Operation(summary = "Get soGroup by ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @PathVariable Long id) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.findById(RequestContext.of(companyId, requester), id));
+            return ResponseUtils.handlerSuccess(soGroupService.findById(RequestContext.of(companyId, requester), id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @GetMapping("/search")
-    @Operation(summary = "Search purGroups")
+    @PostMapping("/search")
+    @Operation(summary = "Search soGroups")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
-            @ModelAttribute BasicSearch search,
+            @RequestBody BasicSearch search,
             Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.search(RequestContext.of(companyId, requester), search, pageable));
+            return ResponseUtils.handlerSuccess(soGroupService.search(RequestContext.of(companyId, requester), search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @GetMapping("/parent/{parentId}")
-    @Operation(summary = "Get purGroups by parent ID")
+    @Operation(summary = "Get soGroups by parent ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByParentId(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @PathVariable Long parentId) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.findByParentId(RequestContext.of(companyId, requester), parentId));
+            return ResponseUtils.handlerSuccess(soGroupService.findByParentId(RequestContext.of(companyId, requester), parentId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @PostMapping("/bulk")
-    @Operation(summary = "Get purGroups by IDs")
+    @Operation(summary = "Get soGroups by IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @RequestBody Set<Long> ids) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.findByIds(RequestContext.of(companyId, requester), ids));
+            return ResponseUtils.handlerSuccess(soGroupService.findByIds(RequestContext.of(companyId, requester), ids));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @PostMapping("/codes")
-    @Operation(summary = "Get purGroup codes")
+    @Operation(summary = "Get soGroup codes")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getCodes(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
@@ -165,14 +165,14 @@ public class SoGroupController {
             @RequestParam String type,
             @RequestBody Set<String> codes) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.getCodes(RequestContext.of(companyId, requester), type, codes));
+            return ResponseUtils.handlerSuccess(soGroupService.getCodes(RequestContext.of(companyId, requester), type, codes));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
     @PostMapping("/bycodes")
-    @Operation(summary = "Get purGroups by codes")
+    @Operation(summary = "Get soGroups by codes")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCodes(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
@@ -180,7 +180,7 @@ public class SoGroupController {
             @RequestParam String type,
             @RequestBody Set<String> codes) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.getByCodes(RequestContext.of(companyId, requester), type, codes));
+            return ResponseUtils.handlerSuccess(soGroupService.getByCodes(RequestContext.of(companyId, requester), type, codes));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

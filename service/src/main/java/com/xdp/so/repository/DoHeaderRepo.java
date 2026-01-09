@@ -20,16 +20,16 @@ import java.util.stream.Stream;
 public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
-            SELECT doh
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
             FROM DoHeader doh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = doh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE doh.companyId = :cid
                  AND (
                         LOWER(CONCAT(
@@ -54,11 +54,25 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND (
                     :statusWork = -1
                     OR (:statusWork = 0 AND doh.createBy = :uid)
-                    OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+                    OR (
+                        :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = doh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND (
+                                    (:statusWork = 1 AND wt.status = 0)
+                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                )
+                        )
+                    )
                  )
             ORDER BY doh.createDate DESC
             """)
-    Page<DoHeader> search(
+    Page<DoHeaderDTO> search(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -99,10 +113,81 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            WHERE doh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(
+                                COALESCE(doh.code, ''),
+                                COALESCE(doh.name, ''),
+                                COALESCE(doh.customerCode, ''),
+                                COALESCE(doh.documentNo, ''))
+                            )
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR doh.transCode IN :transCodes)
+                 AND ('#' IN :customerCodes OR doh.customerCode IN :customerCodes)
+                 AND (doh.createDate >= COALESCE(:fromDate, doh.createDate))
+                 AND (doh.createDate <= COALESCE(:toDate, doh.createDate))
+                 AND (doh.documentDate >= COALESCE(:fromDocumentDate, doh.documentDate))
+                 AND (doh.documentDate <= COALESCE(:toDocumentDate, doh.documentDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR doh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR doh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR doh.createBy IN :creators)
+                 AND (-1 IN :statuses OR doh.status IN :statuses)
+                 AND (
+                    :statusWork = -1
+                    OR (:statusWork = 0 AND doh.createBy = :uid)
+                    OR (
+                        :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = doh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND (
+                                    (:statusWork = 1 AND wt.status = 0)
+                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                )
+                        )
+                    )
+                 )
+            ORDER BY doh.createDate DESC
+            """)
+    Stream<DoHeaderDTO> list(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromDocumentDate") Date fromDocumentDate,
+            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork
+    );
+
+    @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -162,9 +247,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -177,9 +263,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -192,9 +279,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.salesStyle, doh.transCode, doh.transType, doh.transDate,
-                doh.transaction, doh.period, doh.customerCode, doh.contractNo, doh.documentNo, doh.documentDate, doh.currency,
-                doh.exchangeType, doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
                 doh.responsibleId, doh.processInstanceId, doh.state,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
@@ -228,5 +316,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                    OR (:id = 0 AND dh.processInstanceId = :processInstanceId))
             """)
     Optional<DoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
+
+    boolean existsAllByCompanyIdAndRefCode(Long cid, String refCode);
 
 }

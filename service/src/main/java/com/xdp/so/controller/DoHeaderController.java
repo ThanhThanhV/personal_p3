@@ -97,6 +97,20 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
         }
     }
 
+    @PostMapping("/odoo")
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> createByOdoo(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload DTO") @Valid @RequestBody DoHeaderDTO dto
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(doHeaderService.createByOdoo(RequestContext.of(cid, uid), dto));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
@@ -210,6 +224,23 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(doHeaderService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/sync-inventory")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> syncInventory(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param Sync Auto") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
+            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+    ) {
+        try {
+            Long rootId = request.getRootId();
+            doHeaderService.syncInventory(RequestContext.of(cid, uid), rootId, syncAuto);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

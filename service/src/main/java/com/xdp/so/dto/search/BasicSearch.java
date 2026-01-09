@@ -30,10 +30,13 @@ public class BasicSearch {
     static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
     static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
 
+    Set<Long> ids;
+
     @Builder.Default
     String keyword = DEFAULT_STRING;
 
-    String type;
+    @Builder.Default
+    String type=DEFAULT_STRING;
 
     @Builder.Default
     String transType = DEFAULT_STRING;
