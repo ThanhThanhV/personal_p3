@@ -500,6 +500,7 @@ public class DoHeaderService
             if (ObjectUtils.isEmpty(periodCode)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_period);
             }
+            dto.setPeriod(periodCode);
         }
         if (ObjectUtils.isNotEmpty(dto.getType())) {
             String transCode = ApplicationConstants.ODOO.getTypeByValue(dto.getType());
