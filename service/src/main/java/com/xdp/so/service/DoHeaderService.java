@@ -618,12 +618,15 @@ public class DoHeaderService
     ) {
         DoTransaction transaction = DoTransaction.createByOdoo(context, header, dto);
 
-        if (!itemByCode.containsKey(transaction.getItemCode())) {
+        ItemDTO itemDTO = itemByCode.get(transaction.getItemCode());
+        if (ObjectUtils.isEmpty(itemDTO)) {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.do_transaction_not_found_item_id
             );
         }
 
+        transaction.setItemId(itemDTO.getId());
+        transaction.setItemName(itemDTO.getName());
         transaction.setWarehouseId(warehouse.getId());
         transaction.setSiteId(site.getId());
 
