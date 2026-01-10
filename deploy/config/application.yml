@@ -125,8 +125,11 @@ cache:
   expireAfter: write
 
 nspace:
+  publish-handler:
+    topic-sync:
+      inventory: 'scm-inv-service-sync'
   error:
-    prefix: SCM-INV
+    prefix: SCM-SO
   zip-expiry:
     max-download-size: 104857600
     path-delete: zipExpire
