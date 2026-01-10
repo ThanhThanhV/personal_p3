@@ -97,20 +97,6 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
         }
     }
 
-    @PostMapping("/odoo")
-    @ActionMapping(action = ApplicationPermission.CREATE)
-    public ResponseEntity<?> createByOdoo(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody DoHeaderDTO dto
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(doHeaderService.createByOdoo(RequestContext.of(cid, uid), dto));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
     @PutMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(

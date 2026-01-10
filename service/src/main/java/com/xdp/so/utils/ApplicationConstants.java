@@ -386,6 +386,7 @@ public class ApplicationConstants extends Constants {
         do_header_not_blank_period("5107", "do_header.validate.not_blank.period", "do_header.validate.not_blank.period"),
         do_header_not_blank_ref_code("5108", "do_header.validate.not_blank.ref_code", "do_header.validate.not_blank.ref_code"),
         do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
+        do_header_exists_data("5300", "do_header.validate.exists.data", "do_header.validate.exists.data"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item_id("6001", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),

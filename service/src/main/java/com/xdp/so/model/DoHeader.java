@@ -204,7 +204,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .relatedRef(dto.getRelatedRef())
                 .salesStyle(dto.getSalesStyle())
                 .transCode(Optional.ofNullable(dto.getTransCode()).orElse(ODOO.VALUE_ODOO.getValue()))
-                .transType(Optional.ofNullable(dto.getTransType()).orElse(ODOO.VALUE_ODOO.getValue()))
+                .transType(Optional.ofNullable(dto.getTransCode()).orElse(ODOO.VALUE_ODOO.getValue()))
                 .transDate(dto.getTransDate())
                 .transaction(ODOO.VALUE_ODOO.getValue())
                 .period(dto.getPeriod())
