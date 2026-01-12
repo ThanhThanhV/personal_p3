@@ -463,6 +463,7 @@ public class ApplicationConstants extends Constants {
         condition_type_api_cant_not_create("3030", "condition_type_api_cant_not_create", "condition_type_api_cant_not_create"),
         promotion_rule_pricing_invalid("3031", "promotion_rule_pricing_invalid", "promotion_rule_pricing_invalid"),
         promotion_rule_pricing_existed("3032", "promotion_rule_pricing_existed", "promotion_rule_pricing_existed"),
+        cant_update_sale_order_when_items_existed("3033", "cant_update_sale_order_when_items_existed", "cant_update_sale_order_when_items_existed"),
 
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),

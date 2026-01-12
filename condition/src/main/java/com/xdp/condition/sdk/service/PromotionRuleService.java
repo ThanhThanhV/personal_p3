@@ -2,6 +2,7 @@ package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.ConditionDTO;
 import com.xdp.condition.sdk.dto.PromotionRuleDTO;
+import com.xdp.condition.sdk.dto.PromotionScore;
 import com.xdp.condition.sdk.dto.RuleConditionDTO;
 import com.xdp.condition.sdk.observer.PriceConditionEvent;
 import com.xdp.condition.sdk.utils.ConditionConstants;
@@ -41,6 +42,10 @@ public class PromotionRuleService {
 
     public PromotionRuleDTO getById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).map(PromotionRule::toDTO).orElseThrow(() -> new EntityNotFoundException(PromotionRule.class, id));
+    }
+
+    public List<PromotionRuleDTO> getByIds(RequestContext context, List<Long> ids) {
+        return repo.findByCompanyIdAndIdIn(context.getCompanyId(), ids).stream().map(PromotionRule::toDTO).collect(Collectors.toList());
     }
 
     @Transactional
@@ -83,10 +88,10 @@ public class PromotionRuleService {
         return repo.search(context.getCompanyId(), keyword, status, pageable);
     }
 
-    public Object getPriority(RequestContext context, Map<String, Object> request) {
+    public List<PromotionScore> getPriority(RequestContext context, Map<String, Object> request) {
         Set<String> fieldKeys = request.keySet().stream().map("#"::concat).collect(Collectors.toSet());
         Map<String, List<ConditionDTO>> mapCondition = conditionService.getConditionByFieldKeys(context, fieldKeys);
         Map<Long, List<RuleConditionDTO>> mapRuleCondition = ruleConditionService.getRuleConditionDTOByFieldKey(context.getCompanyId(), fieldKeys);
-        return promotionRuleEvaluationService.evaluateAllRules(request, mapCondition, mapRuleCondition);
+        return   promotionRuleEvaluationService.evaluateAllRules(request, mapCondition, mapRuleCondition);
     }
 }

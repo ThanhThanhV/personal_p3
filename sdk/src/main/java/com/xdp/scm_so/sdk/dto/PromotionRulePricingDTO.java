@@ -19,4 +19,15 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
     private BigDecimal discountValue;
     private String itemGroup; // nhóm Item nếu chọn group
     private Long itemPriceId; // ItemPrice nếu chọn item
+    private String itemCode;
+
+    public PromotionRulePricingDTO(Long promotionRuleId,String type,String discountType,BigDecimal discountValue,String itemGroup,Long itemPriceId,String itemCode){
+        this.promotionRuleId = promotionRuleId;
+        this.type = type;
+        this.discountType = discountType;
+        this.discountValue = discountValue;
+        this.itemGroup = itemGroup;
+        this.itemPriceId = itemPriceId;
+        this.itemCode = itemCode;
+    }
 }

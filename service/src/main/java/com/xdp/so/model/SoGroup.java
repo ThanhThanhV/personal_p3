@@ -33,7 +33,6 @@ import java.util.Set;
 public class SoGroup extends PersistableEntity<Long> {
     @Id
     private Long id;
-
     private Long parentId;
     private String code;
     private String name;

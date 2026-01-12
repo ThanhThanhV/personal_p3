@@ -315,10 +315,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     @Transactional
     public SoHeader startRequest(RequestContext context, Long id) {
         // Lay Entity
-        SoHeader entity = soHeaderRepo
-                .findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
-
+        SoHeader entity = soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
         // Validate
         ValidateUtils.validateStatus(entity.getStatus());
         validateHasTransaction(context, id);
@@ -476,11 +473,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     private void validateHasTransaction(RequestContext context, Long headerId) {
-        boolean exists = soTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
-                .findAny()
-                .isPresent();
-
+        boolean exists = soTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), headerId).findAny().isPresent();
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
         }
