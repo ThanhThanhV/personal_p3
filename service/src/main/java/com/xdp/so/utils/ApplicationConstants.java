@@ -390,8 +390,10 @@ public class ApplicationConstants extends Constants {
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item_id("6001", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),
-        do_transaction_not_found_warehouse("6001", "do_transaction.validate.not_found.warehouse", "do_transaction.validate.not_found.warehouse"),
-        do_transaction_not_found_site("6001", "do_transaction.validate.not_found.site", "do_transaction.validate.not_found.site"),
+        do_transaction_not_found_unit("6002", "do_transaction.validate.not_found.unit", "do_transaction.validate.not_found.unit"),
+        do_transaction_not_found_warehouse("6003", "do_transaction.validate.not_found.warehouse", "do_transaction.validate.not_found.warehouse"),
+        do_transaction_not_found_site("6004", "do_transaction.validate.not_found.site", "do_transaction.validate.not_found.site"),
+        do_transaction_not_found_item_warehouse("6005", "do_transaction.validate.not_found.item_warehouse", "do_transaction.validate.not_found.item_warehouse"),
         do_transaction_not_blank_id("6100", "do_transaction.validate.not_blank.id", "do_transaction.validate.not_blank.id"),
         do_transaction_not_blank_type("6101", "do_transaction.validate.not_blank.type", "do_transaction.validate.not_blank.type"),
         do_transaction_not_blank_so_header_id("6102", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.so_header_id"),
@@ -405,6 +407,7 @@ public class ApplicationConstants extends Constants {
         do_transaction_not_change_do_header_id("6200", "do_transaction.validate.not_change.do_header_id", "do_transaction.validate.not_change.do_header_id"),
         do_transaction_not_change_so_header_id("6201", "do_transaction.validate.not_change.so_header_id", "do_transaction.validate.not_change.so_header_id"),
         do_transaction_not_change_so_transaction_id("6202", "do_transaction.validate.not_change.so_transaction_id", "do_transaction.validate.not_change.so_transaction_id"),
+        do_transaction_check_value_quantity_exceed_item_warehouse("6300", "do_transaction.check_value.quantity.exceed.item_warehouse", "do_transaction.check_value.quantity.exceed.item_warehouse"),
         // Ref Usage
         ref_usage_validate_not_found("9000", "ref_usage.validate.not_found", "ref_usage.validate.not_found"),
         ref_usage_validate_not_found_source("9001", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),

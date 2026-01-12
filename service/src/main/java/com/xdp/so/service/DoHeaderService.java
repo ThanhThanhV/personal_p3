@@ -10,10 +10,7 @@ import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemWarehouseDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
@@ -296,9 +293,15 @@ public class DoHeaderService
                 .build();
         Map<String, ItemWarehouseDTO> itemWarehouseDTOMap = sharedItemWarehouseAPI.getByMap(context, search);
 
+        // Kiem tra vuot ton kho
+        Map<String, Double> checkExceedItemWarehouse = new HashMap<>();
+
         // Create transactions
         List<DoTransaction> transactions = transactionDTOs.stream()
-                .map(data -> buildTransaction(context, header, data, site, warehouse, itemByCode, itemWarehouseDTOMap))
+                .map(data -> buildTransaction(
+                        context, header, data, site, warehouse, itemByCode,
+                        itemWarehouseDTOMap, checkExceedItemWarehouse
+                ))
                 .toList();
 
         // Save transactions
@@ -615,7 +618,8 @@ public class DoHeaderService
             SiteDTO site,
             WarehouseDTO warehouse,
             Map<String, ItemDTO> itemByCode,
-            Map<String, ItemWarehouseDTO> itemWarehouseDTOMap
+            Map<String, ItemWarehouseDTO> itemWarehouseDTOMap,
+            Map<String, Double> checkExceedItemWarehouse
     ) {
         DoTransaction transaction = DoTransaction.createByOdoo(context, header, dto);
 
@@ -632,12 +636,66 @@ public class DoHeaderService
             );
         }
 
+        // Don vi tinh
+        Set<String> units = new HashSet<>();
+        units.add(itemDTO.getUnit());
+
+        List<ItemExchangeDTO> exchanges = itemDTO.getExchanges();
+        if (ObjectUtils.isNotEmpty(exchanges)) {
+            exchanges.forEach(e -> {
+                units.add(e.getFromUnit());
+                units.add(e.getToUnit());
+            });
+        }
+        if (!units.contains(transaction.getUnit())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_unit);
+        }
+
         transaction.setItemId(itemDTO.getId());
         transaction.setItemName(itemDTO.getName());
         transaction.setWarehouseId(warehouse.getId());
         transaction.setSiteId(site.getId());
 
+        // Check ton kho
+        // checkItemWarehouseQuantity(transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
+
         return transaction;
+    }
+
+    private void checkItemWarehouseQuantity(
+            DoTransaction transaction,
+            Map<String, Double> checkExceedItemWarehouse,
+            Map<String, ItemWarehouseDTO> itemWarehouseDTOMap
+    ) {
+        // Build key ton kho
+        String itemWarehouseKey = StringUtils.buildMultiKey(
+                transaction.getUnit(),
+                transaction.getItemId(),
+                transaction.getSiteId(),
+                transaction.getWarehouseId()
+        );
+
+        // Cong don so luong theo key
+        double totalQuantity = checkExceedItemWarehouse.merge(
+                itemWarehouseKey,
+                transaction.getQuantity(),
+                Double::sum
+        );
+
+        // Lay ton kho
+        ItemWarehouseDTO itemWarehouseDTO = itemWarehouseDTOMap.get(itemWarehouseKey);
+        if (itemWarehouseDTO == null) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.do_transaction_not_found_item_warehouse
+            );
+        }
+
+        // Check vuot ton
+        if (totalQuantity > itemWarehouseDTO.getAvailable()) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.do_transaction_check_value_quantity_exceed_item_warehouse
+            );
+        }
     }
 
     private DoHeaderDTO buildResult(DoHeader header, List<DoTransaction> transactions) {
