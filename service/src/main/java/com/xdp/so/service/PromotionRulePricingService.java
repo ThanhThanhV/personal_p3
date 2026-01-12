@@ -6,6 +6,8 @@ import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
+import com.xdp.scm_so.sdk.request.ItemDTO;
+import com.xdp.scm_so.sdk.request.PromotionRulePricingRequest;
 import com.xdp.so.model.PromotionRulePricing;
 import com.xdp.so.repository.PromotionRulePricingRepo;
 import com.xdp.so.utils.ApplicationConstants;
@@ -15,6 +17,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @Service
 public class PromotionRulePricingService {
@@ -87,5 +91,32 @@ public class PromotionRulePricingService {
             default:
                 throw new BusinessException(ApplicationConstants.ValidationCode.promotion_rule_pricing_invalid);
         }
+    }
+
+    public Object getByPromotionRuleId(RequestContext context, PromotionRulePricingRequest request) {
+        if (request.getItems() == null) throw new BusinessException("items is required");
+        if (request.getCurrency() == null) throw new BusinessException("currency is required");
+        Set<String> itemCodes = request.getItems().stream().map(ItemDTO::getItemCode).collect(Collectors.toSet());
+        Set<String> groupItems = request.getItems().stream().map(ItemDTO::getItemGroup).collect(Collectors.toSet());
+        AtomicReference<PromotionRulePricingDTO> rulePricingAll = new AtomicReference<>();
+        Map<String, PromotionRulePricingDTO> rulePricingGroup = new HashMap<>();
+        Map<String, PromotionRulePricingDTO> rulePricingItem = new HashMap<>();
+        repo.getByPromotionRuleId(context.getCompanyId(), request.getPromotionRuleId(), groupItems, itemCodes, request.getCurrency()).forEach(item -> {
+            switch (item.getType()) {
+                case "all": {
+                    rulePricingAll.set(item);
+                    break;
+                }
+                case "group": {
+                    rulePricingGroup.put(item.getItemGroup(), item);
+                    break;
+                }
+                case "item": {
+                    rulePricingItem.put(item.getItemCode(), item);
+                }
+                default:break;
+            }
+        });
+        return null;
     }
 }

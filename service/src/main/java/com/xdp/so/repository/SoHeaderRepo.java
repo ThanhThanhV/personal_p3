@@ -22,7 +22,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -86,7 +86,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -117,7 +117,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         FROM Involve i
                         WHERE i.companyId = :cid
                         AND i.entity = 'SoGroup'
-                        AND i.entityId = soh.soGroupId
+                        AND i.entityId = soh.saleGroupId
                         AND i.involveId = :uid)
                     )
                     OR (soh.requester = :uid)
@@ -157,8 +157,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.code,
                         soh.name,
                         soh.type,
-                        soh.so_group_id,
-                        soh.so_org_id,
+                        soh.sale_group_id,
+                        soh.sale_org_id,
                         soh.sales_style,
                         soh.trans_code,
                         soh.trans_type,
@@ -222,21 +222,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                     OR (sot.quantity - COALESCE(so_usage_sum.total_qty, 0) > 0)
                               )
                       )
-                      --AND EXISTS (
-                      --      SELECT 1
-                      --      FROM scm_so_service.involve i
-                      --      WHERE i.company_id = :cid
-                      --          AND i.entity = 'SoGroup'
-                      --          AND i.entity_id = soh.so_group_id
-                      --          AND i.involve_id = :uid
-                      --)
+                      AND EXISTS (
+                            SELECT 1
+                            FROM scm_so_service.involve i
+                            WHERE i.company_id = :cid
+                                AND i.entity = 'SoGroup'
+                                AND i.entity_id = soh.so_group_id
+                                AND i.involve_id = :uid
+                      )
                     ORDER BY soh.create_date DESC
                     """,
             nativeQuery = true
     )
     Page<SoHeaderProjection> searchForRef(
             @Param("cid") Long cid,
-            // @Param("uid") String uid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("customerCode") String customerCode,
@@ -246,7 +246,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -309,7 +309,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -340,7 +340,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         FROM Involve i
                         WHERE i.companyId = :cid
                         AND i.entity = 'SoGroup'
-                        AND i.entityId = soh.soGroupId
+                        AND i.entityId = soh.saleGroupId
                         AND i.involveId = :uid)
                     )
                     OR (soh.requester = :uid)
@@ -380,7 +380,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             FROM Involve i
                             WHERE i.companyId = :cid
                                 AND i.entity = 'SoGroup'
-                                AND i.entityId = soh.soGroupId
+                                AND i.entityId = soh.saleGroupId
                                 AND i.involveId = :uid
                             )
                        )
@@ -438,7 +438,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -464,7 +464,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -484,7 +484,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -501,7 +501,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
@@ -518,7 +518,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.soGroupId, soh.soOrgId,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,

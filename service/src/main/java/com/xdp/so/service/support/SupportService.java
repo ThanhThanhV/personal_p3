@@ -30,11 +30,7 @@ public class SupportService {
         return generateCode(context, entityType, null);
     }
 
-    public String generateCode(
-            RequestContext context,
-            ApplicationConstants.EntityType entityType,
-            Map<String, Object> dataReplace
-    ) {
+    public String generateCode(RequestContext context, ApplicationConstants.EntityType entityType, Map<String, Object> dataReplace) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("application", this.application);
         payload.put("refType", "autoCode");

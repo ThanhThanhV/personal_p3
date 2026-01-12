@@ -55,10 +55,10 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String type;
 
     // Nhom ban hang
-    Long soGroupId;
+    Long saleGroupId;
 
     // Co cau to chuc ban hang
-    Long soOrgId;
+    Long saleOrgId;
 
     // Kieu ban hang
     @Column(length = 255)
@@ -175,8 +175,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(dto.getName())
                 .type(dto.getType())
-                .soGroupId(dto.getSoGroupId())
-                .soOrgId(dto.getSoOrgId())
+                .saleGroupId(dto.getSaleGroupId())
+                .saleOrgId(dto.getSaleOrgId())
                 .salesStyle(dto.getSalesStyle())
                 .transCode(dto.getTransCode())
                 .transType(transType)
@@ -217,8 +217,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
-        this.setSoGroupId(dto.getSoGroupId());
-        this.setSoOrgId(dto.getSoOrgId());
+        this.setSaleGroupId(dto.getSaleGroupId());
+        this.setSaleOrgId(dto.getSaleOrgId());
         this.setSalesStyle(dto.getSalesStyle());
         this.setTransCode(dto.getTransCode());
         this.setTransType(transType);

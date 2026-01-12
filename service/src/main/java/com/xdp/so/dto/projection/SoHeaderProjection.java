@@ -10,8 +10,8 @@ public interface SoHeaderProjection {
     String getName();
     String getType();
 
-    Long getSoGroupId();
-    Long getSoOrgId();
+    Long getSaleGroupId();
+    Long getSaleOrgId();
 
     String getSalesStyle();
     String getTransCode();
