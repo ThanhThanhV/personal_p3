@@ -63,6 +63,6 @@ public class SaleOrderService {
         SaleOrder saleOrder = repo.findByCompanyIdAndId(context.getCompanyId(), saleOrderId).orElseThrow(() -> new EntityNotFoundException(SaleOrder.class, saleOrderId));
         Map<String, Object> data = saleOrder.getData();
         List<PromotionScore> promotionScores = promotionRuleService.getPriority(context, data);
-
+        return promotionScores;
     }
 }

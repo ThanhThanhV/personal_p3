@@ -227,7 +227,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             FROM scm_so_service.involve i
                             WHERE i.company_id = :cid
                                 AND i.entity = 'SoGroup'
-                                AND i.entity_id = soh.so_group_id
+                                AND i.entity_id = soh.sale_group_id
                                 AND i.involve_id = :uid
                       )
                     ORDER BY soh.create_date DESC

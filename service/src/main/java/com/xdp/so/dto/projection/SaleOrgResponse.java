@@ -20,6 +20,6 @@ public interface SaleOrgResponse {
 
     List<Long> getOrgs();
 
-    Long getSoGroupId();
+    Long getSaleGroupId();
 
 }
