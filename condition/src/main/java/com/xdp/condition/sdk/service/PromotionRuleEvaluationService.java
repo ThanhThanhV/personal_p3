@@ -35,12 +35,10 @@ public class PromotionRuleEvaluationService {
         }
 
         // Filter out disqualified promotions
-        List<PromotionScore> eligibleResults = results.stream()
+        return results.stream()
                 .filter(PromotionScore::isEligible)
                 .sorted(Comparator.comparing(PromotionScore::getScore).reversed())
                 .collect(Collectors.toList());
-
-        return eligibleResults;
     }
 
     public PromotionScore evaluateRule(Long promotionRuleId, Map<String, Object> inputData, Map<String, List<ConditionDTO>> mapCondition, Map<Long, List<RuleConditionDTO>> mapRuleCondition) {

@@ -48,9 +48,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (
                     :statusWork = -1
                     OR (:statusWork = 0 AND soh.createBy = :uid)
-                    OR (
-                        :statusWork IN (1, 2)
-                        AND EXISTS (
+                    OR EXISTS (
                             SELECT 1
                             FROM WorkflowActivity wa
                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
@@ -61,7 +59,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                     (:statusWork = 1 AND wt.status = 0)
                                     OR (:statusWork = 2 AND wt.status IN (1, 3))
                                 )
-                        )
                     )
                  )
             ORDER BY soh.createDate DESC
