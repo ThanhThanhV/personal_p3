@@ -1,20 +1,21 @@
 package com.xdp.so.service;
 
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_so.sdk.dto.SaleOrgDTO;
+import com.xdp.scm_so.sdk.utils.MapUtils;
+import com.xdp.so.dto.projection.SaleOrgResponse;
 import com.xdp.so.dto.request.SaleOrgRequest;
 import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.SaleOrg;
 import com.xdp.so.repository.SaleOrgRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.scm_so.sdk.utils.MapUtils;
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MessageContext;
-import com.xdp.lib.utils.StaticContextAccessor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,7 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class SaleOrgService {
+
     @Autowired
     private SaleOrgRepo repo;
 
@@ -105,6 +107,11 @@ public class SaleOrgService {
     @Transactional(readOnly = true)
     public Page<SaleOrg> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#", pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleOrgResponse> getListByUser(RequestContext context) {
+        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
     }
 
     @Transactional(readOnly = true)

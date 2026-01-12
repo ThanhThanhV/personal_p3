@@ -75,7 +75,7 @@ public class SoGroupService {
     public SoGroup changeStatus(RequestContext context, Long id, Integer status) {
         SoGroup SoGroup = findById(context, id);
         SoGroup.changeStatus(context, status);
-        return  repo.save(SoGroup);
+        return repo.save(SoGroup);
     }
 
     @Transactional
@@ -92,6 +92,11 @@ public class SoGroupService {
     @Transactional(readOnly = true)
     public Page<SoGroup> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoGroup> getListByUser(RequestContext context) {
+        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
     }
 
     @Transactional(readOnly = true)

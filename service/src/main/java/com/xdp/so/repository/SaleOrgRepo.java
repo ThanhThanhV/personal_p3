@@ -1,9 +1,10 @@
 package com.xdp.so.repository;
 
+import com.xdp.lib.repo.BaseRepo;
 import com.xdp.scm_so.sdk.dto.SaleOrgDTO;
+import com.xdp.so.dto.projection.SaleOrgResponse;
 import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.model.SaleOrg;
-import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -76,4 +77,41 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
             @Param("status") Integer status,
             @Param("type") String type
     );
+
+    @Query(
+            value = """
+                    WITH sg_scope AS (
+                        SELECT DISTINCT
+                               pg.id        AS so_group_id,
+                               o            AS org_id
+                        FROM {h-schema}so_group pg
+                        JOIN {h-schema}involve i
+                          ON i.entity = 'SoGroup'
+                         AND i.entity_id = pg.id
+                         AND i.company_id = :cid
+                        CROSS JOIN unnest(pg.orgs) o
+                        WHERE '#' = :uid OR i.involve_id = :uid
+                    )
+                    SELECT DISTINCT
+                        so.id                   AS id,
+                        so.parent_id            AS parentId,
+                        so.code                 AS code,
+                        so.name                 AS name,
+                        so.description          AS description,
+                        so.type                 AS type,
+                        so.status               AS status,
+                        so.orgs                 AS orgs,
+                        sg_scope.so_group_id    AS soGroupId
+                    FROM {h-schema}sale_org so
+                    JOIN sg_scope
+                      ON sg_scope.org_id = so.id
+                    WHERE so.company_id = :cid
+                       OR '#' = :uid;
+                    """,
+            nativeQuery = true)
+    Stream<SaleOrgResponse> getListByUser(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
+
 }
