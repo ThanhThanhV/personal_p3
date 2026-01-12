@@ -222,21 +222,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                     OR (sot.quantity - COALESCE(so_usage_sum.total_qty, 0) > 0)
                               )
                       )
-                      AND EXISTS (
-                            SELECT 1
-                            FROM scm_so_service.involve i
-                            WHERE i.company_id = :cid
-                                AND i.entity = 'SoGroup'
-                                AND i.entity_id = soh.so_group_id
-                                AND i.involve_id = :uid
-                      )
+                      --AND EXISTS (
+                      --      SELECT 1
+                      --      FROM scm_so_service.involve i
+                      --      WHERE i.company_id = :cid
+                      --          AND i.entity = 'SoGroup'
+                      --          AND i.entity_id = soh.so_group_id
+                      --          AND i.involve_id = :uid
+                      --)
                     ORDER BY soh.create_date DESC
                     """,
             nativeQuery = true
     )
     Page<SoHeaderProjection> searchForRef(
             @Param("cid") Long cid,
-            @Param("uid") String uid,
+            // @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("customerCode") String customerCode,

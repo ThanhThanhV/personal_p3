@@ -196,7 +196,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         return soHeaderRepo.searchForRef(
                 context.getCompanyId(),
-                context.getRequester(),
+                // context.getRequester(),
                 keyword,
                 siteId,
                 customerCode,
