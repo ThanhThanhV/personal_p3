@@ -211,6 +211,7 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum ODOO {
+        VALUE_ODOO("ODOO", "ODOO"),
         WAREHOUSE("WHMS", "WHMS"),
         SITE("MS", "MS"),
         SELL("SELL", "SO-02"),
@@ -385,11 +386,14 @@ public class ApplicationConstants extends Constants {
         do_header_not_blank_period("5107", "do_header.validate.not_blank.period", "do_header.validate.not_blank.period"),
         do_header_not_blank_ref_code("5108", "do_header.validate.not_blank.ref_code", "do_header.validate.not_blank.ref_code"),
         do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
+        do_header_exists_data("5300", "do_header.validate.exists.data", "do_header.validate.exists.data"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item_id("6001", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),
-        do_transaction_not_found_warehouse("6001", "do_transaction.validate.not_found.warehouse", "do_transaction.validate.not_found.warehouse"),
-        do_transaction_not_found_site("6001", "do_transaction.validate.not_found.site", "do_transaction.validate.not_found.site"),
+        do_transaction_not_found_unit("6002", "do_transaction.validate.not_found.unit", "do_transaction.validate.not_found.unit"),
+        do_transaction_not_found_warehouse("6003", "do_transaction.validate.not_found.warehouse", "do_transaction.validate.not_found.warehouse"),
+        do_transaction_not_found_site("6004", "do_transaction.validate.not_found.site", "do_transaction.validate.not_found.site"),
+        do_transaction_not_found_item_warehouse("6005", "do_transaction.validate.not_found.item_warehouse", "do_transaction.validate.not_found.item_warehouse"),
         do_transaction_not_blank_id("6100", "do_transaction.validate.not_blank.id", "do_transaction.validate.not_blank.id"),
         do_transaction_not_blank_type("6101", "do_transaction.validate.not_blank.type", "do_transaction.validate.not_blank.type"),
         do_transaction_not_blank_so_header_id("6102", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.so_header_id"),
@@ -403,6 +407,7 @@ public class ApplicationConstants extends Constants {
         do_transaction_not_change_do_header_id("6200", "do_transaction.validate.not_change.do_header_id", "do_transaction.validate.not_change.do_header_id"),
         do_transaction_not_change_so_header_id("6201", "do_transaction.validate.not_change.so_header_id", "do_transaction.validate.not_change.so_header_id"),
         do_transaction_not_change_so_transaction_id("6202", "do_transaction.validate.not_change.so_transaction_id", "do_transaction.validate.not_change.so_transaction_id"),
+        do_transaction_check_value_quantity_exceed_item_warehouse("6300", "do_transaction.check_value.quantity.exceed.item_warehouse", "do_transaction.check_value.quantity.exceed.item_warehouse"),
         // Ref Usage
         ref_usage_validate_not_found("9000", "ref_usage.validate.not_found", "ref_usage.validate.not_found"),
         ref_usage_validate_not_found_source("9001", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),

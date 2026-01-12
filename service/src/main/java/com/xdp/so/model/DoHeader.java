@@ -8,6 +8,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.so.utils.ApplicationConstants.ODOO;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -202,10 +203,10 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .refCode(dto.getRefCode())
                 .relatedRef(dto.getRelatedRef())
                 .salesStyle(dto.getSalesStyle())
-                .transCode("ODOO")
-                .transType("ODOO")
+                .transCode(Optional.ofNullable(dto.getTransCode()).orElse(ODOO.VALUE_ODOO.getValue()))
+                .transType(Optional.ofNullable(dto.getTransCode()).orElse(ODOO.VALUE_ODOO.getValue()))
                 .transDate(dto.getTransDate())
-                .transaction("ODOO")
+                .transaction(ODOO.VALUE_ODOO.getValue())
                 .period(dto.getPeriod())
                 .customerCode(dto.getCustomerCode())
                 .contractNo(dto.getContractNo())
