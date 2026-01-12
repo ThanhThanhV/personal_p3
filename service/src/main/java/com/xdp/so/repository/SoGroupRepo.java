@@ -58,4 +58,21 @@ public interface SoGroupRepo extends BaseRepo<SoGroup, Long> {
             Pageable pageable
     );
 
+    @Query(
+            value = """
+                    SELECT pg.*
+                    FROM {h-schema}so_group pg
+                    JOIN {h-schema}involve i ON i.entity_id = pg.id 
+                        AND i.entity = 'SoGroup'
+                    WHERE pg.company_id = :cid
+                        AND i.company_id = :cid
+                        AND i.involve_id = :uid
+                    ORDER BY pg.create_date DESC
+                    """,
+            nativeQuery = true)
+    Stream<SoGroup> getListByUser(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
+
 }

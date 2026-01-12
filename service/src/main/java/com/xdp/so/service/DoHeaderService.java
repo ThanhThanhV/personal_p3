@@ -84,6 +84,10 @@ public class DoHeaderService
         DoHeaderDTO header = getById(context, headerId);
         header.setSyncAuto(syncAuto);
 
+        if (ApplicationConstants.ODOO.VALUE_ODOO.getValue().equalsIgnoreCase(header.getTransaction())) {
+            header.setOdoo(true);
+        }
+
         // Lay thong tin Giao dich
         List<DoTransactionDTO> transactions = doTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
         header.setTransactions(transactions);

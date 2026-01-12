@@ -2,6 +2,7 @@ package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.dto.projection.SoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.model.SoHeader;
 import org.springframework.data.domain.Page;
@@ -21,7 +22,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
@@ -46,132 +48,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
-                    :statusWork = -1
-                    OR (:statusWork = 0 AND soh.createBy = :uid)
-                    OR EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND (
-                                    (:statusWork = 1 AND wt.status = 0)
-                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
-                                )
-                    )
-                 )
-            ORDER BY soh.createDate DESC
-            """)
-    Page<SoHeaderDTO> search(
-            @Param("cid") Long cid,
-            @Param("uid") String uid,
-            @Param("keyword") String keyword,
-            @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
-            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
-            @Param("toTotalAmount") BigDecimal toTotalAmount,
-            @Param("creators") Set<String> creators,
-            @Param("statuses") Set<Integer> statuses,
-            @Param("statusWork") Integer statusWork,
-            Pageable pageable
-    );
-
-    @Query(
-            value = """
-                    SELECT DISTINCT NEW com.xdp.so.dto.SoHeaderDTO(
-                        soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                        soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
-                        soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                        soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                        soh.responsibleId, soh.processInstanceId, soh.state,
-                        soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                        soh.updateBy, soh.version, soh.status
-                    )
-                    FROM SoHeader soh
-                    JOIN SoTransaction sot ON sot.headerId = soh.id
-                    LEFT JOIN (
-                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
-                        FROM RefUsage ru
-                        WHERE ru.sourceType = 'SO'
-                        GROUP BY ru.sourceTransId
-                    ) soUsageSum ON soUsageSum.sid = sot.id
-                    WHERE soh.companyId = :cid
-                      AND (
-                            LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
-                            LIKE CONCAT('%', LOWER(:keyword), '%')
-                            OR :keyword = '#'
-                          )
-                      AND (-1 = :siteId OR sot.siteId = :siteId)
-                      AND ('#' = :customerCode OR soh.customerCode = :customerCode)
-                      AND (:remainingStock = false OR (sot.quantity - COALESCE(soUsageSum.totalQty, 0) > 0))
-                      AND (soh.status = 1)
-                    ORDER BY soh.createDate DESC
-                    """,
-            countQuery = """
-                    SELECT COUNT(DISTINCT soh.id)
-                    FROM SoHeader soh
-                    JOIN SoTransaction sot ON sot.headerId = soh.id
-                    LEFT JOIN (
-                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
-                        FROM RefUsage ru
-                        WHERE ru.sourceType = 'SO'
-                        GROUP BY ru.sourceTransId
-                    ) soUsageSum ON soUsageSum.sid = sot.id
-                    WHERE soh.companyId = :cid
-                      AND (
-                            LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, ''), COALESCE(soh.transType, '')))
-                            LIKE CONCAT('%', LOWER(:keyword), '%')
-                            OR :keyword = '#'
-                          )
-                      AND (-1 = :siteId OR sot.siteId = :siteId)
-                      AND ('#' = :customerCode OR soh.customerCode = :customerCode)
-                      AND (:remainingStock = false OR (sot.quantity - COALESCE(soUsageSum.totalQty, 0) > 0))
-                      AND (soh.status = 1)
-                    ORDER BY soh.createDate DESC
-                    """
-    )
-    Page<SoHeaderDTO> searchForRef(
-            @Param("cid") Long cid,
-            @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
-            @Param("customerCode") String customerCode,
-            @Param("remainingStock") boolean remainingStock,
-            Pageable pageable
-    );
-
-    @Query("""
-            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
-                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
-                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status
-            )
-            FROM SoHeader soh
-            WHERE soh.companyId = :cid
-                 AND (
-                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
-                        LIKE CONCAT('%', LOWER(:keyword), '%')
-                        OR :keyword = '#'
-                      )
-                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
-                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
-                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
-                 AND ('#' IN :creators OR soh.createBy IN :creators)
-                 AND (-1 IN :statuses OR soh.status IN :statuses)
-                 AND (
-                    :statusWork = -1
-                    OR (:statusWork = 0 AND soh.createBy = :uid)
+                    (:statusWork = 0 AND soh.createBy = :uid)
                     OR (
                         :statusWork IN (1, 2)
                         AND EXISTS (
@@ -190,7 +67,231 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  )
             ORDER BY soh.createDate DESC
             """)
-    Stream<SoHeaderDTO> list(
+    Page<SoHeaderDTO> searchWithTask(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromShippingDate") Date fromShippingDate,
+            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
+                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
+                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
+                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR soh.createBy IN :creators)
+                 AND (-1 IN :statuses OR soh.status IN :statuses)
+                 AND (
+                    (EXISTS (
+                        SELECT 1
+                        FROM Involve i
+                        WHERE i.companyId = :cid
+                        AND i.entity = 'SoGroup'
+                        AND i.entityId = soh.saleGroupId
+                        AND i.involveId = :uid)
+                    )
+                    OR (soh.requester = :uid)
+                    OR (soh.createBy = :uid)
+                    OR (EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                            )
+                    )
+                 )
+            ORDER BY soh.createDate DESC
+            """)
+    Page<SoHeaderDTO> searchAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromShippingDate") Date fromShippingDate,
+            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    SELECT
+                        soh.id,
+                        soh.code,
+                        soh.name,
+                        soh.type,
+                        soh.sale_group_id,
+                        soh.sale_org_id,
+                        soh.sales_style,
+                        soh.trans_code,
+                        soh.trans_type,
+                        soh.transaction,
+                        soh.customer_code,
+                        soh.contract_no,
+                        soh.debt_limit,
+                        soh.applicable_price,
+                        soh.currency,
+                        soh.exchange_type,
+                        soh.exchange_rate_effect_date,
+                        soh.exchange_rate,
+                        soh.payment_deadline,
+                        soh.shipping_date,
+                        soh.invoice_cancel_date,
+                        soh.total_order_amount,
+                        soh.total_discount_value,
+                        soh.total_amount,
+                        soh.requester,
+                        soh.order_status,
+                        soh.responsible_id,
+                        soh.process_instance_id,
+                        soh.state,
+                        soh.company_id,
+                        soh.create_date,
+                        soh.create_by,
+                        soh.modified_date,
+                        soh.update_by,
+                        soh.version,
+                        soh.status
+                    FROM scm_so_service.so_header soh
+                    WHERE soh.company_id = :cid
+                      AND (
+                            LOWER(
+                                COALESCE(soh.code, '') ||
+                                COALESCE(soh.name, '') ||
+                                COALESCE(soh.trans_type, '')
+                            ) LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                      )
+                      AND (:customerCode = '#' OR soh.customer_code = :customerCode)
+                      AND soh.status = 1
+                      AND EXISTS (
+                            SELECT 1
+                            FROM scm_so_service.so_transaction sot
+                            LEFT JOIN (
+                                SELECT
+                                    ru.source_trans_id AS sid,
+                                    SUM(ru.quantity) AS total_qty
+                                FROM scm_so_service.ref_usage ru
+                                WHERE ru.source_type = 'SO'
+                                  AND ru.target_type = 'DO'
+                                GROUP BY ru.source_trans_id
+                            ) so_usage_sum
+                                ON so_usage_sum.sid = sot.id
+                            WHERE sot.company_id = :cid
+                              AND sot.header_id = soh.id
+                              AND (:siteId = -1 OR sot.site_id = :siteId)
+                              AND (
+                                    :remainingStock = false
+                                    OR (sot.quantity - COALESCE(so_usage_sum.total_qty, 0) > 0)
+                              )
+                      )
+                      AND EXISTS (
+                            SELECT 1
+                            FROM scm_so_service.involve i
+                            WHERE i.company_id = :cid
+                                AND i.entity = 'SoGroup'
+                                AND i.entity_id = soh.so_group_id
+                                AND i.involve_id = :uid
+                      )
+                    ORDER BY soh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Page<SoHeaderProjection> searchForRef(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("siteId") Long siteId,
+            @Param("customerCode") String customerCode,
+            @Param("remainingStock") boolean remainingStock,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
+                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
+                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
+                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR soh.createBy IN :creators)
+                 AND (-1 IN :statuses OR soh.status IN :statuses)
+                 AND (
+                    (:statusWork = 0 AND soh.createBy = :uid)
+                    OR (
+                        :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND (
+                                    (:statusWork = 1 AND wt.status = 0)
+                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                )
+                        )
+                    )
+                 )
+            ORDER BY soh.createDate DESC
+            """)
+    Stream<SoHeaderDTO> listWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -207,8 +308,94 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
+                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
+                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
+                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR soh.createBy IN :creators)
+                 AND (-1 IN :statuses OR soh.status IN :statuses)
+                 AND (
+                    (EXISTS (
+                        SELECT 1
+                        FROM Involve i
+                        WHERE i.companyId = :cid
+                        AND i.entity = 'SoGroup'
+                        AND i.entityId = soh.saleGroupId
+                        AND i.involveId = :uid)
+                    )
+                    OR (soh.requester = :uid)
+                    OR (soh.createBy = :uid)
+                    OR (EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                            )
+                    )
+                 )
+            ORDER BY soh.createDate DESC
+            """)
+    Stream<SoHeaderDTO> listAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromShippingDate") Date fromShippingDate,
+            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses
+    );
+
+    @Query("""
                 SELECT
-                    COUNT(soh.id) AS countAll,
+                    COUNT(
+                        (EXISTS (
+                            SELECT 1
+                            FROM Involve i
+                            WHERE i.companyId = :cid
+                                AND i.entity = 'SoGroup'
+                                AND i.entityId = soh.saleGroupId
+                                AND i.involveId = :uid
+                            )
+                       )
+                       OR (soh.requester = :uid)
+                       OR (soh.createBy = :uid)
+                       OR (EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = soh.processInstanceId
+                                AND wt.responsibleId = :uid
+                            )
+                       )
+                    ) AS countAll,
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
@@ -250,8 +437,9 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Stream<SoHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
@@ -260,7 +448,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.updateBy, soh.version, soh.status
             )
             FROM SoHeader soh
-            JOIN SoTransaction sot ON sot.headerId = soh.id
             WHERE soh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
@@ -277,7 +464,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
@@ -296,7 +484,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
@@ -312,7 +501,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
@@ -328,7 +518,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.type, soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
