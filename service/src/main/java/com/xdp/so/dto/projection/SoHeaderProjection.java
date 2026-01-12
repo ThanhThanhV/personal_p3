@@ -1,0 +1,47 @@
+package com.xdp.so.dto.projection;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+public interface SoHeaderProjection {
+
+    Long getId();
+    String getCode();
+    String getName();
+    String getType();
+
+    Long getSoGroupId();
+    Long getSoOrgId();
+
+    String getSalesStyle();
+    String getTransCode();
+    String getTransType();
+    String getTransaction();
+
+    String getCustomerCode();
+    String getContractNo();
+
+    String getDebtLimit();
+    String getApplicablePrice();
+
+    String getCurrency();
+    String getExchangeType();
+    Date getExchangeRateEffectDate();
+    Double getExchangeRate();
+
+    Date getPaymentDeadline();
+    Date getShippingDate();
+    Date getInvoiceCancelDate();
+
+    BigDecimal getTotalOrderAmount();
+    BigDecimal getTotalDiscountValue();
+    BigDecimal getTotalAmount();
+
+    String getRequester();
+    String getOrderStatus();
+
+    Long getResponsibleId();
+    String getProcessInstanceId();
+    String getState();
+
+}

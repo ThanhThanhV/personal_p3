@@ -9,6 +9,7 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.dto.projection.SoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
@@ -74,20 +75,36 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = soHeaderRepo.getByIds(cid, headerIds).toList();
         } else {
-            headers = soHeaderRepo.list(
-                    cid, uid,
-                    search.getKeyword(),
-                    search.getTransCodes(),
-                    search.getFromDate(),
-                    search.getToDate(),
-                    search.getFromShippingDate(),
-                    search.getToShippingDate(),
-                    search.getFromTotalAmount(),
-                    search.getToTotalAmount(),
-                    search.getCreators(),
-                    search.getStatuses(),
-                    search.getStatusWork()
-            ).toList();
+            if (search.getStatusWork() == -1) {
+                headers = soHeaderRepo.listAll(
+                        cid, uid,
+                        search.getKeyword(),
+                        search.getTransCodes(),
+                        search.getFromDate(),
+                        search.getToDate(),
+                        search.getFromShippingDate(),
+                        search.getToShippingDate(),
+                        search.getFromTotalAmount(),
+                        search.getToTotalAmount(),
+                        search.getCreators(),
+                        search.getStatuses()
+                ).toList();
+            } else {
+                headers = soHeaderRepo.listWithTask(
+                        cid, uid,
+                        search.getKeyword(),
+                        search.getTransCodes(),
+                        search.getFromDate(),
+                        search.getToDate(),
+                        search.getFromShippingDate(),
+                        search.getToShippingDate(),
+                        search.getFromTotalAmount(),
+                        search.getToTotalAmount(),
+                        search.getCreators(),
+                        search.getStatuses(),
+                        search.getStatusWork()
+                ).toList();
+            }
 
             headerIds = headers.stream()
                     .map(SoHeaderDTO::getId)
@@ -130,7 +147,24 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public Page<SoHeaderDTO> search(RequestContext context, SoHeaderSearch search, Pageable pageable) {
-        return soHeaderRepo.search(
+        if (search.getStatusWork() == -1) {
+            return soHeaderRepo.searchAll(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromShippingDate(),
+                    search.getToShippingDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    pageable
+            );
+        }
+        return soHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
@@ -149,7 +183,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     @Transactional(readOnly = true)
-    public Page<SoHeaderDTO> searchForRef(
+    public Page<SoHeaderProjection> searchForRef(
             RequestContext context,
             String keyword,
             Long siteId,

@@ -28,6 +28,12 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     String type;
 
+    // Nhom ban hang
+    Long soGroupId;
+
+    // Co cau to chuc ban hang
+    Long soOrgId;
+
     // Kieu ban hang
     String salesStyle;
 
@@ -124,8 +130,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     List<SoTransactionDTO> transactions;
 
-    public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
-                       String transaction, String customerCode, String contractNo, String debtLimit, String applicablePrice, String currency,
+    public SoHeaderDTO(Long id, String code, String name, String type, Long soGroupId, Long soOrgId,
+                       String salesStyle, String transCode, String transType, String transaction, String customerCode,
+                       String contractNo, String debtLimit, String applicablePrice, String currency,
                        String exchangeType, Date exchangeRateEffectDate, Double exchangeRate, Date paymentDeadline,
                        Date shippingDate, Date invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
                        BigDecimal totalAmount, String requester, String orderStatus,
@@ -136,6 +143,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.code = code;
         this.name = name;
         this.type = type;
+        this.soGroupId = soGroupId;
+        this.soOrgId = soOrgId;
         this.salesStyle = salesStyle;
         this.transCode = transCode;
         this.transType = transType;
