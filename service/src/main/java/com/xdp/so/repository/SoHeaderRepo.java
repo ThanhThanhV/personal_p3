@@ -236,6 +236,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     )
     Page<SoHeaderProjection> searchForRef(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("customerCode") String customerCode,
