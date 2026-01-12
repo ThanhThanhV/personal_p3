@@ -82,7 +82,7 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
             value = """
                     WITH sg_scope AS (
                         SELECT DISTINCT
-                               pg.id        AS so_group_id,
+                               pg.id        AS sale_group_id,
                                o            AS org_id
                         FROM {h-schema}so_group pg
                         JOIN {h-schema}involve i
@@ -101,7 +101,7 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
                         so.type                 AS type,
                         so.status               AS status,
                         so.orgs                 AS orgs,
-                        sg_scope.so_group_id    AS soGroupId
+                        sg_scope.sale_group_id  AS saleGroupId
                     FROM {h-schema}sale_org so
                     JOIN sg_scope
                       ON sg_scope.org_id = so.id
