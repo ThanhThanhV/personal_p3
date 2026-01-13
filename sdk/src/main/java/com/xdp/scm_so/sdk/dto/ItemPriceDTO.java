@@ -8,6 +8,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Setter
 @Getter
@@ -31,6 +32,7 @@ public class ItemPriceDTO {
     private Long companyId;
     private String createBy;
     private String updateBy;
+    private List<PromotionRulePricingDTO> promotionRules;
 
     private ItemPriceDTO(Long id,String itemCode,String currency,BigDecimal price,Date fromDate,Date toDate){
         this.id = id;

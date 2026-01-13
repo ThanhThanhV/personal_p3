@@ -6,6 +6,7 @@ import com.xdp.condition.sdk.repository.PromotionRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
 import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
 import com.xdp.scm_so.sdk.dto.SaleOrderDTO;
 import com.xdp.scm_so.sdk.request.ItemDTO;
@@ -20,6 +21,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -58,19 +61,19 @@ public class PromotionRulePricingService {
         return repo.save(PromotionRulePricing).toDTO();
     }
 
-    public List<PromotionRulePricing> getList(RequestContext context, Map<String,Object> request) {
-        Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId",-1L);
-        String discountType = MapUtils.getString(request, "discountType","#");
-        String type = MapUtils.getString(request, "type","#");
-        Integer status = MapUtils.getInteger(request, "status",-1);
+    public List<PromotionRulePricing> getList(RequestContext context, Map<String, Object> request) {
+        Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId", -1L);
+        String discountType = MapUtils.getString(request, "discountType", "#");
+        String type = MapUtils.getString(request, "type", "#");
+        Integer status = MapUtils.getInteger(request, "status", -1);
         return repo.getList(context.getCompanyId(), promotionRuleId, type, discountType, status);
     }
 
-    public Page<PromotionRulePricing> getPage(RequestContext context, Map<String,Object> request, Pageable pageable) {
-        Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId",-1L);
-        String discountType = MapUtils.getString(request, "discountType","#");
-        String type = MapUtils.getString(request, "type","#");
-        Integer status = MapUtils.getInteger(request, "status",-1);
+    public Page<PromotionRulePricing> getPage(RequestContext context, Map<String, Object> request, Pageable pageable) {
+        Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId", -1L);
+        String discountType = MapUtils.getString(request, "discountType", "#");
+        String type = MapUtils.getString(request, "type", "#");
+        Integer status = MapUtils.getInteger(request, "status", -1);
         return repo.getPage(context.getCompanyId(), promotionRuleId, type, discountType, status, pageable);
     }
 
@@ -111,28 +114,66 @@ public class PromotionRulePricingService {
         if (request.getItems() == null) throw new BusinessException("items is required");
         Set<String> itemCodes = request.getItems().stream().map(ItemDTO::getItemCode).collect(Collectors.toSet());
         Set<String> groupItems = request.getItems().stream().map(ItemDTO::getItemGroup).collect(Collectors.toSet());
-        AtomicReference<PromotionRulePricingDTO> rulePricingAll = new AtomicReference<>();
-        Map<String, PromotionRulePricingDTO> rulePricingGroup = new HashMap<>();
-        Map<String, PromotionRulePricingDTO> rulePricingItem = new HashMap<>();
-        SaleOrderDTO saleOrder = saleOrderService.getById(context,request.getSaleOrderId());
-        Map<Long, PromotionRuleDTO> promotionRuleDTOMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
-        repo.getByPromotionRuleId(context.getCompanyId(), promotionRuleDTOMap.keySet(), groupItems, itemCodes, saleOrder.getCurrency()).forEach(item -> {
-            switch (item.getType()) {
-                case "all": {
-                    rulePricingAll.set(item);
-                    break;
-                }
-                case "group": {
-                    rulePricingGroup.put(item.getItemGroup(), item);
-                    break;
-                }
-                case "item": {
-                    rulePricingItem.put(item.getItemCode(), item);
-                }
-                default:
-                    break;
+        SaleOrderDTO saleOrder = saleOrderService.getById(context, request.getSaleOrderId());
+        Map<Long, PromotionRuleDTO> promotionRuleMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
+        Map<String, Map<String, PromotionRulePricingDTO>> mapItem = new HashMap<>();
+        List<PromotionRulePricingDTO> pricingData = repo.getByPromotionRuleId(context.getCompanyId(), promotionRuleMap.keySet(), groupItems, itemCodes, saleOrder.getCurrency());
+        // Group by itemCode
+        Map<String, List<PromotionRulePricingDTO>> itemPricingMap = pricingData.stream().collect(Collectors.groupingBy(PromotionRulePricingDTO::getItemCode));
+        // Build response
+        List<ItemPriceDTO> responses = new ArrayList<>();
+        for (String itemCode : itemCodes) {
+            List<PromotionRulePricingDTO> itemPromotions = itemPricingMap.getOrDefault(itemCode, Collections.emptyList());
+            if (itemPromotions.isEmpty()) {
+                continue; // Skip nếu không tìm thấy ItemPrice
             }
-        });
-        return null;
+            // Lấy giá gốc
+            PromotionRulePricingDTO firstRecord = itemPromotions.getFirst();
+            BigDecimal originalPrice = firstRecord.getPrice();
+            itemPromotions = itemPromotions.stream()
+                    .filter(p -> p.getPromotionRuleId() != null) // Có promotion
+                    .map(p -> {
+                        PromotionRuleDTO promotionRule = promotionRuleMap.get(p.getPromotionRuleId());
+
+                        // Tính giá sau khi áp dụng promotion này
+                        BigDecimal priceAfterDiscount = calculatePriceAfterDiscount(originalPrice, p.getDiscountType(), p.getDiscountValue()
+                        );
+                        p.setPromotionRuleCode(promotionRule.getCode());
+                        p.setPromotionRuleName(promotionRule.getName());
+                        p.setPriceAfterDiscount(priceAfterDiscount);
+                        return p;
+                    }).toList();
+
+            ItemPriceDTO response = new ItemPriceDTO();
+            response.setItemCode(itemCode);
+            response.setCurrency(firstRecord.getCurrency());
+            response.setPrice(originalPrice);
+            response.setPromotionRules(itemPromotions);
+
+            responses.add(response);
+        }
+
+        return responses;
+    }
+
+    private BigDecimal calculatePriceAfterDiscount(BigDecimal originalPrice, String discountType, BigDecimal discountValue) {
+        switch (discountType) {
+            case "percent":
+                // Giảm theo %
+                BigDecimal percentDiscount = originalPrice.multiply(discountValue)
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                return originalPrice.subtract(percentDiscount);
+
+            case "amount":
+                // Giảm số tiền cố định
+                return originalPrice.subtract(discountValue).max(BigDecimal.ZERO);
+
+            case "fix":
+                // Giá cố định
+                return discountValue;
+
+            default:
+                return originalPrice;
+        }
     }
 }

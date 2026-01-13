@@ -3,12 +3,15 @@ package com.xdp.condition.sdk.utils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.MapUtils;
 
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Matcher;
 
-public class MapConditionUtils extends com.xdp.lib.utils.MapUtils {
+public class MapConditionUtils extends MapUtils {
+
+
 
     public static Double safe(Double d) {
         return d == null ? 0D : d;
