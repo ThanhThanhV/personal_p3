@@ -1,9 +1,14 @@
 package com.xdp.so.service;
 
+import com.xdp.condition.sdk.dto.PromotionRuleDTO;
+import com.xdp.condition.sdk.model.PromotionRule;
+import com.xdp.condition.sdk.service.PromotionRuleService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
 import com.xdp.so.model.ItemPrice;
 import com.xdp.so.repository.ItemPriceRepo;
@@ -16,14 +21,20 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ItemPriceService {
 
     @Autowired
     private ItemPriceRepo repo;
+    @Autowired
+    private PromotionRuleService promotionRuleService;
+    @Autowired
+    private SharedItemAPI sharedItemAPI;
 
     public ItemPrice findById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(ItemPrice.class, id));
@@ -109,7 +120,18 @@ public class ItemPriceService {
         return repo.getList(context.getCompanyId(), itemIds, type, date);
     }
 
-    public List<ItemPriceDTO> getForPromotionRule(Long cid, Date fromDate, Date toDate) {
-        return null;
+    public List<ItemPriceDTO> getForPromotionRule(RequestContext context, Map<String, Object> request) {
+        Map<String, String> mapCodeNameItem = sharedItemAPI.getByBase(context, new HashMap<>()).stream().collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getName));
+        Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId");
+        if (promotionRuleId == null) throw new BusinessException("promotionRuleId is required");
+        String type = MapUtils.getString(request, "type", "#");
+        String currency = MapUtils.getString(request, "currency", "#");
+        PromotionRuleDTO promotionRule = promotionRuleService.getById(context, promotionRuleId);
+        List<ItemPriceDTO> itemPriceDTO = repo.getForPromotionRule(context.getCompanyId(), type, promotionRule.getFromDate(), promotionRule.getToDate(), currency);
+        itemPriceDTO.forEach(item -> {
+            if (mapCodeNameItem.get(item.getItemCode()) != null)
+                item.setItemName(mapCodeNameItem.get(item.getItemCode()));
+        });
+        return itemPriceDTO;
     }
 }

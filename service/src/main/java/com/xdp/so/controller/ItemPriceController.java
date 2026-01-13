@@ -91,4 +91,18 @@ public class ItemPriceController {
             return ResponseUtils.handlerException(e);
         }
     }
+
+    @PostMapping("/promotion-rule")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByPromotionRule(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody Map<String, Object> request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getForPromotionRule(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 }
