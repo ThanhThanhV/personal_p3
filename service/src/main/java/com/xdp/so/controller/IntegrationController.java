@@ -15,6 +15,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Slf4j
 @RestController
 @RequestMapping("public")
@@ -37,6 +39,20 @@ public class IntegrationController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(doHeaderService.createByOdoo(RequestContext.of(cid, uid), dto));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/do-header/odoo/batch")
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> createDoByOdoo(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload DTO") @Valid @RequestBody List<DoHeaderDTO> DTOs
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(doHeaderService.createByOdooBatch(RequestContext.of(cid, uid), DTOs));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
