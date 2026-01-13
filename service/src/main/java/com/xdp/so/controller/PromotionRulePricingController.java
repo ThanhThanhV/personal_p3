@@ -5,6 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
+import com.xdp.scm_so.sdk.request.PromotionRulePricingRequest;
 import com.xdp.so.service.PromotionRulePricingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
@@ -85,6 +86,20 @@ public class PromotionRulePricingController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getPage(RequestContext.of(cid, uid), request, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/sale-order")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getBySaleOrder(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody PromotionRulePricingRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getBySaleOrderId(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

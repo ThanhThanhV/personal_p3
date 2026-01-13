@@ -13,5 +13,4 @@ import java.util.List;
 public class PromotionRulePricingRequest {
     private Long saleOrderId;
     private List<ItemDTO> items;
-    private String currency;
 }

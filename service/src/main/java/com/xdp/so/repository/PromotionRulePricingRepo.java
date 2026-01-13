@@ -108,22 +108,43 @@ public interface PromotionRulePricingRepo extends JpaRepository<PromotionRulePri
 //                                                       @Param("currency")String currency);
 
     @Query(value = """
-            select new com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO(p.promotionRuleId,p.type,p.discountType,p.discountValue,p.itemGroup,p.itemPriceId,i.itemCode,i.currency,i.price)
+            select new com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO(
+                p.promotionRuleId,
+                p.type,
+                p.discountType,
+                p.discountValue,
+                p.itemGroup,
+                p.itemPriceId,
+                i.itemCode,
+                i.currency,
+                i.price
+            )
             from ItemPrice i
-            left join PromotionRulePricing p on p.promotionRuleId in :promotionRuleIds
-            where i.companyId = :cid and p.companyId = :cid
+            left join PromotionRulePricing p on (
+                p.companyId = :cid
+                and p.promotionRuleId in :promotionRuleIds
+                and (
+                    p.type = 'all'
+                    or (p.type = 'group' and p.itemGroup in :groupItems)
+                    or (p.type = 'item' and p.itemPriceId = i.id)
+                )
+            )
+            where i.companyId = :cid
             and i.itemCode in :itemCodes
             and i.currency = :currency
-            and (i.type = 'fix'
-            or (i.type = 'period' and i.fromDate <= current_timestamp and (i.toDate is null or i.toDate >= current_timestamp)))
-            and (p.type = 'all'
-                or (p.type = 'group' and p.itemGroup in :groupItems)
-                or(p.type = 'item' and p.itemPriceId = i.id)
-             )
+            and (
+                i.type = 'fix'
+                or (i.type = 'period'
+                    and i.fromDate <= current_timestamp 
+                    and (i.toDate is null or i.toDate >= current_timestamp)
+                )
+            )
             """)
-    List<PromotionRulePricingDTO> getByPromotionRuleId(@Param("cid") Long cid,
-                                                       @Param("promotionRuleIds") Collection<Long> promotionRuleIds,
-                                                       @Param("groupItems") Set<String> groupItems,
-                                                       @Param("itemCodes") Set<String> itemCodes,
-                                                       @Param("currency")String currency);
+    List<PromotionRulePricingDTO> getByPromotionRuleId(
+            @Param("cid") Long cid,
+            @Param("promotionRuleIds") Collection<Long> promotionRuleIds,
+            @Param("groupItems") Set<String> groupItems,
+            @Param("itemCodes") Set<String> itemCodes,
+            @Param("currency") String currency
+    );
 }
