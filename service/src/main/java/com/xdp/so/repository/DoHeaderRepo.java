@@ -319,4 +319,6 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
     boolean existsAllByCompanyIdAndRefCode(Long cid, String refCode);
 
+    boolean existsAllByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
+
 }

@@ -340,6 +340,105 @@ public class DoHeaderService
     }
 
     @Transactional
+    public List<DoHeaderDTO> createByOdooBatch(RequestContext context, List<DoHeaderDTO> DTOs)
+            throws Exception {
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return Collections.emptyList();
+        }
+
+        // Validate du lieu Type
+        validateSingleType(DTOs);
+
+        // Validate du lieu
+        for (DoHeaderDTO dto : DTOs) {
+            dto.setCode(generateCode(context, dto));
+            validateOdoo(context, dto);
+
+            if (ObjectUtils.isEmpty(dto.getTransactions())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
+            }
+        }
+
+        // Check trung
+        Set<String> refCodes = DTOs.stream()
+                .map(DoHeaderDTO::getRefCode)
+                .collect(Collectors.toSet());
+
+        if (doHeaderRepo.existsAllByCompanyIdAndRefCodeIn(context.getCompanyId(), refCodes)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_exists_data);
+        }
+
+        // Lay danh sach
+        List<DoTransactionDTO> allTransactions = DTOs.stream()
+                .flatMap(dto -> dto.getTransactions().stream())
+                .toList();
+
+        Set<Long> itemIds = new HashSet<>();
+        Map<String, ItemDTO> itemByCode = loadItems(context, allTransactions, itemIds);
+
+        WarehouseDTO warehouse = loadWarehouse(context);
+        SiteDTO site = loadSite(context);
+
+        ItemWarehouseSearch search = ItemWarehouseSearch.builder()
+                .siteIds(Set.of(site.getId()))
+                .warehouseIds(Set.of(warehouse.getId()))
+                .itemIds(itemIds)
+                .build();
+
+        Map<String, ItemWarehouseDTO> itemWarehouseDTOMap = sharedItemWarehouseAPI.getByMap(context, search);
+
+        // Build Header & Transaction
+        List<DoHeader> headers = new ArrayList<>();
+        List<DoTransaction> transactions = new ArrayList<>();
+
+        Map<String, Double> checkExceedItemWarehouse = new HashMap<>();
+
+        for (DoHeaderDTO dto : DTOs) {
+            DoHeader header = DoHeader.createByOdoo(context, dto);
+            headers.add(header);
+
+            BigDecimal totalAmount = BigDecimal.ZERO;
+
+            for (DoTransactionDTO transactionDTO : dto.getTransactions()) {
+                DoTransaction transaction = buildTransaction(
+                        context, header, transactionDTO, site, warehouse, itemByCode,
+                        itemWarehouseDTOMap, checkExceedItemWarehouse
+                );
+
+                BigDecimal amount = transaction.getTotalAmount();
+                transaction.setTotalAmount(amount);
+                totalAmount = totalAmount.add(amount);
+
+                transactions.add(transaction);
+            }
+
+            header.setTotalAmount(totalAmount);
+        }
+
+        // Luu du lieu
+        doHeaderRepo.saveAll(headers);
+        doTransactionRepo.saveAll(transactions);
+
+        // Lay ket qua
+        List<DoHeaderDTO> results = headers.stream()
+                .map(dto -> buildResult(
+                        dto,
+                        transactions.stream()
+                                .filter(t -> t.getHeaderId().equals(dto.getId()))
+                                .toList()
+                ))
+                .peek(r -> r.setOdoo(true))
+                .toList();
+
+        // Dong bo sang kho
+        for (DoHeaderDTO r : results) {
+            syncInventory(context, r);
+        }
+
+        return results;
+    }
+
+    @Transactional
     public DoHeader update(RequestContext context, Long id, DoHeaderDTO dto) {
         DoHeader entity = findById(context, id);
         validate(dto, entity);
@@ -532,6 +631,17 @@ public class DoHeaderService
 
         // Validate du lieu TransType
         validateAndBindTransactionType(context, dto);
+    }
+
+    private void validateSingleType(List<DoHeaderDTO> DTOs) {
+        Set<String> types = DTOs.stream()
+                .map(DoHeaderDTO::getType)
+                .filter(ObjectUtils::isNotEmpty)
+                .collect(Collectors.toSet());
+
+        if (types.size() > 1) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_invalid_same_type);
+        }
     }
 
     private void validate(DoHeaderDTO dto) {
