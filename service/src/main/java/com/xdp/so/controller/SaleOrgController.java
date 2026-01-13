@@ -103,6 +103,19 @@ public class SaleOrgController {
         }
     }
 
+    @GetMapping("/list-by")
+    @Operation(summary = "Get List By")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListBy(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(saleOrgService.getListBy(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/list")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getList(
@@ -122,11 +135,11 @@ public class SaleOrgController {
     public ResponseEntity<?> getList(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestParam(name = "status",defaultValue = "1") Integer status,
-            @RequestParam(name = "type",defaultValue = "#") String type
+            @RequestParam(name = "status", defaultValue = "1") Integer status,
+            @RequestParam(name = "type", defaultValue = "#") String type
     ) {
         try {
-            return ResponseUtils.handlerSuccess(saleOrgService.getListBase(RequestContext.of(cid, uid), status,type));
+            return ResponseUtils.handlerSuccess(saleOrgService.getListBase(RequestContext.of(cid, uid), status, type));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

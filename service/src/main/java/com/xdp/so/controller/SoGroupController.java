@@ -142,6 +142,19 @@ public class SoGroupController {
         }
     }
 
+    @GetMapping("/list-by")
+    @Operation(summary = "Get List By")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListBy(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(soGroupService.getListBy(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/parent/{parentId}")
     @Operation(summary = "Get soGroups by parent ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
