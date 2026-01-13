@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
 import com.xdp.so.model.ItemPrice;
 import com.xdp.so.repository.ItemPriceRepo;
 import com.xdp.so.utils.ApplicationConstants;
@@ -63,7 +64,8 @@ public class ItemPriceService {
             itemIds = List.of(itemId);
         }
         String type = MapUtils.getString(request, "type", "#");
-        return repo.search(context.getCompanyId(), itemIds, type, pageable);
+        String currency = MapUtils.getString(request, "currency", "#");
+        return repo.search(context.getCompanyId(), itemIds, type, currency, pageable);
     }
 
     private void valid(RequestContext context, ItemPrice itemPrice, Long id) {
@@ -107,4 +109,7 @@ public class ItemPriceService {
         return repo.getList(context.getCompanyId(), itemIds, type, date);
     }
 
+    public List<ItemPriceDTO> getForPromotionRule(Long cid, Date fromDate, Date toDate) {
+
+    }
 }

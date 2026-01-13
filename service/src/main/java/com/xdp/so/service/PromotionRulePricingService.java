@@ -1,5 +1,6 @@
 package com.xdp.so.service;
 
+import com.xdp.condition.sdk.dto.PromotionRuleDTO;
 import com.xdp.condition.sdk.model.PromotionRule;
 import com.xdp.condition.sdk.repository.PromotionRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
@@ -8,6 +9,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
 import com.xdp.scm_so.sdk.request.ItemDTO;
 import com.xdp.scm_so.sdk.request.PromotionRulePricingRequest;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.model.PromotionRulePricing;
 import com.xdp.so.repository.PromotionRulePricingRepo;
 import com.xdp.so.utils.ApplicationConstants;
@@ -15,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -27,6 +30,8 @@ public class PromotionRulePricingService {
     private PromotionRulePricingRepo repo;
     @Autowired
     private PromotionRuleRepo promotionRuleRepo;
+    @Autowired
+    private SaleOrderService saleOrderService;
 
     public PromotionRulePricingDTO get(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found)).toDTO();
@@ -52,12 +57,20 @@ public class PromotionRulePricingService {
         return repo.save(PromotionRulePricing).toDTO();
     }
 
-    public List<PromotionRulePricing> getList(RequestContext context, Long PromotionRulePricingId, String discountType, String type, Integer status) {
-        return repo.getList(context.getCompanyId(), PromotionRulePricingId, type, discountType, status);
+    public List<PromotionRulePricing> getList(RequestContext context, Map<String,Object> request) {
+        Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId",-1L);
+        String discountType = MapUtils.getString(request, "discountType","#");
+        String type = MapUtils.getString(request, "type","#");
+        Integer status = MapUtils.getInteger(request, "status",-1);
+        return repo.getList(context.getCompanyId(), promotionRuleId, type, discountType, status);
     }
 
-    public Page<PromotionRulePricing> getPage(RequestContext context, Long PromotionRulePricingId, String discountType, String type, Integer status, Pageable pageable) {
-        return repo.getPage(context.getCompanyId(), PromotionRulePricingId, type, discountType, status, pageable);
+    public Page<PromotionRulePricing> getPage(RequestContext context, Map<String,Object> request, Pageable pageable) {
+        Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId",-1L);
+        String discountType = MapUtils.getString(request, "discountType","#");
+        String type = MapUtils.getString(request, "type","#");
+        Integer status = MapUtils.getInteger(request, "status",-1);
+        return repo.getPage(context.getCompanyId(), promotionRuleId, type, discountType, status, pageable);
     }
 
     private void valid(RequestContext context, Long id, PromotionRulePricingDTO request) {
@@ -101,7 +114,8 @@ public class PromotionRulePricingService {
         AtomicReference<PromotionRulePricingDTO> rulePricingAll = new AtomicReference<>();
         Map<String, PromotionRulePricingDTO> rulePricingGroup = new HashMap<>();
         Map<String, PromotionRulePricingDTO> rulePricingItem = new HashMap<>();
-        repo.getByPromotionRuleId(context.getCompanyId(), request.getPromotionRuleId(), groupItems, itemCodes, request.getCurrency()).forEach(item -> {
+        Map<Long, PromotionRuleDTO> promotionRuleDTOMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
+        repo.getByPromotionRuleId(context.getCompanyId(), promotionRuleDTOMap.keySet(), groupItems, itemCodes, request.getCurrency()).forEach(item -> {
             switch (item.getType()) {
                 case "all": {
                     rulePricingAll.set(item);
@@ -114,7 +128,8 @@ public class PromotionRulePricingService {
                 case "item": {
                     rulePricingItem.put(item.getItemCode(), item);
                 }
-                default:break;
+                default:
+                    break;
             }
         });
         return null;

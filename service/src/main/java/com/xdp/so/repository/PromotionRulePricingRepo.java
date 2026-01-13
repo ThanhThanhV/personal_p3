@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -89,19 +90,39 @@ public interface PromotionRulePricingRepo extends JpaRepository<PromotionRulePri
                                                            @Param("itemPriceId") Long itemPriceId,
                                                            @Param("id") Long id);
 
+//    @Query(value = """
+//            select new com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO(p.promotionRuleId,p.type,p.discountType,p.discountValue,p.itemGroup,p.itemPriceId,i.itemCode)
+//            from PromotionRulePricing p
+//            left join ItemPrice i on p.itemPriceId = i.id
+//            where p.companyId = :cid
+//            and p.promotionRuleId = :promotionRuleId
+//            and (p.type = 'all'
+//                or (p.type = 'group' and p.itemGroup in :groupItems)
+//                or(p.type = 'item' and i.itemCode in :itemCodes and i.currency = :currency)
+//             )
+//            """)
+//    List<PromotionRulePricingDTO> getByPromotionRuleId(@Param("cid") Long cid,
+//                                                       @Param("promotionRuleIds") Collection<Long> promotionRuleIds,
+//                                                       @Param("groupItems") Set<String> groupItems,
+//                                                       @Param("itemCodes") Set<String> itemCodes,
+//                                                       @Param("currency")String currency);
+
     @Query(value = """
-            select new com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO(p.promotionRuleId,p.type,p.discountType,p.discountValue,p.itemGroup,p.itemPriceId,i.itemCode)
-            from PromotionRulePricing p
-            left join ItemPrice i on p.itemPriceId = i.id
-            where p.companyId = :cid
-            and p.promotionRuleId = :promotionRuleId
+            select new com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO(p.promotionRuleId,p.type,p.discountType,p.discountValue,p.itemGroup,p.itemPriceId,i.itemCode,i.currency,i.price)
+            from ItemPrice i
+            left join PromotionRulePricing p on p.promotionRuleId in :promotionRuleIds
+            where i.companyId = :cid and p.companyId = :cid
+            and i.itemCode in :itemCodes
+            and i.currency = :currency
+            and (i.type = 'fix'
+            or (i.type = 'period' and i.fromDate <= current_timestamp and (i.toDate is null or i.toDate >= current_timestamp)))
             and (p.type = 'all'
                 or (p.type = 'group' and p.itemGroup in :groupItems)
-                or(p.type = 'item' and i.itemCode in :itemCodes and i.currency = :currency)
+                or(p.type = 'item' and p.itemPriceId = i.id)
              )
             """)
     List<PromotionRulePricingDTO> getByPromotionRuleId(@Param("cid") Long cid,
-                                                       @Param("promotionRuleId") Long promotionRuleId,
+                                                       @Param("promotionRuleIds") Collection<Long> promotionRuleIds,
                                                        @Param("groupItems") Set<String> groupItems,
                                                        @Param("itemCodes") Set<String> itemCodes,
                                                        @Param("currency")String currency);

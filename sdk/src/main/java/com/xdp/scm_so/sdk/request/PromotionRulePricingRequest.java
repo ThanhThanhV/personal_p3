@@ -11,7 +11,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PromotionRulePricingRequest {
-    private Long promotionRuleId;
+    private Long saleOrderId;
     private List<ItemDTO> items;
     private String currency;
 }

@@ -52,10 +52,12 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             "from ItemPrice i " +
             "where i.companyId = :cid " +
             "and (i.itemId in :itemIds or -1 in:itemIds) " +
-            "and (i.type = :type or :type = '#')")
+            "and (i.type = :type or :type = '#') " +
+            "and (i.currency = :currency or :currency = '#')")
     Page<ItemPrice> search(@Param("cid") Long cid,
                            @Param("itemIds") List<Long> itemIds,
                            @Param("type") String type,
+                           @Param("currency") String currency,
                            Pageable pageable);
 
     @Query(value = "select i " +
@@ -89,7 +91,19 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             "and (i.type = 'fix' or (i.fromDate <= :toDate and (i.toDate is null or i.toDate >= :fromDate))) " +
             "and i.status = 1")
     Stream<ItemPriceDTO> streamByCompanyIdAndDateFromTo(@Param("cid") Long cid,
-                                                        @Param("fromDate")Date fromDate,
-                                                        @Param("toDate")Date toDate);
+                                                        @Param("fromDate") Date fromDate,
+                                                        @Param("toDate") Date toDate);
 
+    @Query(value = """
+            select new com.xdp.scm_so.sdk.dto.ItemPriceDTO()
+            from ItemPrice i
+            where i.companyId = :cid
+            and (i.type = :type or :type = '#')
+            and (i.type = 'fix' or (i.fromDate <= coalesce(:toDate,i.fromDate) and (i.toDate is null or i.toDate >= :fromDate)))
+            
+            """)
+    List<ItemPriceDTO> getForPromotionRule(@Param("cid") Long cid,
+                                           @Param("type") String type,
+                                           @Param("fromDate") Date fromDate,
+                                           @Param("toDate") Date toDate);
 }
