@@ -114,4 +114,35 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
             @Param("uid") String uid
     );
 
+    @Query(
+            value = """
+                    WITH sg_scope AS (
+                        SELECT DISTINCT
+                               sg.id        AS sale_group_id,
+                               o            AS org_id
+                        FROM {h-schema}so_group sg
+                        JOIN {h-schema}involve i
+                          ON i.entity = 'SoGroup'
+                         AND i.entity_id = sg.id
+                         AND i.company_id = :cid
+                        CROSS JOIN unnest(sg.orgs) o
+                    )
+                    SELECT DISTINCT
+                        so.id                   AS id,
+                        so.parent_id            AS parentId,
+                        so.code                 AS code,
+                        so.name                 AS name,
+                        so.description          AS description,
+                        so.type                 AS type,
+                        so.status               AS status,
+                        so.orgs                 AS orgs,
+                        sg_scope.sale_group_id  AS saleGroupId
+                    FROM {h-schema}sale_org so
+                    JOIN sg_scope
+                      ON sg_scope.org_id = so.id
+                    WHERE so.company_id = :cid
+                    """,
+            nativeQuery = true)
+    Stream<SaleOrgResponse> getListBy(@Param("cid") Long cid);
+
 }

@@ -3,6 +3,7 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.so.dto.projection.SaleGroupResponse;
 import com.xdp.so.dto.request.SoGroupRequest;
 import com.xdp.so.dto.response.BaseSoGroup;
 import com.xdp.so.dto.search.BasicSearch;
@@ -97,6 +98,11 @@ public class SoGroupService {
     @Transactional(readOnly = true)
     public List<SoGroup> getListByUser(RequestContext context) {
         return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleGroupResponse> getListBy(RequestContext context) {
+        return repo.getListBy(context.getCompanyId()).toList();
     }
 
     @Transactional(readOnly = true)

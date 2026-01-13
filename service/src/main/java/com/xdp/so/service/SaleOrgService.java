@@ -115,6 +115,11 @@ public class SaleOrgService {
     }
 
     @Transactional(readOnly = true)
+    public List<SaleOrgResponse> getListBy(RequestContext context) {
+        return repo.getListBy(context.getCompanyId()).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<SaleOrg> getList(RequestContext context, BasicSearch search) {
         return repo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#");
     }
