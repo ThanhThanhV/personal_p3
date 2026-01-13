@@ -98,6 +98,20 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             FROM SoHeader soh
             WHERE soh.companyId = :cid
                  AND (
+                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
+                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
+                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
+                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR soh.createBy IN :creators)
+                 AND (-1 IN :statuses OR soh.status IN :statuses)
+                 AND (
                     (EXISTS (
                         SELECT 1
                         FROM Involve i
@@ -124,6 +138,16 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Page<SoHeaderDTO> searchAll(
             @Param("cid") Long cid,
             @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromShippingDate") Date fromShippingDate,
+            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 

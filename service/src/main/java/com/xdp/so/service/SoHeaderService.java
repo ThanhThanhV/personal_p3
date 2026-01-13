@@ -151,6 +151,16 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             return soHeaderRepo.searchAll(
                     context.getCompanyId(),
                     context.getRequester(),
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromShippingDate(),
+                    search.getToShippingDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
                     pageable
             );
         }
