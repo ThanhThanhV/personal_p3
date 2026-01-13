@@ -7,17 +7,18 @@ import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
+import com.xdp.scm_so.sdk.dto.SaleOrderDTO;
 import com.xdp.scm_so.sdk.request.ItemDTO;
 import com.xdp.scm_so.sdk.request.PromotionRulePricingRequest;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.model.PromotionRulePricing;
+import com.xdp.so.model.SaleOrder;
 import com.xdp.so.repository.PromotionRulePricingRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -106,16 +107,16 @@ public class PromotionRulePricingService {
         }
     }
 
-    public Object getByPromotionRuleId(RequestContext context, PromotionRulePricingRequest request) {
+    public Object getBySaleOrderId(RequestContext context, PromotionRulePricingRequest request) {
         if (request.getItems() == null) throw new BusinessException("items is required");
-        if (request.getCurrency() == null) throw new BusinessException("currency is required");
         Set<String> itemCodes = request.getItems().stream().map(ItemDTO::getItemCode).collect(Collectors.toSet());
         Set<String> groupItems = request.getItems().stream().map(ItemDTO::getItemGroup).collect(Collectors.toSet());
         AtomicReference<PromotionRulePricingDTO> rulePricingAll = new AtomicReference<>();
         Map<String, PromotionRulePricingDTO> rulePricingGroup = new HashMap<>();
         Map<String, PromotionRulePricingDTO> rulePricingItem = new HashMap<>();
+        SaleOrderDTO saleOrder = saleOrderService.getById(context,request.getSaleOrderId());
         Map<Long, PromotionRuleDTO> promotionRuleDTOMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
-        repo.getByPromotionRuleId(context.getCompanyId(), promotionRuleDTOMap.keySet(), groupItems, itemCodes, request.getCurrency()).forEach(item -> {
+        repo.getByPromotionRuleId(context.getCompanyId(), promotionRuleDTOMap.keySet(), groupItems, itemCodes, saleOrder.getCurrency()).forEach(item -> {
             switch (item.getType()) {
                 case "all": {
                     rulePricingAll.set(item);
