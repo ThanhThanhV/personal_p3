@@ -112,6 +112,15 @@ public class DoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
+    public BigDecimal getTotalAmount() {
+        BigDecimal quantity = Optional.ofNullable(this.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
+        return quantity.multiply(unitCost);
+    }
+
     private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return DoTransaction.builder()
@@ -177,7 +186,7 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .amountBeforeTax(transaction.getAmountBeforeTax())
                 .amountAfterTax(transaction.getAmountAfterTax())
                 .discount(transaction.getDiscount())
-                .totalAmount(BigDecimal.valueOf(transaction.getQuantity() * transaction.getUnitCost().doubleValue()))
+                .totalAmount(transaction.getTotalAmount())
                 .totalTaxAmount(transaction.getTotalTaxAmount())
                 // Info Audit
                 .companyId(context.getCompanyId())

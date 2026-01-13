@@ -97,6 +97,15 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
+    public BigDecimal getTotalAmount() {
+        BigDecimal quantity = Optional.ofNullable(this.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
+        return quantity.multiply(unitCost);
+    }
+
     public static DoTransactionDTO toDTO(DoTransactionProjection p) {
         RemainingInfoDTO remaining = RemainingInfoDTO.builder()
                 .totalQuantity(p.getTotalQuantity())
