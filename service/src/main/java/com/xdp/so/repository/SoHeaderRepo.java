@@ -116,9 +116,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         SELECT 1
                         FROM Involve i
                         WHERE i.companyId = :cid
-                        AND i.entity = 'SoGroup'
-                        AND i.entityId = soh.saleGroupId
-                        AND i.involveId = :uid)
+                            AND i.entity = 'SoGroup'
+                            AND i.entityId = soh.saleGroupId
+                            AND i.involveId = :uid
+                        )
                     )
                     OR (soh.requester = :uid)
                     OR (soh.createBy = :uid)
@@ -339,9 +340,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         SELECT 1
                         FROM Involve i
                         WHERE i.companyId = :cid
-                        AND i.entity = 'SoGroup'
-                        AND i.entityId = soh.saleGroupId
-                        AND i.involveId = :uid)
+                            AND i.entity = 'SoGroup'
+                            AND i.entityId = soh.saleGroupId
+                            AND i.involveId = :uid
+                        )
                     )
                     OR (soh.requester = :uid)
                     OR (soh.createBy = :uid)
