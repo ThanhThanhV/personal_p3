@@ -98,20 +98,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             FROM SoHeader soh
             WHERE soh.companyId = :cid
                  AND (
-                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
-                        LIKE CONCAT('%', LOWER(:keyword), '%')
-                        OR :keyword = '#'
-                      )
-                 AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
-                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
-                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
-                 AND ('#' IN :creators OR soh.createBy IN :creators)
-                 AND (-1 IN :statuses OR soh.status IN :statuses)
-                 AND (
                     (EXISTS (
                         SELECT 1
                         FROM Involve i
@@ -138,16 +124,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Page<SoHeaderDTO> searchAll(
             @Param("cid") Long cid,
             @Param("uid") String uid,
-            @Param("keyword") String keyword,
-            @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
-            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
-            @Param("toTotalAmount") BigDecimal toTotalAmount,
-            @Param("creators") Set<String> creators,
-            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 
@@ -374,59 +350,75 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("statuses") Set<Integer> statuses
     );
 
-    @Query("""
-                SELECT
-                    COUNT(
+    @Query(
+            value = """
+                    SELECT
+                        COUNT(soh.id) AS countAll,
+                        SUM(
+                            CASE
+                                WHEN EXISTS (
+                                    SELECT 1
+                                    FROM scm_so_service.workflow_activity wa
+                                    JOIN scm_so_service.workflow_task wt
+                                      ON wt.workflow_activity_id = wa.id
+                                    WHERE wa.company_id = :cid
+                                      AND wa.workflow_process_instance_id = soh.process_instance_id
+                                      AND wt.responsible_id = :uid
+                                      AND wt.status = 0
+                                )
+                                THEN 1 ELSE 0
+                            END
+                        ) AS countPending,
+
+                        SUM(
+                            CASE
+                                WHEN EXISTS (
+                                    SELECT 1
+                                    FROM scm_so_service.workflow_activity wa
+                                    JOIN scm_so_service.workflow_task wt
+                                      ON wt.workflow_activity_id = wa.id
+                                    WHERE wa.company_id = :cid
+                                      AND wa.workflow_process_instance_id = soh.process_instance_id
+                                      AND wt.responsible_id = :uid
+                                      AND wt.status IN (1, 3)
+                                )
+                                THEN 1 ELSE 0
+                            END
+                        ) AS countApproved,
+
+                        SUM(
+                            CASE
+                                WHEN soh.create_by = :uid THEN 1 ELSE 0
+                            END
+                        ) AS countRequest
+
+                    FROM scm_so_service.so_header soh
+                    WHERE soh.company_id = :cid
+                    AND (
                         (EXISTS (
-                            SELECT 1
-                            FROM Involve i
-                            WHERE i.companyId = :cid
-                                AND i.entity = 'SoGroup'
-                                AND i.entityId = soh.saleGroupId
-                                AND i.involveId = :uid
-                            )
+                           SELECT 1
+                           FROM scm_so_service.involve i
+                           WHERE i.company_id = :cid
+                               AND i.entity = 'SoGroup'
+                               AND i.entity_id = soh.sale_group_id
+                               AND i.involve_id = :uid
+                           )
                        )
                        OR (soh.requester = :uid)
-                       OR (soh.createBy = :uid)
+                       OR (soh.create_by = :uid)
                        OR (EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                            )
+                               SELECT 1
+                               FROM scm_so_service.workflow_activity wa
+                               JOIN scm_so_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                               WHERE wa.company_id = :cid
+                                   AND wa.workflow_process_instance_id = soh.process_instance_id
+                                   AND wt.responsible_id = :uid
+                               )
                        )
-                    ) AS countAll,
-                    SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
-                        ) THEN 1 ELSE 0 END
-                    ) AS countPending,
-                    SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
-                        ) THEN 1 ELSE 0 END
-                    ) AS countApproved,
-                    SUM(
-                        CASE WHEN soh.createBy = :uid THEN 1 ELSE 0 END
-                    ) AS countRequest
-
-                FROM SoHeader soh
-                WHERE soh.companyId = :cid
-            """)
+                    )
+                    """,
+            nativeQuery = true
+    )
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
             @Param("uid") String uid
