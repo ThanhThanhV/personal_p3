@@ -9,8 +9,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.List;
-import java.util.Map;
 
 @Setter
 @Getter
@@ -110,7 +108,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Trang thai don hang
     String orderStatus;
 
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     String responsibleId;

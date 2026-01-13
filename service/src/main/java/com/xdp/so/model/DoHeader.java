@@ -2,7 +2,6 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -18,7 +17,6 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.Map;
 import java.util.Optional;
 
 @Entity
@@ -140,8 +138,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String deliveryStatus;
 
     @Column(columnDefinition = "text")
-    @Convert(converter = HashMapConverter.class)
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     @Column(name = "responsible_id")
