@@ -9,6 +9,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -126,9 +127,10 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     String state;
 
-    List<SoTransactionDTO> soTransactionDTOs;
+    // List<SoTransactionDTO> soTransactionDTOs;
 
-    List<SoTransactionDTO> transactions;
+    @Builder.Default
+    List<SoTransactionDTO> transactions = new ArrayList<>();
 
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
                        String salesStyle, String transCode, String transType, String transaction, String customerCode,
