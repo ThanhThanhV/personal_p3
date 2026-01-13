@@ -236,7 +236,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .map(headerId -> {
                     SoHeaderDTO header = headerMap.get(headerId);
                     if (ObjectUtils.isNotEmpty(header)) {
-                        header.setSoTransactionDTOs(transactionsByHeaderId.getOrDefault(headerId, List.of()));
+                        header.setTransactions(transactionsByHeaderId.getOrDefault(headerId, List.of()));
                     }
                     return header;
                 })
