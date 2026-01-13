@@ -17,6 +17,7 @@ import java.util.Date;
 public class ItemPriceDTO {
     private Long id;
     private String itemCode;
+    private String itemName;
     private Long itemId;
     private String currency;
     private BigDecimal price;
@@ -31,10 +32,12 @@ public class ItemPriceDTO {
     private String createBy;
     private String updateBy;
 
-    private ItemPriceDTO(Long id,String itemCode,String currency,BigDecimal price){
+    private ItemPriceDTO(Long id,String itemCode,String currency,BigDecimal price,Date fromDate,Date toDate){
         this.id = id;
         this.itemCode = itemCode;
         this.currency = currency;
         this.price = price;
+        this.toDate = toDate;
+        this.fromDate = fromDate;
     }
 }
