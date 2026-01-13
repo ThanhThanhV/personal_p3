@@ -117,7 +117,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Trang thai don hang
     String orderStatus;
 
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     String responsibleId;

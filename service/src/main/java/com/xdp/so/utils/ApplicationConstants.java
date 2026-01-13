@@ -239,7 +239,7 @@ public class ApplicationConstants extends Constants {
 
         public static String getTypeByValue(String value) {
             if (value == null) {
-                return null;
+                return ODOO.SELL.type;
             }
             for (ODOO odoo : ODOO.values()) {
                 if (odoo.value.equalsIgnoreCase(value)) {

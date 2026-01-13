@@ -509,13 +509,11 @@ public class DoHeaderService
             }
             dto.setPeriod(periodCode);
         }
-        if (ObjectUtils.isNotEmpty(dto.getType())) {
-            String transCode = ApplicationConstants.ODOO.getTypeByValue(dto.getType());
-            dto.setTransCode(transCode);
 
-            // Validate du lieu TransType
-            validateAndBindTransactionType(context, dto);
-        }
+        dto.setTransCode(ApplicationConstants.ODOO.getTypeByValue(dto.getType()));
+
+        // Validate du lieu TransType
+        validateAndBindTransactionType(context, dto);
     }
 
     private void validate(DoHeaderDTO dto) {
