@@ -46,7 +46,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -281,7 +283,6 @@ public class DoHeaderService
 
         // Create & save header
         DoHeader header = DoHeader.createByOdoo(context, dto);
-        doHeaderRepo.save(header);
 
         // Preload & validate reference data (1 lan)
         Set<Long> itemIds = new HashSet<>();
@@ -300,13 +301,30 @@ public class DoHeaderService
         // Kiem tra vuot ton kho
         Map<String, Double> checkExceedItemWarehouse = new HashMap<>();
 
+        // Total Amount
+        AtomicReference<BigDecimal> totalAmount = new AtomicReference<>(BigDecimal.ZERO);
+
         // Create transactions
         List<DoTransaction> transactions = transactionDTOs.stream()
-                .map(data -> buildTransaction(
-                        context, header, data, site, warehouse, itemByCode,
-                        itemWarehouseDTOMap, checkExceedItemWarehouse
-                ))
+                .map(data -> {
+                    DoTransaction transaction = buildTransaction(
+                            context, header, data, site, warehouse, itemByCode,
+                            itemWarehouseDTOMap, checkExceedItemWarehouse
+                    );
+                    BigDecimal amount = transaction.getTotalAmount();
+                    transaction.setTotalAmount(amount);
+
+                    totalAmount.updateAndGet(v -> v.add(amount));
+
+                    return transaction;
+                })
                 .toList();
+
+        BigDecimal finalTotalAmount = totalAmount.get();
+
+        // Save header
+        header.setTotalAmount(finalTotalAmount);
+        doHeaderRepo.save(header);
 
         // Save transactions
         doTransactionRepo.saveAll(transactions);
