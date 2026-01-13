@@ -121,7 +121,7 @@ public class ItemPriceService {
     }
 
     public List<ItemPriceDTO> getForPromotionRule(RequestContext context, Map<String, Object> request) {
-        Map<String, String> mapCodeNameItem = sharedItemAPI.getByBase(context, new HashMap<>()).stream().collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getName));
+        Map<String, String> mapCodeNameItem = sharedItemAPI.getByBase(context, Map.of("status",-1)).stream().collect(Collectors.toMap(ItemDTO::getCode, i -> i.getName() != null ? i.getName() : i.getCode()));
         Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId");
         if (promotionRuleId == null) throw new BusinessException("promotionRuleId is required");
         String type = MapUtils.getString(request, "type", "#");
