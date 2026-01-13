@@ -110,6 +110,6 @@ public class ItemPriceService {
     }
 
     public List<ItemPriceDTO> getForPromotionRule(Long cid, Date fromDate, Date toDate) {
-
+        return null;
     }
 }
