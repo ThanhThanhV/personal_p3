@@ -82,14 +82,14 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
             value = """
                     WITH sg_scope AS (
                         SELECT DISTINCT
-                               pg.id        AS sale_group_id,
+                               sg.id        AS sale_group_id,
                                o            AS org_id
-                        FROM {h-schema}so_group pg
+                        FROM {h-schema}so_group sg
                         JOIN {h-schema}involve i
                           ON i.entity = 'SoGroup'
-                         AND i.entity_id = pg.id
+                         AND i.entity_id = sg.id
                          AND i.company_id = :cid
-                        CROSS JOIN unnest(pg.orgs) o
+                        CROSS JOIN unnest(sg.orgs) o
                         WHERE '#' = :uid OR i.involve_id = :uid
                     )
                     SELECT DISTINCT
