@@ -60,14 +60,14 @@ public interface SoGroupRepo extends BaseRepo<SoGroup, Long> {
 
     @Query(
             value = """
-                    SELECT pg.*
-                    FROM {h-schema}so_group pg
-                    JOIN {h-schema}involve i ON i.entity_id = pg.id 
+                    SELECT sg.*
+                    FROM {h-schema}so_group sg
+                    JOIN {h-schema}involve i ON i.entity_id = sg.id 
                         AND i.entity = 'SoGroup'
-                    WHERE pg.company_id = :cid
+                    WHERE sg.company_id = :cid
                         AND i.company_id = :cid
                         AND i.involve_id = :uid
-                    ORDER BY pg.create_date DESC
+                    ORDER BY sg.create_date DESC
                     """,
             nativeQuery = true)
     Stream<SoGroup> getListByUser(
