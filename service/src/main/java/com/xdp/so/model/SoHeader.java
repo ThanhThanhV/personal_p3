@@ -2,7 +2,6 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -17,7 +16,6 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.Map;
 import java.util.Optional;
 
 @Entity
@@ -53,6 +51,12 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     @Column(length = 15)
     String type;
+
+    // Nhom ban hang
+    Long saleGroupId;
+
+    // Co cau to chuc ban hang
+    Long saleOrgId;
 
     // Kieu ban hang
     @Column(length = 255)
@@ -146,8 +150,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String orderStatus;
 
     @Column(columnDefinition = "text")
-    @Convert(converter = HashMapConverter.class)
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     @Column(name = "responsible_id")
@@ -169,6 +172,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(dto.getName())
                 .type(dto.getType())
+                .saleGroupId(dto.getSaleGroupId())
+                .saleOrgId(dto.getSaleOrgId())
                 .salesStyle(dto.getSalesStyle())
                 .transCode(dto.getTransCode())
                 .transType(transType)
@@ -209,6 +214,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
+        this.setSaleGroupId(dto.getSaleGroupId());
+        this.setSaleOrgId(dto.getSaleOrgId());
         this.setSalesStyle(dto.getSalesStyle());
         this.setTransCode(dto.getTransCode());
         this.setTransType(transType);

@@ -1,6 +1,7 @@
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.so.dto.projection.SaleGroupResponse;
 import com.xdp.so.dto.response.BaseSoGroup;
 import com.xdp.so.model.SoGroup;
 import org.springframework.data.domain.Page;
@@ -56,6 +57,47 @@ public interface SoGroupRepo extends BaseRepo<SoGroup, Long> {
             @Param("type") String type,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    SELECT sg.*
+                    FROM {h-schema}so_group sg
+                    JOIN {h-schema}involve i ON i.entity_id = sg.id 
+                        AND i.entity = 'SoGroup'
+                    WHERE sg.company_id = :cid
+                        AND i.company_id = :cid
+                        AND i.involve_id = :uid
+                    ORDER BY sg.create_date DESC
+                    """,
+            nativeQuery = true)
+    Stream<SoGroup> getListByUser(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
+
+    @Query(
+            value = """
+                    SELECT
+                        sg.id                   AS id,
+                        sg.parent_id            AS parentId,
+                        sg.code                 AS code,
+                        sg.name                 AS name,
+                        sg.description          AS description,
+                        sg.type                 AS type,
+                        sg.status               AS status,
+                        sg.orgs                 AS orgs,
+                        i.involve_id            AS involveId
+                    FROM {h-schema}so_group sg
+                    JOIN {h-schema}involve i ON i.entity_id = sg.id 
+                        AND i.entity = 'SoGroup'
+                    WHERE sg.company_id = :cid
+                        AND i.company_id = :cid
+                    ORDER BY sg.create_date DESC
+                    """,
+            nativeQuery = true)
+    Stream<SaleGroupResponse> getListBy(
+            @Param("cid") Long cid
     );
 
 }

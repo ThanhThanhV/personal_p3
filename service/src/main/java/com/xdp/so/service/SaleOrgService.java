@@ -1,20 +1,21 @@
 package com.xdp.so.service;
 
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_so.sdk.dto.SaleOrgDTO;
+import com.xdp.scm_so.sdk.utils.MapUtils;
+import com.xdp.so.dto.projection.SaleOrgResponse;
 import com.xdp.so.dto.request.SaleOrgRequest;
 import com.xdp.so.dto.response.BaseSoOrg;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.SaleOrg;
 import com.xdp.so.repository.SaleOrgRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.scm_so.sdk.utils.MapUtils;
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MessageContext;
-import com.xdp.lib.utils.StaticContextAccessor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,22 +32,26 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class SaleOrgService {
+
     @Autowired
     private SaleOrgRepo repo;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, SaleOrgRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(saleOrg -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_exists_code);
         });
     }
 
     private void valid(SaleOrgRequest request) {
         if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_type_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_not_blank_type);
         }
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_not_blank_name);
         }
     }
 
@@ -78,8 +83,7 @@ public class SaleOrgService {
     public SaleOrg changeStatus(RequestContext context, Long id, Integer status) {
         SaleOrg saleOrg = findById(context, id);
         saleOrg.changeStatus(context, status);
-        SaleOrg updatedSaleOrg = repo.save(saleOrg);
-        return updatedSaleOrg;
+        return repo.save(saleOrg);
     }
 
     @Transactional
@@ -105,6 +109,16 @@ public class SaleOrgService {
     @Transactional(readOnly = true)
     public Page<SaleOrg> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), "#", pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleOrgResponse> getListByUser(RequestContext context) {
+        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleOrgResponse> getListBy(RequestContext context) {
+        return repo.getListBy(context.getCompanyId()).toList();
     }
 
     @Transactional(readOnly = true)
@@ -177,14 +191,14 @@ public class SaleOrgService {
     public Map<String, Object> valid(RequestContext context, boolean forceUpdate, SaleOrgRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
-            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_code_required.getMsg()));
+            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_not_blank_code.getMsg()));
         } else {
             if (forceUpdate && codeExist.contains(request.getCode())) {
-                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_type_code_exits.getMsg()));
+                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_exists_code.getMsg()));
             }
         }
         if (StringUtils.isEmpty(request.getName())) {
-            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_name_required.getMsg()));
+            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_not_blank_name.getMsg()));
         }
 
         if (!error.isEmpty()) {

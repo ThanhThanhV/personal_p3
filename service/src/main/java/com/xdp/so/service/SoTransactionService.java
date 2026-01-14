@@ -398,11 +398,7 @@ public class SoTransactionService {
     }
 
     public String generateCode(RequestContext context, SoHeader header) {
-        return supportService.generateCode(
-                context,
-                ApplicationConstants.EntityType.so_transaction,
-                Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
-        );
+        return supportService.generateCode(context, ApplicationConstants.EntityType.so_transaction, Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode()));
     }
 
 }

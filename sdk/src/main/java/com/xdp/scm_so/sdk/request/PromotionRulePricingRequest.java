@@ -1,0 +1,16 @@
+package com.xdp.scm_so.sdk.request;
+
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+
+import java.util.List;
+
+@Setter
+@Getter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class PromotionRulePricingRequest {
+    private Long saleOrderId;
+    private List<ItemDTO> items;
+}

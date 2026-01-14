@@ -46,6 +46,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
+    Long soTransactionId;
+
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
 
@@ -96,6 +98,15 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     RemainingInfoDTO remainingInfo;
 
     List<InfoExchangeDTO> infoExchanges;
+
+    public BigDecimal getTotalAmount() {
+        BigDecimal quantity = Optional.ofNullable(this.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
+        return quantity.multiply(unitCost);
+    }
 
     public static DoTransactionDTO toDTO(DoTransactionProjection p) {
         RemainingInfoDTO remaining = RemainingInfoDTO.builder()

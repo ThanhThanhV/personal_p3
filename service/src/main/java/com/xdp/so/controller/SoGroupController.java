@@ -8,6 +8,7 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.service.SoGroupService;
 import com.xdp.so.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -125,6 +126,32 @@ public class SoGroupController {
             return ResponseUtils.handlerSuccess(soGroupService.search(RequestContext.of(companyId, requester), search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-list/by-user")
+    @Operation(summary = "Get List By Users")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListByUser(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(soGroupService.getListByUser(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/list-by")
+    @Operation(summary = "Get List By")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListBy(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(soGroupService.getListBy(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

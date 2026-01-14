@@ -3,6 +3,7 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.so.dto.projection.SaleGroupResponse;
 import com.xdp.so.dto.request.SoGroupRequest;
 import com.xdp.so.dto.response.BaseSoGroup;
 import com.xdp.so.dto.search.BasicSearch;
@@ -24,9 +25,9 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class SoGroupService {
+
     @Autowired
     private SoGroupRepo repo;
-
 
     @Autowired
     private InvolveService involveService;
@@ -34,7 +35,7 @@ public class SoGroupService {
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, SoGroupRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(SoGroup -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_group_exists_code);
         });
     }
 
@@ -43,7 +44,10 @@ public class SoGroupService {
             throw new BusinessException(ApplicationConstants.ValidationCode.SoGroup_type_required);
         }*/
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_code);
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_group_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_group_not_blank_name);
         }
     }
 
@@ -52,7 +56,7 @@ public class SoGroupService {
         valid(request);
         checkExists(context, request);
         SoGroup soGroup = repo.save(SoGroup.of(context, request));
-        involveService.saveAll(Involve.of(context, SoGroup.class.getName(), soGroup.getId(), request.getInvolves()));
+        involveService.saveAll(Involve.of(context, SoGroup.class.getSimpleName(), soGroup.getId(), request.getInvolves()));
         return soGroup;
     }
 
@@ -75,7 +79,7 @@ public class SoGroupService {
     public SoGroup changeStatus(RequestContext context, Long id, Integer status) {
         SoGroup SoGroup = findById(context, id);
         SoGroup.changeStatus(context, status);
-        return  repo.save(SoGroup);
+        return repo.save(SoGroup);
     }
 
     @Transactional
@@ -92,6 +96,16 @@ public class SoGroupService {
     @Transactional(readOnly = true)
     public Page<SoGroup> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoGroup> getListByUser(RequestContext context) {
+        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleGroupResponse> getListBy(RequestContext context) {
+        return repo.getListBy(context.getCompanyId()).toList();
     }
 
     @Transactional(readOnly = true)

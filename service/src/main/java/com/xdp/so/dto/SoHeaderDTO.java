@@ -9,6 +9,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,12 @@ public class SoHeaderDTO extends XDPBaseDTO {
     String name;
 
     String type;
+
+    // Nhom ban hang
+    Long saleGroupId;
+
+    // Co cau to chuc ban hang
+    Long saleOrgId;
 
     // Kieu ban hang
     String salesStyle;
@@ -111,7 +118,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Trang thai don hang
     String orderStatus;
 
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     String responsibleId;
@@ -120,12 +127,14 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     String state;
 
-    List<SoTransactionDTO> soTransactionDTOs;
+    // List<SoTransactionDTO> soTransactionDTOs;
 
-    List<SoTransactionDTO> transactions;
+    @Builder.Default
+    List<SoTransactionDTO> transactions = new ArrayList<>();
 
-    public SoHeaderDTO(Long id, String code, String name, String type, String salesStyle, String transCode, String transType,
-                       String transaction, String customerCode, String contractNo, String debtLimit, String applicablePrice, String currency,
+    public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
+                       String salesStyle, String transCode, String transType, String transaction, String customerCode,
+                       String contractNo, String debtLimit, String applicablePrice, String currency,
                        String exchangeType, Date exchangeRateEffectDate, Double exchangeRate, Date paymentDeadline,
                        Date shippingDate, Date invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
                        BigDecimal totalAmount, String requester, String orderStatus,
@@ -136,6 +145,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.code = code;
         this.name = name;
         this.type = type;
+        this.saleGroupId = saleGroupId;
+        this.saleOrgId = saleOrgId;
         this.salesStyle = salesStyle;
         this.transCode = transCode;
         this.transType = transType;

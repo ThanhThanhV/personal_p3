@@ -61,7 +61,7 @@ public class DoTransactionBusiness extends AbstractBusinessHandler<DoHeaderDTO, 
             }
         }
 
-        Long refId = record.getRefId();
+        Long refId = Optional.ofNullable(record.getRefId()).orElse(record.getSoTransactionId());
         if (ObjectUtils.isNotEmpty(refId)) {
             SoTransactionDTO soTransactionDTO = refResponse.getSoTransactionDTOMap().getOrDefault(refId, new SoTransactionDTO());
             if (ObjectUtils.isEmpty(soTransactionDTO.getId())) {
@@ -73,6 +73,10 @@ public class DoTransactionBusiness extends AbstractBusinessHandler<DoHeaderDTO, 
             }
             record.setRefId(refId);
             record.setRefCode(soTransactionDTO.getCode());
+
+            if (ObjectUtils.isEmpty(record.getRefHeaderCode())) {
+                record.setRefHeaderCode(soTransactionDTO.getHeaderCode());
+            }
         }
 
         ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
