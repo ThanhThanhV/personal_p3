@@ -822,7 +822,7 @@ public class DoHeaderService
         transaction.setSiteId(site.getId());
 
         // Check ton kho
-        // checkItemWarehouseQuantity(transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
+        checkItemWarehouseQuantity(transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
 
         return transaction;
     }
