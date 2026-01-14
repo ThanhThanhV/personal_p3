@@ -98,6 +98,9 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
             if (ObjectUtils.isNotEmpty(record.getRefId())) {
                 refIds.add(record.getRefId());
             }
+            if (ObjectUtils.isNotEmpty(record.getSoTransactionId())) {
+                refIds.add(record.getSoTransactionId());
+            }
         });
 
         // Lay du lieu cu de cap nhap

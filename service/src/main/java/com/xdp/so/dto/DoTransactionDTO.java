@@ -46,6 +46,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
+    Long soTransactionId;
+
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
 
