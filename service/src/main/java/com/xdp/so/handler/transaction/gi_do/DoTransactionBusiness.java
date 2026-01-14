@@ -79,6 +79,13 @@ public class DoTransactionBusiness extends AbstractBusinessHandler<DoHeaderDTO, 
             }
         }
 
+        if (ObjectUtils.isEmpty(record.getUnitCost())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "unitCost",
+                    ApplicationConstants.ValidationCode.do_transaction_not_blank_unit_cost
+            );
+        }
+
         ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",

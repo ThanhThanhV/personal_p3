@@ -42,9 +42,7 @@ import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class SoTransactionService {
 
-    // final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
-    // final DoTransactionRepo doTransactionRepo;
 
     final SoHeaderService soHeaderService;
     final SupportService supportService;
@@ -114,82 +112,6 @@ public class SoTransactionService {
         return response;
     }
 
-    /*@Transactional
-    public InfoResponse processSave(RequestContext context, Long soHeaderId, TransactionRequest<SoTransactionDTO> request) {
-        InfoResponse response = InfoResponse.builder().error(false).build();
-
-        boolean showError = request.isShowError();
-        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
-
-        SoHeader soHeader = soHeaderService.findById(context, soHeaderId);
-
-        // Chi cho phep cap nhat khi trang thai la New
-        if (!Objects.equals(soHeader.getStatus(), STATUS_NEW)) {
-            throw new BusinessException(ValidationCode.not_support_state);
-        }
-
-        Set<Long> deleteIds = request.getDeleteIds();
-        List<SoTransactionDTO> DTOs = request.getTransactions();
-
-        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(deleteIds)) {
-            throw new BusinessException(ValidationCode.request_required);
-        }
-
-        if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
-            soHeaderService.calculateTotalAmount(context, soHeader, deleteIds);
-            soTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
-        }
-
-        if (ObjectUtils.isEmpty(DTOs)) {
-            return response;
-        }
-
-        List<SoTransaction> processEntities = new ArrayList<>();
-
-        // Lay du lieu cu de cap nhap
-        Map<Long, SoTransaction> existTransactionByMap = soTransactionRepo.getSoTransactionBy(context.getCompanyId(), soHeaderId, deleteIds)
-                .collect(Collectors.toMap(SoTransaction::getId, poTransaction -> poTransaction));
-
-        // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
-
-        DTOs.forEach(dto -> {
-            Long newId = SnowflakeId.getInstance().nextId();
-            Long id = Optional.ofNullable(dto.getId()).orElse(newId);
-            dto.setCheckId(id);
-            if (id < 0) {
-                dto.setId(newId);
-            }
-
-            // Validate du lieu
-            validateConfirm(showError, infoMessages, id, dto);
-
-            SoTransaction transaction = existTransactionByMap.get(id);
-            if (ObjectUtils.isEmpty(transaction)) {
-                dto.setCode(generateCode(context, soHeader));
-                transaction = SoTransaction.create(context, soHeaderId, dto);
-            } else {
-                transaction.update(context, dto);
-            }
-            processEntities.add(transaction);
-
-            // Cap nhap du lieu giao dich
-            existTransactionByMap.put(transaction.getId(), transaction);
-        });
-
-        if (ObjectUtils.isNotEmpty(infoMessages)) {
-            response.setError(true);
-            response.setInfoMessages(infoMessages);
-            return response;
-        }
-
-        // Xu ly tong tien
-        processTotalAmount(existTransactionByMap.values().stream().toList(), soHeader);
-
-        soTransactionRepo.saveAll(processEntities);
-
-        return response;
-    }*/
-
     @Transactional
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
         validate(null, dto);
@@ -235,96 +157,6 @@ public class SoTransactionService {
     public List<SoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
     }
-
-    /*@Transactional
-    public void restoreData(RequestContext context, Set<Long> doTransactionIds) {
-        Map<Long, Double> soTransactionByMap = doTransactionRepo
-                .findByCompanyIdAndIdIn(context.getCompanyId(), doTransactionIds)
-                .collect(Collectors.toMap(
-                        DoTransaction::getRefId,
-                        DoTransaction::getQuantity,
-                        Double::sum
-                ));
-
-        if (ObjectUtils.isEmpty(soTransactionByMap)) {
-            return;
-        }
-
-        List<SoTransaction> soTransactions = soTransactionRepo
-                .findByCompanyIdAndIdIn(context.getCompanyId(), soTransactionByMap.keySet())
-                .peek(transaction -> {
-                    Double restoreQuantity = soTransactionByMap.getOrDefault(transaction.getId(), 0.0);
-                    Double oldQuantityDelivered = Optional.ofNullable(transaction.getQuantityDelivered()).orElse(0.0);
-                    transaction.setQuantityDelivered(oldQuantityDelivered - restoreQuantity);
-                    transaction.setModifiedDate(new Date());
-                    transaction.setUpdateBy(context.getRequester());
-                })
-                .collect(Collectors.toList());
-
-        soTransactionRepo.saveAll(soTransactions);
-    }*/
-
-    /*@Transactional
-    public void updateTransactionDeliveredQuantity(RequestContext context, DoTransactionDTO dto) {
-        updateTransactionDeliveredQuantityInternal(
-                context,
-                dto.getId(),
-                dto.getRefId(),
-                dto.getQuantity(),
-                true // Cong them (Khi thuc hien them moi hoac cap nhat)
-        );
-    }*/
-
-    /*@Transactional
-    public void updateTransactionDeliveredQuantity(RequestContext context, DoTransaction entity) {
-        updateTransactionDeliveredQuantityInternal(
-                context,
-                entity.getId(),
-                entity.getRefId(),
-                entity.getQuantity(),
-                false // Khong cong them (Khi thuc hien xoa)
-        );
-    }*/
-
-    /*private void updateTransactionDeliveredQuantityInternal(
-            RequestContext context,
-            Long id,
-            Long soTransactionId,
-            Double quantity,
-            boolean includeCurrent
-    ) {
-        Long ignoreId = Optional.ofNullable(id).orElse(-1L);
-
-        Double currentQuantity = doTransactionRepo.sumQuantityDeliveredBySoTransactionId(
-                context.getCompanyId(), ignoreId, soTransactionId
-        );
-        double totalDelivered = (currentQuantity == null ? 0D : currentQuantity);
-        if (includeCurrent) {
-            totalDelivered += (quantity == null ? 0D : quantity);
-        }
-
-        SoTransaction entity = soTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), soTransactionId)
-                .orElseThrow(() -> new EntityNotFoundException(SoTransaction.class, soTransactionId));
-        entity.setQuantityDelivered(totalDelivered);
-
-        if (entity.getQuantity() < entity.getQuantityDelivered()) {
-            throw new BusinessException(ValidationCode.so_transaction_check_exceed_delivered_quantity);
-        }
-
-        soTransactionRepo.save(entity);
-    }*/
-
-    /*public void processTotalAmount(List<SoTransaction> transactions, SoHeader header) {
-        BigDecimal totalAmount = BigDecimal.ZERO;
-        for (SoTransaction transaction : transactions) {
-            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
-                totalAmount = totalAmount.add(transaction.getTotalAmount());
-            }
-        }
-        header.setTotalAmount(totalAmount);
-
-        soHeaderRepo.save(header);
-    }*/
 
     private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,

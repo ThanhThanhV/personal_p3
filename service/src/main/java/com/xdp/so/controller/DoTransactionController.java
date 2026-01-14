@@ -5,7 +5,6 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.so.cache.DoTransactionCacheService;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.service.DoTransactionService;
@@ -21,7 +20,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -33,7 +31,6 @@ import java.util.Set;
 public class DoTransactionController {
 
     final DoTransactionService doTransactionService;
-    final DoTransactionCacheService doTransactionCacheService;
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -78,20 +75,6 @@ public class DoTransactionController {
             return ResponseUtils.handlerException(e);
         }
     }
-
-    /*@PutMapping("/update-quantity-inv")
-    @ActionMapping(action = ApplicationPermission.UPDATE)
-    public ResponseEntity<?> updateQuantityInv(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @Valid @RequestBody Map<String, Double> updateByMap) {
-        try {
-            doTransactionService.updateQuantityInv(RequestContext.of(cid, uid), updateByMap);
-            return ResponseUtils.handlerSuccess();
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }*/
 
     @PostMapping("/by-header/{doHeaderId}")
     @ActionMapping(action = ApplicationPermission.CREATE)
