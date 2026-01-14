@@ -449,6 +449,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                 )
                         )
                     )
+                    OR (doh.transaction = 'ODOO')
                     OR (doh.createBy = :uid)
                     OR (doh.requester = :uid)
                     OR (EXISTS (
