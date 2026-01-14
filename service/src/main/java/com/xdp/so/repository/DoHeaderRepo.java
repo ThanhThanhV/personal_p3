@@ -199,7 +199,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                       LEFT JOIN RefUsage ru ON ru.sourceTransId = dot.id
                             AND ru.sourceType = 'DO'
                             AND ru.targetType = 'INV-GI'
-                      WHERE dot.headerId = dot.id
+                      WHERE dot.headerId = doh.id
                         AND (-1 = :siteId OR dot.siteId = :siteId)
                         AND (
                             :remainingStock = FALSE
