@@ -31,12 +31,23 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             FROM DoTransaction dot
             JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'DO' AND ru.targetType = 'INV-GI'
+                GROUP BY ru.sourceTransId
+            ) r ON r.sid = dot.id
             WHERE dot.companyId = :companyId
               AND (dot.headerId = :headerId)
               AND (:itemId = -1L OR dot.itemId = :itemId)
               AND (:siteId = -1L OR dot.siteId = :siteId)
               AND (:warehouseId = -1L OR dot.warehouseId = :warehouseId)
               AND (:status = -1 OR dot.status = :status)
+              AND (
+                  :remainingStock = FALSE OR
+                  (dot.quantity - COALESCE(r.usedQuantity, 0)) > 0
+              )
             """)
     Page<DoTransactionDTO> search(
             @Param("companyId") Long companyId,
@@ -44,7 +55,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
-            // @Param("remainingStock") boolean remainingStock,
+            @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
     );
