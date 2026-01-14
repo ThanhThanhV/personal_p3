@@ -748,6 +748,10 @@ public class DoHeaderService
 
         List<ItemDTO> itemDTOs = sharedItemAPI.getByCodes(context, itemCodes);
 
+        if (ObjectUtils.isEmpty(itemDTOs)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item);
+        }
+
         Map<String, ItemDTO> itemByMap = new HashMap<>();
         itemDTOs.forEach(item -> {
             itemIds.add(item.getId());
