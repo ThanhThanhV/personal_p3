@@ -52,8 +52,92 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND ('#' IN :creators OR doh.createBy IN :creators)
                  AND (-1 IN :statuses OR doh.status IN :statuses)
                  AND (
-                    :statusWork = -1
-                    OR (:statusWork = 0 AND doh.createBy = :uid)
+                    (doh.id IN (
+                        SELECT dot.headerId
+                        FROM DoTransaction dot
+                        WHERE dot.companyId = :cid
+                            AND dot.refHeaderCode IN
+                                (
+                                    SELECT soh.code
+                                    FROM SoHeader soh
+                                    WHERE soh.companyId = :cid
+                                        AND (soh.saleGroupId IN
+                                            (
+                                                SELECT i.entityId
+                                                FROM Involve i
+                                                WHERE i.companyId = :cid
+                                                    AND i.entity = 'SoGroup'
+                                                    AND i.involveId = :uid
+                                            )
+                                        OR (doh.createBy = :uid AND doh.companyId = :cid))
+                                )
+                        )
+                    )
+                    OR (doh.createBy = :uid)
+                    OR (doh.requester = :uid)
+                    OR (EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = doh.processInstanceId
+                            AND wt.responsibleId = :uid
+                        )
+                    )
+                 )
+            ORDER BY doh.createDate DESC
+            """)
+    Page<DoHeaderDTO> searchAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromDocumentDate") Date fromDocumentDate,
+            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            WHERE doh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(
+                                COALESCE(doh.code, ''),
+                                COALESCE(doh.name, ''),
+                                COALESCE(doh.customerCode, ''),
+                                COALESCE(doh.documentNo, ''))
+                            )
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR doh.transCode IN :transCodes)
+                 AND ('#' IN :customerCodes OR doh.customerCode IN :customerCodes)
+                 AND (doh.createDate >= COALESCE(:fromDate, doh.createDate))
+                 AND (doh.createDate <= COALESCE(:toDate, doh.createDate))
+                 AND (doh.documentDate >= COALESCE(:fromDocumentDate, doh.documentDate))
+                 AND (doh.documentDate <= COALESCE(:toDocumentDate, doh.documentDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR doh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR doh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR doh.createBy IN :creators)
+                 AND (-1 IN :statuses OR doh.status IN :statuses)
+                 AND (
+                    (:statusWork = 0 AND doh.createBy = :uid)
                     OR (
                         :statusWork IN (1, 2)
                         AND EXISTS (
@@ -72,7 +156,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  )
             ORDER BY doh.createDate DESC
             """)
-    Page<DoHeaderDTO> search(
+    Page<DoHeaderDTO> searchWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -145,8 +229,91 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND ('#' IN :creators OR doh.createBy IN :creators)
                  AND (-1 IN :statuses OR doh.status IN :statuses)
                  AND (
-                    :statusWork = -1
-                    OR (:statusWork = 0 AND doh.createBy = :uid)
+                    (doh.id IN (
+                        SELECT dot.headerId
+                        FROM DoTransaction dot
+                        WHERE dot.companyId = :cid
+                            AND dot.refHeaderCode IN
+                                (
+                                    SELECT soh.code
+                                    FROM SoHeader soh
+                                    WHERE soh.companyId = :cid
+                                        AND (soh.saleGroupId IN
+                                            (
+                                                SELECT i.entityId
+                                                FROM Involve i
+                                                WHERE i.companyId = :cid
+                                                    AND i.entity = 'SoGroup'
+                                                    AND i.involveId = :uid
+                                            )
+                                        OR (doh.createBy = :uid AND doh.companyId = :cid))
+                                )
+                        )
+                    )
+                    OR (doh.createBy = :uid)
+                    OR (doh.requester = :uid)
+                    OR (EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = doh.processInstanceId
+                            AND wt.responsibleId = :uid
+                        )
+                    )
+                 )
+            ORDER BY doh.createDate DESC
+            """)
+    Stream<DoHeaderDTO> listAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromDocumentDate") Date fromDocumentDate,
+            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromTotalAmount") BigDecimal fromTotalAmount,
+            @Param("toTotalAmount") BigDecimal toTotalAmount,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            WHERE doh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(
+                                COALESCE(doh.code, ''),
+                                COALESCE(doh.name, ''),
+                                COALESCE(doh.customerCode, ''),
+                                COALESCE(doh.documentNo, ''))
+                            )
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR doh.transCode IN :transCodes)
+                 AND ('#' IN :customerCodes OR doh.customerCode IN :customerCodes)
+                 AND (doh.createDate >= COALESCE(:fromDate, doh.createDate))
+                 AND (doh.createDate <= COALESCE(:toDate, doh.createDate))
+                 AND (doh.documentDate >= COALESCE(:fromDocumentDate, doh.documentDate))
+                 AND (doh.documentDate <= COALESCE(:toDocumentDate, doh.documentDate))
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR doh.totalAmount >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR doh.totalAmount <= :toTotalAmount)
+                 AND ('#' IN :creators OR doh.createBy IN :creators)
+                 AND (-1 IN :statuses OR doh.status IN :statuses)
+                 AND (
+                    (:statusWork = 0 AND doh.createBy = :uid)
                     OR (
                         :statusWork IN (1, 2)
                         AND EXISTS (
@@ -165,7 +332,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  )
             ORDER BY doh.createDate DESC
             """)
-    Stream<DoHeaderDTO> list(
+    Stream<DoHeaderDTO> listWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -239,6 +406,40 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
 
                 FROM DoHeader doh
                 WHERE doh.companyId = :cid
+                AND (
+                    (doh.id IN (
+                        SELECT dot.headerId
+                        FROM DoTransaction dot
+                        WHERE dot.companyId = :cid
+                            AND dot.refHeaderCode IN
+                                (
+                                    SELECT soh.code
+                                    FROM SoHeader soh
+                                    WHERE soh.companyId = :cid
+                                        AND (soh.saleGroupId IN
+                                            (
+                                                SELECT i.entityId
+                                                FROM Involve i
+                                                WHERE i.companyId = :cid
+                                                    AND i.entity = 'SoGroup'
+                                                    AND i.involveId = :uid
+                                            )
+                                        OR (doh.createBy = :uid AND doh.companyId = :cid))
+                                )
+                        )
+                    )
+                    OR (doh.createBy = :uid)
+                    OR (doh.requester = :uid)
+                    OR (EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = doh.processInstanceId
+                            AND wt.responsibleId = :uid
+                        )
+                    )
+                )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,

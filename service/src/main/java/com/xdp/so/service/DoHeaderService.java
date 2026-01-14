@@ -120,21 +120,38 @@ public class DoHeaderService
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = doHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
-            headers = doHeaderRepo.list(
-                    cid, uid,
-                    search.getKeyword(),
-                    search.getTransCodes(),
-                    search.getCustomerCodes(),
-                    search.getFromDate(),
-                    search.getToDate(),
-                    search.getFromDocumentDate(),
-                    search.getToDocumentDate(),
-                    search.getFromTotalAmount(),
-                    search.getToTotalAmount(),
-                    search.getCreators(),
-                    search.getStatuses(),
-                    search.getStatusWork()
-            ).toList();
+            if (search.getStatusWork() == -1) {
+                headers = doHeaderRepo.listAll(
+                        cid, uid,
+                        search.getKeyword(),
+                        search.getTransCodes(),
+                        search.getCustomerCodes(),
+                        search.getFromDate(),
+                        search.getToDate(),
+                        search.getFromDocumentDate(),
+                        search.getToDocumentDate(),
+                        search.getFromTotalAmount(),
+                        search.getToTotalAmount(),
+                        search.getCreators(),
+                        search.getStatuses()
+                ).toList();
+            } else {
+                headers = doHeaderRepo.listWithTask(
+                        cid, uid,
+                        search.getKeyword(),
+                        search.getTransCodes(),
+                        search.getCustomerCodes(),
+                        search.getFromDate(),
+                        search.getToDate(),
+                        search.getFromDocumentDate(),
+                        search.getToDocumentDate(),
+                        search.getFromTotalAmount(),
+                        search.getToTotalAmount(),
+                        search.getCreators(),
+                        search.getStatuses(),
+                        search.getStatusWork()
+                ).toList();
+            }
 
             headerIds = headers.stream()
                     .map(DoHeaderDTO::getId)
@@ -177,7 +194,25 @@ public class DoHeaderService
 
     @Transactional(readOnly = true)
     public Page<DoHeaderDTO> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
-        return doHeaderRepo.search(
+        if (search.getStatusWork() == -1) {
+            return doHeaderRepo.searchAll(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getCustomerCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromDocumentDate(),
+                    search.getToDocumentDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    pageable
+            );
+        }
+        return doHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
