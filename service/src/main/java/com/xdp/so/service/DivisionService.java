@@ -30,22 +30,26 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class DivisionService {
+
     @Autowired
     private DivisionRepo repo;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, DivisionRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(division -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.division_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.division_exists_code);
         });
     }
 
     private void valid(DivisionRequest request) {
         if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.division_type_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.division_not_blank_type);
         }
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.division_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.division_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.division_not_blank_name);
         }
     }
 
@@ -77,8 +81,7 @@ public class DivisionService {
     public Division changeStatus(RequestContext context, Long id, Integer status) {
         Division division = findById(context, id);
         division.changeStatus(context, status);
-        Division updatedDivision = repo.save(division);
-        return updatedDivision;
+        return repo.save(division);
     }
 
     @Transactional
@@ -166,14 +169,14 @@ public class DivisionService {
     public Map<String, Object> valid(RequestContext context, boolean forceUpdate, DivisionRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
-            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.division_code_required.getMsg()));
+            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.division_not_blank_code.getMsg()));
         } else {
             if (forceUpdate && codeExist.contains(request.getCode())) {
-                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.division_type_code_exits.getMsg()));
+                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.division_exists_code.getMsg()));
             }
         }
         if (StringUtils.isEmpty(request.getName())) {
-            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.division_name_required.getMsg()));
+            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.division_not_blank_name.getMsg()));
         }
 
         if (!error.isEmpty()) {

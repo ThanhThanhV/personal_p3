@@ -1,19 +1,19 @@
 package com.xdp.so.service;
 
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.request.TypeRequest;
 import com.xdp.so.dto.response.BaseType;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.SoType;
 import com.xdp.so.repository.SoTypeRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.scm_so.sdk.utils.MapUtils;
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MessageContext;
-import com.xdp.lib.utils.StaticContextAccessor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,19 +30,23 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class SoTypeService {
+
     @Autowired
     private SoTypeRepo repo;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, TypeRequest request) {
         repo.findByCompanyIdAndCode(context.getCompanyId(), request.getCode()).ifPresent(soType -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_type_exists_code);
         });
     }
 
     private void valid(TypeRequest request) {
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.so_type_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_type_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_type_not_blank_name);
         }
     }
 
@@ -74,8 +78,7 @@ public class SoTypeService {
     public SoType changeStatus(RequestContext context, Long id, Integer status) {
         SoType soType = findById(context, id);
         soType.changeStatus(context, status);
-        SoType updatedSoType = repo.save(soType);
-        return updatedSoType;
+        return repo.save(soType);
     }
 
     @Transactional
@@ -158,14 +161,14 @@ public class SoTypeService {
     public Map<String, Object> valid(RequestContext context, boolean forceUpdate, TypeRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
-            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.so_type_code_required.getMsg()));
+            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.so_type_not_blank_code.getMsg()));
         } else {
             if (forceUpdate && codeExist.contains(request.getCode())) {
-                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.so_type_code_exits.getMsg()));
+                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.so_type_exists_code.getMsg()));
             }
         }
         if (StringUtils.isEmpty(request.getName())) {
-            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.so_type_name_required.getMsg()));
+            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.so_type_not_blank_name.getMsg()));
         }
 
         if (!error.isEmpty()) {

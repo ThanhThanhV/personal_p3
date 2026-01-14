@@ -2,19 +2,19 @@ package com.xdp.so.service;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.cache.CategoryCacheService;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.CategoryRequest;
 import com.xdp.so.dto.response.BaseCategory;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.Category;
 import com.xdp.so.repository.CategoryRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.utils.ValidateUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -44,16 +44,19 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, CategoryRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(category -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.category_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.category_exists_code);
         });
     }
 
     private void validate(CategoryRequest request, Category entity) {
         if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.category_type_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.category_not_blank_type);
         }
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.category_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.category_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.category_not_blank_name);
         }
 
         if (ObjectUtils.isEmpty(entity)) {
@@ -228,14 +231,14 @@ public class CategoryService {
     public Map<String, Object> valid(RequestContext context, boolean forceUpdate, CategoryRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
-            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_code_required.getMsg()));
+            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_code.getMsg()));
         } else {
             if (forceUpdate && codeExist.contains(request.getCode())) {
-                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_type_code_exits.getMsg()));
+                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_exists_code.getMsg()));
             }
         }
         if (StringUtils.isEmpty(request.getName())) {
-            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_name_required.getMsg()));
+            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_name.getMsg()));
         }
 
         if (!error.isEmpty()) {

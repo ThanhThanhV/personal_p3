@@ -1,19 +1,19 @@
 package com.xdp.so.service;
 
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.request.DistributionChannelRequest;
 import com.xdp.so.dto.response.BaseDistributionChannel;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.DistributionChannel;
 import com.xdp.so.repository.DistributionChannelRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.scm_so.sdk.utils.MapUtils;
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MessageContext;
-import com.xdp.lib.utils.StaticContextAccessor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,22 +30,26 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class DistributionChannelService {
+
     @Autowired
     private DistributionChannelRepo repo;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, DistributionChannelRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(distributionChannel -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.distribution_channel_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.distribution_channel_exists_code);
         });
     }
 
     private void valid(DistributionChannelRequest request) {
         if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.distribution_channel_type_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.distribution_channel_not_blank_type);
         }
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.distribution_channel_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.distribution_channel_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.distribution_channel_not_blank_name);
         }
     }
 
@@ -77,8 +81,7 @@ public class DistributionChannelService {
     public DistributionChannel changeStatus(RequestContext context, Long id, Integer status) {
         DistributionChannel distributionChannel = findById(context, id);
         distributionChannel.changeStatus(context, status);
-        DistributionChannel updatedDistributionChannel = repo.save(distributionChannel);
-        return updatedDistributionChannel;
+        return repo.save(distributionChannel);
     }
 
     @Transactional
@@ -176,14 +179,14 @@ public class DistributionChannelService {
     public Map<String, Object> valid(RequestContext context, boolean forceUpdate, DistributionChannelRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
-            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.distribution_channel_code_required.getMsg()));
+            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.distribution_channel_not_blank_code.getMsg()));
         } else {
             if (forceUpdate && codeExist.contains(request.getCode())) {
-                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.distribution_channel_type_code_exits.getMsg()));
+                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.distribution_channel_exists_code.getMsg()));
             }
         }
         if (StringUtils.isEmpty(request.getName())) {
-            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.distribution_channel_name_required.getMsg()));
+            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.distribution_channel_not_blank_name.getMsg()));
         }
 
         if (!error.isEmpty()) {
