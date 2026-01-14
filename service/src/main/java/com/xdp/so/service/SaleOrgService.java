@@ -39,16 +39,19 @@ public class SaleOrgService {
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, SaleOrgRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(saleOrg -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_exists_code);
         });
     }
 
     private void valid(SaleOrgRequest request) {
         if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_type_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_not_blank_type);
         }
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.sale_org_not_blank_name);
         }
     }
 
@@ -80,8 +83,7 @@ public class SaleOrgService {
     public SaleOrg changeStatus(RequestContext context, Long id, Integer status) {
         SaleOrg saleOrg = findById(context, id);
         saleOrg.changeStatus(context, status);
-        SaleOrg updatedSaleOrg = repo.save(saleOrg);
-        return updatedSaleOrg;
+        return repo.save(saleOrg);
     }
 
     @Transactional
@@ -189,14 +191,14 @@ public class SaleOrgService {
     public Map<String, Object> valid(RequestContext context, boolean forceUpdate, SaleOrgRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
-            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_code_required.getMsg()));
+            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_not_blank_code.getMsg()));
         } else {
             if (forceUpdate && codeExist.contains(request.getCode())) {
-                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_type_code_exits.getMsg()));
+                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_exists_code.getMsg()));
             }
         }
         if (StringUtils.isEmpty(request.getName())) {
-            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_name_required.getMsg()));
+            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.sale_org_not_blank_name.getMsg()));
         }
 
         if (!error.isEmpty()) {

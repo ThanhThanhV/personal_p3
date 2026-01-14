@@ -25,9 +25,9 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class SoGroupService {
+
     @Autowired
     private SoGroupRepo repo;
-
 
     @Autowired
     private InvolveService involveService;
@@ -35,7 +35,7 @@ public class SoGroupService {
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, SoGroupRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(SoGroup -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_group_exists_code);
         });
     }
 
@@ -44,7 +44,10 @@ public class SoGroupService {
             throw new BusinessException(ApplicationConstants.ValidationCode.SoGroup_type_required);
         }*/
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_code);
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_group_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.so_group_not_blank_name);
         }
     }
 
