@@ -171,6 +171,10 @@ nspace:
     event:
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/event
+    event-builder:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/event-builder
     request:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       url: ${ROUTE_CONTEXT}/wf/request
