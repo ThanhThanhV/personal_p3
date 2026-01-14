@@ -213,7 +213,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .amountBeforeTax(dto.getAmountBeforeTax())
                 .amountAfterTax(dto.getAmountAfterTax())
                 .discount(dto.getDiscount())
-                .totalAmount(BigDecimal.valueOf(dto.getQuantity() * dto.getUnitCost().doubleValue()))
+                .totalAmount(dto.getTotalAmount())
                 .totalTaxAmount(dto.getTotalTaxAmount())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
@@ -238,7 +238,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.setAmountBeforeTax(dto.getAmountBeforeTax());
         this.setAmountAfterTax(dto.getAmountAfterTax());
         this.setDiscount(dto.getDiscount());
-        this.setTotalAmount(BigDecimal.valueOf(dto.getQuantity() * dto.getUnitCost().doubleValue()));
+        this.setTotalAmount(dto.getTotalAmount());
         this.setTotalTaxAmount(dto.getTotalTaxAmount());
         this.setDescription(dto.getDescription());
 

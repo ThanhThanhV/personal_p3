@@ -405,6 +405,7 @@ public class ApplicationConstants extends Constants {
         do_transaction_not_blank_warehouse_id("6107", "do_transaction.validate.not_blank.warehouse_id", "do_transaction.validate.not_blank.warehouse_id"),
         do_transaction_not_blank_unit("6108", "do_transaction.validate.not_blank.unit", "do_transaction.validate.not_blank.unit"),
         do_transaction_not_blank_quantity("6109", "do_transaction.validate.not_blank.quantity", "do_transaction.validate.not_blank.quantity"),
+        do_transaction_not_blank_unit_cost("6110", "do_transaction.validate.not_blank.unit_cost", "do_transaction.validate.not_blank.unit_cost"),
         do_transaction_not_change_do_header_id("6200", "do_transaction.validate.not_change.do_header_id", "do_transaction.validate.not_change.do_header_id"),
         do_transaction_not_change_so_header_id("6201", "do_transaction.validate.not_change.so_header_id", "do_transaction.validate.not_change.so_header_id"),
         do_transaction_not_change_so_transaction_id("6202", "do_transaction.validate.not_change.so_transaction_id", "do_transaction.validate.not_change.so_transaction_id"),

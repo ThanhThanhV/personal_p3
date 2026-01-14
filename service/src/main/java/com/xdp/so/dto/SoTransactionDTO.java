@@ -72,6 +72,15 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     RemainingInfoDTO remainingInfo;
 
+    public BigDecimal getTotalAmount() {
+        BigDecimal quantity = Optional.ofNullable(this.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
+        return quantity.multiply(unitCost);
+    }
+
     public static SoTransactionDTO toDTO(SoTransactionProjection p) {
         RemainingInfoDTO remaining = RemainingInfoDTO.builder()
                 .totalQuantity(p.getTotalQuantity())
