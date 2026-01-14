@@ -53,7 +53,7 @@ public class SoGroupService {
         valid(request);
         checkExists(context, request);
         SoGroup soGroup = repo.save(SoGroup.of(context, request));
-        involveService.saveAll(Involve.of(context, SoGroup.class.getName(), soGroup.getId(), request.getInvolves()));
+        involveService.saveAll(Involve.of(context, SoGroup.class.getSimpleName(), soGroup.getId(), request.getInvolves()));
         return soGroup;
     }
 
