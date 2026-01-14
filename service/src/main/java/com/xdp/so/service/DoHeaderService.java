@@ -310,10 +310,16 @@ public class DoHeaderService
             );
         }
 
-        // Kiem tra du lieu ton tai chua
-        boolean checkExists = doHeaderRepo.existsAllByCompanyIdAndRefCode(context.getCompanyId(), dto.getRefCode());
-        if (checkExists) {
+        // Kiem tra chung tu da ton tai
+        if (doHeaderRepo.existsAllByCompanyIdAndRefCode(context.getCompanyId(), dto.getRefCode())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_exists_data);
+        }
+
+        // Kiem tra chung tu tham chieu goc (Neu co)
+        String relatedRef = dto.getRelatedRef();
+        if (ObjectUtils.isNotEmpty(relatedRef)
+                && !doHeaderRepo.existsAllByCompanyIdAndRefCode(context.getCompanyId(), relatedRef)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_validate_not_found_data_related_ref);
         }
 
         // Create & save header
@@ -666,6 +672,10 @@ public class DoHeaderService
         ODOO type = ODOO.fromValueRequired(dto.getType());
         if (type == ODOO.RETURN && ObjectUtils.isEmpty(dto.getRelatedRef())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_type_return_related_ref);
+        }
+
+        if (Objects.equals(dto.getRefCode(), dto.getRelatedRef())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_invalid_same_ref_code_with_related_ref);
         }
 
         dto.setTransCode(ApplicationConstants.ODOO.getTypeByValue(dto.getType()));

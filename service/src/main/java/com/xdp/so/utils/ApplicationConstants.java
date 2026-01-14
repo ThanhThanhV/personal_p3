@@ -257,7 +257,7 @@ public class ApplicationConstants extends Constants {
             }
 
             if (!SELL.value.equalsIgnoreCase(value) && !RETURN.value.equalsIgnoreCase(value)) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.not_support_type.getMsg(), value);
+                throw new BusinessException(ApplicationConstants.ValidationCode.not_support_type, value);
             }
 
             return SELL.value.equalsIgnoreCase(value) ? SELL : RETURN;
@@ -392,6 +392,7 @@ public class ApplicationConstants extends Constants {
         do_header_validate_not_found_transaction("5001", "do_header.validate.not_found.transaction", "do_header.validate.not_found.transaction"),
         do_header_validate_not_found_transaction_type("5002", "do_header.validate.not_found.transaction_type", "do_header.validate.not_found.transaction_type"),
         do_header_validate_not_found_trans_code("5003", "do_header.validate.not_found.trans_code", "do_header.validate.not_found.trans_code"),
+        do_header_validate_not_found_data_related_ref("5004", "do_header.validate.not_found.data.related_ref", "do_header.validate.not_found.data.related_ref"),
         do_header_not_blank_transaction("5100", "do_header.validate.not_blank.transaction", "do_header.validate.not_blank.transaction"),
         do_header_not_blank_sales_style("5101", "do_header.validate.not_blank.sales_style", "do_header.validate.not_blank.sales_style"),
         do_header_not_blank_exchange_rate("5102", "do_header.validate.not_blank.exchange_rate", "do_header.validate.not_blank.exchange_rate"),
@@ -405,6 +406,7 @@ public class ApplicationConstants extends Constants {
         do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
         do_header_exists_data("5300", "do_header.validate.exists.data", "do_header.validate.exists.data"),
         do_header_invalid_same_type("5401", "do_header.validate.invalid.same_type", "do_header.validate.invalid.same_type"),
+        do_header_invalid_same_ref_code_with_related_ref("5402", "do_header.validate.invalid.same.ref_code.with.related_ref", "do_header.validate.invalid.same.ref_code.with.related_ref"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item("6001", "do_transaction.validate.not_found.item", "do_transaction.validate.not_found.item"),
