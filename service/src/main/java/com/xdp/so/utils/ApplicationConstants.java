@@ -1,8 +1,10 @@
 package com.xdp.so.utils;
 
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
 import lombok.Getter;
+import org.apache.commons.lang3.ObjectUtils;
 
 public class ApplicationConstants extends Constants {
 
@@ -248,6 +250,19 @@ public class ApplicationConstants extends Constants {
             }
             return null;
         }
+
+        public static ODOO fromValueRequired(String value) {
+            if (ObjectUtils.isEmpty(value)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_type);
+            }
+
+            if (!SELL.value.equalsIgnoreCase(value) && !RETURN.value.equalsIgnoreCase(value)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.not_support_type.getMsg(), value);
+            }
+
+            return SELL.value.equalsIgnoreCase(value) ? SELL : RETURN;
+        }
+
     }
 
     @Getter
@@ -334,6 +349,7 @@ public class ApplicationConstants extends Constants {
         not_support_status("1301", "common.validate.not_support.status", "common.validate.not_support.status"),
         not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
         not_support_state_alike("1303", "common.validate.not_support.state_alike", "common.validate.not_support.state_alike"),
+        not_support_type("1400", "common.validate.not_support.type", "common.validate.not_support.type"),
         // Exists
         exists_code("1400", "common.validate.exists.code", "common.validate.exists.code"),
         exists_data("1401", "common.validate.exists.data", "common.validate.exists.data"),
@@ -385,6 +401,7 @@ public class ApplicationConstants extends Constants {
         do_header_not_blank_trans_date("5106", "do_header.validate.not_blank.trans_date", "do_header.validate.not_blank.trans_date"),
         do_header_not_blank_period("5107", "do_header.validate.not_blank.period", "do_header.validate.not_blank.period"),
         do_header_not_blank_ref_code("5108", "do_header.validate.not_blank.ref_code", "do_header.validate.not_blank.ref_code"),
+        do_header_not_blank_type_return_related_ref("5109", "do_header.validate.not_blank.type.return.related_ref", "do_header.validate.not_blank.type.return.related_ref"),
         do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
         do_header_exists_data("5300", "do_header.validate.exists.data", "do_header.validate.exists.data"),
         do_header_invalid_same_type("5401", "do_header.validate.invalid.same_type", "do_header.validate.invalid.same_type"),

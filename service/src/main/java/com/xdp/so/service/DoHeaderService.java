@@ -662,6 +662,12 @@ public class DoHeaderService
             dto.setPeriod(periodCode);
         }
 
+        // Validate du lieu Type
+        ODOO type = ODOO.fromValueRequired(dto.getType());
+        if (type == ODOO.RETURN && ObjectUtils.isEmpty(dto.getRelatedRef())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_type_return_related_ref);
+        }
+
         dto.setTransCode(ApplicationConstants.ODOO.getTypeByValue(dto.getType()));
 
         // Validate du lieu TransType
@@ -826,16 +832,21 @@ public class DoHeaderService
         transaction.setSiteId(site.getId());
 
         // Check ton kho
-        checkItemWarehouseQuantity(transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
+        checkItemWarehouseQuantity(header, transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
 
         return transaction;
     }
 
     private void checkItemWarehouseQuantity(
+            DoHeader header,
             DoTransaction transaction,
             Map<String, Double> checkExceedItemWarehouse,
             Map<String, ItemWarehouseDTO> itemWarehouseDTOMap
     ) {
+        // Neu tra hang khong can check ton kho
+        if (ODOO.RETURN.getValue().equalsIgnoreCase(header.getType())) {
+            return;
+        }
         // Build key ton kho
         String itemWarehouseKey = StringUtils.buildMultiKey(
                 transaction.getUnit(),
