@@ -63,7 +63,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
-                // search.isRemainingStock(),
+                search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );

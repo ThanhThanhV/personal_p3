@@ -73,6 +73,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                 )
                         )
                     )
+                    OR (doh.transaction = 'ODOO')
                     OR (doh.createBy = :uid)
                     OR (doh.requester = :uid)
                     OR (EXISTS (
@@ -175,24 +176,43 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     );
 
     @Query("""
-            SELECT DISTINCT doh
-            FROM DoHeader doh
-            JOIN DoTransaction dot ON dot.headerId = doh.id
-            WHERE doh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''), COALESCE(doh.transType, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
+                SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+                    doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                    doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                    doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                    doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                    doh.responsibleId, doh.processInstanceId, doh.state,
+                    doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                    doh.updateBy, doh.version, doh.status
+                )
+                FROM DoHeader doh
+                WHERE doh.companyId = :cid
+                  AND (
+                        LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''), COALESCE(doh.transType, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                  AND (doh.status = 1)
+                  AND EXISTS (
+                      SELECT 1
+                      FROM DoTransaction dot
+                      LEFT JOIN RefUsage ru ON ru.sourceTransId = dot.id
+                            AND ru.sourceType = 'DO'
+                            AND ru.targetType = 'INV-GI'
+                      WHERE dot.headerId = doh.id
+                        AND (-1 = :siteId OR dot.siteId = :siteId)
+                        AND (
+                            :remainingStock = FALSE
+                            OR (dot.quantity - COALESCE(ru.quantity, 0)) > 0
+                        )
                   )
-              AND (-1 = :siteId OR dot.siteId = :siteId)
-              AND (doh.status = 1)
-            ORDER BY doh.createDate DESC
+                ORDER BY doh.createDate DESC
             """)
-    Page<DoHeader> searchForRef(
+    Page<DoHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
-            // @Param("remainingStock") boolean remainingStock,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
@@ -250,6 +270,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                 )
                         )
                     )
+                    OR (doh.transaction = 'ODOO')
                     OR (doh.createBy = :uid)
                     OR (doh.requester = :uid)
                     OR (EXISTS (
