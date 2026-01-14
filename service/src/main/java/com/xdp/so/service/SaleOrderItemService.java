@@ -10,6 +10,7 @@ import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.model.SaleOrder;
 import com.xdp.so.model.SaleOrderItem;
 import com.xdp.so.repository.SaleOrderItemRepo;
+import com.xdp.so.repository.SaleOrderRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,7 @@ public class SaleOrderItemService {
     @Autowired
     private SaleOrderItemRepo repo;
     @Autowired
-    private SaleOrderService saleOrderService;
+    private SaleOrderRepo SaleOrderRepo;
 
     public boolean existsBySaleOrderId(Long saleOrderId) {
         return repo.existsBySaleOrderId(saleOrderId);
@@ -35,7 +36,7 @@ public class SaleOrderItemService {
 
     private void valid(RequestContext context, SaleOrderItemDTO dto) {
         if(dto.getSaleOrderId() == null) throw new BusinessException("saleOrderId is required");
-        SaleOrderDTO saleOrder = saleOrderService.getById(context,dto.getSaleOrderId());
+        SaleOrder saleOrder = SaleOrderRepo.findByCompanyIdAndId(context.getCompanyId(),dto.getSaleOrderId()).orElseThrow(()-> new EntityNotFoundException(SaleOrder.class,dto.getSaleOrderId()));
         if(!saleOrder.getStatus().equals(ApplicationConstants.ENTITY_DRAFT)) throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);
     }
 
@@ -52,7 +53,7 @@ public class SaleOrderItemService {
 
     public void delete(RequestContext context,Long id) {
         SaleOrderItem saleOrderItem = repo.findByCompanyIdAndId(context.getCompanyId(),id).orElseThrow(()-> new EntityNotFoundException(SaleOrderItem.class, id));
-        SaleOrderDTO saleOrder = saleOrderService.getById(context,saleOrderItem.getSaleOrderId());
+        SaleOrder saleOrder = SaleOrderRepo.findByCompanyIdAndId(context.getCompanyId(),saleOrderItem.getSaleOrderId()).orElseThrow(()-> new EntityNotFoundException(SaleOrder.class,saleOrderItem.getSaleOrderId()));
         if(!saleOrder.getStatus().equals(ApplicationConstants.ENTITY_DRAFT)) throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);
         repo.delete(saleOrderItem);
     }
