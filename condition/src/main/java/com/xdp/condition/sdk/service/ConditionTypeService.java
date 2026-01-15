@@ -13,9 +13,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ConditionTypeService {
@@ -48,16 +50,18 @@ public class ConditionTypeService {
         Integer status = MapConditionUtils.getInteger(request, "status", -1);
         String search = MapConditionUtils.getQueryLikeParam(request, "search");
         List<String> tags = MapConditionUtils.getObjectToList(request,"tags");
-        if(tags == null || tags.isEmpty()) tags = List.of("#");
-        return repo.getList(context.getCompanyId(), search, status, tags);
+        if(tags == null) tags = new ArrayList<>();
+        String tagsString = tags.stream().collect(Collectors.joining(",", "{", "}"));
+        return repo.getList(context.getCompanyId(), search, status, tagsString);
     }
 
     public Page<ConditionType> search(RequestContext context, Map<String,Object> request, Pageable pageable) {
         Integer status = MapConditionUtils.getInteger(request, "status", -1);
         String search = MapConditionUtils.getQueryLikeParam(request, "search");
         List<String> tags = MapConditionUtils.getObjectToList(request,"tags");
-        if(tags == null || tags.isEmpty()) tags = List.of("#");
-        return repo.search(context.getCompanyId(), search, status, tags, pageable);
+        if(tags == null) tags = new ArrayList<>();
+        String tagsString = tags.stream().collect(Collectors.joining(",", "{", "}"));
+        return repo.search(context.getCompanyId(), search, status, tagsString, pageable);
     }
 
     private void valid(RequestContext context, Long id, ConditionTypeDTO request) {

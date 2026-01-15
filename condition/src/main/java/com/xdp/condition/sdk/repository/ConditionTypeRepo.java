@@ -34,12 +34,12 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                         where c.company_id = :cid
                         and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
                         and (c.status = :status or :status = -1)
-                        and ('#' in :tags or c.tags && :tags)
+                        and ('{}' = :tagsString or c.tags && CAST((:tagsString) AS TEXT[]))
             """, nativeQuery = true)
     Page<ConditionType> search(@Param("cid") Long cid,
                                @Param("search") String search,
                                @Param("status") Integer status,
-                               @Param("tags") List<String> tags,
+                               @Param("tagsString") String tagsString,
                                Pageable pageable);
 
     @Query(value = """
@@ -48,12 +48,12 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                         where c.company_id = :cid
                         and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
                         and (c.status = :status or :status = -1)
-                        and ('#' in :tags or c.tags && :tags)
+                        and ('{}' = :tagsString or c.tags && CAST((:tagsString) AS TEXT[]))
             """, nativeQuery = true)
     List<ConditionType> getList(@Param("cid") Long cid,
                                 @Param("search") String search,
                                 @Param("status") Integer status,
-                                @Param("tags") List<String> tags);
+                                @Param("tagsString") String tagsString);
 
     @Query(value = "select exists (select 1 " +
             "from ConditionType c " +
