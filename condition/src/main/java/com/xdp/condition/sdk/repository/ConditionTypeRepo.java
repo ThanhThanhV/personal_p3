@@ -20,7 +20,7 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
 
     Optional<ConditionType> findByCompanyIdAndCodeAndApplication(Long companyId, String code, String application);
 
-    @Query(value = "select new com.xdp.condition.sdk.dto.ConditionTypeDTO(c.code,c.application,c.sourceType,c.configs,c.fieldKey) " +
+    @Query(value = "select new com.xdp.condition.sdk.dto.ConditionTypeDTO(c.code,c.application,c.sourceType,c.configs,c.fieldKey,c.tags) " +
             "from ConditionType c " +
             "where c.companyId = :cid " +
             "and c.fieldKey in :fieldKeys " +
@@ -34,10 +34,12 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                         where c.company_id = :cid
                         and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
                         and (c.status = :status or :status = -1)
+                        and (:tag = '#' or :tag = any(c.tags))
             """, nativeQuery = true)
     Page<ConditionType> search(@Param("cid") Long cid,
                                @Param("search") String search,
                                @Param("status") Integer status,
+                               @Param("tag") String tag,
                                Pageable pageable);
 
     @Query(value = """
@@ -46,10 +48,12 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                         where c.company_id = :cid
                         and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
                         and (c.status = :status or :status = -1)
+                        and (:tag = '#' or :tag = any(c.tags))
             """, nativeQuery = true)
     List<ConditionType> getList(@Param("cid") Long cid,
                                 @Param("search") String search,
-                                @Param("status") Integer status);
+                                @Param("status") Integer status,
+                                @Param("tag") String tag);
 
     @Query(value = "select exists (select 1 " +
             "from ConditionType c " +

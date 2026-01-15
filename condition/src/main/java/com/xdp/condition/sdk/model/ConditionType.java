@@ -9,6 +9,10 @@ import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.util.List;
 import java.util.Map;
 
 @EqualsAndHashCode(callSuper = false)
@@ -36,6 +40,9 @@ public class ConditionType extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     private Map<String, Object> configs;
     private String sourceType; //api,custom
+    @Column(columnDefinition = "TEXT[]")
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> tags;
 
     public static ConditionType of(RequestContext context, ConditionTypeDTO dto) {
         return ConditionType.builder()

@@ -68,10 +68,11 @@ public class ConditionTypeController {
             @RequestHeader(name = "uid") String uid,
             @RequestParam(name = "search", defaultValue = "#") String search,
             @RequestParam(name = "status", defaultValue = "-1") Integer status,
+            @RequestParam(name = "tag", defaultValue = "#") String tag,
             Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.search(RequestContext.of(cid, uid), search, status, pageable));
+            return ResponseUtils.handlerSuccess(service.search(RequestContext.of(cid, uid), search,tag, status, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -83,10 +84,11 @@ public class ConditionTypeController {
             @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @RequestParam(name = "search", defaultValue = "#") String search,
-            @RequestParam(name = "status", defaultValue = "-1") Integer status
+            @RequestParam(name = "status", defaultValue = "-1") Integer status,
+            @RequestParam(name = "tag", defaultValue = "#") String tag
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), search,status));
+            return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), search,tag,status));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
