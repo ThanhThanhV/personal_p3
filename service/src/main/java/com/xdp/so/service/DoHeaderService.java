@@ -42,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -107,6 +108,16 @@ public class DoHeaderService
     @Transactional(readOnly = true)
     public List<DoHeaderDTO> getList(RequestContext context, DoHeaderSearch search) {
         return doHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoHeaderDTO> getListBy(RequestContext context, DoHeaderSearch search) {
+        return doHeaderRepo.getListBy(
+                context.getCompanyId(), context.getRequester(),
+                search.getKeyword(), search.getTransCodes(),
+                search.getCustomerCodes(), search.getFromDate(), search.getToDate(),
+                search.getStatuses()
+        ).toList();
     }
 
     @Override

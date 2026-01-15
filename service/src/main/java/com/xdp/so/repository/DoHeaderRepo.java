@@ -397,6 +397,62 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
+                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.salesStyle,
+                doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
+                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
+                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
+                doh.updateBy, doh.version, doh.status
+            )
+            FROM DoHeader doh
+            WHERE doh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(
+                                COALESCE(doh.code, ''),
+                                COALESCE(doh.name, ''),
+                                COALESCE(doh.customerCode, ''),
+                                COALESCE(doh.documentNo, ''))
+                            )
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND ('#' IN :transCodes OR doh.transCode IN :transCodes)
+                 AND ('#' IN :customerCodes OR doh.customerCode IN :customerCodes)
+                 AND (doh.createDate >= COALESCE(:fromDate, doh.createDate))
+                 AND (doh.createDate <= COALESCE(:toDate, doh.createDate))
+                 AND (-1 IN :statuses OR doh.status IN :statuses)
+                 AND (
+                    doh.createBy = :uid
+                    OR doh.requester = :uid
+                    OR EXISTS (
+                        SELECT 1
+                        FROM DoTransaction dot
+                        WHERE dot.companyId = :cid
+                            AND dot.headerId = doh.id
+                            AND EXISTS (
+                                SELECT 1
+                                FROM SoHeader soh
+                                WHERE soh.companyId = :cid
+                                  AND soh.code = dot.refHeaderCode
+                            )
+                      )
+                 )
+            ORDER BY doh.createDate DESC
+            """)
+    Stream<DoHeaderDTO> getListBy(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("statuses") Set<Integer> statuses
+    );
+
+    @Query("""
                 SELECT
                     COUNT(doh.id) AS countAll,
                     SUM(
