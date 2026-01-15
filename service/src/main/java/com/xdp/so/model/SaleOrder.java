@@ -25,6 +25,11 @@ import java.util.Map;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@Table(
+        indexes = {
+                @Index(name = "sale_order_idx_search", columnList = "companyId, soType, code,description,status,state")
+        }
+)
 public class SaleOrder extends PersistableEntity<Long> implements WorkflowProcess {
 
     @Id

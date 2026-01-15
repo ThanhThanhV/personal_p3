@@ -104,4 +104,18 @@ public class PromotionRulePricingController {
             return ResponseUtils.handlerException(e);
         }
     }
+
+    @PostMapping("/get-by-input")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getByInputData(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody PromotionRulePricingRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getByInputParam(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 }

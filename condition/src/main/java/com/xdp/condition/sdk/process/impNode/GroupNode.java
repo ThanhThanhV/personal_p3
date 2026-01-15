@@ -42,9 +42,9 @@ public class GroupNode implements RuleNode {
 
         // Calculate group result based on operator (AND/OR)
         boolean groupResult;
-        if ("AND".equalsIgnoreCase(group.getExpression())) {
+        if ("AND".equalsIgnoreCase(group.getOperator())) {
             groupResult = evaluateAnd(childResults);
-        } else if ("OR".equalsIgnoreCase(group.getExpression())) {
+        } else if ("OR".equalsIgnoreCase(group.getOperator())) {
             groupResult = evaluateOr(childResults);
         } else {
             return EvaluationResult.failed(group, true, childResults, "Unknown operator: " + group.getExpression());
