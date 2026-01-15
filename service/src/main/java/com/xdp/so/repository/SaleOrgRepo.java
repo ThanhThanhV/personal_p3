@@ -28,6 +28,8 @@ public interface SaleOrgRepo extends BaseRepo<SaleOrg, Long> {
 
     Optional<SaleOrg> findByCompanyIdAndId(Long cid, Long id);
 
+    Optional<SaleOrg> findByCompanyIdAndCode(Long cid, String code);
+
     @Query("select new com.xdp.so.dto.response.BaseSoOrg(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
             " from SaleOrg c where c.companyId = :cid and c.id in :ids ")
     Stream<BaseSoOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);

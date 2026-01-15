@@ -60,6 +60,12 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 50)
     String relatedRef;
 
+    // Nhom ban hang
+    Long saleGroupId;
+
+    // Co cau to chuc ban hang
+    Long saleOrgId;
+
     // Kieu ban hang
     @Column(length = 30)
     String salesStyle;

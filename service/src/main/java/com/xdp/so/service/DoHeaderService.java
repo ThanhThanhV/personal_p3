@@ -15,17 +15,14 @@ import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.dto.projection.DoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.intergration.InventoryProcess;
 import com.xdp.so.intergration.MasterDataService;
-import com.xdp.so.model.DoHeader;
-import com.xdp.so.model.DoTransaction;
-import com.xdp.so.model.WorkflowConfig;
-import com.xdp.so.repository.DoHeaderRepo;
-import com.xdp.so.repository.DoTransactionRepo;
-import com.xdp.so.repository.SoTransactionRepo;
+import com.xdp.so.model.*;
+import com.xdp.so.repository.*;
 import com.xdp.so.service.base.BaseRefUsageService;
 import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
@@ -42,7 +39,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +62,8 @@ public class DoHeaderService
     final DoHeaderRepo doHeaderRepo;
     final DoTransactionRepo doTransactionRepo;
     final SoTransactionRepo soTransactionRepo;
+    final SoGroupRepo soGroupRepo;
+    final SaleOrgRepo saleOrgRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -145,7 +143,7 @@ public class DoHeaderService
                         search.getToTotalAmount(),
                         search.getCreators(),
                         search.getStatuses()
-                ).toList();
+                ).map(DoHeaderDTO::toDTO).toList();
             } else {
                 headers = doHeaderRepo.listWithTask(
                         cid, uid,
@@ -221,7 +219,7 @@ public class DoHeaderService
                     search.getCreators(),
                     search.getStatuses(),
                     pageable
-            );
+            ).map(DoHeaderDTO::toDTO);
         }
         return doHeaderRepo.searchWithTask(
                 context.getCompanyId(),
@@ -333,14 +331,18 @@ public class DoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_validate_not_found_data_related_ref);
         }
 
-        // Create & save header
-        DoHeader header = DoHeader.createByOdoo(context, dto);
-
         // Preload & validate reference data (1 lan)
         Set<Long> itemIds = new HashSet<>();
         Map<String, ItemDTO> itemByCode = loadItems(context, transactionDTOs, itemIds);
         WarehouseDTO warehouse = loadWarehouse(context);
         SiteDTO site = loadSite(context);
+        SoGroup soGroup = loadSaleGroup(context);
+        SaleOrg saleOrg = loadSaleOrg(context);
+
+        // Create & save header
+        DoHeader header = DoHeader.createByOdoo(context, dto);
+        header.setSaleGroupId(ObjectUtils.isNotEmpty(soGroup) ? soGroup.getId() : null);
+        header.setSaleOrgId(ObjectUtils.isNotEmpty(saleOrg) ? saleOrg.getId() : null);
 
         // Du lieu Ton kho
         ItemWarehouseSearch search = ItemWarehouseSearch.builder()
@@ -430,6 +432,8 @@ public class DoHeaderService
 
         WarehouseDTO warehouse = loadWarehouse(context);
         SiteDTO site = loadSite(context);
+        SoGroup soGroup = loadSaleGroup(context);
+        SaleOrg saleOrg = loadSaleOrg(context);
 
         ItemWarehouseSearch search = ItemWarehouseSearch.builder()
                 .siteIds(Set.of(site.getId()))
@@ -447,6 +451,9 @@ public class DoHeaderService
 
         for (DoHeaderDTO dto : DTOs) {
             DoHeader header = DoHeader.createByOdoo(context, dto);
+            header.setSaleGroupId(ObjectUtils.isNotEmpty(soGroup) ? soGroup.getId() : null);
+            header.setSaleOrgId(ObjectUtils.isNotEmpty(saleOrg) ? saleOrg.getId() : null);
+
             headers.add(header);
 
             BigDecimal totalAmount = BigDecimal.ZERO;
@@ -805,6 +812,14 @@ public class DoHeaderService
                                 .get(ODOO.SITE.getValue())
                 )
                 .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_site));
+    }
+
+    private SoGroup loadSaleGroup(RequestContext context) {
+        return soGroupRepo.findByCompanyIdAndCode(context.getCompanyId(), ODOO.SALE_GROUP_GJB.getValue()).orElse(null);
+    }
+
+    private SaleOrg loadSaleOrg(RequestContext context) {
+        return saleOrgRepo.findByCompanyIdAndCode(context.getCompanyId(), ODOO.SALE_ORG_JB.getValue()).orElse(null);
     }
 
     private DoTransaction buildTransaction(
