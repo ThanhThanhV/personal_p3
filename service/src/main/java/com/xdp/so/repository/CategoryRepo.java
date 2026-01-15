@@ -61,4 +61,17 @@ public interface CategoryRepo extends BaseRepo<Category, Long> {
             Pageable pageable
     );
 
+    @Query("SELECT c FROM Category c" +
+            "    WHERE c.companyId = :companyId " +
+            "       AND (LOWER(CONCAT( " +
+            "               COALESCE(c.code, ''), " +
+            "               COALESCE(c.name, ''))) " +
+            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
+            "    ORDER BY c.createDate DESC ")
+    List<Category> findByCompanyId(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status
+    );
+
 }
