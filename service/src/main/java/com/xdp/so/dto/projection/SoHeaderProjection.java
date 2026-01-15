@@ -3,7 +3,7 @@ package com.xdp.so.dto.projection;
 import java.math.BigDecimal;
 import java.util.Date;
 
-public interface SoHeaderProjection {
+public interface SoHeaderProjection extends BaseInfo {
 
     Long getId();
     String getCode();

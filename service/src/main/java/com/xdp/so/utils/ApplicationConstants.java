@@ -216,6 +216,8 @@ public class ApplicationConstants extends Constants {
         VALUE_ODOO("ODOO", "ODOO"),
         WAREHOUSE("WHMS", "WHMS"),
         SITE("MS", "MS"),
+        SALE_GROUP_GJB("GJB", "GJB"),
+        SALE_ORG_JB("JB", "JB"),
         SELL("SELL", "SO-02"),
         RETURN("RETURN", "SO-03");
 
