@@ -60,6 +60,7 @@ public class ConditionType extends PersistableEntity<Long> {
                 .status(ConditionConstants.ENTITY_ACTIVE)
                 .configs(dto.getConfigs())
                 .sourceType(dto.getSourceType() != null ? dto.getSourceType() : "custom")
+                .tags(dto.getTags())
                 .build();
     }
 }

@@ -97,6 +97,7 @@ public class PromotionRule extends PersistableEntity<Long> {
     @Column(columnDefinition = "TEXT[]")
     @JdbcTypeCode(SqlTypes.ARRAY)
     private List<String> conditionRefers;
+    private String tag;
 
     public static PromotionRule ofCreate(RequestContext context, PromotionRuleDTO request) {
         return PromotionRule.builder()
@@ -115,6 +116,7 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .basePriority(request.getBasePriority())
                 .fromDate(request.getFromDate())
                 .toDate(request.getToDate())
+                .tag(request.getTag())
                 .build();
     }
 
@@ -133,6 +135,7 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .createDate(getCreateDate())
                 .updateBy(getUpdateBy())
                 .modifiedDate(getModifiedDate())
+                .tag(getTag())
                 .build();
     }
 }

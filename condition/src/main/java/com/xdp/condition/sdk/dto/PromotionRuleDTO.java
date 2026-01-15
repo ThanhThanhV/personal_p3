@@ -31,6 +31,7 @@ public class PromotionRuleDTO {
     private Date modifiedDate;
     private String updateBy;
     private int score;
+    private String tag;
 
     public PromotionRuleDTO(Long id, String code, String name, Date fromDate, Date toDate, String description, Integer status, Date createDate,
                             String createBy, Date modifiedDate, String updateBy) {
