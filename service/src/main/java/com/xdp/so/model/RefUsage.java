@@ -3,7 +3,7 @@ package com.xdp.so.model;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_so.sdk.dto.RefUsageOtherDTO;
+import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
@@ -71,7 +71,7 @@ public class RefUsage extends PersistableEntity<Long> {
     @Column(name = "base_unit", length = 50, nullable = false)
     String baseUnit;
 
-    public static RefUsage of(RequestContext context, RefUsageOtherDTO dto) {
+    public static RefUsage of(RequestContext context, RefUsageSoDTO dto) {
         return RefUsage.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 // Source
@@ -98,7 +98,7 @@ public class RefUsage extends PersistableEntity<Long> {
                 .build();
     }
 
-    public void update(RequestContext context, RefUsageOtherDTO dto) {
+    public void update(RequestContext context, RefUsageSoDTO dto) {
         this.setQuantity(dto.getQuantity());
         this.setBaseQuantity(dto.getBaseQuantity());
         this.setUnit(dto.getUnit());

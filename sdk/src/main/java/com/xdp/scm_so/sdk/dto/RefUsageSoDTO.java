@@ -11,7 +11,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Bang tham chieu so luong giua cac loai
-public class RefUsageOtherDTO extends XDPBaseDTO {
+public class RefUsageSoDTO extends XDPBaseDTO {
 
     // Loai Nguon tham chieu PR
     String sourceType;
@@ -57,6 +57,16 @@ public class RefUsageOtherDTO extends XDPBaseDTO {
                 this.targetType,
                 this.targetCode,
                 String.valueOf(this.targetTransId)
+        );
+    }
+
+    public String buildUsedSourceKey() {
+        return String.join(
+                "#",
+                this.sourceType,
+                this.sourceCode,
+                String.valueOf(this.sourceTransId),
+                this.targetType
         );
     }
 
