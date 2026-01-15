@@ -10,10 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 @Repository
@@ -72,27 +69,17 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
                             @Param("type") String type,
                             @Param("date") Date date);
 
-//    @Transactional(readOnly = true)
-//    @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price) " +
-//            "from ItemPrice i " +
-//            "where i.id in :itemPriceId and i.status = 1")
-//    Stream<ItemPriceDTO> streamByItemPriceId(@Param("itemPriceId") Set<Long> itemPriceId);
-//
-//    @Transactional(readOnly = true)
-//    @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price) " +
-//            "from ItemPrice i " +
-//            "where i.id in :itemPriceId and i.status = 1")
-//    List<ItemPriceDTO> getListByItemPriceId(@Param("itemPriceId") Set<Long> itemPriceId);
-//
-//    @Transactional(readOnly = true)
-//    @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price) " +
-//            "from ItemPrice i " +
-//            "where i.companyId = :cid " +
-//            "and (i.type = 'fix' or (i.fromDate <= :toDate and (i.toDate is null or i.toDate >= :fromDate))) " +
-//            "and i.status = 1")
-//    Stream<ItemPriceDTO> streamByCompanyIdAndDateFromTo(@Param("cid") Long cid,
-//                                                        @Param("fromDate") Date fromDate,
-//                                                        @Param("toDate") Date toDate);
+    @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price,i.toDate,i.fromDate) " +
+            "from ItemPrice i " +
+            "where i.companyId = :cid " +
+            "and (i.itemCode in :itemCodes) " +
+            "and (i.type = 'fix' " +
+            "and i.currency = :currency " +
+            "or (i.fromDate <= :date and (i.toDate is null or i.toDate >= :date)))")
+    List<ItemPriceDTO> getListByItemCodes(@Param("cid") Long cid,
+                                          @Param("itemCodes") Collection<String> itemCodes,
+                                          @Param("currency") String currency,
+                                          @Param("date") Date date);
 
     @Query(value = """
             select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price,i.toDate,i.fromDate)

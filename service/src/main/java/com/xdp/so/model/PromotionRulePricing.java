@@ -12,6 +12,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Map;
 
 @Entity
 @AllArgsConstructor
@@ -19,6 +20,9 @@ import java.util.Date;
 @SuperBuilder
 @Getter
 @Setter
+@Table(indexes = {
+        @Index(name = "idx_prp_search", columnList = "promotionRuleId, itemGroup, itemPriceId, companyId")
+})
 public class PromotionRulePricing extends PersistableEntity<Long> {
     @Id
     private Long id;
@@ -30,6 +34,9 @@ public class PromotionRulePricing extends PersistableEntity<Long> {
     private BigDecimal discountValue;
     private String itemGroup;
     private Long itemPriceId;
+    private Integer priority;
+
+    private static Map<String, Integer> typePriority = Map.of("item", 1, "group", 2, "all", 3);
 
     public static PromotionRulePricing of(RequestContext context, PromotionRulePricingDTO request) {
         return PromotionRulePricing.builder()
@@ -47,7 +54,13 @@ public class PromotionRulePricing extends PersistableEntity<Long> {
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .createDate(new Date())
                 .modifiedDate(new Date())
+                .priority(typePriority.get(request.getType()))
                 .build();
+    }
+
+    public void setType(String type) {
+        this.type = type;
+        this.priority = typePriority.get(type);
     }
 
     public PromotionRulePricingDTO toDTO(){

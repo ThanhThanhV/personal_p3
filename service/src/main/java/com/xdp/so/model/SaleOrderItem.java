@@ -28,6 +28,8 @@ public class SaleOrderItem extends BaseEntity<Long> {
     private Long companyId;
     private Long saleOrderId;
     private String itemCode;
+    private String warehouseCode;
+    private String siteCode;
     //    private String itemName;
     private String unitItem;
     private BigDecimal quantity;

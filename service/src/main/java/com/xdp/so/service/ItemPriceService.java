@@ -20,10 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -120,8 +117,12 @@ public class ItemPriceService {
         return repo.getList(context.getCompanyId(), itemIds, type, date);
     }
 
+    public List<ItemPriceDTO> getListByItemCodes(Long cid, Collection<String> itemCodes, String currency, Date date) {
+        return repo.getListByItemCodes(cid, itemCodes, currency, date);
+    }
+
     public List<ItemPriceDTO> getForPromotionRule(RequestContext context, Map<String, Object> request) {
-        Map<String, String> mapCodeNameItem = sharedItemAPI.getByBase(context, Map.of("status",-1)).stream().collect(Collectors.toMap(ItemDTO::getCode, i -> i.getName() != null ? i.getName() : i.getCode()));
+        Map<String, String> mapCodeNameItem = sharedItemAPI.getByBase(context, Map.of("status", -1)).stream().collect(Collectors.toMap(ItemDTO::getCode, i -> i.getName() != null ? i.getName() : i.getCode()));
         Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId");
         if (promotionRuleId == null) throw new BusinessException("promotionRuleId is required");
         String type = MapUtils.getString(request, "type", "#");
