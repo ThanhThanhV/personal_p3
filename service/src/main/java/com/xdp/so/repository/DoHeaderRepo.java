@@ -441,7 +441,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  )
             ORDER BY doh.createDate DESC
             """)
-    Stream<DoHeaderDTO> getListBy(
+    Stream<DoHeaderDTO> getListHasSO(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,

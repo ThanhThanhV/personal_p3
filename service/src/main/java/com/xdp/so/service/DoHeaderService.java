@@ -111,8 +111,8 @@ public class DoHeaderService
     }
 
     @Transactional(readOnly = true)
-    public List<DoHeaderDTO> getListBy(RequestContext context, DoHeaderSearch search) {
-        return doHeaderRepo.getListBy(
+    public List<DoHeaderDTO> getListHasSO(RequestContext context, DoHeaderSearch search) {
+        return doHeaderRepo.getListHasSO(
                 context.getCompanyId(), context.getRequester(),
                 search.getKeyword(), search.getTransCodes(),
                 search.getCustomerCodes(), search.getFromDate(), search.getToDate(),

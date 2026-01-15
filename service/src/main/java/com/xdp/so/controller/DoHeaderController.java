@@ -69,7 +69,7 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
         }
     }
 
-    @PostMapping("/list-by")
+    @PostMapping("/list/has-so")
     @ActionMapping(action = ApplicationPermission.VIEW)
     protected ResponseEntity<?> getListBy(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -77,7 +77,7 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
             @Parameter(description = "Payload Search") @RequestBody DoHeaderSearch search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doHeaderService.getListBy(RequestContext.of(cid, uid), search));
+            return ResponseUtils.handlerSuccess(doHeaderService.getListHasSO(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
