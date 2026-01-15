@@ -3,8 +3,7 @@ package com.xdp.condition.sdk.dto;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
-import java.util.Map;
+import java.util.*;
 
 @Setter
 @Getter
@@ -31,10 +30,10 @@ public class PromotionRuleDTO {
     private Date modifiedDate;
     private String updateBy;
     private int score;
-    private String tag;
+    private List<String> tags;
 
     public PromotionRuleDTO(Long id, String code, String name, Date fromDate, Date toDate, String description, Integer status, Date createDate,
-                            String createBy, Date modifiedDate, String updateBy) {
+                            String createBy, Date modifiedDate, String updateBy, String[] tags) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -48,6 +47,7 @@ public class PromotionRuleDTO {
         this.createBy = createBy;
         this.modifiedDate = modifiedDate;
         this.updateBy = updateBy;
+        this.tags = tags != null ? new ArrayList<>(Arrays.asList(tags)) : new ArrayList<>();
     }
 }
 

@@ -2,6 +2,7 @@ package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.ConditionTypeDTO;
 import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.MapConditionUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ConditionTypeService {
@@ -42,14 +44,20 @@ public class ConditionTypeService {
         return repo.save(conditionType);
     }
 
-    public List<ConditionType> getList(RequestContext context, String search, String tag, Integer status) {
-        if (!search.equals("#")) search = "%" + search + "%";
-        return repo.getList(context.getCompanyId(), search, status, tag);
+    public List<ConditionType> getList(RequestContext context, Map<String,Object> request) {
+        Integer status = MapConditionUtils.getInteger(request, "status", -1);
+        String search = MapConditionUtils.getQueryLikeParam(request, "search");
+        List<String> tags = MapConditionUtils.getObjectToList(request,"tags");
+        if(tags == null || tags.isEmpty()) tags = List.of("#");
+        return repo.getList(context.getCompanyId(), search, status, tags);
     }
 
-    public Page<ConditionType> search(RequestContext context, String search, String tag, Integer status, Pageable pageable) {
-        if (!search.equals("#")) search = "%" + search + "%";
-        return repo.search(context.getCompanyId(), search, status, tag, pageable);
+    public Page<ConditionType> search(RequestContext context, Map<String,Object> request, Pageable pageable) {
+        Integer status = MapConditionUtils.getInteger(request, "status", -1);
+        String search = MapConditionUtils.getQueryLikeParam(request, "search");
+        List<String> tags = MapConditionUtils.getObjectToList(request,"tags");
+        if(tags == null || tags.isEmpty()) tags = List.of("#");
+        return repo.search(context.getCompanyId(), search, status, tags, pageable);
     }
 
     private void valid(RequestContext context, Long id, ConditionTypeDTO request) {
