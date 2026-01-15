@@ -43,6 +43,7 @@ public class ConditionTypeService {
         conditionType.setUpdateBy(context.getRequester());
         conditionType.setModifiedDate(new Date());
         conditionType.setConfigs(request.getConfigs());
+        conditionType.setTags(request.getTags());
         return repo.save(conditionType);
     }
 
