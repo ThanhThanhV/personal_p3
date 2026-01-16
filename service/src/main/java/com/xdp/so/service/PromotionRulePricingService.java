@@ -8,6 +8,7 @@ import com.xdp.condition.sdk.service.PromotionRuleService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -18,7 +19,9 @@ import com.xdp.scm_so.sdk.request.PromotionRulePricingRequest;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.model.PromotionRulePricing;
 import com.xdp.so.model.SaleOrder;
+import com.xdp.so.model.SoHeader;
 import com.xdp.so.repository.PromotionRulePricingRepo;
+import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -39,11 +42,15 @@ public class PromotionRulePricingService {
     @Autowired
     private SaleOrderService saleOrderService;
     @Autowired
+    private SoHeaderService soHeaderService;
+    @Autowired
     private PromotionRuleService promotionRuleService;
     @Autowired
     private ItemClient itemClient;
     @Autowired
     private ItemPriceService itemPriceService;
+    @Autowired
+    private SoHeaderRepo soHeaderRepo;
 
     public PromotionRulePricingDTO get(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found)).toDTO();
@@ -130,6 +137,13 @@ public class PromotionRulePricingService {
         SaleOrderDTO saleOrder = saleOrderService.getById(context, request.getSaleOrderId());
         Map<Long, PromotionRuleDTO> promotionRuleMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
         return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), saleOrder.getCurrency());
+    }
+
+    public Object getBySoHeaderId(RequestContext context, PromotionRulePricingRequest request) {
+        if (request.getItemCodes() == null) throw new BusinessException("items is required");
+        SoHeader soHeader = soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(),request.getSaleOrderId()).orElseThrow(()-> new EntityNotFoundException(SoHeader.class,request.getSaleOrderId()));
+        Map<Long, PromotionRuleDTO> promotionRuleMap = soHeaderService.getPromotionRuleBySoHeaderId(context, soHeader);
+        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), soHeader.getCurrency());
     }
 
     private Object getPromotionRule(RequestContext context, Map<Long, PromotionRuleDTO> promotionRuleMap, List<String> itemCodes, String currency) {

@@ -1,5 +1,8 @@
 package com.xdp.so.service;
 
+import com.xdp.condition.sdk.dto.PromotionRuleDTO;
+import com.xdp.condition.sdk.dto.PromotionScore;
+import com.xdp.condition.sdk.service.PromotionRuleService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -14,6 +17,7 @@ import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.model.SaleOrder;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -57,6 +61,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
+    final PromotionRuleService promotionRuleService;
 
     @Override
     @Transactional(readOnly = true)
@@ -524,5 +529,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .toList();
     }
 
-
+    public Map<Long, PromotionRuleDTO> getPromotionRuleBySoHeaderId(RequestContext context, SoHeader soHeader) {
+        Map<String, Object> data = soHeader.getData();
+        List<PromotionScore> promotionScores = promotionRuleService.getPriority(context, data);
+        Map<Long, PromotionScore> promotionScoreMap = promotionScores.stream().collect(Collectors.toMap(PromotionScore::getPromotionRuleId, p -> p));
+        return promotionRuleService.getByIds(context, new ArrayList<>(promotionScoreMap.keySet())).stream().peek(p->p.setScore(promotionScoreMap.get(p.getId()).getScore())).collect(Collectors.toMap(PromotionRuleDTO::getId, p->p));
+    }
 }

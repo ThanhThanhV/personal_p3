@@ -129,6 +129,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     // List<SoTransactionDTO> soTransactionDTOs;
 
+    Map<String, Object> data;
+
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
@@ -140,7 +142,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
                        BigDecimal totalAmount, String requester, String orderStatus,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
-                       String updateBy, Long version, Integer status) {
+                       String updateBy, Long version, Integer status, Map<String, Object> data) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -170,6 +172,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;
+        this.data = data;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
