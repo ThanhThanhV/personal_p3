@@ -99,7 +99,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                   )
                           )
                     )
-                    OR (doh.transaction = 'ODDO' 
+                    OR (doh.transaction = 'ODOO' 
                         AND EXISTS (
                             SELECT 1
                             FROM scm_so_service.involve i
@@ -333,7 +333,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                   )
                           )
                     )
-                    OR (doh.transaction = 'ODDO' 
+                    OR (doh.transaction = 'ODOO' 
                         AND EXISTS (
                             SELECT 1
                             FROM scm_so_service.involve i
@@ -584,7 +584,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                   )
                           )
                     )
-                    OR (doh.transaction = 'ODDO' 
+                    OR (doh.transaction = 'ODOO' 
                         AND EXISTS (
                             SELECT 1
                             FROM scm_so_service.involve i
