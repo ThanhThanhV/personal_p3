@@ -99,7 +99,7 @@ public class PromotionRulePricingController {
             @RequestBody PromotionRulePricingRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getBySaleOrderId(RequestContext.of(cid, uid), request));
+            return ResponseUtils.handlerSuccess(service.getBySoHeaderId(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
