@@ -76,6 +76,7 @@ public class PromotionRuleService {
         promotionRule.setToDate(condition.getToDate());
         promotionRule.setStatus(condition.getStatus());
         promotionRule.setConfigs(condition.getConfigs());
+        promotionRule.setTags(condition.getTags());
         repo.save(promotionRule);
         PriceConditionEvent event = new PriceConditionEvent(this, promotionRule);
         applicationEventPublisher.publishEvent(event);

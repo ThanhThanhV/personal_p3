@@ -2,12 +2,14 @@ package com.xdp.so.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
+import com.xdp.so.dto.projection.DoHeaderProjection;
 import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -32,6 +34,12 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String refCode;
 
     String relatedRef;
+
+    // Nhom ban hang
+    Long saleGroupId;
+
+    // Co cau to chuc ban hang
+    Long saleOrgId;
 
     // Kieu ban hang
     String salesStyle;
@@ -106,7 +114,52 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     List<DoTransactionDTO> transactions;
 
-    public DoHeaderDTO(Long id, String code, String name, String type, String refCode, String relatedRef, String salesStyle, String transCode, String transType,
+    public static DoHeaderDTO toDTO(DoHeaderProjection v) {
+        if (ObjectUtils.isEmpty(v)) {
+            return null;
+        }
+
+        return DoHeaderDTO.builder()
+                .id(v.getId())
+                .code(v.getCode())
+                .name(v.getName())
+                .type(v.getType())
+                .refCode(v.getRefCode())
+                .relatedRef(v.getRelatedRef())
+                .saleGroupId(v.getSaleGroupId())
+                .saleOrgId(v.getSaleOrgId())
+                .salesStyle(v.getSalesStyle())
+                .transCode(v.getTransCode())
+                .transType(v.getTransType())
+                .transDate(v.getTransDate())
+                .transaction(v.getTransaction())
+                .period(v.getPeriod())
+                .customerCode(v.getCustomerCode())
+                .contractNo(v.getContractNo())
+                .documentNo(v.getDocumentNo())
+                .documentDate(v.getDocumentDate())
+                .currency(v.getCurrency())
+                .exchangeType(v.getExchangeType())
+                .exchangeRateEffectDate(v.getExchangeRateEffectDate())
+                .exchangeRate(v.getExchangeRate())
+                .totalAmount(v.getTotalAmount())
+                .requester(v.getRequester())
+                .deliveryStatus(v.getDeliveryStatus())
+                .responsibleId(v.getResponsibleId())
+                .processInstanceId(v.getProcessInstanceId())
+                .state(v.getState())
+                .companyId(v.getCompanyId())
+                .createDate(v.getCreateDate())
+                .createBy(v.getCreateBy())
+                .modifiedDate(v.getModifiedDate())
+                .updateBy(v.getUpdateBy())
+                .version(v.getVersion())
+                .status(v.getStatus())
+                .build();
+    }
+
+    public DoHeaderDTO(Long id, String code, String name, String type, String refCode, String relatedRef,
+                       Long saleGroupId, Long saleOrgId, String salesStyle, String transCode, String transType,
                        Date transDate, String transaction, String period, String customerCode, String contractNo,
                        String documentNo, Date documentDate, String currency, String exchangeType, Date exchangeRateEffectDate,
                        Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus,
@@ -119,6 +172,8 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.type = type;
         this.refCode = refCode;
         this.relatedRef = relatedRef;
+        this.saleGroupId = saleGroupId;
+        this.saleOrgId = saleOrgId;
         this.salesStyle = salesStyle;
         this.transCode = transCode;
         this.transType = transType;

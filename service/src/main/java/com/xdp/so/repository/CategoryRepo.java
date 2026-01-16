@@ -19,10 +19,10 @@ public interface CategoryRepo extends BaseRepo<Category, Long> {
     Optional<Category> findByCompanyIdAndTypeAndCode(Long cid, String type, String code);
 
     @Query("select c.code from Category  c where c.companyId= :companyId and c.type= :type and c.code in :codes")
-    List<String> getCode(@Param("companyId") Long companyId,@Param("type") String type, @Param("codes") Set<String> codes);
+    List<String> getCode(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
     @Query("select c from Category  c where c.companyId= :companyId and c.type= :type and c.code in :codes")
-    Stream<Category> getCategoryByCodes(@Param("companyId") Long companyId,@Param("type") String type, @Param("codes") Set<String> codes);
+    Stream<Category> getCategoryByCodes(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
 
     Optional<Category> findByCompanyIdAndId(Long cid, Long id);
@@ -53,12 +53,29 @@ public interface CategoryRepo extends BaseRepo<Category, Long> {
             "               COALESCE(c.code, ''), " +
             "               COALESCE(c.name, ''))) " +
             "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
+            "   AND (c.type = :type or :type = '#') " +
             "    ORDER BY c.createDate DESC ")
     Page<Category> findByCompanyId(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("type") String type,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query("SELECT c FROM Category c" +
+            "    WHERE c.companyId = :companyId " +
+            "       AND (LOWER(CONCAT( " +
+            "               COALESCE(c.code, ''), " +
+            "               COALESCE(c.name, ''))) " +
+            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
+            "   AND (c.type = :type or :type = '#') " +
+            "    ORDER BY c.createDate DESC ")
+    List<Category> findByCompanyId(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("type") String type,
+            @Param("status") Integer status
     );
 
 }

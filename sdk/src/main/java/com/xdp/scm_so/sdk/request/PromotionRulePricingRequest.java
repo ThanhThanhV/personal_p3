@@ -4,6 +4,7 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -12,5 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class PromotionRulePricingRequest {
     private Long saleOrderId;
-    private List<ItemDTO> items;
+    private List<String> itemCodes;
+    private Map<String,Object> data; // Dùng để lấy theo data;
+    private String currency;
 }

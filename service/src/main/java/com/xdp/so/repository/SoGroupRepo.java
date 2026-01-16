@@ -27,6 +27,7 @@ public interface SoGroupRepo extends BaseRepo<SoGroup, Long> {
 
     Optional<SoGroup> findByCompanyIdAndId(Long cid, Long id);
 
+    Optional<SoGroup> findByCompanyIdAndCode(Long cid, String code);
 
     @Query("SELECT c FROM SoGroup c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")
     List<SoGroup> findByCompanyIdAndParentIdAndStatus(@Param("companyId") Long companyId, @Param("parentId") Long parentId, @Param("status") Integer status);

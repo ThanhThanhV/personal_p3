@@ -33,7 +33,9 @@ import java.util.Map;
                                 @ColumnResult(name = "createDate", type = Date.class),
                                 @ColumnResult(name = "createBy", type = String.class),
                                 @ColumnResult(name = "modifiedDate", type = Date.class),
-                                @ColumnResult(name = "updateBy", type = String.class)
+                                @ColumnResult(name = "updateBy", type = String.class),
+                                @ColumnResult(name = "tags", type = String[].class)
+
                         }
                 ))
 })
@@ -52,7 +54,8 @@ import java.util.Map;
                                pr.create_date    as createDate,
                                pr.create_by      as createBy,
                                pr.modified_date  as modifiedDate,
-                               pr.update_by      as updateBy
+                               pr.update_by      as updateBy,
+                               pr.tags           as tags
                         from {h-schema}promotion_rule pr
                         where pr.company_id = :cid
                           and (:keyword = '#' or LOWER(unaccent(concat(pr.code, ' ', pr.name, ' ', coalesce(pr.description, '')))) like
@@ -97,6 +100,9 @@ public class PromotionRule extends PersistableEntity<Long> {
     @Column(columnDefinition = "TEXT[]")
     @JdbcTypeCode(SqlTypes.ARRAY)
     private List<String> conditionRefers;
+    @Column(columnDefinition = "TEXT[]")
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> tags;
 
     public static PromotionRule ofCreate(RequestContext context, PromotionRuleDTO request) {
         return PromotionRule.builder()
@@ -115,6 +121,7 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .basePriority(request.getBasePriority())
                 .fromDate(request.getFromDate())
                 .toDate(request.getToDate())
+                .tags(request.getTags())
                 .build();
     }
 
@@ -133,6 +140,7 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .createDate(getCreateDate())
                 .updateBy(getUpdateBy())
                 .modifiedDate(getModifiedDate())
+                .tags(getTags())
                 .build();
     }
 }

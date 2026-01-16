@@ -2,6 +2,7 @@ package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.ConditionTypeDTO;
 import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.MapConditionUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -12,8 +13,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ConditionTypeService {
@@ -39,17 +43,26 @@ public class ConditionTypeService {
         conditionType.setUpdateBy(context.getRequester());
         conditionType.setModifiedDate(new Date());
         conditionType.setConfigs(request.getConfigs());
+        conditionType.setTags(request.getTags());
         return repo.save(conditionType);
     }
 
-    public List<ConditionType> getList(RequestContext context, String search, Integer status) {
-        if (!search.equals("#")) search = "%" + search + "%";
-        return repo.getList(context.getCompanyId(), search, status);
+    public List<ConditionType> getList(RequestContext context, Map<String,Object> request) {
+        Integer status = MapConditionUtils.getInteger(request, "status", -1);
+        String search = MapConditionUtils.getQueryLikeParam(request, "search");
+        List<String> tags = MapConditionUtils.getObjectToList(request,"tags");
+        if(tags == null) tags = new ArrayList<>();
+        String tagsString = tags.stream().collect(Collectors.joining(",", "{", "}"));
+        return repo.getList(context.getCompanyId(), search, status, tagsString);
     }
 
-    public Page<ConditionType> search(RequestContext context, String search, Integer status, Pageable pageable) {
-        if (!search.equals("#")) search = "%" + search + "%";
-        return repo.search(context.getCompanyId(), search, status, pageable);
+    public Page<ConditionType> search(RequestContext context, Map<String,Object> request, Pageable pageable) {
+        Integer status = MapConditionUtils.getInteger(request, "status", -1);
+        String search = MapConditionUtils.getQueryLikeParam(request, "search");
+        List<String> tags = MapConditionUtils.getObjectToList(request,"tags");
+        if(tags == null) tags = new ArrayList<>();
+        String tagsString = tags.stream().collect(Collectors.joining(",", "{", "}"));
+        return repo.search(context.getCompanyId(), search, status, tagsString, pageable);
     }
 
     private void valid(RequestContext context, Long id, ConditionTypeDTO request) {

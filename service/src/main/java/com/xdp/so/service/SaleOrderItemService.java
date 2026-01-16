@@ -41,11 +41,13 @@ public class SaleOrderItemService {
     }
 
     public SaleOrderItemDTO create(RequestContext context, SaleOrderItemDTO dto) {
+        valid(context, dto);
         SaleOrderItem saleOrderItem = SaleOrderItem.of(context, dto);
         return repo.save(saleOrderItem).toDTO();
     }
 
     public SaleOrderItemDTO update(RequestContext context,Long id, SaleOrderItemDTO dto) {
+        valid(context, dto);
         SaleOrderItem exists = repo.findById(id).orElseThrow(()-> new EntityNotFoundException(SaleOrderItem.class, id));
         MapperUtils.copy(dto, exists,"id");
         return repo.save(exists).toDTO();

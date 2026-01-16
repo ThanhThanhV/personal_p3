@@ -19,7 +19,8 @@ import java.util.Date;
 @NoArgsConstructor
 @SuperBuilder
 @Table(indexes = {
-        @Index(name = "idx_item_price_date", columnList = "type, fromDate, toDate, companyId")
+        @Index(name = "idx_item_price_date", columnList = "type, fromDate, toDate, companyId"),
+        @Index(name = "idx_item_price_search", columnList = "itemCode,type,currency, fromDate, toDate, companyId")
 })
 public class ItemPrice extends PersistableEntity<Long> {
     @Id

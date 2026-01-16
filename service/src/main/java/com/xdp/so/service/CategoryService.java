@@ -146,8 +146,13 @@ public class CategoryService {
 
 
     @Transactional(readOnly = true)
-    public Page<Category> getAll(RequestContext context, BasicSearch search, Pageable pageable) {
-        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+    public Page<Category> getPage(RequestContext context, BasicSearch search, Pageable pageable) {
+        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Category> getList(RequestContext context, BasicSearch search) {
+        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus());
     }
 
     private void sendMd(RequestContext context, Category category, String action) {

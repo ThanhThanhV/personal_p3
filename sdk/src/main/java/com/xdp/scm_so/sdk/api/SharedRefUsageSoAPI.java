@@ -1,10 +1,9 @@
 package com.xdp.scm_so.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_so.sdk.dto.RefUsageOtherDTO;
+import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
@@ -29,26 +28,22 @@ public class SharedRefUsageSoAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public void processSaveOther(RequestContext context, List<RefUsageOtherDTO> DTOs, boolean isThrow) {
+    public void processSaveOther(RequestContext context, List<RefUsageSoDTO> DTOs) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-save/other")
                 .toUriString();
 
-        exchange(URI, HttpMethod.POST, DTOs, createHeader(context), new ParameterizedTypeReference<>() {
-                }, isThrow
-        );
+        exchange(URI, HttpMethod.POST, DTOs, createHeader(context));
     }
 
-    public void processCancelOther(RequestContext context, List<RefUsageOtherDTO> DTOs, boolean isThrow) {
+    public void processCancelOther(RequestContext context, List<RefUsageSoDTO> DTOs) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-cancel/other")
                 .toUriString();
 
-        exchange(URI, HttpMethod.PUT, DTOs, createHeader(context), new ParameterizedTypeReference<>() {
-                }, isThrow
-        );
+        exchange(URI, HttpMethod.PUT, DTOs, createHeader(context));
     }
 
 }
