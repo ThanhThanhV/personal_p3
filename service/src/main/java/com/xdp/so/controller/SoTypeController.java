@@ -84,7 +84,21 @@ public class SoTypeController {
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.getAll(RequestContext.of(cid, uid), search, pageable));
+            return ResponseUtils.handlerSuccess(soTypeService.searchPage(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/list")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getList(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody BasicSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soTypeService.getList(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
