@@ -1,6 +1,7 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -12,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 
 @Entity
@@ -91,6 +93,10 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String, Object> data;
+
     public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return SoTransaction.builder()
@@ -116,6 +122,7 @@ public class SoTransaction extends PersistableEntity<Long> {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .data(dto.getData())
                 .build();
     }
 
@@ -132,7 +139,7 @@ public class SoTransaction extends PersistableEntity<Long> {
         this.setDiscount(dto.getDiscount());
         this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
-
+        this.setData(dto.getData());
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());

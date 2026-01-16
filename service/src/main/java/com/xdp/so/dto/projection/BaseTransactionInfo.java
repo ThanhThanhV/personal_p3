@@ -2,6 +2,7 @@ package com.xdp.so.dto.projection;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Map;
 
 public interface BaseTransactionInfo {
 
@@ -41,6 +42,8 @@ public interface BaseTransactionInfo {
     Double getOtherDraftQuantity();
     Double getOtherUsedQuantity();
     Double getRemainingQuantity();
+
+    Map<String,Object> getData();
 
 }
 
