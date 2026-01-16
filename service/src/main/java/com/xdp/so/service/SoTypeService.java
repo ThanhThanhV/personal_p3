@@ -97,8 +97,13 @@ public class SoTypeService {
     }
 
     @Transactional(readOnly = true)
-    public Page<SoType> getAll(RequestContext context, BasicSearch search, Pageable pageable) {
-        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+    public Page<SoType> searchPage(RequestContext context, BasicSearch search, Pageable pageable) {
+        return repo.searchPage(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoType> getList(RequestContext context, BasicSearch search) {
+        return repo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus());
     }
 
     private void sendMd(RequestContext context, SoType soType, String action) {

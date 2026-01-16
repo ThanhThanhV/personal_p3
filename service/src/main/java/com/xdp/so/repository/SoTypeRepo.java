@@ -37,10 +37,23 @@ public interface SoTypeRepo extends BaseRepo<SoType, Long> {
             "               COALESCE(c.name, ''))) " +
             "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
             "    ORDER BY c.createDate DESC ")
-    Page<SoType> findByCompanyId(
+    Page<SoType> searchPage(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query("SELECT c FROM SoType c" +
+            "    WHERE c.companyId = :companyId " +
+            "       AND (LOWER(CONCAT( " +
+            "               COALESCE(c.code, ''), " +
+            "               COALESCE(c.name, ''))) " +
+            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
+            "    ORDER BY c.createDate DESC ")
+    List<SoType> getList(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status
     );
 }
