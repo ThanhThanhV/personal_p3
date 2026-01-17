@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Setter
 @Getter
@@ -26,6 +27,8 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
     private BigDecimal price;
     private BigDecimal priceAfterDiscount;
     private Integer priority;
+    private Date fromDate;
+    private Date toDate;
 
     public PromotionRulePricingDTO(Long promotionRuleId, String type, String discountType, BigDecimal discountValue, String itemGroup, Long itemPriceId, Integer priority){
         this.promotionRuleId = promotionRuleId;
@@ -35,5 +38,21 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
         this.itemGroup = itemGroup;
         this.itemPriceId = itemPriceId;
         this.priority = priority;
+    }
+
+    public PromotionRulePricingDTO(Long id, Long promotionRuleId, String type, String discountType,
+                                   BigDecimal discountValue, String itemGroup, Long itemPriceId, BigDecimal price,
+                                   String currency,Date fromDate,Date toDate){
+        this.id = id;
+        this.promotionRuleId = promotionRuleId;
+        this.type = type;
+        this.discountType = discountType;
+        this.discountValue = discountValue;
+        this.itemGroup = itemGroup;
+        this.itemPriceId = itemPriceId;
+        this.price = price;
+        this.currency = currency;
+        this.fromDate = fromDate;
+        this.toDate = toDate;
     }
 }

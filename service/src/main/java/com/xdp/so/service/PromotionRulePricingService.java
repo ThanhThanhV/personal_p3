@@ -84,7 +84,7 @@ public class PromotionRulePricingService {
         return repo.getList(context.getCompanyId(), promotionRuleId, type, discountType, status);
     }
 
-    public Page<PromotionRulePricing> getPage(RequestContext context, Map<String, Object> request, Pageable pageable) {
+    public Page<PromotionRulePricingDTO> getPage(RequestContext context, Map<String, Object> request, Pageable pageable) {
         Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId", -1L);
         String discountType = MapUtils.getString(request, "discountType", "#");
         String type = MapUtils.getString(request, "type", "#");
