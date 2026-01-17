@@ -1,5 +1,6 @@
 package com.xdp.so.repository.custom;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.utils.ApplicationConstants;
@@ -35,11 +36,11 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(23, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(24, "?") + ")";
         sql.append("INSERT INTO {db_schema}.so_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, item_id, item_code, item_name, site_id, warehouse_id, \n");
-        sql.append("unit, quantity, unit_cost, total_amount, discount, total_amount_discount, description) \n");
+        sql.append("unit, quantity, unit_cost, total_amount, discount, total_amount_discount, description, data) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -52,7 +53,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
                 unit = ?, quantity = ?, unit_cost = ?, total_amount = ?, \s
-                discount = ?, total_amount_discount = ?, description = ? \s
+                discount = ?, total_amount_discount = ?, description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -123,6 +124,16 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(21, dto.getDiscount());
         preparedStatement.setObject(22, dto.getTotalAmountDiscount());
         preparedStatement.setObject(23, dto.getDescription());
+        if(dto.getData() != null){
+            try{
+                preparedStatement.setString(24, new ObjectMapper().writeValueAsString(dto.getData()));
+            }catch (Exception e){
+                preparedStatement.setNull(24, Types.VARCHAR);
+            }
+        }else{
+            preparedStatement.setNull(24, Types.VARCHAR);
+        }
+
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, SoTransactionDTO dto) throws SQLException {
@@ -142,8 +153,17 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(14, dto.getDiscount());
         preparedStatement.setObject(15, dto.getTotalAmountDiscount());
         preparedStatement.setObject(16, dto.getDescription());
-        preparedStatement.setObject(17, context.getCompanyId());
-        preparedStatement.setObject(18, dto.getId());
+        if(dto.getData() != null){
+            try{
+                preparedStatement.setString(17, new ObjectMapper().writeValueAsString(dto.getData()));
+            }catch (Exception e){
+                preparedStatement.setNull(17, Types.VARCHAR);
+            }
+        }else{
+            preparedStatement.setNull(17, Types.VARCHAR);
+        }
+        preparedStatement.setObject(18, context.getCompanyId());
+        preparedStatement.setObject(19, dto.getId());
     }
 
 }
