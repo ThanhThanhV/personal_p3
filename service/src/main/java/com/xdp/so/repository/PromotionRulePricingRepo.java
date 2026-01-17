@@ -32,14 +32,16 @@ public interface PromotionRulePricingRepo extends JpaRepository<PromotionRulePri
                                        @Param("discountType") String discountType,
                                        @Param("status") Integer status);
 
-    @Query("select r " +
+    @Query("select new com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO(r.id,r.promotionRuleId,r.type,r.discountType,r.discountValue,r.itemGroup,r.itemPriceId," +
+            "i.price,i.currency,i.fromDate,i.toDate) " +
             "from PromotionRulePricing r " +
+            "left  join ItemPrice i on r.itemPriceId = i.id " +
             "where r.companyId = :cid " +
             "and r.promotionRuleId = :promotionRuleId " +
             "and (r.type = :type or :type = '#') " +
             "and (r.discountType = :discountType or :discountType = '#')" +
             "and (r.status = :status or :status = -1)")
-    Page<PromotionRulePricing> getPage(@Param("cid") Long cid,
+    Page<PromotionRulePricingDTO> getPage(@Param("cid") Long cid,
                                        @Param("promotionRuleId") Long promotionRuleId,
                                        @Param("type") String type,
                                        @Param("discountType") String discountType,
