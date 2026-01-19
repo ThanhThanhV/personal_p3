@@ -6,6 +6,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.so.dto.CouchDbEntity;
 import com.xdp.so.dto.request.SoGroupRequest;
 import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
@@ -30,7 +31,7 @@ import java.util.Set;
 })
 @SuperBuilder
 @IdClass(Identity.class)
-public class SoGroup extends PersistableEntity<Long> {
+public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     @Id
     private Long id;
     private Long parentId;
@@ -88,5 +89,10 @@ public class SoGroup extends PersistableEntity<Long> {
         return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
                 && code != null && !code.trim().isEmpty()
                 && type != null && !type.trim().isEmpty();
+    }
+
+    @Override
+    public String getCouchId() {
+        return id != null ? id.toString() : null;
     }
 }

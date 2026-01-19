@@ -12,9 +12,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -34,7 +37,6 @@ public class SyncCouchDB<T extends CouchDbEntity> {
 
     private CouchDbInstance dbInstance;
 
-    // Cache các connector theo bucket (application.entityName)
     private final Map<String, CouchDbConnector> connectorCache = new ConcurrentHashMap<>();
 
     @PostConstruct
@@ -45,37 +47,28 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                     .username(username)
                     .password(password);
             this.dbInstance = new StdCouchDbInstance(builder.build());
-            log.info("CouchDB instance initialized for application: {}", application);
         } catch (Exception ex) {
             log.error("Failed to initialize CouchDB instance", ex);
         }
     }
 
-    /**
-     * Tạo bucket name theo format: application.entityName
-     * VD: "user-service.users", "order-service.orders"
-     */
     private String createBucketName(String entityName) {
-        // CouchDB bucket name phải lowercase và không có ký tự đặc biệt
         String bucketName = (application + "_" + entityName).toLowerCase()
-                .replaceAll("[^a-z0-9._-]", "-");
+                .replaceAll("[^a-z0-9_$()+-/]", "_");
+
+        if (!bucketName.matches("^[a-z].*")) {
+            bucketName = "db_" + bucketName;
+        }
 
         log.debug("Created bucket name: {}", bucketName);
         return bucketName;
     }
 
-    /**
-     * Get hoặc tạo connector cho entity cụ thể
-     * Mỗi entity có bucket riêng
-     */
     public CouchDbConnector getConnector(Class<T> entityClass) {
         String entityName = entityClass.getSimpleName().toLowerCase();
         return getConnectorByName(entityName);
     }
 
-    /**
-     * Get connector theo tên entity tùy chỉnh
-     */
     public CouchDbConnector getConnectorByName(String entityName) {
         String bucketName = createBucketName(entityName);
 
@@ -85,10 +78,7 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                     log.error("CouchDB instance not initialized");
                     return null;
                 }
-
-                // createIfNotExists = true: Tự động tạo bucket nếu chưa có
                 CouchDbConnector connector = dbInstance.createConnector(bucketName, true);
-                log.info("Created/Connected to bucket: {}", bucketName);
                 return connector;
             } catch (Exception ex) {
                 log.error("Failed to create connector for bucket: {}", bucketName, ex);
@@ -98,61 +88,51 @@ public class SyncCouchDB<T extends CouchDbEntity> {
     }
 
     /**
-     * Save hoặc update một entity vào bucket của entity đó
+     * Save hoặc update một entity - dùng Map
      */
     public T save(T entity) {
         try {
-            CouchDbConnector conn = getConnector((Class<T>) entity.getClass());
+            Class<T> entityClass = (Class<T>) entity.getClass();
+            CouchDbConnector conn = getConnector(entityClass);
             if (conn == null) {
                 log.error("Connector is null, cannot save entity");
                 return null;
             }
 
             String id = entity.getCouchId();
+            if (id == null) {
+                log.warn("Entity ID is null, cannot save");
+                return null;
+            }
 
-            if (id != null && !id.isEmpty()) {
-                try {
-                    Map<String, Object> target = conn.get(Map.class, id);
-                    Map<String, Object> source = entity.toMap();
-                    copyToMap(source, target, "_id", "_rev");
+            try {
+                // Get existing document
+                Map<String, Object> target = conn.get(Map.class, id);
+                Map<String, Object> source = entity.toMap();
 
-//                    entity.setRevision(existing.getRevision());
-                    conn.update(target);
-                    log.debug("Updated entity {} with id: {}", entity.getClass().getSimpleName(), id);
-                } catch (DocumentNotFoundException e) {
-//                    entity.setRevision(null);
-                    Map<String, Object> target = entity.toMap();
-                    conn.create(target);
-                    log.debug("Created new entity {} with id: {}", entity.getClass().getSimpleName(), id);
-                }
-            } else {
-//                entity.setRevision(null);
+                // Copy data, giữ lại _id và _rev của document hiện tại
+                copyToMap(source, target, "_id", "_rev");
+
+                // Update
+                conn.update(target);
+                log.debug("Updated entity {} with id: {}", entityClass.getSimpleName(), id);
+
+            } catch (DocumentNotFoundException e) {
+                // Document chưa tồn tại, tạo mới
                 Map<String, Object> target = entity.toMap();
-                conn.create(target);
-                log.debug("Created new entity {} with auto-generated id: {}",
-                        entity.getClass().getSimpleName(), entity.getCouchId());
+                conn.create(id, target);
+                log.debug("Created new entity {} with id: {}", entityClass.getSimpleName(), id);
             }
 
             return entity;
         } catch (Exception ex) {
-            log.error("Error saving entity: {}", entity, ex);
+            log.error("Error saving entity: {}", entity.getCouchId(), ex);
             return null;
         }
     }
 
-    public static void copyToMap(Map<String, Object> source, Map<String, Object> destination, String... ignore) {
-//        Map<String, Object> temp = MapUtils.toMap(source);
-        if (ignore != null) {
-            for (String key : ignore) {
-                source.remove(key);
-            }
-        }
-        destination.putAll(source);
-    }
-
-
     /**
-     * Save với entity class cụ thể (dùng khi class bị generic)
+     * Save với entity class cụ thể
      */
     public T save(T entity, Class<T> entityClass) {
         try {
@@ -163,34 +143,32 @@ public class SyncCouchDB<T extends CouchDbEntity> {
             }
 
             String id = entity.getCouchId();
+            if (id == null) {
+                log.warn("Entity ID is null, cannot save");
+                return null;
+            }
 
-            if (id != null && !id.isEmpty()) {
-                try {
-                    T existing = conn.get(entityClass, id);
-//                    entity.setRevision(existing.getRevision());
-                    conn.update(entity);
-                    log.debug("Updated entity {} with id: {}", entityClass.getSimpleName(), id);
-                } catch (DocumentNotFoundException e) {
-//                    entity.setRevision(null);
-                    conn.create(entity.getCouchId(), entity);
-                    log.debug("Created new entity {} with id: {}", entityClass.getSimpleName(), id);
-                }
-            } else {
-//                entity.setRevision(null);
-                conn.create(entity);
-                log.debug("Created new entity {} with auto-generated id: {}",
-                        entityClass.getSimpleName(), entity.getCouchId());
+            try {
+                Map<String, Object> target = conn.get(Map.class, id);
+                Map<String, Object> source = entity.toMap();
+                copyToMap(source, target, "_id", "_rev");
+                conn.update(target);
+                log.debug("Updated entity {} with id: {}", entityClass.getSimpleName(), id);
+            } catch (DocumentNotFoundException e) {
+                Map<String, Object> target = entity.toMap();
+                conn.create(id, target);
+                log.debug("Created new entity {} with id: {}", entityClass.getSimpleName(), id);
             }
 
             return entity;
         } catch (Exception ex) {
-            log.error("Error saving entity: {}", entity, ex);
+            log.error("Error saving entity: {}", entity.getCouchId(), ex);
             return null;
         }
     }
 
     /**
-     * Bulk save vào bucket của entity class
+     * Bulk save - dùng Map
      */
     public List<T> saveAll(List<T> entities, Class<T> entityClass) {
         if (entities == null || entities.isEmpty()) {
@@ -207,30 +185,47 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                 return savedEntities;
             }
 
+            List<Map<String, Object>> bulkDocs = new ArrayList<>();
+
             for (T entity : entities) {
                 try {
                     String id = entity.getCouchId();
-
-                    if (id != null && !id.isEmpty()) {
-                        try {
-                            T existing = conn.get(entityClass, id);
-//                            entity.setRevision(existing.getRevision());
-                        } catch (DocumentNotFoundException e) {
-//                            entity.setRevision(null);
-                        }
-                    } else {
-//                        entity.setRevision(null);
+                    if (id == null || id.isEmpty()) {
+                        log.warn("Skipping entity with null/empty ID");
+                        continue;
                     }
+
+                    Map<String, Object> doc;
+
+                    try {
+                        // Get existing document để lấy _rev
+                        Map<String, Object> existing = conn.get(Map.class, id);
+                        doc = entity.toMap();
+
+                        // Giữ lại _rev từ document hiện tại
+                        doc.put("_id", id);
+                        doc.put("_rev", existing.get("_rev"));
+
+                    } catch (DocumentNotFoundException e) {
+                        // Document mới
+                        doc = entity.toMap();
+                        doc.put("_id", id);
+                        // Không cần _rev cho document mới
+                        doc.remove("_rev");
+                    }
+
+                    bulkDocs.add(doc);
+
                 } catch (Exception e) {
                     log.warn("Error preparing entity: {}", entity.getCouchId(), e);
-//                    entity.setRevision(null);
                 }
             }
 
-            conn.executeBulk(entities);
-            log.info("Saved {} entities to bucket: {}.{}",
-                    entities.size(), application, entityClass.getSimpleName().toLowerCase());
-            savedEntities.addAll(entities);
+            if (!bulkDocs.isEmpty()) {
+                // Bulk insert/update
+                conn.executeBulk(bulkDocs);
+                savedEntities.addAll(entities);
+            }
 
         } catch (Exception ex) {
             log.error("Error saving entity list", ex);
@@ -240,23 +235,9 @@ public class SyncCouchDB<T extends CouchDbEntity> {
     }
 
     /**
-     * Sync từ PostgreSQL với entity class cụ thể
+     * Get entity từ CouchDB - trả về Map
      */
-    public T syncFromPostgres(T entity, Class<T> entityClass) {
-        return save(entity, entityClass);
-    }
-
-    /**
-     * Bulk sync từ PostgreSQL
-     */
-    public List<T> bulkSyncFromPostgres(List<T> entities, Class<T> entityClass) {
-        return saveAll(entities, entityClass);
-    }
-
-    /**
-     * Get entity từ bucket của entity class
-     */
-    public T get(String id, Class<T> entityClass) {
+    public Map<String, Object> getAsMap(String id, Class<T> entityClass) {
         try {
             CouchDbConnector conn = getConnector(entityClass);
             if (conn == null) {
@@ -264,7 +245,10 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                 return null;
             }
 
-            return conn.get(entityClass, id);
+            Map<String, Object> doc = conn.get(Map.class, id);
+            log.debug("Retrieved entity {} with id: {}", entityClass.getSimpleName(), id);
+            return doc;
+
         } catch (DocumentNotFoundException e) {
             log.warn("Entity {} not found with id: {}", entityClass.getSimpleName(), id);
             return null;
@@ -275,7 +259,34 @@ public class SyncCouchDB<T extends CouchDbEntity> {
     }
 
     /**
-     * Xóa entity từ bucket của entity class
+     * Get entity từ CouchDB - trả về entity object (nếu cần)
+     */
+    public T get(String id, Class<T> entityClass) {
+        try {
+            CouchDbConnector conn = getConnector(entityClass);
+            if (conn == null) {
+                log.error("Connector is null, cannot get entity");
+                return null;
+            }
+
+            // Lấy Map và convert về entity nếu cần
+            Map<String, Object> doc = conn.get(Map.class, id);
+
+            // Có thể dùng Jackson để convert Map -> Entity
+            // hoặc return Map trực tiếp tùy use case
+            return conn.get(entityClass, id);
+
+        } catch (DocumentNotFoundException e) {
+            log.warn("Entity {} not found with id: {}", entityClass.getSimpleName(), id);
+            return null;
+        } catch (Exception ex) {
+            log.error("Error getting entity with id: {}", id, ex);
+            return null;
+        }
+    }
+
+    /**
+     * Xóa entity
      */
     public boolean delete(String id, Class<T> entityClass) {
         try {
@@ -285,10 +296,15 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                 return false;
             }
 
-            T entity = conn.get(entityClass, id);
-            conn.delete(entity);
+            // Get document để lấy _rev
+            Map<String, Object> doc = conn.get(Map.class, id);
+
+            // Delete với _rev
+            conn.delete(id, (String) doc.get("_rev"));
+
             log.debug("Deleted entity {} with id: {}", entityClass.getSimpleName(), id);
             return true;
+
         } catch (DocumentNotFoundException e) {
             log.warn("Entity {} not found with id: {}", entityClass.getSimpleName(), id);
             return false;
@@ -296,6 +312,52 @@ public class SyncCouchDB<T extends CouchDbEntity> {
             log.error("Error deleting entity with id: {}", id, ex);
             return false;
         }
+    }
+
+    /**
+     * Bulk delete
+     */
+    public int deleteAll(List<String> ids, Class<T> entityClass) {
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
+
+        int deletedCount = 0;
+
+        try {
+            CouchDbConnector conn = getConnector(entityClass);
+            if (conn == null) {
+                log.error("Connector is null, cannot delete entities");
+                return 0;
+            }
+
+            List<Map<String, Object>> bulkDeletes = new ArrayList<>();
+
+            for (String id : ids) {
+                try {
+                    Map<String, Object> doc = conn.get(Map.class, id);
+
+                    // Mark for deletion
+                    doc.put("_deleted", true);
+                    bulkDeletes.add(doc);
+
+                } catch (DocumentNotFoundException e) {
+                    log.warn("Entity not found for deletion: {}", id);
+                } catch (Exception e) {
+                    log.warn("Error preparing delete for: {}", id, e);
+                }
+            }
+
+            if (!bulkDeletes.isEmpty()) {
+                conn.executeBulk(bulkDeletes);
+                deletedCount = bulkDeletes.size();
+            }
+
+        } catch (Exception ex) {
+            log.error("Error bulk deleting entities", ex);
+        }
+
+        return deletedCount;
     }
 
     /**
@@ -315,7 +377,115 @@ public class SyncCouchDB<T extends CouchDbEntity> {
     }
 
     /**
-     * Xóa toàn bộ bucket (cẩn thận!)
+     * Stream sync từ database
+     */
+    public long streamSyncFromDatabase(Supplier<Stream<T>> entitySupplier, Class<T> entityClass, int batchSize) {
+        long totalSynced = 0;
+        List<T> batch = new ArrayList<>(batchSize);
+
+        try {
+            CouchDbConnector conn = getConnector(entityClass);
+            if (conn == null) {
+                log.error("Connector is null, cannot sync entities");
+                return 0;
+            }
+
+            try (Stream<T> stream = entitySupplier.get()) {
+                Iterator<T> iterator = stream.iterator();
+
+                while (iterator.hasNext()) {
+                    batch.add(iterator.next());
+
+                    if (batch.size() >= batchSize) {
+                        int synced = processBatchWithMap(batch, conn, entityClass);
+                        totalSynced += synced;
+                        batch.clear();
+                    }
+                }
+
+                if (!batch.isEmpty()) {
+                    int synced = processBatchWithMap(batch, conn, entityClass);
+                    totalSynced += synced;
+                }
+            }
+        } catch (Exception ex) {
+            log.error("Error during stream sync", ex);
+        }
+
+        return totalSynced;
+    }
+
+    /**
+     * Process batch với Map
+     */
+    private int processBatchWithMap(List<T> batch, CouchDbConnector conn, Class<T> entityClass) {
+        try {
+            List<Map<String, Object>> bulkDocs = new ArrayList<>();
+
+            for (T entity : batch) {
+                try {
+                    String id = entity.getCouchId();
+                    if (id == null || id.isEmpty()) {
+                        continue;
+                    }
+
+                    Map<String, Object> doc;
+
+                    try {
+                        // Get existing để lấy _rev
+                        Map<String, Object> existing = conn.get(Map.class, id);
+                        doc = entity.toMap();
+                        doc.put("_id", id);
+                        doc.put("_rev", existing.get("_rev"));
+                    } catch (DocumentNotFoundException e) {
+                        doc = entity.toMap();
+                        doc.put("_id", id);
+                        doc.remove("_rev");
+                    }
+
+                    bulkDocs.add(doc);
+
+                } catch (Exception e) {
+                    log.warn("Error preparing entity: {}", entity.getCouchId(), e);
+                }
+            }
+
+            if (!bulkDocs.isEmpty()) {
+                conn.executeBulk(bulkDocs);
+                return bulkDocs.size();
+            }
+
+            return 0;
+
+        } catch (Exception ex) {
+            log.error("Error processing batch", ex);
+            return 0;
+        }
+    }
+
+    /**
+     * Stream sync với default batch size
+     */
+    public long streamSyncFromDatabase(Supplier<Stream<T>> entitySupplier, Class<T> entityClass) {
+        return streamSyncFromDatabase(entitySupplier, entityClass, 500);
+    }
+
+    /**
+     * Sync từ PostgreSQL
+     */
+    public T syncFromPostgres(T entity, Class<T> entityClass) {
+        return save(entity, entityClass);
+    }
+
+    /**
+     * Bulk sync từ PostgreSQL
+     */
+    public List<T> bulkSyncFromPostgres(List<T> entities, Class<T> entityClass) {
+        return saveAll(entities, entityClass);
+    }
+
+    /**
+     * Xóa toàn bộ bucket
      */
     public boolean deleteBucket(Class<T> entityClass) {
         try {
@@ -334,12 +504,13 @@ public class SyncCouchDB<T extends CouchDbEntity> {
     }
 
     /**
-     * Get danh sách tất cả buckets của application này
+     * Get tất cả buckets
      */
     public List<String> getAllBuckets() {
         try {
+            String prefix = application.toLowerCase().replaceAll("[^a-z0-9_-]", "_") + "_";
             return dbInstance.getAllDatabases().stream()
-                    .filter(db -> db.startsWith(application.toLowerCase() + "."))
+                    .filter(db -> db.startsWith(prefix))
                     .toList();
         } catch (Exception ex) {
             log.error("Error getting all buckets", ex);
@@ -348,101 +519,14 @@ public class SyncCouchDB<T extends CouchDbEntity> {
     }
 
     /**
-     * Đồng bộ từ database lên CouchDB theo stream với batch size
-     *
-     * @param entitySupplier Function cung cấp Stream của entities từ database
-     * @param entityClass    Class của entity
-     * @param batchSize      Số lượng entities trong mỗi batch (recommended: 100-1000)
-     * @return Tổng số entities đã sync
+     * Copy map data, ignore specified keys
      */
-    public long streamSyncFromDatabase(
-            java.util.function.Supplier<java.util.stream.Stream<T>> entitySupplier,
-            Class<T> entityClass,
-            int batchSize) {
-
-        long totalSynced = 0;
-        List<T> batch = new ArrayList<>(batchSize);
-
-        try {
-            CouchDbConnector conn = getConnector(entityClass);
-            if (conn == null) {
-                log.error("Connector is null, cannot sync entities");
-                return 0;
+    public static void copyToMap(Map<String, Object> source, Map<String, Object> destination, String... ignore) {
+        if (ignore != null) {
+            for (String key : ignore) {
+                source.remove(key);
             }
-
-            try (java.util.stream.Stream<T> stream = entitySupplier.get()) {
-                java.util.Iterator<T> iterator = stream.iterator();
-
-                while (iterator.hasNext()) {
-                    batch.add(iterator.next());
-
-                    // Khi đủ batch size hoặc hết data
-                    if (batch.size() >= batchSize) {
-                        int synced = processBatch(batch, conn, entityClass);
-                        totalSynced += synced;
-                        log.info("Synced batch of {} entities. Total: {}", synced, totalSynced);
-                        batch.clear();
-                    }
-                }
-
-                // Xử lý batch cuối cùng (nếu có)
-                if (!batch.isEmpty()) {
-                    int synced = processBatch(batch, conn, entityClass);
-                    totalSynced += synced;
-                    log.info("Synced final batch of {} entities. Total: {}", synced, totalSynced);
-                }
-            }
-
-            log.info("Stream sync completed. Total entities synced: {}", totalSynced);
-
-        } catch (Exception ex) {
-            log.error("Error during stream sync", ex);
         }
-
-        return totalSynced;
-    }
-
-    /**
-     * Xử lý một batch entities
-     */
-    private int processBatch(List<T> batch, CouchDbConnector conn, Class<T> entityClass) {
-        try {
-            // Lấy _rev cho các entities đã tồn tại
-            for (T entity : batch) {
-                try {
-                    String id = entity.getCouchId();
-                    if (id != null && !id.isEmpty()) {
-                        try {
-                            T existing = conn.get(entityClass, id);
-//                            entity.setRevision(existing.getRevision());
-                        } catch (DocumentNotFoundException e) {
-//                            entity.setRevision(null);
-                        }
-                    } else {
-//                        entity.setRevision(null);
-                    }
-                } catch (Exception e) {
-                    log.warn("Error preparing entity: {}", entity.getCouchId(), e);
-//                    entity.setRevision(null);
-                }
-            }
-
-            // Bulk insert/update
-            conn.executeBulk(batch);
-            return batch.size();
-
-        } catch (Exception ex) {
-            log.error("Error processing batch", ex);
-            return 0;
-        }
-    }
-
-    /**
-     * Đồng bộ từ database với default batch size = 500
-     */
-    public long streamSyncFromDatabase(
-            java.util.function.Supplier<java.util.stream.Stream<T>> entitySupplier,
-            Class<T> entityClass) {
-        return streamSyncFromDatabase(entitySupplier, entityClass, 500);
+        destination.putAll(source);
     }
 }
