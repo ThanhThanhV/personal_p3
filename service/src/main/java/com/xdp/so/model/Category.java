@@ -1,11 +1,13 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.so.dto.CouchDbEntity;
 import com.xdp.so.dto.request.CategoryRequest;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -29,7 +31,7 @@ import java.util.Map;
 })
 @IdClass(Identity.class)
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class Category extends PersistableEntity<Long> {
+public class Category extends PersistableEntity<Long> implements CouchDbEntity {
     @Id
     private Long id;
     //DeliveryTerms
@@ -43,6 +45,9 @@ public class Category extends PersistableEntity<Long> {
     private Map<String, Object> locale;
     //person, material, function...
     private String description;
+    @Transient
+    @JsonProperty("_rev")
+    private String revision;
 
 
     public static List<Category> of(RequestContext context, String type, List<CategoryRequest> requests) {
@@ -115,4 +120,15 @@ public class Category extends PersistableEntity<Long> {
                 && type != null && !type.trim().isEmpty();
     }
 
+    @Override
+    public String getCouchId() {
+        return id.toString();
+    }
+
+    @Override
+    public void setCouchId(String id) {
+        if (id != null) {
+            this.id = Long.parseLong(id);
+        }
+    }
 }
