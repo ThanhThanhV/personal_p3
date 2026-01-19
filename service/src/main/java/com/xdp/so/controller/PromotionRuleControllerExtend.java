@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Map;
 
 @RestController
@@ -28,7 +29,7 @@ public class PromotionRuleControllerExtend {
             @RequestBody Map<String, Object> request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getPromotionRule(RequestContext.of(cid, uid), request));
+            return ResponseUtils.handlerSuccess(new ArrayList<>(service.getPromotionRule(RequestContext.of(cid, uid), request).values()));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
