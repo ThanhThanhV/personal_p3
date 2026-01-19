@@ -1,6 +1,7 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.event.SyncCouchDBEvent;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.so.dto.projection.SaleGroupResponse;
@@ -9,7 +10,6 @@ import com.xdp.so.dto.response.BaseSoGroup;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.Involve;
 import com.xdp.so.model.SoGroup;
-import com.xdp.so.observer.event.SyncCouchDBEvent;
 import com.xdp.so.repository.SoGroupRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
