@@ -1,6 +1,5 @@
 package com.xdp.so.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
@@ -12,7 +11,6 @@ import com.xdp.so.dto.request.CategoryRequest;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
@@ -24,14 +22,13 @@ import java.util.Map;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-@EqualsAndHashCode(callSuper = false)
+//@EqualsAndHashCode(callSuper = false)
 @Table(indexes = {
         @Index(name = "category_parent_idx", columnList = "companyId, parentId"),
         @Index(name = "category_idx", columnList = "companyId,type, code"),
 })
-@IdClass(Identity.class)
-@JsonIgnoreProperties(ignoreUnknown = true)
 public class Category extends PersistableEntity<Long> implements CouchDbEntity {
+
     @Id
     private Long id;
     //DeliveryTerms
@@ -111,24 +108,19 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
-    /**
-     * Kiểm tra xem category có hợp lệ không
-     */
-    public boolean isValid() {
-        return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
-                && code != null && !code.trim().isEmpty()
-                && type != null && !type.trim().isEmpty();
-    }
+//    /**
+//     * Kiểm tra xem category có hợp lệ không
+//     */
+//    public boolean isValid() {
+//        return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
+//                && code != null && !code.trim().isEmpty()
+//                && type != null && !type.trim().isEmpty();
+//    }
+
 
     @Override
+    @JsonProperty("_id")
     public String getCouchId() {
-        return id.toString();
-    }
-
-    @Override
-    public void setCouchId(String id) {
-        if (id != null) {
-            this.id = Long.parseLong(id);
-        }
+        return id != null ? id.toString() : null;
     }
 }

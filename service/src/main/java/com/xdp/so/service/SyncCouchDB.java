@@ -1,5 +1,9 @@
 package com.xdp.so.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.CouchDbEntity;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +61,7 @@ public class SyncCouchDB<T extends CouchDbEntity> {
      */
     private String createBucketName(String entityName) {
         // CouchDB bucket name phải lowercase và không có ký tự đặc biệt
-        String bucketName = (application + "." + entityName).toLowerCase()
+        String bucketName = (application + "_" + entityName).toLowerCase()
                 .replaceAll("[^a-z0-9._-]", "-");
 
         log.debug("Created bucket name: {}", bucketName);
@@ -112,18 +116,23 @@ public class SyncCouchDB<T extends CouchDbEntity> {
 
             if (id != null && !id.isEmpty()) {
                 try {
-                    T existing = (T) conn.get(entity.getClass(), id);
-                    entity.setRevision(existing.getRevision());
-                    conn.update(entity);
+                    Map<String, Object> target = conn.get(Map.class, id);
+                    Map<String, Object> source = entity.toMap();
+                    copyToMap(source, target, "_id", "_rev");
+
+//                    entity.setRevision(existing.getRevision());
+                    conn.update(target);
                     log.debug("Updated entity {} with id: {}", entity.getClass().getSimpleName(), id);
                 } catch (DocumentNotFoundException e) {
                     entity.setRevision(null);
-                    conn.create(entity);
+                    Map<String, Object> target = entity.toMap();
+                    conn.create(target);
                     log.debug("Created new entity {} with id: {}", entity.getClass().getSimpleName(), id);
                 }
             } else {
                 entity.setRevision(null);
-                conn.create(entity);
+                Map<String, Object> target = entity.toMap();
+                conn.create(target);
                 log.debug("Created new entity {} with auto-generated id: {}",
                         entity.getClass().getSimpleName(), entity.getCouchId());
             }
@@ -134,6 +143,18 @@ public class SyncCouchDB<T extends CouchDbEntity> {
             return null;
         }
     }
+
+    public static void copyToMap(Object source, Map<String, Object> destination, String... ignore) {
+        Map<String, Object> temp = MapUtils.toMap(source);
+        if (ignore != null) {
+            for (String key : ignore) {
+                temp.remove(key);
+            }
+        }
+
+        destination.putAll(temp);
+    }
+
 
     /**
      * Save với entity class cụ thể (dùng khi class bị generic)
@@ -156,7 +177,7 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                     log.debug("Updated entity {} with id: {}", entityClass.getSimpleName(), id);
                 } catch (DocumentNotFoundException e) {
                     entity.setRevision(null);
-                    conn.create(entity);
+                    conn.create(entity.getCouchId(), entity);
                     log.debug("Created new entity {} with id: {}", entityClass.getSimpleName(), id);
                 }
             } else {
@@ -333,9 +354,10 @@ public class SyncCouchDB<T extends CouchDbEntity> {
 
     /**
      * Đồng bộ từ database lên CouchDB theo stream với batch size
+     *
      * @param entitySupplier Function cung cấp Stream của entities từ database
-     * @param entityClass Class của entity
-     * @param batchSize Số lượng entities trong mỗi batch (recommended: 100-1000)
+     * @param entityClass    Class của entity
+     * @param batchSize      Số lượng entities trong mỗi batch (recommended: 100-1000)
      * @return Tổng số entities đã sync
      */
     public long streamSyncFromDatabase(
