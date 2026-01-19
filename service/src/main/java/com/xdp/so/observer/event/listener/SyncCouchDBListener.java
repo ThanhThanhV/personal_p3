@@ -20,7 +20,7 @@ public class SyncCouchDBListener<E extends CouchDbEntity> {
     private TenantManager tenantManager;
 
     @Autowired
-    private SyncCouchDB syncCouchDB;
+    private SyncCouchDB<E> syncCouchDB;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async

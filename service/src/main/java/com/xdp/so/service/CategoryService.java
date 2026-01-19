@@ -176,7 +176,7 @@ public class CategoryService {
             StaticContextAccessor.getBean(EventPublish.class).publish("md-service", context.getCompanyId(), eventRequest);
             log.info("--------> eventRequest: {}", eventRequest);
         } catch (Exception ignored) {
-            log.error("Error sending MD event for item: {}", category.getId(), ignored);
+            log.error("Error sending MD event for item: {}", category.getCouchId(), ignored);
         }
     }
 

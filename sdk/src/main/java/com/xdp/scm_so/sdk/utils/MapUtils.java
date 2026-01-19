@@ -69,6 +69,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         });
     }
 
+    
+
     public static BigDecimal getBigDecimal(Map<?, ?> obj, String key) {
         if (obj == null || key == null) {
             return null;
