@@ -1,9 +1,5 @@
 package com.xdp.so.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.lib.utils.MapperUtils;
-import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.CouchDbEntity;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -124,13 +120,13 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                     conn.update(target);
                     log.debug("Updated entity {} with id: {}", entity.getClass().getSimpleName(), id);
                 } catch (DocumentNotFoundException e) {
-                    entity.setRevision(null);
+//                    entity.setRevision(null);
                     Map<String, Object> target = entity.toMap();
                     conn.create(target);
                     log.debug("Created new entity {} with id: {}", entity.getClass().getSimpleName(), id);
                 }
             } else {
-                entity.setRevision(null);
+//                entity.setRevision(null);
                 Map<String, Object> target = entity.toMap();
                 conn.create(target);
                 log.debug("Created new entity {} with auto-generated id: {}",
@@ -171,16 +167,16 @@ public class SyncCouchDB<T extends CouchDbEntity> {
             if (id != null && !id.isEmpty()) {
                 try {
                     T existing = conn.get(entityClass, id);
-                    entity.setRevision(existing.getRevision());
+//                    entity.setRevision(existing.getRevision());
                     conn.update(entity);
                     log.debug("Updated entity {} with id: {}", entityClass.getSimpleName(), id);
                 } catch (DocumentNotFoundException e) {
-                    entity.setRevision(null);
+//                    entity.setRevision(null);
                     conn.create(entity.getCouchId(), entity);
                     log.debug("Created new entity {} with id: {}", entityClass.getSimpleName(), id);
                 }
             } else {
-                entity.setRevision(null);
+//                entity.setRevision(null);
                 conn.create(entity);
                 log.debug("Created new entity {} with auto-generated id: {}",
                         entityClass.getSimpleName(), entity.getCouchId());
@@ -218,16 +214,16 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                     if (id != null && !id.isEmpty()) {
                         try {
                             T existing = conn.get(entityClass, id);
-                            entity.setRevision(existing.getRevision());
+//                            entity.setRevision(existing.getRevision());
                         } catch (DocumentNotFoundException e) {
-                            entity.setRevision(null);
+//                            entity.setRevision(null);
                         }
                     } else {
-                        entity.setRevision(null);
+//                        entity.setRevision(null);
                     }
                 } catch (Exception e) {
                     log.warn("Error preparing entity: {}", entity.getCouchId(), e);
-                    entity.setRevision(null);
+//                    entity.setRevision(null);
                 }
             }
 
@@ -418,16 +414,16 @@ public class SyncCouchDB<T extends CouchDbEntity> {
                     if (id != null && !id.isEmpty()) {
                         try {
                             T existing = conn.get(entityClass, id);
-                            entity.setRevision(existing.getRevision());
+//                            entity.setRevision(existing.getRevision());
                         } catch (DocumentNotFoundException e) {
-                            entity.setRevision(null);
+//                            entity.setRevision(null);
                         }
                     } else {
-                        entity.setRevision(null);
+//                        entity.setRevision(null);
                     }
                 } catch (Exception e) {
                     log.warn("Error preparing entity: {}", entity.getCouchId(), e);
-                    entity.setRevision(null);
+//                    entity.setRevision(null);
                 }
             }
 

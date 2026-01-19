@@ -42,9 +42,6 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
     private Map<String, Object> locale;
     //person, material, function...
     private String description;
-    @Transient
-    @JsonProperty("_rev")
-    private String revision;
 
 
     public static List<Category> of(RequestContext context, String type, List<CategoryRequest> requests) {
