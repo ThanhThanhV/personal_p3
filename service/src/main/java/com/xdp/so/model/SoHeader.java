@@ -149,6 +149,10 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
     private Map<String, Object> data;
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String, Object> configs;
+
 
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
         String transType = dto.getTransType().toUpperCase();
@@ -193,6 +197,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
                 .data(dto.getData())
+                .configs(dto.getConfigs())
                 .build();
     }
 
@@ -220,9 +225,6 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setPaymentDeadline(dto.getPaymentDeadline());
         this.setShippingDate(dto.getShippingDate());
         this.setInvoiceCancelDate(dto.getInvoiceCancelDate());
-        // this.setTotalOrderAmount(dto.getTotalOrderAmount());
-        // this.setTotalDiscountValue(dto.getTotalDiscountValue());
-        // this.setTotalAmount(dto.getTotalAmount());
         this.setOrderStatus(dto.getOrderStatus());
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
@@ -230,6 +232,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setProcessInstanceId(dto.getProcessInstanceId());
         this.setState(dto.getState());
         this.setData(dto.getData());
+        this.setConfigs(dto.getConfigs());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());

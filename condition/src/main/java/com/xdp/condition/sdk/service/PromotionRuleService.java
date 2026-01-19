@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 public class PromotionRuleService {
 
     @Autowired
-    private PromotionRuleRepo repo;
+    public PromotionRuleRepo repo;
     @Autowired
     private ApplicationEventPublisher applicationEventPublisher;
     @Autowired

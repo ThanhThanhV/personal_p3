@@ -63,7 +63,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
-    final PromotionRuleService promotionRuleService;
+    final PromotionRuleServiceExtend promotionRuleService;
 
     @Override
     @Transactional(readOnly = true)
@@ -529,16 +529,5 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         return soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
-    }
-
-    public Map<Long, PromotionRuleDTO> getPromotionRuleBySoHeaderId(RequestContext context, SoHeader soHeader) {
-        Map<String, Object> data = soHeader.getData();
-        if(data == null) data = new HashMap<>();
-        Map<String,Object> dataSo = MapUtils.toMap(soHeader);
-        dataSo.remove("data");
-        MapperUtils.copy(data,dataSo);
-        List<PromotionScore> promotionScores = promotionRuleService.getPriority(context, dataSo);
-        Map<Long, PromotionScore> promotionScoreMap = promotionScores.stream().collect(Collectors.toMap(PromotionScore::getPromotionRuleId, p -> p));
-        return promotionRuleService.getByIds(context, new ArrayList<>(promotionScoreMap.keySet())).stream().peek(p->p.setScore(promotionScoreMap.get(p.getId()).getScore())).collect(Collectors.toMap(PromotionRuleDTO::getId, p->p));
     }
 }

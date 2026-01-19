@@ -29,7 +29,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -93,7 +93,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -254,7 +254,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -317,7 +317,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -463,7 +463,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -489,7 +489,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -509,7 +509,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -526,7 +526,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -543,7 +543,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
                 soh.responsibleId, soh.processInstanceId, soh.state,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid

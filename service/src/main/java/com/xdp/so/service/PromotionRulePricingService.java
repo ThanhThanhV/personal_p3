@@ -42,7 +42,7 @@ public class PromotionRulePricingService {
     @Autowired
     private SaleOrderService saleOrderService;
     @Autowired
-    private SoHeaderService soHeaderService;
+    private PromotionRuleServiceExtend promotionRuleServiceExtend;
     @Autowired
     private PromotionRuleService promotionRuleService;
     @Autowired
@@ -126,23 +126,21 @@ public class PromotionRulePricingService {
     public Object getByInputParam(RequestContext context, PromotionRulePricingRequest request) {
         if (request.getItemCodes() == null) throw new BusinessException("itemCodes is required");
         if (request.getData() == null) throw new BusinessException("data is required");
-        List<PromotionScore> promotionScores = promotionRuleService.getPriority(context, request.getData());
-        Map<Long, PromotionScore> promotionScoreMap = promotionScores.stream().collect(Collectors.toMap(PromotionScore::getPromotionRuleId, p -> p));
-        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleService.getByIds(context, new ArrayList<>(promotionScoreMap.keySet())).stream().peek(p -> p.setScore(promotionScoreMap.get(p.getId()).getScore())).collect(Collectors.toMap(PromotionRuleDTO::getId, p -> p));
+        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleServiceExtend.getPromotionRule(context, request.getData());
         return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), request.getCurrency());
     }
 
-    public Object getBySaleOrderId(RequestContext context, PromotionRulePricingRequest request) {
-        if (request.getItemCodes() == null) throw new BusinessException("items is required");
-        SaleOrderDTO saleOrder = saleOrderService.getById(context, request.getSaleOrderId());
-        Map<Long, PromotionRuleDTO> promotionRuleMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
-        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), saleOrder.getCurrency());
+    public Object getByPromotionIds(RequestContext context, PromotionRulePricingRequest request) {
+        if (request.getPromotionRuleIds() == null) throw new BusinessException("promotionRuleIds is required");
+        if (request.getCurrency() == null) throw new BusinessException("currency is required");
+        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleServiceExtend.getByIds(context, request.getPromotionRuleIds()).stream().collect(Collectors.toMap(PromotionRuleDTO::getId, p -> p));
+        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), request.getCurrency());
     }
 
     public Object getBySoHeaderId(RequestContext context, PromotionRulePricingRequest request) {
         if (request.getItemCodes() == null) throw new BusinessException("items is required");
         SoHeader soHeader = soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(),request.getSaleOrderId()).orElseThrow(()-> new EntityNotFoundException(SoHeader.class,request.getSaleOrderId()));
-        Map<Long, PromotionRuleDTO> promotionRuleMap = soHeaderService.getPromotionRuleBySoHeaderId(context, soHeader);
+        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleServiceExtend.getPromotionRuleBySoHeaderId(context, soHeader);
         return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), soHeader.getCurrency());
     }
 
