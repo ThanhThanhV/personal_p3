@@ -144,15 +144,14 @@ public class SyncCouchDB<T extends CouchDbEntity> {
         }
     }
 
-    public static void copyToMap(Object source, Map<String, Object> destination, String... ignore) {
-        Map<String, Object> temp = MapUtils.toMap(source);
+    public static void copyToMap(Map<String, Object> source, Map<String, Object> destination, String... ignore) {
+//        Map<String, Object> temp = MapUtils.toMap(source);
         if (ignore != null) {
             for (String key : ignore) {
-                temp.remove(key);
+                source.remove(key);
             }
         }
-
-        destination.putAll(temp);
+        destination.putAll(source);
     }
 
 
