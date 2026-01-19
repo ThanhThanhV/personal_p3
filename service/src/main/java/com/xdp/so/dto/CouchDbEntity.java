@@ -11,18 +11,11 @@ public interface CouchDbEntity {
     @JsonProperty("_id")
     String getCouchId();
 
-    @JsonProperty("_rev")
-    String getRevision();
-
-    @JsonProperty("_rev")
-    void setRevision(String revision);
-
     Long getCompanyId();
 
     default Map<String, Object> toMap() {
-        return new ObjectMapper().convertValue(
-                this,
-                new TypeReference<Map<String, Object>>() {}
+        return new ObjectMapper().convertValue(this, new TypeReference<>() {
+                }
         );
     }
 }
