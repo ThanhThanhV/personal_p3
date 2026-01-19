@@ -130,11 +130,11 @@ public class PromotionRulePricingService {
         return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), request.getCurrency());
     }
 
-    public Object getBySaleOrderId(RequestContext context, PromotionRulePricingRequest request) {
-        if (request.getItemCodes() == null) throw new BusinessException("items is required");
-        SaleOrderDTO saleOrder = saleOrderService.getById(context, request.getSaleOrderId());
-        Map<Long, PromotionRuleDTO> promotionRuleMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
-        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), saleOrder.getCurrency());
+    public Object getByPromotionIds(RequestContext context, PromotionRulePricingRequest request) {
+        if (request.getPromotionRuleIds() == null) throw new BusinessException("promotionRuleIds is required");
+        if (request.getCurrency() == null) throw new BusinessException("currency is required");
+        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleServiceExtend.getByIds(context, request.getPromotionRuleIds()).stream().collect(Collectors.toMap(PromotionRuleDTO::getId, p -> p));
+        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), request.getCurrency());
     }
 
     public Object getBySoHeaderId(RequestContext context, PromotionRulePricingRequest request) {
