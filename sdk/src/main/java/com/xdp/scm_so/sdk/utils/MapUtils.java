@@ -54,9 +54,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> convertStringToMap(String str) {
-        ObjectMapper objectMapper = new ObjectMapper();
         try {
-            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
+            return mapper.readValue(str, new TypeReference<>() {
             });
         } catch (Exception e) {
             e.printStackTrace();
@@ -65,7 +64,7 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> toMap(Object obj) {
-        return new ObjectMapper().convertValue(obj, new TypeReference<>() {
+        return mapper.convertValue(obj, new TypeReference<>() {
         });
     }
 

@@ -3,11 +3,14 @@ package com.xdp.so.repository;
 import com.xdp.so.dto.response.BaseCategory;
 import com.xdp.so.model.Category;
 import com.xdp.lib.repo.BaseRepo;
+import jakarta.persistence.QueryHint;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +19,14 @@ import java.util.stream.Stream;
 
 @Repository
 public interface CategoryRepo extends BaseRepo<Category, Long> {
+
     Optional<Category> findByCompanyIdAndTypeAndCode(Long cid, String type, String code);
+
+    @Transactional(readOnly = true)
+    @QueryHints(value = @QueryHint(name = org.hibernate.jpa.QueryHints.HINT_FETCH_SIZE, value = "1000"))
+    @Query("SELECT c FROM Category c " +
+            "where c.companyId = :cid")
+    Stream<Category> streamAllByCompanyId(@Param("cid") Long cid);
 
     @Query("select c.code from Category  c where c.companyId= :companyId and c.type= :type and c.code in :codes")
     List<String> getCode(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
