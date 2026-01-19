@@ -13,6 +13,7 @@ import com.xdp.so.dto.request.CategoryRequest;
 import com.xdp.so.dto.response.BaseCategory;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.model.Category;
+import com.xdp.so.observer.event.SyncCouchDBEvent;
 import com.xdp.so.repository.CategoryRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ValidateUtils;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,8 @@ public class CategoryService {
     private CategoryCacheService cacheService;
     @Autowired
     private CategoryRepo categoryRepo;
+    @Autowired
+    private ApplicationEventPublisher publisher;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, CategoryRequest request) {
@@ -76,6 +80,7 @@ public class CategoryService {
         Category category = repo.save(Category.of(context, request));
         sendMd(context, category, ApplicationConstants.CMD_CREATE);
         cacheService.putToCache(context.getCompanyId(), BaseCategory.of(category));
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
         return category;
     }
 
@@ -87,6 +92,7 @@ public class CategoryService {
         Category updatedCategory = repo.save(category);
         sendMd(context, category, ApplicationConstants.CMD_UPDATE);
         cacheService.putToCache(context.getCompanyId(), BaseCategory.of(updatedCategory));
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
         return updatedCategory;
     }
 
@@ -102,7 +108,7 @@ public class CategoryService {
         Category updatedCategory = repo.save(category);
         // Update cache với BaseCategory representation
         cacheService.putToCache(context.getCompanyId(), BaseCategory.of(updatedCategory));
-
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
         return updatedCategory;
     }
 
