@@ -43,6 +43,10 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
     //person, material, function...
     private String description;
 
+    @Override
+    public String getCouchId() {
+        return id != null ? id.toString() : null;
+    }
 
     public static List<Category> of(RequestContext context, String type, List<CategoryRequest> requests) {
         return requests.stream().map(request -> Category.of(context, type, request)).toList();
@@ -113,11 +117,4 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
 //                && code != null && !code.trim().isEmpty()
 //                && type != null && !type.trim().isEmpty();
 //    }
-
-
-    @Override
-    @JsonProperty("_id")
-    public String getCouchId() {
-        return id != null ? id.toString() : null;
-    }
 }
