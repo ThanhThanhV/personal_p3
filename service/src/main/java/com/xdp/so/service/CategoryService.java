@@ -47,7 +47,7 @@ public class CategoryService {
     @Autowired
     private ApplicationEventPublisher publisher;
     @Autowired
-    private SyncCouchDB<Category> syncCouchDB;
+    private SyncCouchDB syncCouchDB;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, CategoryRequest request) {
