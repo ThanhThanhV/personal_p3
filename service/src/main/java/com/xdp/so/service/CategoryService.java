@@ -266,7 +266,7 @@ public class CategoryService {
     public long syncAllCategories(Long cid) {
         return syncCouchDB.streamSyncFromDatabase(
                 () -> repo.streamAllByCompanyId(cid),
-                Category.class,
+                Category.class.getSimpleName(),
                 1000
         );
     }
