@@ -481,9 +481,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     private void validateRequired(Object transCode, Object salesStyle, Object currency, Object exchangeRate) {
-        if (ObjectUtils.isEmpty(transCode)) {
-            throw new BusinessException(ValidationCode.so_header_not_blank_trans_code);
-        }
+//        if (ObjectUtils.isEmpty(transCode)) {
+//            throw new BusinessException(ValidationCode.so_header_not_blank_trans_code);
+//        }
         if (ObjectUtils.isEmpty(salesStyle)) {
             throw new BusinessException(ValidationCode.so_header_not_blank_sales_style);
         }
