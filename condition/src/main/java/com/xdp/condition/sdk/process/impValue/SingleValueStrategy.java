@@ -19,9 +19,23 @@ public class SingleValueStrategy implements ValuePreparationStrategy {
         return expandWithChildren(rawValue, condition.getFieldKey(), mapCondition, condition.getValueType());
     }
 
+    @Override
+    public List<String> prepareReferValue(RuleConditionDTO condition, Map<String, List<ConditionDTO>> mapCondition) {
+        Object rawValue = condition.getReferValue();
+        if (condition.isReferIncludeChildren()) {
+            return Collections.singletonList(rawValue.toString());
+        }
+        Object referValue = expandWithChildren(rawValue, condition.getReferKey(), mapCondition, "string");
+        if (referValue instanceof String stringValue) {
+            return Collections.singletonList(stringValue);
+        } else if (referValue instanceof Collection<?> collectionValue) {
+            return collectionValue.stream().map(Object::toString).toList();
+        }
+        return null;
+    }
+
     Object convertByType(Object value, String valueType) {
         if (value == null) return null;
-
         switch (valueType.toLowerCase()) {
             case "number":
                 return value instanceof Number ? value : Double.parseDouble(value.toString());

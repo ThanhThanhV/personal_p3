@@ -16,13 +16,10 @@ public class PromotionRuleDTO {
     private Long companyId;
     private String code;
     private String name;
+    private String type;
     private Map<String, Object> configs;
     private Date fromDate;
     private Date toDate;
-    private Integer basePriority;
-    //    private String discountScope; // period, fix
-//    private String discountType;
-//    private BigDecimal discountValue;
     private String description;
     private Integer status;
     private Date createDate;
@@ -33,11 +30,12 @@ public class PromotionRuleDTO {
     private List<String> tags;
     private Object promotionScore;
 
-    public PromotionRuleDTO(Long id, String code, String name, Date fromDate, Date toDate, String description, Integer status, Date createDate,
+    public PromotionRuleDTO(Long id, String code, String name, String type, Date fromDate, Date toDate, String description, Integer status, Date createDate,
                             String createBy, Date modifiedDate, String updateBy, String[] tags) {
         this.id = id;
         this.code = code;
         this.name = name;
+        this.type = type;
         this.fromDate = fromDate;
         this.toDate = toDate;
 //        this.discountType = discountType;

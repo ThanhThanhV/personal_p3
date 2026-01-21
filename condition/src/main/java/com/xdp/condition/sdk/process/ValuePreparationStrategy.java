@@ -8,4 +8,6 @@ import java.util.Map;
 
 public interface ValuePreparationStrategy {
     Object prepareValue(RuleConditionDTO condition, Map<String, List<ConditionDTO>> mapCondition);
+
+    List<String> prepareReferValue(RuleConditionDTO condition, Map<String, List<ConditionDTO>> mapCondition);
 }
