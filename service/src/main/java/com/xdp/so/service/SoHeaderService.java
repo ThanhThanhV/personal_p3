@@ -290,7 +290,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Validate du lieu
         validate(dto);
         // Validate du lieu TransType
-        validateAndBindTransactionType(context, dto);
+//        validateAndBindTransactionType(context, dto);
         SoHeader entity = SoHeader.create(context, dto);
         return soHeaderRepo.save(entity);
     }
