@@ -484,9 +484,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 //        if (ObjectUtils.isEmpty(transCode)) {
 //            throw new BusinessException(ValidationCode.so_header_not_blank_trans_code);
 //        }
-        if (ObjectUtils.isEmpty(salesStyle)) {
-            throw new BusinessException(ValidationCode.so_header_not_blank_sales_style);
-        }
+//        if (ObjectUtils.isEmpty(salesStyle)) {
+//            throw new BusinessException(ValidationCode.so_header_not_blank_sales_style);
+//        }
         if (ObjectUtils.isEmpty(currency)) {
             throw new BusinessException(ValidationCode.so_header_not_blank_currency);
         }
