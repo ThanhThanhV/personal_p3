@@ -155,8 +155,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
 
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
-        String transType = dto.getTransType().toUpperCase();
-        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+//        String transType = dto.getTransType().toUpperCase();
+//        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
 
         Long id = SnowflakeId.getInstance().nextId();
         return SoHeader.builder()
@@ -168,8 +168,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .saleOrgId(dto.getSaleOrgId())
                 .salesStyle(dto.getSalesStyle())
                 .transCode(dto.getTransCode())
-                .transType(transType)
-                .transaction(transaction)
+//                .transType(transType)
+//                .transaction(transaction)
                 .customerCode(dto.getCustomerCode())
                 .contractNo(dto.getContractNo())
                 .debtLimit(dto.getDebtLimit())
