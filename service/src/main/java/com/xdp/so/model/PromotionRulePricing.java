@@ -1,6 +1,7 @@
 package com.xdp.so.model;
 
 import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -35,6 +36,9 @@ public class PromotionRulePricing extends PersistableEntity<Long> {
     private String itemGroup;
     private Long itemPriceId;
     private Integer priority;
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String,Object> configs;
 
     private static Map<String, Integer> typePriority = Map.of("item", 1, "group", 2, "all", 3);
 

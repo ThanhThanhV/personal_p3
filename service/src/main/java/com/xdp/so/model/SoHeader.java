@@ -202,8 +202,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, SoHeaderDTO dto) {
-        String transType = dto.getTransType().toUpperCase();
-        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+//        String transType = dto.getTransType().toUpperCase();
+//        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
 
 //        this.setCode(dto.getCode());
         this.setName(dto.getName());

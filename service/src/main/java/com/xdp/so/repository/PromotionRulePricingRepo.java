@@ -33,7 +33,7 @@ public interface PromotionRulePricingRepo extends JpaRepository<PromotionRulePri
                                        @Param("status") Integer status);
 
     @Query("select new com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO(r.id,r.promotionRuleId,r.type,r.discountType,r.description,r.discountValue,r.itemGroup,r.itemPriceId," +
-            "i.price,i.currency,i.fromDate,i.toDate) " +
+            "i.price,i.currency,i.fromDate,i.toDate,r.configs) " +
             "from PromotionRulePricing r " +
             "left  join ItemPrice i on r.itemPriceId = i.id " +
             "where r.companyId = :cid " +
@@ -100,7 +100,8 @@ public interface PromotionRulePricingRepo extends JpaRepository<PromotionRulePri
                 p.discountValue,
                 p.itemGroup,
                 p.itemPriceId,
-                p.priority
+                p.priority,
+                p.configs
             )
             from PromotionRulePricing p
             where p.companyId = :cid
