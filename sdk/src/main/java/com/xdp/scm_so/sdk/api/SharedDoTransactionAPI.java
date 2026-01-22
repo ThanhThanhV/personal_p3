@@ -30,57 +30,57 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmSoServiceKey);
     }
 
-    public List<DoTransactionDTO> getByHeaderId(Long cid, String uid, Long headerId) {
+    public List<DoTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "by-header", String.valueOf(headerId))
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<DoTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
+    public List<DoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "by-header", String.valueOf(headerCode))
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public DoTransactionDTO getByCode(Long cid, String uid, String code) {
+    public DoTransactionDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "get-by-code", code)
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<DoTransactionDTO> getByIds(Long cid, String uid, Set<String> ids) {
+    public List<DoTransactionDTO> getByIds(RequestContext context, Set<String> ids) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .path("/do-transaction/get-by-ids")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, ids, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.POST, ids, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<DoTransactionDTO> getByCodes(Long cid, String uid, Set<String> codes) {
+    public List<DoTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
                 .path("/do-transaction/get-by-codes")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
