@@ -25,6 +25,7 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -89,7 +90,16 @@ public class PromotionRulePricingService {
         String discountType = MapUtils.getString(request, "discountType", "#");
         String type = MapUtils.getString(request, "type", "#");
         Integer status = MapUtils.getInteger(request, "status", -1);
-        return repo.getPage(context.getCompanyId(), promotionRuleId, type, discountType, status, pageable);
+        Page<PromotionRulePricingDTO> page =  repo.getPage(context.getCompanyId(), promotionRuleId, type, discountType, status, pageable);
+        List<PromotionRulePricingDTO> list = page.getContent();
+        Set<String> itemCodes = list.stream().map(PromotionRulePricingDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, String> mapItemName = itemClient.getByCode(context, new HashSet<>(itemCodes)).stream().collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getName));
+        list.forEach(p->{
+            if(p.getItemCode() != null && mapItemName.get(p.getItemCode()) != null){
+                p.setItemName(mapItemName.get(p.getItemCode()));
+            }
+        });
+        return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
     private void valid(RequestContext context, Long id, PromotionRulePricingDTO request) {
@@ -145,8 +155,6 @@ public class PromotionRulePricingService {
     }
 
     private Object getPromotionRule(RequestContext context, Map<Long, PromotionRuleDTO> promotionRuleMap, List<String> itemCodes, String currency) {
-//        Set<String> itemCodes = items.stream().map(ItemDTO::getItemCode).collect(Collectors.toSet());
-//        Set<String> groupItems = items.stream().map(ItemDTO::getItemGroup).collect(Collectors.toSet());
         Map<String, String> mapItemGroup = itemClient.getByCode(context, new HashSet<>(itemCodes)).stream().filter(i -> i.getGoodsGroupCode() != null).collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getGoodsGroupCode));
         List<ItemPriceDTO> itemPrices = itemPriceService.getListByItemCodes(context.getCompanyId(), itemCodes, currency, new Date());
         Map<Long, PromotionRulePricingDTO> mapProAll = new HashMap<>();

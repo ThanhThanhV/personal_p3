@@ -26,6 +26,7 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
     private String itemGroup; // nhóm Item nếu chọn group
     private Long itemPriceId; // ItemPrice nếu chọn item
     private String itemCode;
+    private String itemName;
     private String currency;
     private BigDecimal price;
     private BigDecimal priceAfterDiscount;
