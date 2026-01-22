@@ -82,6 +82,7 @@ public class PromotionRulePricing extends PersistableEntity<Long> {
                 .createDate(getCreateDate())
                 .updateBy(getUpdateBy())
                 .modifiedDate(getModifiedDate())
+                .configs(getConfigs())
                 .build();
     }
 }

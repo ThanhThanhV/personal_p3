@@ -65,16 +65,17 @@ public class PromotionRulePricingService {
 
     public PromotionRulePricingDTO update(RequestContext context, Long id, PromotionRulePricingDTO request) {
         valid(context, id, request);
-        PromotionRulePricing PromotionRulePricing = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found));
-        PromotionRulePricing.setType(request.getType());
-        PromotionRulePricing.setDescription(request.getDescription());
-        PromotionRulePricing.setDiscountType(request.getDiscountType());
-        PromotionRulePricing.setDiscountValue(request.getDiscountValue());
-        PromotionRulePricing.setItemGroup(request.getItemGroup());
-        PromotionRulePricing.setItemPriceId(request.getItemPriceId());
-        PromotionRulePricing.setModifiedDate(new Date());
-        PromotionRulePricing.setUpdateBy(context.getRequester());
-        return repo.save(PromotionRulePricing).toDTO();
+        PromotionRulePricing promotionRulePricing = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found));
+        promotionRulePricing.setType(request.getType());
+        promotionRulePricing.setDescription(request.getDescription());
+        promotionRulePricing.setDiscountType(request.getDiscountType());
+        promotionRulePricing.setDiscountValue(request.getDiscountValue());
+        promotionRulePricing.setItemGroup(request.getItemGroup());
+        promotionRulePricing.setItemPriceId(request.getItemPriceId());
+        promotionRulePricing.setConfigs(request.getConfigs());
+        promotionRulePricing.setModifiedDate(new Date());
+        promotionRulePricing.setUpdateBy(context.getRequester());
+        return repo.save(promotionRulePricing).toDTO();
     }
 
     public List<PromotionRulePricing> getList(RequestContext context, Map<String, Object> request) {
