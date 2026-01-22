@@ -47,7 +47,7 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
 
     public PromotionRulePricingDTO(Long id, Long promotionRuleId, String type, String discountType, String description,
                                    BigDecimal discountValue, String itemGroup, Long itemPriceId, BigDecimal price,
-                                   String currency, Date fromDate, Date toDate, Map<String, Object> configs) {
+                                   String currency, Date fromDate, Date toDate, Map<String, Object> configs,String itemCode) {
         this.id = id;
         this.promotionRuleId = promotionRuleId;
         this.type = type;
@@ -61,5 +61,6 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
         this.toDate = toDate;
         this.description = description;
         this.configs = configs;
+        this.itemCode = itemCode;
     }
 }
