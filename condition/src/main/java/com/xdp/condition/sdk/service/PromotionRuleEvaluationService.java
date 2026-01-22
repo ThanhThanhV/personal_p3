@@ -56,17 +56,15 @@ public class PromotionRuleEvaluationService {
             // Cộng score nếu root này pass
             // Nếu root fail → score = 0, không ảnh hưởng tổng
             totalScore += result.getScore();
-            if (result.isInvalid()) passed = false;
+            if (result.isInvalid() || !result.isPassed()) passed = false;
         }
 
         // Step 4: Return tổng score
-        // Promotion passed = có ít nhất 1 root passed
-        boolean anyRootPassed = rootResults.stream().anyMatch(EvaluationResult::isPassed);
 
         return PromotionScore.builder()
                 .promotionRuleId(promotionRuleId)
                 .score(totalScore)
-                .passed(passed && anyRootPassed)
+                .passed(passed)
                 .rootResults(rootResults) // Lưu kết quả từng root
                 .build();
     }
