@@ -56,7 +56,7 @@ public class PromotionRuleEvaluationService {
             // Cộng score nếu root này pass
             // Nếu root fail → score = 0, không ảnh hưởng tổng
             totalScore += result.getScore();
-            if (result.isInvalid() || (!result.isPassed())) passed = false;
+            if (result.isInvalid() || !result.isPassed()) passed = false;
         }
 
         // Step 4: Return tổng score
