@@ -194,7 +194,7 @@ public class PromotionRulePricingService {
                     PromotionRulePricingDTO copy = MapperUtils.copy(pricingDTO, new PromotionRulePricingDTO());
                     copy.setPromotionRuleCode(promotionRuleDTO.getCode());
                     copy.setPromotionRuleName(promotionRuleDTO.getName());
-                    copy.setPriceAfterDiscount(calculatePriceAfterDiscount(itemPrice.getPrice(), copy.getDiscountType(), copy.getDiscountValue()));
+//                    copy.setPriceAfterDiscount(calculatePriceAfterDiscount(itemPrice.getPrice(), copy.getDiscountType(), copy.getDiscountValue()));
                     copy.setCurrency(itemPrice.getCurrency());
                     listPricing.add(copy);
                 }
