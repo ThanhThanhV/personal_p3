@@ -162,6 +162,20 @@ public class DoTransactionController {
         }
     }
 
+    @PostMapping("/get-by-ids")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByIds(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(doTransactionService.getByIds(RequestContext.of(cid, uid), ids));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/header/{doHeaderId}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderId(

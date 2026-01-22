@@ -63,6 +63,17 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
+    public List<DoTransactionDTO> getByIds(Long cid, String uid, Set<String> ids) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmSoServiceURL)
+                .path("/do-transaction/get-by-ids")
+                .toUriString();
+
+        return exchange(URI, HttpMethod.POST, ids, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
     public List<DoTransactionDTO> getByCodes(Long cid, String uid, Set<String> codes) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmSoServiceURL)
