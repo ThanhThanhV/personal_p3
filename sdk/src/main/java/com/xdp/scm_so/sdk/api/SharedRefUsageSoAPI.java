@@ -14,23 +14,23 @@ import java.util.List;
 @Service
 public class SharedRefUsageSoAPI extends XDPAbstractApiClient {
 
-    @Value("${nspace.service.scm-po.URL:nothing}")
-    private String scmPoServiceURL;
+    @Value("${nspace.service.scm-so.URL:nothing}")
+    private String scmSoServiceURL;
 
-    @Value("${nspace.service.scm-po.key:nothing}")
-    private String scmPoServiceKey;
+    @Value("${nspace.service.scm-so.key:nothing}")
+    private String scmSoServiceKey;
 
     public SharedRefUsageSoAPI(RestTemplateBuilder builder) {
         super(builder);
     }
 
     private HttpHeaders createHeader(RequestContext context) {
-        return createDefaultHeaders(context, scmPoServiceKey);
+        return createDefaultHeaders(context, scmSoServiceKey);
     }
 
     public void processSaveOther(RequestContext context, List<RefUsageSoDTO> DTOs) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromHttpUrl(this.scmSoServiceURL)
                 .path("/ref-usage/process-save/other")
                 .toUriString();
 
@@ -39,7 +39,7 @@ public class SharedRefUsageSoAPI extends XDPAbstractApiClient {
 
     public void processCancelOther(RequestContext context, List<RefUsageSoDTO> DTOs) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromHttpUrl(this.scmSoServiceURL)
                 .path("/ref-usage/process-cancel/other")
                 .toUriString();
 
