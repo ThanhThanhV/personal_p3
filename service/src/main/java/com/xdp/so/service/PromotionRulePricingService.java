@@ -8,6 +8,7 @@ import com.xdp.condition.sdk.service.PromotionRuleService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -18,10 +19,13 @@ import com.xdp.scm_so.sdk.request.PromotionRulePricingRequest;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.model.PromotionRulePricing;
 import com.xdp.so.model.SaleOrder;
+import com.xdp.so.model.SoHeader;
 import com.xdp.so.repository.PromotionRulePricingRepo;
+import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -39,11 +43,15 @@ public class PromotionRulePricingService {
     @Autowired
     private SaleOrderService saleOrderService;
     @Autowired
+    private PromotionRuleServiceExtend promotionRuleServiceExtend;
+    @Autowired
     private PromotionRuleService promotionRuleService;
     @Autowired
     private ItemClient itemClient;
     @Autowired
     private ItemPriceService itemPriceService;
+    @Autowired
+    private SoHeaderRepo soHeaderRepo;
 
     public PromotionRulePricingDTO get(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found)).toDTO();
@@ -57,16 +65,17 @@ public class PromotionRulePricingService {
 
     public PromotionRulePricingDTO update(RequestContext context, Long id, PromotionRulePricingDTO request) {
         valid(context, id, request);
-        PromotionRulePricing PromotionRulePricing = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found));
-        PromotionRulePricing.setType(request.getType());
-        PromotionRulePricing.setDescription(request.getDescription());
-        PromotionRulePricing.setDiscountType(request.getDiscountType());
-        PromotionRulePricing.setDiscountValue(request.getDiscountValue());
-        PromotionRulePricing.setItemGroup(request.getItemGroup());
-        PromotionRulePricing.setItemPriceId(request.getItemPriceId());
-        PromotionRulePricing.setModifiedDate(new Date());
-        PromotionRulePricing.setUpdateBy(context.getRequester());
-        return repo.save(PromotionRulePricing).toDTO();
+        PromotionRulePricing promotionRulePricing = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.entity_not_found));
+        promotionRulePricing.setType(request.getType());
+        promotionRulePricing.setDescription(request.getDescription());
+        promotionRulePricing.setDiscountType(request.getDiscountType());
+        promotionRulePricing.setDiscountValue(request.getDiscountValue());
+        promotionRulePricing.setItemGroup(request.getItemGroup());
+        promotionRulePricing.setItemPriceId(request.getItemPriceId());
+        promotionRulePricing.setConfigs(request.getConfigs());
+        promotionRulePricing.setModifiedDate(new Date());
+        promotionRulePricing.setUpdateBy(context.getRequester());
+        return repo.save(promotionRulePricing).toDTO();
     }
 
     public List<PromotionRulePricing> getList(RequestContext context, Map<String, Object> request) {
@@ -77,12 +86,21 @@ public class PromotionRulePricingService {
         return repo.getList(context.getCompanyId(), promotionRuleId, type, discountType, status);
     }
 
-    public Page<PromotionRulePricing> getPage(RequestContext context, Map<String, Object> request, Pageable pageable) {
+    public Page<PromotionRulePricingDTO> getPage(RequestContext context, Map<String, Object> request, Pageable pageable) {
         Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId", -1L);
         String discountType = MapUtils.getString(request, "discountType", "#");
         String type = MapUtils.getString(request, "type", "#");
         Integer status = MapUtils.getInteger(request, "status", -1);
-        return repo.getPage(context.getCompanyId(), promotionRuleId, type, discountType, status, pageable);
+        Page<PromotionRulePricingDTO> page =  repo.getPage(context.getCompanyId(), promotionRuleId, type, discountType, status, pageable);
+        List<PromotionRulePricingDTO> list = page.getContent();
+        Set<String> itemCodes = list.stream().map(PromotionRulePricingDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, String> mapItemName = itemClient.getByCode(context, new HashSet<>(itemCodes)).stream().collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getName));
+        list.forEach(p->{
+            if(p.getItemCode() != null && mapItemName.get(p.getItemCode()) != null){
+                p.setItemName(mapItemName.get(p.getItemCode()));
+            }
+        });
+        return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
     private void valid(RequestContext context, Long id, PromotionRulePricingDTO request) {
@@ -119,22 +137,25 @@ public class PromotionRulePricingService {
     public Object getByInputParam(RequestContext context, PromotionRulePricingRequest request) {
         if (request.getItemCodes() == null) throw new BusinessException("itemCodes is required");
         if (request.getData() == null) throw new BusinessException("data is required");
-        List<PromotionScore> promotionScores = promotionRuleService.getPriority(context, request.getData());
-        Map<Long, PromotionScore> promotionScoreMap = promotionScores.stream().collect(Collectors.toMap(PromotionScore::getPromotionRuleId, p -> p));
-        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleService.getByIds(context, new ArrayList<>(promotionScoreMap.keySet())).stream().peek(p -> p.setScore(promotionScoreMap.get(p.getId()).getScore())).collect(Collectors.toMap(PromotionRuleDTO::getId, p -> p));
+        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleServiceExtend.getPromotionRule(context, request.getData());
         return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), request.getCurrency());
     }
 
-    public Object getBySaleOrderId(RequestContext context, PromotionRulePricingRequest request) {
+    public Object getByPromotionIds(RequestContext context, PromotionRulePricingRequest request) {
+        if (request.getPromotionRuleIds() == null) throw new BusinessException("promotionRuleIds is required");
+        if (request.getCurrency() == null) throw new BusinessException("currency is required");
+        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleServiceExtend.service.getByIds(context, request.getPromotionRuleIds()).stream().collect(Collectors.toMap(PromotionRuleDTO::getId, p -> p));
+        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), request.getCurrency());
+    }
+
+    public Object getBySoHeaderId(RequestContext context, PromotionRulePricingRequest request) {
         if (request.getItemCodes() == null) throw new BusinessException("items is required");
-        SaleOrderDTO saleOrder = saleOrderService.getById(context, request.getSaleOrderId());
-        Map<Long, PromotionRuleDTO> promotionRuleMap = saleOrderService.getPromotionRuleBySaleOrderId(context, request.getSaleOrderId());
-        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), saleOrder.getCurrency());
+        SoHeader soHeader = soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(),request.getSaleOrderId()).orElseThrow(()-> new EntityNotFoundException(SoHeader.class,request.getSaleOrderId()));
+        Map<Long, PromotionRuleDTO> promotionRuleMap = promotionRuleServiceExtend.getPromotionRuleBySoHeaderId(context, soHeader);
+        return getPromotionRule(context, promotionRuleMap, request.getItemCodes(), soHeader.getCurrency());
     }
 
     private Object getPromotionRule(RequestContext context, Map<Long, PromotionRuleDTO> promotionRuleMap, List<String> itemCodes, String currency) {
-//        Set<String> itemCodes = items.stream().map(ItemDTO::getItemCode).collect(Collectors.toSet());
-//        Set<String> groupItems = items.stream().map(ItemDTO::getItemGroup).collect(Collectors.toSet());
         Map<String, String> mapItemGroup = itemClient.getByCode(context, new HashSet<>(itemCodes)).stream().filter(i -> i.getGoodsGroupCode() != null).collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getGoodsGroupCode));
         List<ItemPriceDTO> itemPrices = itemPriceService.getListByItemCodes(context.getCompanyId(), itemCodes, currency, new Date());
         Map<Long, PromotionRulePricingDTO> mapProAll = new HashMap<>();
@@ -173,7 +194,7 @@ public class PromotionRulePricingService {
                     PromotionRulePricingDTO copy = MapperUtils.copy(pricingDTO, new PromotionRulePricingDTO());
                     copy.setPromotionRuleCode(promotionRuleDTO.getCode());
                     copy.setPromotionRuleName(promotionRuleDTO.getName());
-                    copy.setPriceAfterDiscount(calculatePriceAfterDiscount(itemPrice.getPrice(), copy.getDiscountType(), copy.getDiscountValue()));
+//                    copy.setPriceAfterDiscount(calculatePriceAfterDiscount(itemPrice.getPrice(), copy.getDiscountType(), copy.getDiscountValue()));
                     copy.setCurrency(itemPrice.getCurrency());
                     listPricing.add(copy);
                 }

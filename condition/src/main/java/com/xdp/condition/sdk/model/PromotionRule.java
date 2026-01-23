@@ -26,6 +26,7 @@ import java.util.Map;
                                 @ColumnResult(name = "id", type = Long.class),
                                 @ColumnResult(name = "code", type = String.class),
                                 @ColumnResult(name = "name", type = String.class),
+                                @ColumnResult(name = "type", type = String.class),
                                 @ColumnResult(name = "fromDate", type = Date.class),
                                 @ColumnResult(name = "toDate", type = Date.class),
                                 @ColumnResult(name = "description", type = String.class),
@@ -47,6 +48,7 @@ import java.util.Map;
                         select pr.id             as id,
                                pr.code           as code,
                                pr.name           as name,
+                               pr.type           as type,
                                pr.from_date      as fromDate,
                                pr.to_date        as toDate,
                                pr.description    as description,
@@ -85,6 +87,7 @@ public class PromotionRule extends PersistableEntity<Long> {
     private Long id;
     private String code;
     private String name;
+    private String type;
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
     private Map<String, Object> configs;
@@ -94,7 +97,6 @@ public class PromotionRule extends PersistableEntity<Long> {
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date toDate;
-    private Integer basePriority;
     @Column(columnDefinition = "text")
     private String description;
     @Column(columnDefinition = "TEXT[]")
@@ -109,6 +111,7 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .code(request.getCode())
+                .type(request.getType())
                 .name(request.getName())
                 .configs(request.getConfigs())
                 .fromDate(request.getFromDate())
@@ -118,7 +121,6 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .createDate(new Date())
                 .updateBy(context.getRequester())
                 .modifiedDate(new Date())
-                .basePriority(request.getBasePriority())
                 .fromDate(request.getFromDate())
                 .toDate(request.getToDate())
                 .tags(request.getTags())
@@ -131,8 +133,8 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .companyId(getCompanyId())
                 .code(getCode())
                 .name(getName())
+                .type(getType())
                 .configs(getConfigs())
-                .basePriority(getBasePriority())
                 .fromDate(getFromDate())
                 .toDate(getToDate())
                 .status(getStatus())

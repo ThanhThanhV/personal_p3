@@ -1,17 +1,21 @@
 package com.xdp.so.dto;
 
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.scm_so.sdk.utils.MapUtils;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Map;
 import java.util.Optional;
 
 @Setter
@@ -72,6 +76,8 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     RemainingInfoDTO remainingInfo;
 
+    private Map<String, Object> data;
+
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
                 .map(BigDecimal::valueOf)
@@ -121,6 +127,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .version(p.getVersion())
                 .status(p.getStatus())
                 .remainingInfo(remaining)
+                .data(p.getData())
                 .build();
     }
 
@@ -128,7 +135,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                             Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
-                            String updateBy, Long version, Integer status) {
+                            String updateBy, Long version, Integer status, Map<String,Object> data) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -145,6 +152,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.discount = discount;
         this.totalAmountDiscount = totalAmountDiscount;
         this.description = description;
+        this.data = data;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -175,6 +183,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
+                .data(dto.getData())
                 .isNew(true)
                 .build();
     }
@@ -192,6 +201,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.setDiscount(dto.getDiscount());
         this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
+        this.setData(dto.getData());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());

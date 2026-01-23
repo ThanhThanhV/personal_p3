@@ -38,6 +38,11 @@ public class MultipleValueStrategy implements ValuePreparationStrategy {
         return new ArrayList<>(expandedValues);
     }
 
+    @Override
+    public List<String> prepareReferValue(RuleConditionDTO condition, Map<String, List<ConditionDTO>> mapCondition) {
+        return List.of();
+    }
+
     private Object convertByType(Object value, String valueType) {
         // Reuse logic from SingleValueStrategy
         return singleStrategy.convertByType(value, valueType);

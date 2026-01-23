@@ -16,4 +16,5 @@ public class PromotionRulePricingRequest {
     private List<String> itemCodes;
     private Map<String,Object> data; // Dùng để lấy theo data;
     private String currency;
+    private List<Long> promotionRuleIds;
 }

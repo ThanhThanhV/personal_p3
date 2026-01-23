@@ -1,6 +1,7 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.event.SyncCouchDBEvent;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.so.dto.projection.SaleGroupResponse;
@@ -14,6 +15,7 @@ import com.xdp.so.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,8 @@ public class SoGroupService {
 
     @Autowired
     private InvolveService involveService;
+    @Autowired
+    private ApplicationEventPublisher publisher;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, SoGroupRequest request) {
@@ -57,17 +61,19 @@ public class SoGroupService {
         checkExists(context, request);
         SoGroup soGroup = repo.save(SoGroup.of(context, request));
         involveService.saveAll(Involve.of(context, SoGroup.class.getSimpleName(), soGroup.getId(), request.getInvolves()));
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
         return soGroup;
     }
 
     @Transactional
     public SoGroup update(RequestContext context, Long id, SoGroupRequest request) throws Exception {
-        SoGroup SoGroup = findById(context, id);
+        SoGroup soGroup = findById(context, id);
         valid(request);
-        SoGroup.updateFrom(context, request);
-        SoGroup updatedSoGroup = repo.save(SoGroup);
+        soGroup.updateFrom(context, request);
+        repo.save(soGroup);
         involveService.updateInvolves(context, request);
-        return updatedSoGroup;
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
+        return soGroup;
     }
 
     @Transactional
@@ -77,9 +83,11 @@ public class SoGroupService {
 
     @Transactional
     public SoGroup changeStatus(RequestContext context, Long id, Integer status) {
-        SoGroup SoGroup = findById(context, id);
-        SoGroup.changeStatus(context, status);
-        return repo.save(SoGroup);
+        SoGroup soGroup = findById(context, id);
+        soGroup.changeStatus(context, status);
+        repo.save(soGroup);
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
+        return soGroup;
     }
 
     @Transactional

@@ -1,7 +1,7 @@
 package com.xdp.so.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.lib.models.CouchDbEntity;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
@@ -10,7 +10,6 @@ import com.xdp.so.dto.request.CategoryRequest;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
@@ -22,14 +21,13 @@ import java.util.Map;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-@EqualsAndHashCode(callSuper = false)
+//@EqualsAndHashCode(callSuper = false)
 @Table(indexes = {
         @Index(name = "category_parent_idx", columnList = "companyId, parentId"),
         @Index(name = "category_idx", columnList = "companyId,type, code"),
 })
-@IdClass(Identity.class)
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class Category extends PersistableEntity<Long> {
+public class Category extends PersistableEntity<Long> implements CouchDbEntity {
+
     @Id
     private Long id;
     //DeliveryTerms
@@ -44,6 +42,10 @@ public class Category extends PersistableEntity<Long> {
     //person, material, function...
     private String description;
 
+    @Override
+    public String getCouchId() {
+        return id != null ? id.toString() : null;
+    }
 
     public static List<Category> of(RequestContext context, String type, List<CategoryRequest> requests) {
         return requests.stream().map(request -> Category.of(context, type, request)).toList();
@@ -106,13 +108,12 @@ public class Category extends PersistableEntity<Long> {
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
-    /**
-     * Kiểm tra xem category có hợp lệ không
-     */
-    public boolean isValid() {
-        return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
-                && code != null && !code.trim().isEmpty()
-                && type != null && !type.trim().isEmpty();
-    }
-
+//    /**
+//     * Kiểm tra xem category có hợp lệ không
+//     */
+//    public boolean isValid() {
+//        return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
+//                && code != null && !code.trim().isEmpty()
+//                && type != null && !type.trim().isEmpty();
+//    }
 }

@@ -153,6 +153,13 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     }
 
     @Transactional(readOnly = true)
+    public List<DoTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         try (Stream<DoTransactionProjection> stream = doTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
             return stream.map(DoTransactionDTO::toDTO).toList();

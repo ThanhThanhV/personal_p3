@@ -3,6 +3,7 @@ package com.xdp.so.service;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.event.SyncCouchDBEvent;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MessageContext;
@@ -19,6 +20,7 @@ import com.xdp.so.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,8 @@ public class SaleOrgService {
 
     @Autowired
     private SaleOrgRepo repo;
+    @Autowired
+    private ApplicationEventPublisher publisher;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, SaleOrgRequest request) {
@@ -61,6 +65,7 @@ public class SaleOrgService {
         checkExists(context, request);
         SaleOrg saleOrg = repo.save(SaleOrg.of(context, request));
         sendMd(context, saleOrg, ApplicationConstants.CMD_CREATE);
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
         return saleOrg;
     }
 
@@ -71,6 +76,7 @@ public class SaleOrgService {
         saleOrg.updateFrom(context, request);
         SaleOrg updatedSaleOrg = repo.save(saleOrg);
         sendMd(context, saleOrg, ApplicationConstants.CMD_UPDATE);
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
         return updatedSaleOrg;
     }
 
@@ -83,7 +89,9 @@ public class SaleOrgService {
     public SaleOrg changeStatus(RequestContext context, Long id, Integer status) {
         SaleOrg saleOrg = findById(context, id);
         saleOrg.changeStatus(context, status);
-        return repo.save(saleOrg);
+        repo.save(saleOrg);
+        publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
+        return saleOrg;
     }
 
     @Transactional

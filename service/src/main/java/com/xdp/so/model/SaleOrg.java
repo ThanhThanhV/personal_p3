@@ -2,6 +2,7 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.models.CouchDbEntity;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
@@ -27,7 +28,7 @@ import java.util.List;
 })
 @SuperBuilder
 @IdClass(Identity.class)
-public class SaleOrg extends PersistableEntity<Long> {
+public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     @Id
     private Long id;
     private Long parentId;
@@ -102,5 +103,10 @@ public class SaleOrg extends PersistableEntity<Long> {
                     return saleOrg;
                 })
                 .toList();
+    }
+
+    @Override
+    public String getCouchId() {
+        return id != null ? id.toString() : null;
     }
 }

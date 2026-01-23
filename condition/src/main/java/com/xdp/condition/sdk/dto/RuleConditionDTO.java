@@ -31,6 +31,12 @@ public class RuleConditionDTO {
     private Integer depth;
     @Builder.Default
     private Boolean required = true; // TRUE = LOẠI nếu thiếu, FALSE = skip nếu thiếu
+    private String referKey;
+    private Object referValue;
+    private List<Object> referListValue;
+    private boolean referIncludeChildren;
+    private boolean referIsMultiple;
+
 
     public RuleConditionDTO(Long id, Long parentId, Long promotionRuleId, String itemType, String sourceApplication,
                             String sourceType, String sourceCode, String fieldKey, String operator, String valueKey, String valueType,

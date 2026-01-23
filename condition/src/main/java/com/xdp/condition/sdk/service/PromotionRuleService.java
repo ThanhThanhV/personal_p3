@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 public class PromotionRuleService {
 
     @Autowired
-    private PromotionRuleRepo repo;
+    public PromotionRuleRepo repo;
     @Autowired
     private ApplicationEventPublisher applicationEventPublisher;
     @Autowired
@@ -93,6 +93,6 @@ public class PromotionRuleService {
         Set<String> fieldKeys = request.keySet().stream().map("#"::concat).collect(Collectors.toSet());
         Map<String, List<ConditionDTO>> mapCondition = conditionService.getConditionByFieldKeys(context, fieldKeys);
         Map<Long, List<RuleConditionDTO>> mapRuleCondition = ruleConditionService.getRuleConditionDTOByFieldKey(context.getCompanyId(), fieldKeys);
-        return   promotionRuleEvaluationService.evaluateAllRules(request, mapCondition, mapRuleCondition);
+        return promotionRuleEvaluationService.evaluateAllRules(request, mapCondition, mapRuleCondition);
     }
 }

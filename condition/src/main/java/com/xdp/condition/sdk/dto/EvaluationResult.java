@@ -68,21 +68,18 @@ public class EvaluationResult {
     }
 
     public static EvaluationResult ofCondition(RuleConditionDTO condition, Boolean conditionResult) {
-        Boolean invalid = false;
         Boolean passed = false;
         int score = 0;
         if (conditionResult != null && conditionResult) {
             passed = true;
             score = condition.getScore() != null ? condition.getScore() : 0;
-        } else if (condition.getRequired()) {
-            invalid = true;
         }
         return EvaluationResult.builder()
                 .ruleConditionId(condition.getId())
                 .passed(passed)
                 .score(score)
                 .expression(condition.getExpression())
-                .invalid(invalid)
+                .invalid(false)
                 .build();
     }
 }

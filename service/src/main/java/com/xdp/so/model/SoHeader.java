@@ -2,6 +2,7 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -16,6 +17,7 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Map;
 import java.util.Optional;
 
 @Entity
@@ -43,57 +45,41 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     @Id
     Long id;
-
     @Column(nullable = false, length = 30)
     String code;
-
     String name;
-
     @Column(length = 15)
     String type;
-
     // Nhom ban hang
     Long saleGroupId;
-
     // Co cau to chuc ban hang
     Long saleOrgId;
-
     // Kieu ban hang
     @Column(length = 255)
     String salesStyle;
-
     // Loai giao dich lay tu MD transactionType lay truong Code
     @Column(length = 15)
     String transCode;
-
     // Loai giao dich lay tu MD transactionType lay truong Type
     @Column(length = 15)
     String transType;
-
     String transaction;
-
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
-
     // So hop dong
     @Column(length = 30)
     String contractNo;
-
     // Han muc cong no
     @Column(length = 15)
     String debtLimit;
-
     // Bang gia ap dung
     @Column(length = 255)
     String applicablePrice;
-
     // Loai tien te
     @Column(nullable = false)
     String currency;
-
     // Loai ty gia (Lay tu MD Category Loai ty gia)
     String exchangeType;
-
     // Ngay hieu luc ty gia
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -102,11 +88,9 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date exchangeRateEffectDate;
-
     // Ti gia
     @Column(nullable = false)
     Double exchangeRate;
-
     // Ky han thanh toan
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -115,7 +99,6 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date paymentDeadline;
-
     // Ngay giao hang
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -124,7 +107,6 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date shippingDate;
-
     // Ngay huy hoa don
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -133,38 +115,48 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date invoiceCancelDate;
-
     // Tong tien don ban hang (Tong cac giao dich chi tiet)
     BigDecimal totalOrderAmount;
-
     // Tong gia tri giam gia (Tong cac giao dich chi tiet)
     BigDecimal totalDiscountValue;
-
     // Tong tien = totalOrderAmount - totalDiscountValue
     BigDecimal totalAmount;
-
     // Nguoi yeu cau
     String requester;
-
     // Trang thai don hang
     String orderStatus;
-
     @Column(columnDefinition = "text")
     String description;
-
     // Nguoi phu trach
     @Column(name = "responsible_id")
     String responsibleId;
-
     @Column(name = "process_instance_id")
     Long processInstanceId;
-
     @Column(name = "state")
     String state;
+//    String saleGroupCode;
+    ////    String saleOrgCode;
+    ////    // Diem giao hang
+    ////    String shippingPointCode;
+    ////    // Phan khu ban hang
+    ////    String divisionCode;
+    ////    // Kenh phan phoi
+    ////    String channelCode;
+    ////    // Nhom khach hang
+    ////    String customerGroupCode;
+    ////    // Vung mien
+    ////    String customerRegionCode;
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String, Object> data;
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String, Object> configs;
+
 
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
-        String transType = dto.getTransType().toUpperCase();
-        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+//        String transType = dto.getTransType().toUpperCase();
+//        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
 
         Long id = SnowflakeId.getInstance().nextId();
         return SoHeader.builder()
@@ -176,8 +168,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .saleOrgId(dto.getSaleOrgId())
                 .salesStyle(dto.getSalesStyle())
                 .transCode(dto.getTransCode())
-                .transType(transType)
-                .transaction(transaction)
+//                .transType(transType)
+//                .transaction(transaction)
                 .customerCode(dto.getCustomerCode())
                 .contractNo(dto.getContractNo())
                 .debtLimit(dto.getDebtLimit())
@@ -204,14 +196,16 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
+                .data(dto.getData())
+                .configs(dto.getConfigs())
                 .build();
     }
 
     public void update(RequestContext context, SoHeaderDTO dto) {
-        String transType = dto.getTransType().toUpperCase();
-        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+//        String transType = dto.getTransType().toUpperCase();
+//        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
 
-        this.setCode(dto.getCode());
+//        this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setSaleGroupId(dto.getSaleGroupId());
@@ -231,15 +225,14 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setPaymentDeadline(dto.getPaymentDeadline());
         this.setShippingDate(dto.getShippingDate());
         this.setInvoiceCancelDate(dto.getInvoiceCancelDate());
-        // this.setTotalOrderAmount(dto.getTotalOrderAmount());
-        // this.setTotalDiscountValue(dto.getTotalDiscountValue());
-        // this.setTotalAmount(dto.getTotalAmount());
         this.setOrderStatus(dto.getOrderStatus());
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
         this.setProcessInstanceId(dto.getProcessInstanceId());
         this.setState(dto.getState());
+        this.setData(dto.getData());
+        this.setConfigs(dto.getConfigs());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());
