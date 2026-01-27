@@ -1,9 +1,13 @@
 package com.xdp.so.service;
 
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.event.SyncCouchDBEvent;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.projection.SaleGroupResponse;
 import com.xdp.so.dto.request.SoGroupRequest;
 import com.xdp.so.dto.response.BaseSoGroup;
@@ -60,6 +64,7 @@ public class SoGroupService {
         valid(request);
         checkExists(context, request);
         SoGroup soGroup = repo.save(SoGroup.of(context, request));
+        sendMd(context, soGroup, ApplicationConstants.CMD_CREATE);
         involveService.saveAll(Involve.of(context, SoGroup.class.getSimpleName(), soGroup.getId(), request.getInvolves()));
         publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
         return soGroup;
@@ -71,6 +76,7 @@ public class SoGroupService {
         valid(request);
         soGroup.updateFrom(context, request);
         repo.save(soGroup);
+        sendMd(context, soGroup, ApplicationConstants.CMD_CREATE);
         involveService.updateInvolves(context, request);
         publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
         return soGroup;
@@ -181,5 +187,24 @@ public class SoGroupService {
         result.put("updated", updated.size());
         result.put("errors", errors);
         return result;
+    }
+
+    private void sendMd(RequestContext context, SoGroup soGroup, String action) {
+        try {
+            EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
+            Map<String, Object> payload = new HashMap<>();
+            Map<String, Object> itemInfo = MapUtils.toMap(soGroup);
+            payload.put("sales-group", itemInfo);
+            payload.put("action", action);
+            payload.put("entity", "sales-group");
+            payload.put("uid", soGroup.getCreateBy() != null ? soGroup.getCreateBy() : "system");
+            eventRequest.setPayload(payload);
+            eventRequest.setCompanyId(context.getCompanyId());
+            eventRequest.setEvent("sync-entity");
+            StaticContextAccessor.getBean(EventPublish.class).publish("md-service", context.getCompanyId(), eventRequest);
+            log.info("--------> eventRequest: {}", eventRequest);
+        } catch (Exception ignored) {
+            log.error("Error sending MD event for sale org: {}", soGroup.getId(), ignored);
+        }
     }
 }
