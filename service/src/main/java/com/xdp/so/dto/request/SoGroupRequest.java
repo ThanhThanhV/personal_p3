@@ -9,7 +9,6 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Data
 @Builder
@@ -29,4 +28,8 @@ public class SoGroupRequest {
     private List<Long> orgs;
 
     private Map<String, List<String>> involves;
+
+    @Builder.Default
+    private String permission = ApplicationConstants.Permission.READ_ONLY.name();
+
 }

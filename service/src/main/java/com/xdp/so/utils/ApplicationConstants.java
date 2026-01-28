@@ -267,6 +267,11 @@ public class ApplicationConstants extends Constants {
 
     }
 
+    public enum Permission {
+        READ_ONLY,
+        READ_GROUP
+    }
+
     @Getter
     public enum KeyMapper {
         id("id"), code("code"), states("states"), isInit("isInit"), isComplete("isComplete"), to("to"), subject("subject"), content("content"), title("title"),
