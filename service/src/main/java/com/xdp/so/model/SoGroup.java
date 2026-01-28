@@ -8,8 +8,10 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.request.SoGroupRequest;
+import com.xdp.so.utils.ApplicationConstants;
 import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,9 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     @Column(columnDefinition = "jsonb")
     private Map<String, List<String>> involves;
 
+    @Builder.Default
+    private String permission = ApplicationConstants.Permission.READ_ONLY.name();
+
     public static SoGroup of(RequestContext context, SoGroupRequest dto) {
         return SoGroup.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -58,6 +63,7 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
                 .name(dto.getName())
                 .type(dto.getType())
                 .involves(dto.getInvolves())
+                .permission(dto.getPermission())
                 .orgs(dto.getOrgs())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
@@ -80,6 +86,7 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
         this.setType(request.getType());
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
+        this.setPermission(request.getPermission());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());

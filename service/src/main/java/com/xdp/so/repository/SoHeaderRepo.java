@@ -115,10 +115,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     (EXISTS (
                         SELECT 1
                         FROM Involve i
+                        JOIN SoGroup sg ON sg.id = i.entityId
                         WHERE i.companyId = :cid
                             AND i.entity = 'SoGroup'
-                            AND i.entityId = soh.saleGroupId
                             AND i.involveId = :uid
+                            AND i.entityId = soh.saleGroupId
+                            AND (
+                                i.role = 'admin'
+                                OR (
+                                    i.role = 'member'
+                                    AND (
+                                        (sg.permission = 'READ_ONLY' AND soh.createBy = :uid)
+                                        OR (sg.permission = 'READ_GROUP')
+                                    )
+                               )
+                            )
                         )
                     )
                     OR (soh.requester = :uid)
@@ -226,10 +237,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                       AND EXISTS (
                             SELECT 1
                             FROM scm_so_service.involve i
+                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
                                 AND i.entity = 'SoGroup'
-                                AND i.entity_id = soh.sale_group_id
                                 AND i.involve_id = :uid
+                                AND i.entity_id = soh.sale_group_id
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                            OR (sg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
                       )
                     ORDER BY soh.create_date DESC
                     """,
@@ -339,10 +361,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     (EXISTS (
                         SELECT 1
                         FROM Involve i
+                        JOIN SoGroup sg ON sg.id = i.entityId
                         WHERE i.companyId = :cid
                             AND i.entity = 'SoGroup'
-                            AND i.entityId = soh.saleGroupId
                             AND i.involveId = :uid
+                            AND i.entityId = soh.saleGroupId
+                            AND (
+                                i.role = 'admin'
+                                OR (
+                                    i.role = 'member'
+                                    AND (
+                                        (sg.permission = 'READ_ONLY' AND soh.createBy = :uid)
+                                        OR (sg.permission = 'READ_GROUP')
+                                    )
+                               )
+                            )
                         )
                     )
                     OR (soh.requester = :uid)
@@ -420,12 +453,23 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     WHERE soh.company_id = :cid
                     AND (
                         (EXISTS (
-                           SELECT 1
-                           FROM scm_so_service.involve i
-                           WHERE i.company_id = :cid
-                               AND i.entity = 'SoGroup'
-                               AND i.entity_id = soh.sale_group_id
-                               AND i.involve_id = :uid
+                            SELECT 1
+                            FROM scm_so_service.involve i
+                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                            WHERE i.company_id = :cid
+                                AND i.entity = 'SoGroup'
+                                AND i.involve_id = :uid
+                                AND i.entity_id = soh.sale_group_id
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                            OR (sg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
                            )
                        )
                        OR (soh.requester = :uid)
