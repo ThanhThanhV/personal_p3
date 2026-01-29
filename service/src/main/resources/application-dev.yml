@@ -138,6 +138,7 @@ cache:
 nspace:
   publish-handler:
     topic-sync:
+      listen: 'scm-so-service-sync'
       inventory:
         so: 'scm-inv-service-sync-so-test'
   error:
