@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -62,3 +63,4 @@ public class SaleOrderHeader extends BaseEntity<Long> {
                 .build();
     }
 }
+*/

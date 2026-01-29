@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
@@ -78,3 +79,4 @@ public class SaleOrderController {
         }
     }
 }
+*/

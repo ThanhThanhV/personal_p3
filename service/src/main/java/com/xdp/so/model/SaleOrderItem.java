@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.model;
 
 import com.xdp.lib.dto.RequestContext;
@@ -89,3 +90,4 @@ public class SaleOrderItem extends BaseEntity<Long> {
                 .build();
     }
 }
+*/

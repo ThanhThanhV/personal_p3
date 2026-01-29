@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
@@ -60,3 +61,4 @@ public class SaleOrderItemService {
         repo.delete(saleOrderItem);
     }
 }
+*/

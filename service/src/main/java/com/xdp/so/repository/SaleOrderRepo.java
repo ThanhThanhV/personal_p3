@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.repository;
 
 import com.xdp.scm_so.sdk.dto.SaleOrderDTO;
@@ -60,3 +61,4 @@ public interface SaleOrderRepo extends JpaRepository<SaleOrder, Long> {
             Pageable pageable
     );
 }
+*/

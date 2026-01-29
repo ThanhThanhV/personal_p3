@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
@@ -20,3 +21,4 @@ public interface SaleOrderHeaderRepo extends JpaRepository<SaleOrderHeader, Long
     void deleteBySaleOrderId(@Param("cid") Long companyId,
                              @Param("saleOrderId") Long saleOrderId);
 }
+*/
