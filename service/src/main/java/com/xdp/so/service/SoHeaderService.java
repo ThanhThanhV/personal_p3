@@ -1,17 +1,12 @@
 package com.xdp.so.service;
 
-import com.xdp.condition.sdk.dto.PromotionRuleDTO;
-import com.xdp.condition.sdk.dto.PromotionScore;
-import com.xdp.condition.sdk.service.PromotionRuleService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoHeaderProjection;
@@ -19,7 +14,6 @@ import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
-import com.xdp.so.model.SaleOrder;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -290,7 +284,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Validate du lieu
         validate(dto);
         // Validate du lieu TransType
-//        validateAndBindTransactionType(context, dto);
+        // validateAndBindTransactionType(context, dto);
         SoHeader entity = SoHeader.create(context, dto);
         return soHeaderRepo.save(entity);
     }
@@ -320,24 +314,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     public Stream<SoHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
         return soHeaderRepo.getByIds(context.getCompanyId(), ids);
     }
-
-    /*@Transactional
-    public void calculateTotalAmount(RequestContext context, SoHeader header, Set<Long> ignoreTransactionIds) {
-        if (ObjectUtils.isEmpty(header)) {
-            return;
-        }
-
-        Object[] result = soTransactionRepo.getTotalAndDiscount(context.getCompanyId(), header.getId(), ignoreTransactionIds);
-        BigDecimal totalAmount = (BigDecimal) result[0];
-        BigDecimal totalDiscount = (BigDecimal) result[1];
-        BigDecimal totalAmountDiscount = totalAmount.subtract(totalDiscount);
-
-        header.setTotalOrderAmount(totalAmount);
-        header.setTotalDiscountValue(totalDiscount);
-        header.setTotalAmount(totalAmountDiscount);
-
-        soHeaderRepo.save(header);
-    }*/
 
     @Transactional
     public void processSoTransactionWithWarehouse(RequestContext context, Long soHeaderId, boolean restore) {
@@ -423,7 +399,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
 
         // Xu ly ton kho
-        processSoTransactionWithWarehouse(context, rootId, true);
+        // processSoTransactionWithWarehouse(context, rootId, true);
 
         SoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(processStatus);
@@ -481,12 +457,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     private void validateRequired(Object transCode, Object salesStyle, Object currency, Object exchangeRate) {
-//        if (ObjectUtils.isEmpty(transCode)) {
-//            throw new BusinessException(ValidationCode.so_header_not_blank_trans_code);
-//        }
-//        if (ObjectUtils.isEmpty(salesStyle)) {
-//            throw new BusinessException(ValidationCode.so_header_not_blank_sales_style);
-//        }
         if (ObjectUtils.isEmpty(currency)) {
             throw new BusinessException(ValidationCode.so_header_not_blank_currency);
         }
@@ -530,4 +500,5 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         return soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
     }
+
 }

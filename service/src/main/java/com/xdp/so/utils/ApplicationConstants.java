@@ -218,8 +218,8 @@ public class ApplicationConstants extends Constants {
         SITE("MS", "MS"),
         SALE_GROUP_GJB("GJB", "GJB"),
         SALE_ORG_JB("JB", "JB"),
-        SELL("SELL", "SO-02"),
-        RETURN("RETURN", "SO-03");
+        SELL("SELL", "SI"), // Xuat kho ban hang
+        RETURN("RETURN", "SR"); // Nhap hang ban tra lai
 
         private final String value;
         private final String type;
