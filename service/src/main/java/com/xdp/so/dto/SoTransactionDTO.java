@@ -76,7 +76,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     RemainingInfoDTO remainingInfo;
 
-    private Map<String, Object> data;
+    Map<String, Object> data;
 
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
@@ -135,7 +135,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                             Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
-                            String updateBy, Long version, Integer status, Map<String,Object> data) {
+                            String updateBy, Long version, Integer status, Map<String, Object> data) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;

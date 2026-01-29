@@ -68,7 +68,7 @@ public class SoTransactionController {
             @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<SoTransactionDTO> request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soTransactionService.processSaveV2(RequestContext.of(cid, uid), soHeaderId, request));
+            return ResponseUtils.handlerSuccess(soTransactionService.processSave(RequestContext.of(cid, uid), soHeaderId, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
