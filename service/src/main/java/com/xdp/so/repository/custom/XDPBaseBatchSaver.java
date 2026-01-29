@@ -216,7 +216,7 @@ public class XDPBaseBatchSaver {
 
         log.error("---> {}.processSaveAll() ---> SQL Error: {}", label, rootMessage, e);
 
-        throw new BusinessException(ApplicationConstants.ValidationCode.data_save_error_when_save.getMsg(), rootMessage);
+        throw new BusinessException(ApplicationConstants.ValidationCode.data_error_when_save.getMsg(), rootMessage);
     }
 
     private static void handleDeleteException(SQLException e, String label) {
@@ -226,7 +226,7 @@ public class XDPBaseBatchSaver {
 
         log.error("---> {}.processDeleteBatch() ---> Error: {}", label, rootMessage, e);
 
-        throw new BusinessException(ApplicationConstants.ValidationCode.data_save_error_when_delete.getMsg(), rootMessage);
+        throw new BusinessException(ApplicationConstants.ValidationCode.data_error_when_delete.getMsg(), rootMessage);
     }
 
 }
