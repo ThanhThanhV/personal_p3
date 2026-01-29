@@ -93,6 +93,10 @@ public class ApplicationConstants extends Constants {
         daily, none, over_max_sequence
     }
 
+    public enum TransactionCode {
+        _SOT_, _DOT_
+    }
+
     @Getter
     public enum Entity {
         so_header("so_header"),

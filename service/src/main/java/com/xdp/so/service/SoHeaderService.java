@@ -41,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -296,9 +297,24 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             return Collections.emptyList();
         }
 
+        // Dieu kien tim kiem
+        Map<String, Object> filterConfig = Map.of(
+                "prodRequest.sync", false
+        );
+
+        Predicate<SoTransactionDTO> filter = byData(filterConfig);
+
+        List<SoTransactionDTO> filteredList = list.stream()
+                .filter(filter)
+                .toList();
+
+        if (ObjectUtils.isEmpty(filteredList)) {
+            return Collections.emptyList();
+        }
+
         // Bind du lieu
         Set<String> ignoreItemTypes = Set.of(ItemType.semi_finished.getValue(), ItemType.finished_goods.getValue());
-        List<SoTransactionDTO> filterList = processBindData(context, list, ignoreItemTypes);
+        List<SoTransactionDTO> filterList = processBindData(context, filteredList, ignoreItemTypes);
 
         // Gom nhom theo poHeaderCode
         Map<Long, List<SoTransactionDTO>> grouped = filterList.stream()
@@ -638,5 +654,38 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .findFirst()
                 .orElse(1.0);
     }
+
+    public Predicate<SoTransactionDTO> byData(Map<String, Object> conditions) {
+        if (ObjectUtils.isEmpty(conditions)) {
+            return dto -> true;
+        }
+
+        return dto -> {
+            Map<String, Object> data = dto.getData();
+
+            for (Map.Entry<String, Object> entry : conditions.entrySet()) {
+                String path = entry.getKey();
+                Object expected = entry.getValue();
+                Object actual = StringUtils.getValue(data, path);
+
+                if (Boolean.FALSE.equals(expected)) {
+                    // null / missing / false  => OK
+                    if (actual == null) {
+                        continue;
+                    }
+                    if (actual instanceof Boolean && !((Boolean) actual)) {
+                        continue;
+                    }
+                    return false;
+                }
+
+                if (!Objects.equals(actual, expected)) {
+                    return false;
+                }
+            }
+            return true;
+        };
+    }
+
 
 }

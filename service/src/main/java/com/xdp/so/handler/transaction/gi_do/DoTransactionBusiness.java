@@ -96,7 +96,6 @@ public class DoTransactionBusiness extends AbstractBusinessHandler<DoHeaderDTO, 
 
         DoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
-            record.setCode("PO_TRANS_" + record.getId());
             transaction = DoTransactionDTO.create(context, doHeaderDTO, record);
         } else {
             transaction.update(context, record);
