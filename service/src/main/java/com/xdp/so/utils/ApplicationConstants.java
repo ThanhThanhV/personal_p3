@@ -310,6 +310,10 @@ public class ApplicationConstants extends Constants {
         READ_GROUP
     }
 
+    public enum EventHandler {
+        ProdRequestWithSO;
+    }
+
     @Getter
     public enum KeyMapper {
         id("id"), code("code"), states("states"), isInit("isInit"), isComplete("isComplete"), to("to"), subject("subject"), content("content"), title("title"),

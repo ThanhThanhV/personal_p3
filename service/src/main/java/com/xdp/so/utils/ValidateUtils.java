@@ -70,7 +70,16 @@ public class ValidateUtils {
         }
     }
 
-    ;
+    @SuppressWarnings("unchecked")
+    public static void addMessage(Map<String, Object> result, String message) {
+        result.putIfAbsent("status", "error");
+
+        List<String> messages = (List<String>) result.computeIfAbsent(
+                "messages",
+                k -> new ArrayList<String>()
+        );
+        messages.add(message);
+    }
 
     /**
      * Kiểm tra mã (code) có hợp lệ không.

@@ -392,6 +392,20 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
+    @Query("""
+            SELECT sot
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.headerId = soh.id
+            WHERE sot.companyId = :cid
+              AND (sot.headerCode = :headerCode)
+              AND (sot.code = :transCode)
+            """)
+    Optional<SoTransaction> getSoTransaction(
+            @Param("cid") Long cid,
+            @Param("headerCode") String headerCode,
+            @Param("transCode") String transCode
+    );
+
     /*@Query("""
                 SELECT COALESCE(SUM(sot.totalAmount), 0), COALESCE(SUM(sot.discount), 0)
                 FROM SoTransaction sot
