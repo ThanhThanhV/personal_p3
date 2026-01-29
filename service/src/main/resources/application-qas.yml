@@ -143,8 +143,9 @@ cache:
 nspace:
   publish-handler:
     topic-sync:
+      listen: 'scm-so-service-sync'
       inventory:
-        so: 'scm-inv-service-sync-so-test'
+        so: 'scm-inv-service-sync-so'
   error:
     prefix: SCM-SO
   zip-expiry:

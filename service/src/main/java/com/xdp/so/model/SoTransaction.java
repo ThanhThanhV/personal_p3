@@ -95,7 +95,7 @@ public class SoTransaction extends PersistableEntity<Long> {
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
-    private Map<String, Object> data;
+    Map<String, Object> data;
 
     public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();

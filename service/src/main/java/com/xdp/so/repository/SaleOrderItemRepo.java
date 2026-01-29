@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.repository;
 
 import com.xdp.so.model.SaleOrderItem;
@@ -16,3 +17,4 @@ public interface SaleOrderItemRepo extends JpaRepository<SaleOrderItem, Long> {
 
     Optional<SaleOrderItem> findByCompanyIdAndId(Long companyId, Long id);
 }
+*/

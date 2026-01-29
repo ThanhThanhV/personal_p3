@@ -7,6 +7,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.scm_so.sdk.utils.MapUtils;
+import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import lombok.*;
@@ -76,7 +77,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     RemainingInfoDTO remainingInfo;
 
-    private Map<String, Object> data;
+    Map<String, Object> data;
 
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
@@ -135,7 +136,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                             Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
-                            String updateBy, Long version, Integer status, Map<String,Object> data) {
+                            String updateBy, Long version, Integer status, Map<String, Object> data) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -160,9 +161,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     public static SoTransactionDTO create(RequestContext context, SoHeaderDTO headerDTO, SoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
+        String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._SOT_.name() + id;
         return SoTransactionDTO.builder()
                 .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .code(code)
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 .itemId(dto.getItemId())

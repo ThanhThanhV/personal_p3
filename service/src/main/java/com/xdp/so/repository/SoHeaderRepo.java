@@ -599,6 +599,28 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+              AND soh.id IN (:ids)
+              AND soh.status = :status
+            """)
+    Stream<SoHeaderDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("status") Integer status
+    );
+
+    @Query("""
             SELECT soh
             FROM SoHeader soh
             WHERE soh.companyId = :cid

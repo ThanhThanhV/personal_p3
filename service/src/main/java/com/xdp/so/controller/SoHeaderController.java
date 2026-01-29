@@ -4,14 +4,17 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
+import com.xdp.scm_so.sdk.dto.ProdRequestDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.service.SoHeaderService;
+import com.xdp.so.service.SyncProdRequestService;
 import com.xdp.so.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.vertx.core.json.JsonObject;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -21,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -31,11 +35,13 @@ import java.util.Set;
 public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHeaderSearch> {
 
     final SoHeaderService soHeaderService;
+    final SyncProdRequestService syncProdRequestService;
 
     @Autowired
-    public SoHeaderController(SoHeaderService soHeaderService) {
+    public SoHeaderController(SoHeaderService soHeaderService, SyncProdRequestService syncProdRequestService) {
         super(soHeaderService);
         this.soHeaderService = soHeaderService;
+        this.syncProdRequestService = syncProdRequestService;
     }
 
     @PostMapping("/search")
@@ -95,6 +101,20 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(soHeaderService.getListByForInvoice(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/list-by/for-prod")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListByForProd(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody SoHeaderSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.getListByForProd(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -241,6 +261,20 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(soHeaderService.getByCodes(RequestContext.of(cid, uid), codes));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/sync/prod-request")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> syncProdRequest(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload DTO") @RequestBody ProdRequestDTO dto
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(syncProdRequestService.processSyncWithSO(RequestContext.of(cid, uid), JsonObject.mapFrom(dto)));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

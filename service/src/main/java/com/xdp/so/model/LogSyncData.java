@@ -41,7 +41,7 @@ public class LogSyncData extends PersistableEntity<Long> {
     String code;
 
     // Loai
-    @Column(name = "type", length = 15, nullable = false)
+    @Column(name = "type", length = 30, nullable = false)
     String type;
 
     // Ngay bat dau

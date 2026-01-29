@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.service;
 
 import com.xdp.condition.sdk.dto.PromotionRuleDTO;
@@ -83,3 +84,4 @@ public class SaleOrderService {
         return promotionRuleService.getByIds(context, new ArrayList<>(promotionScoreMap.keySet())).stream().peek(p->p.setScore(promotionScoreMap.get(p.getId()).getScore())).collect(Collectors.toMap(PromotionRuleDTO::getId, p->p));
     }
 }
+*/

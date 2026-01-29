@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.observer.event.listener;
 
 import com.xdp.condition.sdk.model.PromotionRule;
@@ -37,3 +38,4 @@ public class SaleOrderListener {
         }
     }
 }
+*/
