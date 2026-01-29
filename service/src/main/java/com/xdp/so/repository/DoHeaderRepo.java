@@ -513,7 +513,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("status") Integer status
     );
 
-    @Query("""
+    /*@Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
@@ -567,7 +567,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("statuses") Set<Integer> statuses
-    );
+    );*/
 
     @Query(value = """
             SELECT

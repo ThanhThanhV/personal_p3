@@ -69,7 +69,7 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
         }
     }
 
-    @PostMapping("/list/has-so")
+    /*@PostMapping("/list/has-so")
     @ActionMapping(action = ApplicationPermission.VIEW)
     protected ResponseEntity<?> getListBy(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -81,7 +81,7 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @PostMapping("/list-by/for-invoice")
     @ActionMapping(action = ApplicationPermission.VIEW)

@@ -15,7 +15,6 @@ import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
-import com.xdp.so.dto.projection.DoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
@@ -108,7 +107,7 @@ public class DoHeaderService
         return doHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
     }
 
-    @Transactional(readOnly = true)
+    /*@Transactional(readOnly = true)
     public List<DoHeaderDTO> getListHasSO(RequestContext context, DoHeaderSearch search) {
         return doHeaderRepo.getListHasSO(
                 context.getCompanyId(), context.getRequester(),
@@ -116,7 +115,7 @@ public class DoHeaderService
                 search.getCustomerCodes(), search.getFromDate(), search.getToDate(),
                 search.getStatuses()
         ).toList();
-    }
+    }*/
 
     @Override
     public List<DoHeaderDTO> export(RequestContext context, DoHeaderSearch search) {
