@@ -656,7 +656,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     .orElse(0.0);
 
             // Thong tin DO
-            DoTransactionDTO doTrans = doTransactionDTOMap.get(dto.getRefCode());
+            String doKey = StringUtils.buildMultiKey(dto.getRefHeaderCode(), dto.getRefCode());
+            DoTransactionDTO doTrans = doTransactionDTOMap.get(doKey);
             double exportQty = Optional.ofNullable(doTrans)
                     .map(DoTransactionDTO::getQuantitySummaryDTO)
                     .map(QuantitySummaryDTO::getQuantity)
