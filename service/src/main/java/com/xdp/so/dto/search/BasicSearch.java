@@ -63,6 +63,9 @@ public class BasicSearch {
     @Builder.Default
     Set<String> creators = DEFAULT_STRING_SET;
 
+    @Builder.Default
+    Set<String> refCodes = DEFAULT_STRING_SET;
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -122,6 +125,10 @@ public class BasicSearch {
 
     public void setCreators(Set<String> creators) {
         this.creators = ObjectUtils.isEmpty(creators) ? DEFAULT_STRING_SET : creators;
+    }
+
+    public void setRefCodes(Set<String> refCodes) {
+        this.refCodes = ObjectUtils.isEmpty(refCodes) ? DEFAULT_STRING_SET : refCodes;
     }
 
     public void setStatusWork(Integer statusWork) {
