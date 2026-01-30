@@ -79,6 +79,8 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
     Map<String, Object> data;
 
+    Map<String, Object> qtyInfo;
+
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
                 .map(BigDecimal::valueOf)

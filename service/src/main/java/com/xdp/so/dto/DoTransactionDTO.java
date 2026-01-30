@@ -5,6 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.projection.DoTransactionProjection;
 import com.xdp.so.utils.ApplicationConstants;
@@ -97,6 +98,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     String key;
 
     RemainingInfoDTO remainingInfo;
+
+    QuantitySummaryDTO quantitySummaryDTO;
 
     List<InfoExchangeDTO> infoExchanges;
 

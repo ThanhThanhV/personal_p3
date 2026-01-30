@@ -6,6 +6,7 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.DoTransactionDTO;
+import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.service.DoTransactionService;
 import com.xdp.so.utils.ApplicationPermission;
@@ -70,7 +71,7 @@ public class DoTransactionController {
             @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<DoTransactionDTO> request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doTransactionService.processSaveV2(RequestContext.of(cid, uid), doHeaderId, request));
+            return ResponseUtils.handlerSuccess(doTransactionService.processSave(RequestContext.of(cid, uid), doHeaderId, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -126,7 +127,8 @@ public class DoTransactionController {
     public ResponseEntity<?> getById(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id) {
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
+    ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.getById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
@@ -199,6 +201,20 @@ public class DoTransactionController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.getByHeaderCode(RequestContext.of(cid, uid), doHeaderCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/get-by/ref-code")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByRefCodes(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @Valid @RequestBody BasicSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(doTransactionService.getByRefCodes(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

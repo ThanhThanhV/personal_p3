@@ -9,12 +9,15 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
+import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
+import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.model.SoHeader;
@@ -55,6 +58,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
+
+    final DoTransactionService doTransactionService;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -291,45 +296,50 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public List<SoHeaderDTO> getListByForProd(RequestContext context, SoHeaderSearch search) {
-        List<SoTransactionDTO> list = getListBy(context, search).toList();
+        Set<String> customerCodes = ObjectUtils.isEmpty(search.getCustomerCodes()) ? Set.of("#") : search.getCustomerCodes();
+        Set<String> soHeaderCodes = ObjectUtils.isEmpty(search.getSoHeaderCodes()) ? Set.of("#") : search.getSoHeaderCodes();
 
-        if (list.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        // Dieu kien tim kiem
-        Map<String, Object> filterConfig = Map.of(
-                "prodRequest.sync", false
-        );
+        Map<String, Object> filterConfig = Map.of("prodRequest.sync", false);
 
         Predicate<SoTransactionDTO> filter = byData(filterConfig);
 
-        List<SoTransactionDTO> filteredList = list.stream()
-                .filter(filter)
-                .toList();
+        try (Stream<SoTransactionDTO> stream =
+                     soTransactionRepo.getListForProd(
+                             context.getCompanyId(),
+                             customerCodes,
+                             soHeaderCodes,
+                             search.getFromShippingDate(),
+                             search.getToShippingDate(),
+                             STATUS_APPROVED
+                     )) {
 
-        if (ObjectUtils.isEmpty(filteredList)) {
-            return Collections.emptyList();
+            List<SoTransactionDTO> filteredList = stream
+                    .filter(filter)
+                    .toList();
+
+            if (ObjectUtils.isEmpty(filteredList)) {
+                return Collections.emptyList();
+            }
+
+            // Bind du lieu
+            Set<String> ignoreItemTypes = Set.of(ItemType.semi_finished.getValue(), ItemType.finished_goods.getValue());
+            List<SoTransactionDTO> filterList = processBindData(context, filteredList, ignoreItemTypes);
+
+            // Gom nhom theo poHeaderCode
+            Map<Long, List<SoTransactionDTO>> grouped = filterList.stream()
+                    .collect(Collectors.groupingBy(
+                            SoTransactionDTO::getHeaderId,
+                            LinkedHashMap::new,
+                            Collectors.toList()
+                    ));
+
+            return soHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
+                    .peek(header -> {
+                        List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                        header.setTransactions(transactions);
+                    })
+                    .toList();
         }
-
-        // Bind du lieu
-        Set<String> ignoreItemTypes = Set.of(ItemType.semi_finished.getValue(), ItemType.finished_goods.getValue());
-        List<SoTransactionDTO> filterList = processBindData(context, filteredList, ignoreItemTypes);
-
-        // Gom nhom theo poHeaderCode
-        Map<Long, List<SoTransactionDTO>> grouped = filterList.stream()
-                .collect(Collectors.groupingBy(
-                        SoTransactionDTO::getHeaderId,
-                        LinkedHashMap::new,
-                        Collectors.toList()
-                ));
-
-        return soHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
-                .peek(header -> {
-                    List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
-                    header.setTransactions(transactions);
-                })
-                .toList();
     }
 
     @Transactional
@@ -564,12 +574,17 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             return Collections.emptyList();
         }
 
+        Set<String> codes = new HashSet<>();
         Set<Long> itemIds = new HashSet<>();
         List<InfoExchangeDTO> exchangeRequests = new ArrayList<>();
 
         for (SoTransactionDTO dto : list) {
             if (dto.getItemId() == null) {
                 continue;
+            }
+
+            if (ObjectUtils.isNotEmpty(dto.getCode())) {
+                codes.add(dto.getCode());
             }
 
             itemIds.add(dto.getItemId());
@@ -579,6 +594,15 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     .itemId(dto.getItemId())
                     .build());
         }
+
+        // Tim du lieu DO
+        BasicSearch basicSearch = BasicSearch.builder()
+                .refCodes(codes)
+                .status(STATUS_APPROVED)
+                .build();
+
+        // Map du lieu
+        Map<String, DoTransactionDTO> doTransactionDTOMap = doTransactionService.getByRefCodesAsMap(context, basicSearch);
 
         // Load items
         Map<Long, ItemDTO> itemMap = Optional.ofNullable(itemClient.getByIds(context, itemIds))
@@ -621,8 +645,36 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             List<InfoExchangeDTO> exchanges = exchangeMap.getOrDefault(key, Collections.emptyList());
             dto.setInfoExchanges(exchanges);
 
+            InfoExchangeDTO exchange = exchanges.stream()
+                    .filter(e -> Objects.equals(e.getUnit(), dto.getUnit()))
+                    .findFirst()
+                    .orElse(null);
+
+            // Ton kho
+            double inventoryQty = Optional.ofNullable(exchange)
+                    .map(InfoExchangeDTO::getAvailable)
+                    .orElse(0.0);
+
+            // Thong tin DO
+            DoTransactionDTO doTrans = doTransactionDTOMap.get(dto.getRefCode());
+            double exportQty = Optional.ofNullable(doTrans)
+                    .map(DoTransactionDTO::getQuantitySummaryDTO)
+                    .map(QuantitySummaryDTO::getQuantity)
+                    .orElse(0.0);
+
+            double soQty = Optional.ofNullable(dto.getQuantity()).orElse(0.0);
+            double prodQty = soQty - inventoryQty - exportQty;
+
+            Map<String, Object> qtyInfo = Map.of(
+                    "soQuantity", soQty,
+                    "inventoryQuantity", inventoryQty,
+                    "exportQuantity", exportQty,
+                    "prodQuantity", prodQty
+            );
+            dto.setQtyInfo(qtyInfo);
+
             // Tinh toan Rate
-            double rate = calculateRate(dto, exchanges);
+            double rate = calculateRate(dto, exchange);
             dto.setRate(rate);
             dto.setBaseQuantity(dto.getQuantity() * rate);
 
@@ -642,7 +694,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
-    private double calculateRate(SoTransactionDTO dto, List<InfoExchangeDTO> exchanges) {
+    /*private double calculateRate(SoTransactionDTO dto, List<InfoExchangeDTO> exchanges) {
         if (Objects.equals(dto.getUnit(), dto.getUnitBase()) || ObjectUtils.isEmpty(exchanges)) {
             return 1.0;
         }
@@ -653,6 +705,16 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(1.0);
+    }*/
+
+    private double calculateRate(SoTransactionDTO dto, InfoExchangeDTO exchange) {
+        if (Objects.equals(dto.getUnit(), dto.getUnitBase())) {
+            return 1.0;
+        }
+
+        return ObjectUtils.isNotEmpty(exchange) && ObjectUtils.isNotEmpty(exchange.getRate())
+                ? exchange.getRate()
+                : 1.0;
     }
 
     public Predicate<SoTransactionDTO> byData(Map<String, Object> conditions) {

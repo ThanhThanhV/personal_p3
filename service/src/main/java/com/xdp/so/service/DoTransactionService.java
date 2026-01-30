@@ -3,11 +3,13 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_inv.sdk.api.SharedInvTransactionAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -15,6 +17,7 @@ import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.projection.DoTransactionProjection;
+import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.DoHeader;
@@ -33,11 +36,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.xdp.so.utils.ApplicationConstants.*;
-import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Service
@@ -54,6 +57,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final SharedInvTransactionAPI sharedInvTransactionAPI;
 
     @Transactional(readOnly = true)
     public Page<DoTransactionDTO> search(RequestContext context, DoTransactionSearch search, Pageable pageable) {
@@ -79,7 +83,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
-    public InfoResponse processSaveV2(
+    public InfoResponse processSave(
             RequestContext context, Long headerId,
             TransactionRequest<DoTransactionDTO> request
     ) {
@@ -171,7 +175,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
     }
 
-    private void validateConfirm(
+    /*private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id, DoTransactionDTO dto
     ) {
@@ -223,7 +227,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                     ValidationCode.do_transaction_not_blank_quantity
             );
         }
-    }
+    }*/
 
     private void validate(RequestContext context, DoTransaction entity, DoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
@@ -260,7 +264,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         validateBase(dto);
     }
 
-    private void validate(DoTransactionDTO dto) {
+    /*private void validate(DoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getHeaderId())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_do_header_id);
         }
@@ -274,7 +278,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         }
 
         validateBase(dto);
-    }
+    }*/
 
     private void validateBase(DoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
@@ -292,6 +296,70 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_quantity);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoTransactionDTO> getByRefCodes(RequestContext context, BasicSearch search) {
+        if (ObjectUtils.isEmpty(search.getRefCodes())) {
+            return Collections.emptyList();
+        }
+
+        List<DoTransactionDTO> transactions =
+                doTransactionRepo
+                        .getByRefCodes(context.getCompanyId(), search.getRefCodes(), STATUS_APPROVED)
+                        .toList();
+
+        if (transactions.isEmpty()) {
+            return transactions;
+        }
+
+        // Collect refCodes 1 lan
+        Set<String> refCodes = transactions.stream()
+                .map(DoTransactionDTO::getRefCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (refCodes.isEmpty()) {
+            return transactions;
+        }
+
+        // Build search cho Inventory
+        com.xdp.scm_inv.sdk.dto.search.BasicSearch invSearch =
+                new com.xdp.scm_inv.sdk.dto.search.BasicSearch();
+        invSearch.setTransaction(InventoryType.GI.name());
+        invSearch.setRefCodes(refCodes);
+        invSearch.setStatus(STATUS_APPROVED);
+
+        Map<String, QuantitySummaryDTO> quantityMap =
+                Optional.ofNullable(
+                                sharedInvTransactionAPI.getQuantitySummary(context, invSearch)
+                        )
+                        .orElseGet(Collections::emptyList)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                QuantitySummaryDTO::getRefCode,
+                                Function.identity(),
+                                (a, b) -> a
+                        ));
+
+        // Gan du lieu
+        transactions.forEach(tx -> tx.setQuantitySummaryDTO(quantityMap.get(tx.getRefCode())));
+
+        return transactions;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, DoTransactionDTO> getByRefCodesAsMap(
+            RequestContext context,
+            BasicSearch search
+    ) {
+        return getByRefCodes(context, search)
+                .stream()
+                .collect(Collectors.toMap(
+                        tx -> StringUtils.buildMultiKey(tx.getRefHeaderCode(), tx.getRefCode()),
+                        Function.identity(),
+                        (a, b) -> a
+                ));
     }
 
     @Override

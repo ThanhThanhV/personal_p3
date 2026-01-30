@@ -275,6 +275,38 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("status") Integer status
     );
 
+    @Query("""
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.headerId = soh.id
+            WHERE sot.companyId = :cid
+              AND EXISTS (
+                  SELECT 1
+                  FROM DoTransaction dot
+                  INNER JOIN DoHeader doh ON doh.id = dot.headerId
+                  WHERE dot.companyId = :cid
+                    AND dot.refCode = sot.code
+                    AND (-1 = :status OR doh.status = :status)
+              )
+              AND ('#' IN :customerCodes OR soh.customerCode IN :customerCodes)
+              AND ('#' IN :soHeaderCodes OR soh.code IN :soHeaderCodes)
+              AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+              AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+              AND (-1 = :status OR soh.status = :status)
+            """)
+    Stream<SoTransactionDTO> getListForProd(
+            @Param("cid") Long cid,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("soHeaderCodes") Set<String> soHeaderCodes,
+            @Param("fromShippingDate") Date fromShippingDate,
+            @Param("toShippingDate") Date toShippingDate,
+            @Param("status") Integer status
+    );
+
     Optional<SoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<SoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
