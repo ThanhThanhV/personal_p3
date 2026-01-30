@@ -619,6 +619,22 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("ids") Set<Long> ids,
             @Param("status") Integer status
     );
+    
+    @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.transaction, soh.customerCode,
+                soh.contractNo, soh.currency, soh.shippingDate, soh.requester, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+              AND soh.id IN (:ids)
+              AND soh.status = :status
+            """)
+    Stream<SoHeaderDTO> getByIdsForProd(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("status") Integer status
+    );
 
     @Query("""
             SELECT soh

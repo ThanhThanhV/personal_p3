@@ -1,15 +1,12 @@
 package com.xdp.so.dto;
 
-import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.scm_so.sdk.utils.MapUtils;
+import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.utils.ApplicationConstants;
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -132,6 +129,26 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .remainingInfo(remaining)
                 .data(p.getData())
                 .build();
+    }
+
+    public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long itemId, String itemCode, String itemName,
+                            Long siteId, Long warehouseId, String unit,
+                            Double quantity, Map<String, Object> data, Integer status
+    ) {
+        this.id = id;
+        this.code = code;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.unit = unit;
+        this.quantity = quantity;
+        this.data = data;
+        this.status = status;
     }
 
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long itemId, String itemCode, String itemName,

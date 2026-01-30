@@ -3,6 +3,7 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
@@ -18,6 +19,7 @@ import com.xdp.so.dto.projection.SoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.BasicSearch;
+import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.model.SoHeader;
@@ -59,8 +61,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final SoHeaderRepo soHeaderRepo;
     final SoTransactionRepo soTransactionRepo;
 
-    final DoTransactionService doTransactionService;
-
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<SoHeader> workflowService;
@@ -69,6 +69,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final TransactionTypeSharedService transactionTypeSharedService;
 
     final ItemClient itemClient;
+
+    private DoTransactionService getDoTransactionService() {
+        return StaticContextAccessor.getBean(DoTransactionService.class);
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -333,7 +337,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                             Collectors.toList()
                     ));
 
-            return soHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
+            return soHeaderRepo.getByIdsForProd(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
                     .peek(header -> {
                         List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
                         header.setTransactions(transactions);
@@ -602,7 +606,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .build();
 
         // Map du lieu
-        Map<String, DoTransactionDTO> doTransactionDTOMap = doTransactionService.getByRefCodesAsMap(context, basicSearch);
+        Map<String, DoTransactionDTO> doTransactionDTOMap = getDoTransactionService().getByRefCodesAsMap(context, basicSearch);
 
         // Load items
         Map<Long, ItemDTO> itemMap = Optional.ofNullable(itemClient.getByIds(context, itemIds))
@@ -656,7 +660,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     .orElse(0.0);
 
             // Thong tin DO
-            String doKey = StringUtils.buildMultiKey(dto.getRefHeaderCode(), dto.getRefCode());
+            String doKey = StringUtils.buildMultiKey(dto.getHeaderCode(), dto.getCode());
             DoTransactionDTO doTrans = doTransactionDTOMap.get(doKey);
             double exportQty = Optional.ofNullable(doTrans)
                     .map(DoTransactionDTO::getQuantitySummaryDTO)

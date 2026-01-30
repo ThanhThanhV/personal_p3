@@ -277,9 +277,10 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.id, sot.code, soh.id, soh.code,
+                sot.itemId, sot.itemCode, sot.itemName,
+                sot.siteId, sot.warehouseId, sot.unit,
+                sot.quantity, sot.data, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id

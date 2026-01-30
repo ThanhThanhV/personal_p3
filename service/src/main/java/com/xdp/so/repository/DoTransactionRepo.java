@@ -471,7 +471,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
-              AND (-1 IN :refCodes OR dot.refCode IN :refCodes)
+              AND ('#' IN :refCodes OR dot.refCode IN :refCodes)
               AND doh.status = :status
             """)
     Stream<DoTransactionDTO> getByRefCodes(
