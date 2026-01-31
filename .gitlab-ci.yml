@@ -19,4 +19,4 @@ variables:
   PROD_BUILD: jdk
   PROD_APPLICATION: application-prod.yml
   KUBE_NAMESPACE: scm
-  KUBE_DEPLOYMENT: scm-so-service  
+  KUBE_DEPLOYMENT: scm-so-service 
