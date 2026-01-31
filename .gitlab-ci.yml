@@ -1,7 +1,7 @@
 include:
   - project: 'template/ci-template'
-    file: ['SpringBoot_v3.5.9.yaml']
-    ref: 'dev' # Hoặc branch/tag
+    file: ['SpringBoot_v3.yaml']
+    ref: 'prod' # Hoặc branch/tag
 variables:
   TAG: xdp-v2
   # Tên dự án  
