@@ -64,9 +64,9 @@ public class SoGroupService {
         valid(request);
         checkExists(context, request);
         SoGroup soGroup = repo.save(SoGroup.of(context, request));
-        sendMd(context, soGroup, ApplicationConstants.CMD_CREATE);
         involveService.saveAll(Involve.of(context, SoGroup.class.getSimpleName(), soGroup.getId(), request.getInvolves()));
         publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
+        sendMd(context, soGroup, ApplicationConstants.CMD_CREATE);
         return soGroup;
     }
 
@@ -76,9 +76,9 @@ public class SoGroupService {
         valid(request);
         soGroup.updateFrom(context, request);
         repo.save(soGroup);
-        sendMd(context, soGroup, ApplicationConstants.CMD_UPDATE);
         involveService.updateInvolves(context, request);
         publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
+        sendMd(context, soGroup, ApplicationConstants.CMD_UPDATE);
         return soGroup;
     }
 
