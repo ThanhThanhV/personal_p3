@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -110,3 +111,4 @@ public class SaleOrder extends PersistableEntity<Long> implements WorkflowProces
         this.description = dto.getDescription();
     }
 }
+*/

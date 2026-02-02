@@ -115,10 +115,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     (EXISTS (
                         SELECT 1
                         FROM Involve i
+                        JOIN SoGroup sg ON sg.id = i.entityId
                         WHERE i.companyId = :cid
                             AND i.entity = 'SoGroup'
-                            AND i.entityId = soh.saleGroupId
                             AND i.involveId = :uid
+                            AND i.entityId = soh.saleGroupId
+                            AND (
+                                i.role = 'admin'
+                                OR (
+                                    i.role = 'member'
+                                    AND (
+                                        (sg.permission = 'READ_ONLY' AND soh.createBy = :uid)
+                                        OR (sg.permission = 'READ_GROUP')
+                                    )
+                               )
+                            )
                         )
                     )
                     OR (soh.requester = :uid)
@@ -226,10 +237,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                       AND EXISTS (
                             SELECT 1
                             FROM scm_so_service.involve i
+                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
                                 AND i.entity = 'SoGroup'
-                                AND i.entity_id = soh.sale_group_id
                                 AND i.involve_id = :uid
+                                AND i.entity_id = soh.sale_group_id
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                            OR (sg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
                       )
                     ORDER BY soh.create_date DESC
                     """,
@@ -339,10 +361,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     (EXISTS (
                         SELECT 1
                         FROM Involve i
+                        JOIN SoGroup sg ON sg.id = i.entityId
                         WHERE i.companyId = :cid
                             AND i.entity = 'SoGroup'
-                            AND i.entityId = soh.saleGroupId
                             AND i.involveId = :uid
+                            AND i.entityId = soh.saleGroupId
+                            AND (
+                                i.role = 'admin'
+                                OR (
+                                    i.role = 'member'
+                                    AND (
+                                        (sg.permission = 'READ_ONLY' AND soh.createBy = :uid)
+                                        OR (sg.permission = 'READ_GROUP')
+                                    )
+                               )
+                            )
                         )
                     )
                     OR (soh.requester = :uid)
@@ -420,12 +453,23 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     WHERE soh.company_id = :cid
                     AND (
                         (EXISTS (
-                           SELECT 1
-                           FROM scm_so_service.involve i
-                           WHERE i.company_id = :cid
-                               AND i.entity = 'SoGroup'
-                               AND i.entity_id = soh.sale_group_id
-                               AND i.involve_id = :uid
+                            SELECT 1
+                            FROM scm_so_service.involve i
+                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                            WHERE i.company_id = :cid
+                                AND i.entity = 'SoGroup'
+                                AND i.involve_id = :uid
+                                AND i.entity_id = soh.sale_group_id
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                            OR (sg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
                            )
                        )
                        OR (soh.requester = :uid)
@@ -552,6 +596,44 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     Stream<SoHeaderDTO> getByIds(
             @Param("cid") Long cid,
             @Param("ids") Set<Long> ids
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+                soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
+                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+              AND soh.id IN (:ids)
+              AND soh.status = :status
+            """)
+    Stream<SoHeaderDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("status") Integer status
+    );
+    
+    @Query("""
+            SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+                soh.id, soh.code, soh.name, soh.transaction, soh.customerCode,
+                soh.contractNo, soh.currency, soh.shippingDate, soh.requester, soh.status
+            )
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+              AND soh.id IN (:ids)
+              AND soh.status = :status
+            """)
+    Stream<SoHeaderDTO> getByIdsForProd(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("status") Integer status
     );
 
     @Query("""

@@ -169,9 +169,10 @@ public class DoTransaction extends PersistableEntity<Long> {
 
     public static DoTransaction createByOdoo(RequestContext context, DoHeader header, DoTransactionDTO transaction) {
         Long id = SnowflakeId.getInstance().nextId();
+        String code = header.getCode() + ApplicationConstants.TransactionCode._DOT_.name() + id;
         return DoTransaction.builder()
                 .id(id)
-                .code(Optional.ofNullable(header.getCode()).orElse(String.valueOf(id)))
+                .code(code)
                 .headerId(header.getId())
                 .headerCode(header.getCode())
                 .itemId(transaction.getItemId())
@@ -197,30 +198,6 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
-
-    /*public static DoTransactionDTO create(RequestContext context, SoTransactionDTO soTransactionDTO) {
-        return DoTransactionDTO.builder()
-                .refId(soTransactionDTO.getId())
-                .refCode(soTransactionDTO.getCode())
-                .refHeaderCode(soTransactionDTO.getHeaderCode())
-                .itemId(soTransactionDTO.getItemId())
-                .itemCode(soTransactionDTO.getItemCode())
-                .itemName(soTransactionDTO.getItemName())
-                .siteId(soTransactionDTO.getSiteId())
-                .warehouseId(soTransactionDTO.getWarehouseId())
-                .unit(soTransactionDTO.getUnit())
-                .quantity(soTransactionDTO.getQuantity())
-                .unitCost(soTransactionDTO.getUnitCost())
-                .totalAmount(soTransactionDTO.getTotalAmount())
-                .key(StringUtils.buildMultiKey(soTransactionDTO.getHeaderId(), soTransactionDTO.getId()))
-                .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .status(ApplicationConstants.ENTITY_ACTIVE)
-                .build();
-    }*/
 
     public void update(RequestContext context, DoTransactionDTO dto) {
         this.setItemId(dto.getItemId());

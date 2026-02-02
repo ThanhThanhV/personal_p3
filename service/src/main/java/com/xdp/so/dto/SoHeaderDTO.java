@@ -136,6 +136,20 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
+    public SoHeaderDTO(Long id, String code, String name, String transaction, String customerCode,
+                       String contractNo, String currency, Date shippingDate, String requester, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.transaction = transaction;
+        this.customerCode = customerCode;
+        this.contractNo = contractNo;
+        this.currency = currency;
+        this.shippingDate = shippingDate;
+        this.requester = requester;
+        this.status = status;
+    }
+
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
                        String salesStyle, String transCode, String transType, String transaction, String customerCode,
                        String contractNo, String debtLimit, String applicablePrice, String currency,

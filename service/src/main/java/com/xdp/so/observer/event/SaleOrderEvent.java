@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.observer.event;
 
 import com.xdp.so.model.SaleOrder;
@@ -17,3 +18,4 @@ public class SaleOrderEvent extends ApplicationEvent {
         this.saleOrder = saleOrder;
     }
 }
+*/

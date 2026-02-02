@@ -96,4 +96,20 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
                 .collect(Collectors.joining(Symbol.HASHTAG.getValue()));
     }
 
+    @SuppressWarnings("unchecked")
+    public static Object getValue(Map<String, Object> data, String path) {
+        if (data == null || StringUtils.isBlank(path)) {
+            return null;
+        }
+
+        Object current = data;
+        for (String key : path.split("\\.")) {
+            if (!(current instanceof Map)) {
+                return null;
+            }
+            current = ((Map<String, Object>) current).get(key);
+        }
+        return current;
+    }
+
 }

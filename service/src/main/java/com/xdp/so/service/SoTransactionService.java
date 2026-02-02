@@ -89,7 +89,7 @@ public class SoTransactionService {
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
-    public InfoResponse processSaveV2(
+    public InfoResponse processSave(
             RequestContext context, Long headerId,
             TransactionRequest<SoTransactionDTO> request
     ) {

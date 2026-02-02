@@ -8,7 +8,7 @@ variables:
   PROJECT_NAME: "scm-so-service"
   # Tên module
   MODULE: service
-  #IMAGE TAG
+  #IMAGE TAG 
   DEV_TAG: 1.0.0
   QAS_TAG: 1.0.0
   #Build jdk/native
@@ -18,7 +18,5 @@ variables:
   QAS_APPLICATION: application-prod.yml
   PROD_BUILD: jdk
   PROD_APPLICATION: application-prod.yml
-
   KUBE_NAMESPACE: scm
-  KUBE_DEPLOYMENT: scm-so-service
-
+  KUBE_DEPLOYMENT: scm-so-service  

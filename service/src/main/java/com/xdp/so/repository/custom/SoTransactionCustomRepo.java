@@ -124,13 +124,13 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(21, dto.getDiscount());
         preparedStatement.setObject(22, dto.getTotalAmountDiscount());
         preparedStatement.setObject(23, dto.getDescription());
-        if(dto.getData() != null){
-            try{
+        if (dto.getData() != null) {
+            try {
                 preparedStatement.setString(24, new ObjectMapper().writeValueAsString(dto.getData()));
-            }catch (Exception e){
+            } catch (Exception e) {
                 preparedStatement.setNull(24, Types.VARCHAR);
             }
-        }else{
+        } else {
             preparedStatement.setNull(24, Types.VARCHAR);
         }
 
@@ -153,13 +153,13 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(14, dto.getDiscount());
         preparedStatement.setObject(15, dto.getTotalAmountDiscount());
         preparedStatement.setObject(16, dto.getDescription());
-        if(dto.getData() != null){
-            try{
+        if (dto.getData() != null) {
+            try {
                 preparedStatement.setString(17, new ObjectMapper().writeValueAsString(dto.getData()));
-            }catch (Exception e){
+            } catch (Exception e) {
                 preparedStatement.setNull(17, Types.VARCHAR);
             }
-        }else{
+        } else {
             preparedStatement.setNull(17, Types.VARCHAR);
         }
         preparedStatement.setObject(18, context.getCompanyId());

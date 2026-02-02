@@ -5,8 +5,10 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
-import com.xdp.so.dto.projection.DoTransactionProjection;
+import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
+import com.xdp.so.dto.projection.DoTransactionProjection;
+import com.xdp.so.utils.ApplicationConstants;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -96,6 +98,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     String key;
 
     RemainingInfoDTO remainingInfo;
+
+    QuantitySummaryDTO quantitySummaryDTO;
 
     List<InfoExchangeDTO> infoExchanges;
 
@@ -193,9 +197,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     public static DoTransactionDTO create(RequestContext context, DoHeaderDTO headerDTO, DoTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
+        String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._DOT_.name() + id;
         return DoTransactionDTO.builder()
                 .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .code(code)
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 .refId(dto.getRefId())

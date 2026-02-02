@@ -91,9 +91,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                         soh.sale_group_id IN (
                                             SELECT i.entity_id
                                             FROM scm_so_service.involve i
+                                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                                             WHERE i.company_id = :cid
-                                              AND i.entity = 'SoGroup'
-                                              AND i.involve_id = :uid
+                                                AND i.entity = 'SoGroup'
+                                                AND i.involve_id = :uid
+                                                AND (
+                                                    i.role = 'admin'
+                                                    OR (
+                                                        i.role = 'member'
+                                                        AND (
+                                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                                            OR (sg.permission = 'READ_GROUP')
+                                                        )
+                                                   )
+                                                )
                                         )
                                         OR doh.create_by = :uid
                                   )
@@ -105,10 +116,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             FROM scm_so_service.involve i
                             JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
-                              AND i.involve_id = :uid
-                              AND i.entity = 'SoGroup'
-                              AND doh.sale_group_id = sg.id
-                              AND doh.sale_org_id = ANY (sg.orgs)
+                                AND i.involve_id = :uid
+                                AND i.entity = 'SoGroup'
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (sg.permission = 'READ_ONLY' AND (doh.create_by = :uid OR doh.create_by = 'system'))
+                                            OR (sg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
+                                AND doh.sale_group_id = sg.id
+                                AND doh.sale_org_id = ANY (sg.orgs)
                         )
                     )
                     OR doh.create_by = :uid
@@ -325,9 +346,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                         soh.sale_group_id IN (
                                             SELECT i.entity_id
                                             FROM scm_so_service.involve i
+                                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                                             WHERE i.company_id = :cid
-                                              AND i.entity = 'SoGroup'
-                                              AND i.involve_id = :uid
+                                                AND i.entity = 'SoGroup'
+                                                AND i.involve_id = :uid
+                                                AND (
+                                                    i.role = 'admin'
+                                                    OR (
+                                                        i.role = 'member'
+                                                        AND (
+                                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                                            OR (sg.permission = 'READ_GROUP')
+                                                        )
+                                                   )
+                                                )
                                         )
                                         OR doh.create_by = :uid
                                   )
@@ -339,10 +371,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             FROM scm_so_service.involve i
                             JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
-                              AND i.involve_id = :uid
-                              AND i.entity = 'SoGroup'
-                              AND doh.sale_group_id = sg.id
-                              AND doh.sale_org_id = ANY (sg.orgs)
+                                AND i.involve_id = :uid
+                                AND i.entity = 'SoGroup'
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (sg.permission = 'READ_ONLY' AND (doh.create_by = :uid OR doh.create_by = 'system'))
+                                            OR (sg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
+                                AND doh.sale_group_id = sg.id
+                                AND doh.sale_org_id = ANY (sg.orgs)
                         )
                     )
                     OR doh.create_by = :uid
@@ -471,7 +513,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("status") Integer status
     );
 
-    @Query("""
+    /*@Query("""
             SELECT NEW com.xdp.so.dto.DoHeaderDTO(
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
@@ -525,7 +567,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("statuses") Set<Integer> statuses
-    );
+    );*/
 
     @Query(value = """
             SELECT
@@ -576,9 +618,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                         soh.sale_group_id IN (
                                             SELECT i.entity_id
                                             FROM scm_so_service.involve i
+                                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                                             WHERE i.company_id = :cid
-                                              AND i.entity = 'SoGroup'
-                                              AND i.involve_id = :uid
+                                                AND i.entity = 'SoGroup'
+                                                AND i.involve_id = :uid
+                                                AND (
+                                                    i.role = 'admin'
+                                                    OR (
+                                                        i.role = 'member'
+                                                        AND (
+                                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                                            OR (sg.permission = 'READ_GROUP')
+                                                        )
+                                                   )
+                                                )
                                         )
                                         OR doh.create_by = :uid
                                   )
@@ -590,10 +643,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             FROM scm_so_service.involve i
                             JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
-                              AND i.involve_id = :uid
-                              AND i.entity = 'SoGroup'
-                              AND doh.sale_group_id = sg.id
-                              AND doh.sale_org_id = ANY (sg.orgs)
+                                AND i.involve_id = :uid
+                                AND i.entity = 'SoGroup'
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (sg.permission = 'READ_ONLY' AND (doh.create_by = :uid OR doh.create_by = 'system'))
+                                            OR (sg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
+                                AND doh.sale_group_id = sg.id
+                                AND doh.sale_org_id = ANY (sg.orgs)
                         )
                     )
                     OR doh.create_by = :uid
