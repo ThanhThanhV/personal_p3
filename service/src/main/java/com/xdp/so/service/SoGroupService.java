@@ -76,7 +76,7 @@ public class SoGroupService {
         valid(request);
         soGroup.updateFrom(context, request);
         repo.save(soGroup);
-        sendMd(context, soGroup, ApplicationConstants.CMD_CREATE);
+        sendMd(context, soGroup, ApplicationConstants.CMD_UPDATE);
         involveService.updateInvolves(context, request);
         publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
         return soGroup;
