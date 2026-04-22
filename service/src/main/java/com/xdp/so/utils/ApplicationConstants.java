@@ -319,6 +319,52 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum ReservationPolicy {
+        AUTO("AUTO"), // Giu ngay
+        NONE("NONE"), // Khong giu
+        MANUAL("MANUAL"); // Giu sau
+
+        private final String value;
+
+        ReservationPolicy(String value) {
+            this.value = value;
+        }
+
+        public static ReservationPolicy fromValue(String value) {
+            for (ReservationPolicy reservationPolicy : ReservationPolicy.values()) {
+                if (reservationPolicy.getValue().equalsIgnoreCase(value)) {
+                    return reservationPolicy;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Reservation Policy cho giá trị: " + value);
+        }
+    }
+
+    @Getter
+    public enum MODULE_ID {
+        GL(1L),
+        AR(2L),
+        INV(3L),
+        FA(4L),
+        AP(5L),
+        ALL(6L),
+        PO(7L),
+        POR(-7L),
+        SO(8L),
+        DOR(-8L);
+
+        private final Long value;
+
+        MODULE_ID(Long v) {
+            this.value = v;
+        }
+
+        public Long v() {
+            return this.value;
+        }
+    }
+
+    @Getter
     public enum KeyMapper {
         id("id"), code("code"), states("states"), isInit("isInit"), isComplete("isComplete"), to("to"), subject("subject"), content("content"), title("title"),
         from("from"), cid("cid"), application("application"), refId("refId"), refType("refType"), web("web"), email("email"), status("status"), type("type"),

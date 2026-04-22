@@ -110,7 +110,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                         /* 1) Lấy toàn bộ ref_id của header hiện tại */
                         base_ref AS MATERIALIZED (
                             SELECT DISTINCT ref_id
-                            FROM scm_so_service.do_transaction
+                            FROM {h-schema}do_transaction
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
@@ -120,8 +120,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                             SELECT 
                                 dot.ref_id,
                                 SUM(dot.quantity) AS total_draft
-                            FROM scm_so_service.do_transaction dot
-                            JOIN scm_so_service.do_header doh 
+                            FROM {h-schema}do_transaction dot
+                            JOIN {h-schema}do_header doh 
                                 ON doh.id = dot.header_id
                             WHERE doh.status = 5
                               AND EXISTS (
@@ -138,8 +138,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                                 dot.ref_id,
                                 dot.header_id,
                                 SUM(dot.quantity) AS draft_qty
-                            FROM scm_so_service.do_transaction dot
-                            JOIN scm_so_service.do_header doh 
+                            FROM {h-schema}do_transaction dot
+                            JOIN {h-schema}do_header doh 
                                 ON doh.id = dot.header_id
                             WHERE doh.status = 5
                               AND dot.header_id = :headerId
@@ -156,7 +156,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                             SELECT 
                                 ru.source_trans_id AS ref_id,
                                 SUM(ru.quantity) AS total_used
-                            FROM scm_so_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'SO'
                               AND ru.target_type = 'DO'
                               AND EXISTS (
@@ -173,7 +173,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                                 ru.source_trans_id AS ref_id,
                                 ru.target_trans_id AS dot_id,
                                 SUM(ru.quantity) AS used_qty
-                            FROM scm_so_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'SO'
                               AND ru.target_type = 'DO'
                               AND EXISTS (
@@ -189,7 +189,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                             SELECT 
                                 sot.id AS ref_id,
                                 SUM(sot.quantity) AS total_quantity
-                            FROM scm_so_service.so_transaction sot
+                            FROM {h-schema}so_transaction sot
                             WHERE EXISTS (
                                     SELECT 1
                                     FROM base_ref br
@@ -262,7 +262,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                             0
                         ) AS otherUsedQuantity
 
-                    FROM scm_so_service.do_transaction dot
+                    FROM {h-schema}do_transaction dot
                     LEFT JOIN so_total so 
                         ON so.ref_id = dot.ref_id
                     LEFT JOIN draft_total d_t 

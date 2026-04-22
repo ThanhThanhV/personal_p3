@@ -2,17 +2,16 @@ package com.xdp.so.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
+import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Setter
 @Getter
@@ -135,6 +134,14 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
+
+    public Map<String, Object> getConfigs() {
+        if (ObjectUtils.isEmpty(configs)) {
+            configs = new HashMap<>();
+            configs.put("policy", ApplicationConstants.ReservationPolicy.AUTO.getValue());
+        }
+        return configs;
+    }
 
     public SoHeaderDTO(Long id, String code, String name, String transaction, String customerCode,
                        String contractNo, String currency, Date shippingDate, String requester, Integer status) {
