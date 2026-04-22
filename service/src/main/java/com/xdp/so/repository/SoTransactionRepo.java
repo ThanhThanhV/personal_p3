@@ -50,7 +50,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     /* === 1) Lấy danh sách SO liên quan === */
                     base_so AS MATERIALIZED (
                         SELECT id
-                        FROM scm_so_service.so_transaction sot
+                        FROM {h-schema}so_transaction sot
                         WHERE sot.company_id = :cid
                           AND sot.header_id = :headerId
                           AND (:itemId = -1 OR sot.item_id = :itemId)
@@ -64,7 +64,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         SELECT 
                             sot.id AS ref_id,
                             SUM(sot.quantity) AS total_quantity
-                        FROM scm_so_service.so_transaction sot
+                        FROM {h-schema}so_transaction sot
                         WHERE sot.id IN (SELECT id FROM base_so)
                         GROUP BY sot.id
                     ),
@@ -74,8 +74,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         SELECT 
                             dot.ref_id AS ref_id,
                             SUM(dot.quantity) AS total_draft
-                        FROM scm_so_service.do_transaction dot
-                        JOIN scm_so_service.do_header doh 
+                        FROM {h-schema}do_transaction dot
+                        JOIN {h-schema}do_header doh 
                             ON doh.id = dot.header_id
                         WHERE doh.status = 5
                           AND dot.ref_id IN (SELECT id FROM base_so)
@@ -87,8 +87,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         SELECT 
                             dot.ref_id AS ref_id,
                             SUM(dot.quantity) AS other_draft
-                        FROM scm_so_service.do_transaction dot
-                        JOIN scm_so_service.do_header doh 
+                        FROM {h-schema}do_transaction dot
+                        JOIN {h-schema}do_header doh 
                             ON doh.id = dot.header_id
                         WHERE doh.status = 5
                           AND dot.ref_id IN (SELECT id FROM base_so)
@@ -101,7 +101,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
-                        FROM scm_so_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'SO'
                           AND ru.target_type = 'DO'
                           AND ru.source_trans_id IN (SELECT id FROM base_so)
@@ -113,12 +113,12 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
-                        FROM scm_so_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'SO'
                           AND ru.target_type = 'DO'
                           AND ru.source_trans_id IN (SELECT id FROM base_so)
                           AND ru.target_trans_id NOT IN (
-                              SELECT id FROM scm_so_service.do_transaction
+                              SELECT id FROM {h-schema}do_transaction
                               WHERE header_id = :headerId
                           )
                         GROUP BY ru.source_trans_id
@@ -169,7 +169,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         - COALESCE(u_t.total_used, 0)
                             AS remainingQuantity
 
-                    FROM scm_so_service.so_transaction sot
+                    FROM {h-schema}so_transaction sot
                     LEFT JOIN po_total p_t ON p_t.ref_id = sot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = sot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = sot.id
@@ -192,7 +192,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     """,
             countQuery = """
                     SELECT COUNT(*)
-                    FROM scm_so_service.so_transaction sot
+                    FROM {h-schema}so_transaction sot
                     WHERE sot.company_id = :cid
                       AND sot.header_id = :headerId
                       AND (:itemId = -1 OR sot.item_id = :itemId)

@@ -57,7 +57,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.update_by                   AS updateBy,
                 doh.version                     AS version,
                 doh.status                      AS status
-            FROM scm_so_service.do_header doh
+            FROM {h-schema}do_header doh
             WHERE doh.company_id = :cid
               AND (
                     LOWER(
@@ -81,17 +81,17 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
               AND (
                     doh.id IN (
                         SELECT dot.header_id
-                        FROM scm_so_service.do_transaction dot
+                        FROM {h-schema}do_transaction dot
                         WHERE dot.company_id = :cid
                           AND dot.ref_header_code IN (
                                 SELECT soh.code
-                                FROM scm_so_service.so_header soh
+                                FROM {h-schema}so_header soh
                                 WHERE soh.company_id = :cid
                                   AND (
                                         soh.sale_group_id IN (
                                             SELECT i.entity_id
-                                            FROM scm_so_service.involve i
-                                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                                            FROM {h-schema}involve i
+                                            JOIN {h-schema}so_group sg ON sg.id = i.entity_id
                                             WHERE i.company_id = :cid
                                                 AND i.entity = 'SoGroup'
                                                 AND i.involve_id = :uid
@@ -113,8 +113,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR (doh.transaction = 'ODOO' 
                         AND EXISTS (
                             SELECT 1
-                            FROM scm_so_service.involve i
-                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                            FROM {h-schema}involve i
+                            JOIN {h-schema}so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
                                 AND i.involve_id = :uid
                                 AND i.entity = 'SoGroup'
@@ -136,8 +136,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR doh.requester = :uid
                     OR EXISTS (
                         SELECT 1
-                        FROM scm_so_service.workflow_activity wa
-                        JOIN scm_so_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                        FROM {h-schema}workflow_activity wa
+                        JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
                         WHERE wa.company_id = :cid
                           AND wa.workflow_process_instance_id = doh.process_instance_id
                           AND wt.responsible_id = :uid
@@ -312,7 +312,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.update_by                   AS updateBy,
                 doh.version                     AS version,
                 doh.status                      AS status
-            FROM scm_so_service.do_header doh
+            FROM {h-schema}do_header doh
             WHERE doh.company_id = :cid
               AND (
                     LOWER(
@@ -336,17 +336,17 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
               AND (
                     doh.id IN (
                         SELECT dot.header_id
-                        FROM scm_so_service.do_transaction dot
+                        FROM {h-schema}do_transaction dot
                         WHERE dot.company_id = :cid
                           AND dot.ref_header_code IN (
                                 SELECT soh.code
-                                FROM scm_so_service.so_header soh
+                                FROM {h-schema}so_header soh
                                 WHERE soh.company_id = :cid
                                   AND (
                                         soh.sale_group_id IN (
                                             SELECT i.entity_id
-                                            FROM scm_so_service.involve i
-                                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                                            FROM {h-schema}involve i
+                                            JOIN {h-schema}so_group sg ON sg.id = i.entity_id
                                             WHERE i.company_id = :cid
                                                 AND i.entity = 'SoGroup'
                                                 AND i.involve_id = :uid
@@ -368,8 +368,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR (doh.transaction = 'ODOO' 
                         AND EXISTS (
                             SELECT 1
-                            FROM scm_so_service.involve i
-                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                            FROM {h-schema}involve i
+                            JOIN {h-schema}so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
                                 AND i.involve_id = :uid
                                 AND i.entity = 'SoGroup'
@@ -391,8 +391,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR doh.requester = :uid
                     OR EXISTS (
                         SELECT 1
-                        FROM scm_so_service.workflow_activity wa
-                        JOIN scm_so_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                        FROM {h-schema}workflow_activity wa
+                        JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
                         WHERE wa.company_id = :cid
                           AND wa.workflow_process_instance_id = doh.process_instance_id
                           AND wt.responsible_id = :uid
@@ -576,8 +576,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 SUM(
                     CASE WHEN EXISTS (
                         SELECT 1
-                        FROM scm_so_service.workflow_activity wa
-                        JOIN scm_so_service.workflow_task wt
+                        FROM {h-schema}workflow_activity wa
+                        JOIN {h-schema}workflow_task wt
                           ON wt.workflow_activity_id = wa.id
                         WHERE wa.company_id = :cid
                           AND wa.workflow_process_instance_id = doh.process_instance_id
@@ -589,8 +589,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 SUM(
                     CASE WHEN EXISTS (
                         SELECT 1
-                        FROM scm_so_service.workflow_activity wa
-                        JOIN scm_so_service.workflow_task wt
+                        FROM {h-schema}workflow_activity wa
+                        JOIN {h-schema}workflow_task wt
                           ON wt.workflow_activity_id = wa.id
                         WHERE wa.company_id = :cid
                           AND wa.workflow_process_instance_id = doh.process_instance_id
@@ -603,22 +603,22 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     CASE WHEN doh.create_by = :uid THEN 1 ELSE 0 END
                 ) AS countRequest
 
-            FROM scm_so_service.do_header doh
+            FROM {h-schema}do_header doh
             WHERE doh.company_id = :cid
               AND (
                     doh.id IN (
                         SELECT dot.header_id
-                        FROM scm_so_service.do_transaction dot
+                        FROM {h-schema}do_transaction dot
                         WHERE dot.company_id = :cid
                           AND dot.ref_header_code IN (
                                 SELECT soh.code
-                                FROM scm_so_service.so_header soh
+                                FROM {h-schema}so_header soh
                                 WHERE soh.company_id = :cid
                                   AND (
                                         soh.sale_group_id IN (
                                             SELECT i.entity_id
-                                            FROM scm_so_service.involve i
-                                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                                            FROM {h-schema}involve i
+                                            JOIN {h-schema}so_group sg ON sg.id = i.entity_id
                                             WHERE i.company_id = :cid
                                                 AND i.entity = 'SoGroup'
                                                 AND i.involve_id = :uid
@@ -640,8 +640,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR (doh.transaction = 'ODOO' 
                         AND EXISTS (
                             SELECT 1
-                            FROM scm_so_service.involve i
-                            JOIN scm_so_service.so_group sg ON sg.id = i.entity_id
+                            FROM {h-schema}involve i
+                            JOIN {h-schema}so_group sg ON sg.id = i.entity_id
                             WHERE i.company_id = :cid
                                 AND i.involve_id = :uid
                                 AND i.entity = 'SoGroup'
@@ -663,8 +663,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR doh.requester = :uid
                     OR EXISTS (
                         SELECT 1
-                        FROM scm_so_service.workflow_activity wa
-                        JOIN scm_so_service.workflow_task wt
+                        FROM {h-schema}workflow_activity wa
+                        JOIN {h-schema}workflow_task wt
                           ON wt.workflow_activity_id = wa.id
                         WHERE wa.company_id = :cid
                           AND wa.workflow_process_instance_id = doh.process_instance_id

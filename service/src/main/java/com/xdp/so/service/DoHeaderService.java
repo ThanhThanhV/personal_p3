@@ -3,11 +3,13 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseReservationAPI;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
@@ -36,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -64,11 +67,13 @@ public class DoHeaderService
     final SoGroupRepo soGroupRepo;
     final SaleOrgRepo saleOrgRepo;
 
+    final LogSyncDataService logSyncDataService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<DoHeader> workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final SharedItemWarehouseReservationAPI sharedItemWarehouseReservationAPI;
     final SharedItemAPI sharedItemAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
     final MasterDataService masterDataService;
@@ -300,6 +305,10 @@ public class DoHeaderService
         // Validate du lieu TransType
         validateAndBindTransactionType(context, dto);
         DoHeader entity = DoHeader.create(context, dto);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.SO, entity.getDocumentDate());
+
         return doHeaderRepo.save(entity);
     }
 
@@ -501,6 +510,10 @@ public class DoHeaderService
         DoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.SO, entity.getDocumentDate());
+
         return doHeaderRepo.save(entity);
     }
 
@@ -537,6 +550,42 @@ public class DoHeaderService
     }*/
 
     @Transactional
+    public void processDoTransactionWithWarehouse(
+            RequestContext context,
+            DoHeader entity,
+            List<DoTransactionDTO> DTOs,
+            boolean cancel
+    ) {
+        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(entity)) {
+            return;
+        }
+
+        List<BaseTransactionDTO> baseDTOs = DTOs.stream()
+                .map(t -> {
+                    BaseTransactionDTO baseDTO = new BaseTransactionDTO();
+                    baseDTO.setHeaderCode(entity.getCode());
+                    baseDTO.setHeaderId(entity.getId());
+                    baseDTO.setId(t.getId());
+                    baseDTO.setCode(t.getCode());
+                    baseDTO.setRefHeaderCode(t.getRefHeaderCode());
+                    baseDTO.setRefId(t.getRefId());
+                    baseDTO.setRefCode(t.getRefCode());
+                    baseDTO.setItemId(t.getItemId());
+                    baseDTO.setSiteId(t.getSiteId());
+                    baseDTO.setWarehouseId(t.getWarehouseId());
+                    baseDTO.setQuantity(t.getQuantity());
+                    baseDTO.setUnit(t.getUnit());
+                    return baseDTO;
+                })
+                .toList();
+        if (cancel) {
+            sharedItemWarehouseReservationAPI.processCancelDO(context, baseDTOs);
+        } else {
+            sharedItemWarehouseReservationAPI.processDO(context, baseDTOs);
+        }
+    }
+
+    @Transactional
     public DoHeader startRequest(RequestContext context, Long id) {
         // Lay entity
         DoHeader entity = doHeaderRepo
@@ -545,7 +594,15 @@ public class DoHeaderService
 
         // Validate
         ValidateUtils.validateStatus(entity.getStatus());
-        validateHasTransaction(context, id);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.SO, entity.getDocumentDate());
+
+        // Giao dich
+        List<DoTransactionDTO> transactionDTOs = doTransactionRepo.getByHeaderId(context.getCompanyId(), id).toList();
+        if (ObjectUtils.isEmpty(transactionDTOs)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
+        }
 
         // Kiem tra cau hinh quy trinh
         String entityName = StringUtils.toEntityName(DoHeader.class);
@@ -554,7 +611,9 @@ public class DoHeaderService
         log.info("---> DoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
-        boolean hasError = false;
+        boolean hasErrorRefUsage = true;
+        boolean hasErrorWarehouse = true;
+        boolean hasErrorWorkflow = true;
 
         try {
             // SAVE RefUsage (commit ngay ---> Vi dung connection jdbc)
@@ -562,6 +621,11 @@ public class DoHeaderService
                     context, entity.getTransType(), entity.getCode(), entity.getId(),
                     BaseRefUsageService.ActionType.SAVE, false
             );
+            hasErrorRefUsage = false;
+
+            // Xu ly ton kho
+            processDoTransactionWithWarehouse(context, entity, transactionDTOs, false);
+            hasErrorWarehouse = false;
 
             // Gui Workflow (Co the fail)
             DoHeader result = workflowService.startRequest(
@@ -574,6 +638,7 @@ public class DoHeaderService
                     entity.getName(),
                     context.getLocale()
             );
+            hasErrorWorkflow = false;
 
             // Update status
             result.setStatus(ApplicationConstants.STATUS_PENDING);
@@ -581,11 +646,10 @@ public class DoHeaderService
             entity = result;
 
         } catch (Exception ex) {
-            hasError = true;
             log.error("---> DoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         } finally {
-            if (hasError) {
+            if (hasErrorRefUsage) {
                 // Rollback RefUsage
                 try {
                     handleRefUsage(
@@ -595,6 +659,17 @@ public class DoHeaderService
                 } catch (Exception exRef) {
                     log.error("---> Rollback RefUsage ---> FAILED: {}", exRef.getMessage(), exRef);
                 }
+            }
+            if (hasErrorWarehouse) {
+                // Rollback Warehouse
+                try {
+                    processDoTransactionWithWarehouse(context, entity, transactionDTOs, true);
+                } catch (Exception exWare) {
+                    log.error("---> Rollback Item Warehouse ---> FAILED: {}", exWare.getMessage(), exWare);
+                }
+            }
+            if (hasErrorWorkflow) {
+                log.error("---> Error Start Request --->");
             }
         }
 
@@ -609,24 +684,41 @@ public class DoHeaderService
         // Validate trang thai
         ValidateUtils.validateStatusCancel(processStatus);
 
-        DoHeader rootEntity = doHeaderRepo
+        // Lay entity
+        DoHeader entity = doHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeader.class, rootId));
 
-        if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            rootEntity.setStatus(processStatus);
-            doHeaderRepo.save(rootEntity);
-            return rootEntity;
+        Integer prevStatus = entity.getStatus();
+
+        try {
+            // Neu NEW → update truc tiep khong can qua workflow
+            if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
+                entity.setStatus(processStatus);
+                doHeaderRepo.save(entity);
+                return entity;
+            }
+
+            // Xu ly huy du lieu so luong tham chieu
+            handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), ActionType.CANCEL, false);
+
+            // Workflow cancel
+            DoHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+            result.setStatus(processStatus);
+            doHeaderRepo.save(result);
+
+            // Huy bo giu trong kho
+            List<DoTransactionDTO> DTOs = doTransactionRepo.getByHeaderId(context.getCompanyId(), rootId).toList();
+            if (ObjectUtils.isNotEmpty(DTOs)) {
+                // Xu ly ton kho
+                processDoTransactionWithWarehouse(context, result, DTOs, true);
+            }
+
+            return result;
+        } catch (Exception e) {
+            log.error("---> DoHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException(e);
         }
-
-        // Xu ly huy du lieu
-        handleRefUsage(context, rootEntity.getTransType(), rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
-
-        DoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
-        result.setStatus(processStatus);
-        doHeaderRepo.save(result);
-
-        return result;
     }
 
     @Transactional
@@ -637,19 +729,93 @@ public class DoHeaderService
 
         ValidateUtils.validateInput(rootId, processInstanceId);
 
-        // Lay entity
         DoHeader entity = doHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeader.class, rootId));
 
-        Integer prevStatus = entity.getStatus();
+        Integer previousStatus = entity.getStatus();
 
-        entity.setStatus(status);
-        if (ObjectUtils.isEmpty(state)) {
-            entity.setState(state);
+        try {
+            supportService.checkIsOpenPeriod(
+                    context,
+                    ApplicationConstants.MODULE_ID.SO,
+                    entity.getDocumentDate()
+            );
+
+            entity.setStatus(status);
+            if (ObjectUtils.isNotEmpty(state)) {
+                entity.setState(state);
+            }
+
+            if (shouldSyncInventory(entity, status)) {
+                boolean syncSuccess = syncInventoryWithLog(context, entity);
+
+                if (!syncSuccess) {
+                    log.error("---> DoHeaderService.finishRequest() ---> Error rollback status: {}", previousStatus);
+                    entity.setStatus(previousStatus);
+                }
+            }
+
+            doHeaderRepo.save(entity);
+
+        } catch (Exception e) {
+            log.error("---> DoHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException(e);
         }
+    }
 
-        doHeaderRepo.save(entity);
+    private boolean shouldSyncInventory(DoHeader entity, Integer status) {
+        boolean approved = CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED);
+        boolean ignoreType = Objects.equals(ODOO.VALUE_ODOO.getValue(), entity.getTransType());
+        return approved && !ignoreType;
+    }
+
+    @Transactional
+    public boolean syncInventoryWithLog(RequestContext context, DoHeader entity) {
+        Date start = new Date();
+        String method = "DoHeaderService ---> finishRequest() ---> Type: " + entity.getType();
+
+        LogSyncData logSyncData = LogSyncData.of(
+                context,
+                entity.getCode(),
+                method,
+                entity.getType(),
+                ApplicationConstants.LogSyncDataStatus.INIT.name()
+        );
+
+        boolean success = false;
+
+        try {
+            log.info("---> DoHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}",
+                    entity.getCode(), entity.getTransType());
+
+            syncInventory(context, entity.getId(), true);
+            success = true;
+            return true;
+
+        } catch (Exception e) {
+            logSyncData.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+            logSyncData.setState(ApplicationConstants.LogSyncDataStatus.ERROR.name());
+            logSyncData.setMessageError(e.getMessage());
+            logSyncData.setStackTrace(ExceptionUtils.getStackTrace(e));
+
+            log.error("---> DoHeaderService.finishRequest() ---> Exception: {}", e.getMessage(), e);
+            return false;
+
+        } finally {
+            Date end = new Date();
+
+            logSyncData.setEndDate(end);
+            logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+            logSyncData.setModifiedDate(end);
+            logSyncData.setUpdateBy(context.getRequester());
+
+            if (success) {
+                logSyncData.setState(ApplicationConstants.LogSyncDataStatus.SUCCESS.name());
+            }
+
+            logSyncDataService.saveLog(logSyncData);
+        }
     }
 
     @Transactional(readOnly = true)

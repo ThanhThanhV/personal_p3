@@ -3,12 +3,34 @@ package com.xdp.scm_so.sdk.utils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.utils.Constants;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Matcher;
 
 public class MapUtils extends com.xdp.lib.utils.MapUtils {
+
+    public static Map<String, Object> mergeData(Map<String, Object> existingData, Map<String, Object> newData) {
+        if (ObjectUtils.isEmpty(newData)) {
+            return existingData;
+        }
+
+        if (ObjectUtils.isEmpty(existingData)) {
+            existingData = new HashMap<>();
+        }
+
+        for (Map.Entry<String, Object> entry : newData.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            Object oldValue = existingData.get(key);
+            if (!Objects.equals(oldValue, value)) {
+                existingData.put(key, value);
+            }
+        }
+
+        return existingData;
+    }
 
     public static Double safe(Double d) {
         return d == null ? 0D : d;
@@ -68,7 +90,6 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         });
     }
 
-    
 
     public static BigDecimal getBigDecimal(Map<?, ?> obj, String key) {
         if (obj == null || key == null) {
@@ -122,7 +143,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
             return Collections.emptyList();
         }
         try {
-            return mapper.readValue(jsonStr, new TypeReference<>() {});
+            return mapper.readValue(jsonStr, new TypeReference<>() {
+            });
         } catch (Exception e) {
             throw new RuntimeException("Lỗi parse JSON: " + jsonStr, e);
         }
