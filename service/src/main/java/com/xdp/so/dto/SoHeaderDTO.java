@@ -138,7 +138,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     public Map<String, Object> getConfigs() {
         if (ObjectUtils.isEmpty(configs)) {
             configs = new HashMap<>();
-            configs.put("policy", ApplicationConstants.ReservationPolicy.AUTO.getValue());
+            configs.put("policy", ApplicationConstants.AllocationPolicy.AUTO.getValue());
         }
         return configs;
     }
