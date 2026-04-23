@@ -9,7 +9,7 @@ import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.api.SharedItemWarehouseReservationAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
@@ -73,7 +73,7 @@ public class DoHeaderService
     final WorkflowService<DoHeader> workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    final SharedItemWarehouseReservationAPI sharedItemWarehouseReservationAPI;
+    final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
     final SharedItemAPI sharedItemAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
     final MasterDataService masterDataService;
@@ -579,9 +579,9 @@ public class DoHeaderService
                 })
                 .toList();
         if (cancel) {
-            sharedItemWarehouseReservationAPI.processCancelDO(context, baseDTOs);
+            sharedItemWarehouseAllocationAPI.processCancelDO(context, baseDTOs);
         } else {
-            sharedItemWarehouseReservationAPI.processDO(context, baseDTOs);
+            sharedItemWarehouseAllocationAPI.processDO(context, baseDTOs);
         }
     }
 

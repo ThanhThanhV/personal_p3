@@ -319,24 +319,24 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
-    public enum ReservationPolicy {
+    public enum AllocationPolicy {
         AUTO("AUTO"), // Giu ngay
         NONE("NONE"), // Khong giu
         MANUAL("MANUAL"); // Giu sau
 
         private final String value;
 
-        ReservationPolicy(String value) {
+        AllocationPolicy(String value) {
             this.value = value;
         }
 
-        public static ReservationPolicy fromValue(String value) {
-            for (ReservationPolicy reservationPolicy : ReservationPolicy.values()) {
+        public static AllocationPolicy fromValue(String value) {
+            for (AllocationPolicy reservationPolicy : AllocationPolicy.values()) {
                 if (reservationPolicy.getValue().equalsIgnoreCase(value)) {
                     return reservationPolicy;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Reservation Policy cho giá trị: " + value);
+            throw new IllegalArgumentException("Không tìm thấy Allocation Policy cho giá trị: " + value);
         }
     }
 

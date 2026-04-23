@@ -7,7 +7,7 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.api.SharedItemWarehouseReservationAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
@@ -67,7 +67,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final WorkflowService<SoHeader> workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    final SharedItemWarehouseReservationAPI sharedItemWarehouseReservationAPI;
+    final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
 
@@ -398,7 +398,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
 
         Map<String, Object> configs = entity.getConfigs();
-        String policy = configs.getOrDefault("policy", ApplicationConstants.ReservationPolicy.AUTO.getValue()).toString();
+        String policy = configs.getOrDefault("policy", ApplicationConstants.AllocationPolicy.AUTO.getValue()).toString();
 
         List<BaseTransactionDTO> baseDTOs = DTOs.stream()
                 .map(t -> {
@@ -416,9 +416,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 })
                 .toList();
         if (cancel) {
-            sharedItemWarehouseReservationAPI.processCancelSO(context, policy, baseDTOs);
+            sharedItemWarehouseAllocationAPI.processCancelSO(context, policy, baseDTOs);
         } else {
-            sharedItemWarehouseReservationAPI.processSO(context, policy, baseDTOs);
+            sharedItemWarehouseAllocationAPI.processSO(context, policy, baseDTOs);
         }
     }
 
