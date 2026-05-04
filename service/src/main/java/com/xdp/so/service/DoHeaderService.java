@@ -736,12 +736,6 @@ public class DoHeaderService
         Integer previousStatus = entity.getStatus();
 
         try {
-            supportService.checkIsOpenPeriod(
-                    context,
-                    ApplicationConstants.MODULE_ID.SO,
-                    entity.getDocumentDate()
-            );
-
             entity.setStatus(status);
             if (ObjectUtils.isNotEmpty(state)) {
                 entity.setState(state);
@@ -786,6 +780,12 @@ public class DoHeaderService
         boolean success = false;
 
         try {
+            supportService.checkIsOpenPeriod(
+                    context,
+                    ApplicationConstants.MODULE_ID.SO,
+                    entity.getDocumentDate()
+            );
+
             log.info("---> DoHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}",
                     entity.getCode(), entity.getTransType());
 
