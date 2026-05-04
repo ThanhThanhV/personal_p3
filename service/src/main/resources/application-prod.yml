@@ -119,6 +119,7 @@ cache:
   expireAfter: write
 
 nspace:
+  gateway-prefix: /xdp/scm-so
   publish-handler:
     topic-sync:
       listen: 'scm-so-service-sync'
@@ -219,6 +220,15 @@ nspace:
         expires: 5
         expiresAfter: write
 
+springdoc:
+  api-docs:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+
 otel:
   service:
     name: ${APP_NAME}
@@ -229,7 +239,3 @@ otel:
         enabled: false
     jaeger:
       endpoint: http://jaeger:14250
-
-springdoc:
-  api-docs:
-    enabled: ${SPRING_DOC_ENABLE:false}

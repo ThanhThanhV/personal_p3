@@ -125,6 +125,7 @@ cache:
   expireAfter: write
 
 nspace:
+  gateway-prefix: /xdp/scm-so
   publish-handler:
     topic-sync:
       listen: 'scm-so-service-sync'
@@ -149,7 +150,19 @@ nspace:
     expireAfter: write
   application: ${APP_NAME}
   security:
-    config: '{"policy":["routes"],"routes":{"allow":["/file/preview","/document/activity","/file/download","/attachment/upload","/openkm_file/download","/openkm_file/preview"]}}'
+    config: '{"policy":["routes"],"routes":{"allow":[
+        "/file/preview",
+        "/document/activity",
+        "/file/download",
+        "/attachment/upload",
+        "/openkm_file/download",
+        "/openkm_file/preview",
+        "/swagger-ui/**",
+        "/swagger-ui.html",
+        "/v3/api-docs/**",
+        "/v3/api-docs/swagger-config",
+        "/webjars/**"
+      ]}}'
   service:
     storage:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
@@ -225,6 +238,15 @@ nspace:
         expires: 5
         expiresAfter: write
 
+springdoc:
+  api-docs:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+
 otel:
   service:
     name: ${APP_NAME}
@@ -235,7 +257,3 @@ otel:
         enabled: false
     jaeger:
       endpoint: http://jaeger:14250
-
-springdoc:
-  api-docs:
-    enabled: ${SPRING_DOC_ENABLE:false}
