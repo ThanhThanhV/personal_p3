@@ -508,7 +508,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         List<SoTransactionDTO> DTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), rootId).toList();
         if (ObjectUtils.isNotEmpty(DTOs)) {
             // Xu ly ton kho
-            processSoTransactionWithWarehouse(context, result, DTOs, true);
+            processSoTransactionWithWarehouse(context, rootEntity, DTOs, true);
         }
 
         return result;

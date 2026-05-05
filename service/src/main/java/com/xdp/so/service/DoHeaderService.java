@@ -743,7 +743,7 @@ public class DoHeaderService
 
             if (shouldSyncInventory(entity, status)) {
                 boolean syncSuccess = syncInventoryWithLog(context, entity);
-
+                // log.info("---> DoHeaderService.finishRequest() ---> SyncSuccess: {}", syncSuccess);
                 if (!syncSuccess) {
                     log.error("---> DoHeaderService.finishRequest() ---> Error rollback status: {}", previousStatus);
                     entity.setStatus(previousStatus);
@@ -773,7 +773,7 @@ public class DoHeaderService
                 context,
                 entity.getCode(),
                 method,
-                entity.getType(),
+                Optional.ofNullable(entity.getType()).orElse(entity.getTransType()),
                 ApplicationConstants.LogSyncDataStatus.INIT.name()
         );
 
@@ -791,8 +791,8 @@ public class DoHeaderService
 
             syncInventory(context, entity.getId(), true);
             success = true;
-            return true;
 
+            return true;
         } catch (Exception e) {
             logSyncData.setStatus(ApplicationConstants.ENTITY_INACTIVE);
             logSyncData.setState(ApplicationConstants.LogSyncDataStatus.ERROR.name());
