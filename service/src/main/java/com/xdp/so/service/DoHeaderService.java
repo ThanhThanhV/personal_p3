@@ -743,7 +743,7 @@ public class DoHeaderService
 
             if (shouldSyncInventory(entity, status)) {
                 boolean syncSuccess = syncInventoryWithLog(context, entity);
-                log.info("---> DoHeaderService.finishRequest() ---> SyncSuccess: {}", syncSuccess);
+                // log.info("---> DoHeaderService.finishRequest() ---> SyncSuccess: {}", syncSuccess);
                 if (!syncSuccess) {
                     log.error("---> DoHeaderService.finishRequest() ---> Error rollback status: {}", previousStatus);
                     entity.setStatus(previousStatus);
