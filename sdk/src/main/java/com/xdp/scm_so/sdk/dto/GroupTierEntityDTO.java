@@ -1,13 +1,11 @@
 package com.xdp.scm_so.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
-import java.util.List;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -15,14 +13,25 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = false)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class GroupTierEntityDTO extends XDPBaseDTO {
 
-    private Long groupTierId;
-    private Object entityCode;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date fromDate;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date toDate;
+    Long groupTierId;
+
+    Object entityCode;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant fromDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant toDate;
+
 }

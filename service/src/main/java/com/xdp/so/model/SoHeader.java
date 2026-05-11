@@ -16,7 +16,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
@@ -97,44 +97,40 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeRateEffectDate;
+    Instant exchangeRateEffectDate;
 
     // Ti gia
     @Column(nullable = false)
     Double exchangeRate;
 
     // Ky han thanh toan
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date paymentDeadline;
+    Instant paymentDeadline;
 
     // Ngay giao hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date shippingDate;
+    Instant shippingDate;
 
     // Ngay huy hoa don
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date invoiceCancelDate;
+    Instant invoiceCancelDate;
 
     // Tong tien don ban hang (Tong cac giao dich chi tiet)
     BigDecimal totalOrderAmount;
@@ -186,9 +182,10 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Map<String, Object> configs;
 
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         // String transType = dto.getTransType().toUpperCase();
         // String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
-
         Long id = SnowflakeId.getInstance().nextId();
         return SoHeader.builder()
                 .id(id)
@@ -222,8 +219,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .processInstanceId(dto.getProcessInstanceId())
                 .state(dto.getState())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
@@ -233,6 +230,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, SoHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         // String transType = dto.getTransType().toUpperCase();
         // String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
 
@@ -269,13 +268,15 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.data = MapUtils.mergeData(this.data, dto.getData());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

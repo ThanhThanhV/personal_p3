@@ -12,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -36,6 +37,8 @@ public class Division extends PersistableEntity<Long> {
     private String type;
 
     public static Division of(RequestContext context, DivisionRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return Division.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -46,26 +49,30 @@ public class Division extends PersistableEntity<Long> {
                 .name(dto.getName())
                 .type(dto.getType())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void updateFrom(RequestContext context, DivisionRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
         this.setType(request.getType());
         this.setParentId(request.getParentId());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
@@ -76,6 +83,8 @@ public class Division extends PersistableEntity<Long> {
     }
 
     public static List<Division> of(RequestContext context, String type, List<DivisionRequest> requests) {
+        Instant now = context.getRequestTime().toInstant();
+
         return requests.stream()
                 .map(request -> {
                     Division division = Division.builder()
@@ -88,8 +97,8 @@ public class Division extends PersistableEntity<Long> {
                             .name(request.getName())
                             .type(type)
                             .description(request.getDescription())
-                            .createDate(context.getRequestTime())
-                            .modifiedDate(context.getRequestTime())
+                            .createDate(now)
+                            .modifiedDate(now)
                             .status(Constants.ENTITY_ACTIVE)
                             .build();
                     return division;

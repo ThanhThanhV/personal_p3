@@ -9,11 +9,12 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -27,13 +28,13 @@ import java.util.Map;
                                 @ColumnResult(name = "code", type = String.class),
                                 @ColumnResult(name = "name", type = String.class),
                                 @ColumnResult(name = "type", type = String.class),
-                                @ColumnResult(name = "fromDate", type = Date.class),
-                                @ColumnResult(name = "toDate", type = Date.class),
+                                @ColumnResult(name = "fromDate", type = Instant.class),
+                                @ColumnResult(name = "toDate", type = Instant.class),
                                 @ColumnResult(name = "description", type = String.class),
                                 @ColumnResult(name = "status", type = Integer.class),
-                                @ColumnResult(name = "createDate", type = Date.class),
+                                @ColumnResult(name = "createDate", type = Instant.class),
                                 @ColumnResult(name = "createBy", type = String.class),
-                                @ColumnResult(name = "modifiedDate", type = Date.class),
+                                @ColumnResult(name = "modifiedDate", type = Instant.class),
                                 @ColumnResult(name = "updateBy", type = String.class),
                                 @ColumnResult(name = "tags", type = String[].class)
 
@@ -82,6 +83,7 @@ import java.util.Map;
         // Alternative: nếu query theo companyId
         @Index(name = "idx_pr_lookup", columnList = "companyId, fromDate, toDate, id")
 })
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PromotionRule extends PersistableEntity<Long> {
     @Id
     private Long id;
@@ -91,22 +93,35 @@ public class PromotionRule extends PersistableEntity<Long> {
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
     private Map<String, Object> configs;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date fromDate;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date toDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant fromDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant toDate;
+
     @Column(columnDefinition = "text")
     private String description;
+
     @Column(columnDefinition = "TEXT[]")
     @JdbcTypeCode(SqlTypes.ARRAY)
     private List<String> conditionRefers;
+
     @Column(columnDefinition = "TEXT[]")
     @JdbcTypeCode(SqlTypes.ARRAY)
     private List<String> tags;
 
     public static PromotionRule ofCreate(RequestContext context, PromotionRuleDTO request) {
+        Instant now = context.getRequestTime().toInstant();
+
         return PromotionRule.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -118,9 +133,9 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .toDate(request.getToDate())
                 .status(ConditionConstants.ENTITY_ACTIVE)
                 .createBy(context.getRequester())
-                .createDate(new Date())
+                .createDate(now)
                 .updateBy(context.getRequester())
-                .modifiedDate(new Date())
+                .modifiedDate(now)
                 .fromDate(request.getFromDate())
                 .toDate(request.getToDate())
                 .tags(request.getTags())
@@ -145,4 +160,5 @@ public class PromotionRule extends PersistableEntity<Long> {
                 .tags(getTags())
                 .build();
     }
+
 }

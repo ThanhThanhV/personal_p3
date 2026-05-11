@@ -4,17 +4,14 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import com.xdp.so.dto.projection.DoHeaderProjection;
 import jakarta.persistence.Column;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 @Setter
 @Getter
@@ -53,7 +50,12 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-    Date transDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant transDate;
 
     String transaction;
 
@@ -70,13 +72,12 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String documentNo;
 
     // Ngay chung tu
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date documentDate;
+    Instant documentDate;
 
     // Loai tien te
     String currency;
@@ -85,7 +86,12 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    Date exchangeRateEffectDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant exchangeRateEffectDate;
 
     // Ti gia
     Double exchangeRate;
@@ -160,11 +166,11 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     public DoHeaderDTO(Long id, String code, String name, String type, String refCode, String relatedRef,
                        Long saleGroupId, Long saleOrgId, String salesStyle, String transCode, String transType,
-                       Date transDate, String transaction, String period, String customerCode, String contractNo,
-                       String documentNo, Date documentDate, String currency, String exchangeType, Date exchangeRateEffectDate,
+                       Instant transDate, String transaction, String period, String customerCode, String contractNo,
+                       String documentNo, Instant documentDate, String currency, String exchangeType, Instant exchangeRateEffectDate,
                        Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus,
                        String responsibleId, Long processInstanceId, String state,
-                       Long companyId, Date createDate, String createBy, Date modifiedDate,
+                       Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;

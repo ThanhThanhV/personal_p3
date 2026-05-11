@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -226,6 +227,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
     }
 
     private RefUsageDTO create(RequestContext ctx, RefUsageRequest<H, Z> req, H source, Z target, String baseUnit) {
+        Instant now = ctx.getRequestTime().toInstant();
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .sourceType(req.getSourceType())
@@ -241,8 +243,8 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 .companyId(ctx.getCompanyId())
                 .createBy(ctx.getRequester())
                 .updateBy(ctx.getRequester())
-                .createDate(ctx.getRequestTime())
-                .modifiedDate(ctx.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();

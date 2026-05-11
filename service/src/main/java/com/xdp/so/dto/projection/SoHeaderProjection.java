@@ -1,7 +1,7 @@
 package com.xdp.so.dto.projection;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 public interface SoHeaderProjection extends BaseInfo {
 
@@ -26,12 +26,12 @@ public interface SoHeaderProjection extends BaseInfo {
 
     String getCurrency();
     String getExchangeType();
-    Date getExchangeRateEffectDate();
+    Instant getExchangeRateEffectDate();
     Double getExchangeRate();
 
-    Date getPaymentDeadline();
-    Date getShippingDate();
-    Date getInvoiceCancelDate();
+    Instant getPaymentDeadline();
+    Instant getShippingDate();
+    Instant getInvoiceCancelDate();
 
     BigDecimal getTotalOrderAmount();
     BigDecimal getTotalDiscountValue();

@@ -1,13 +1,12 @@
 package com.xdp.scm_so.sdk.dto;
 
-import com.xdp.lib.converter.HashMapConverter;
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 
 @Setter
@@ -15,6 +14,7 @@ import java.util.Map;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PromotionRulePricingDTO extends XDPBaseDTO {
     private Long promotionRuleId;
     private String promotionRuleCode;
@@ -31,8 +31,21 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
     private BigDecimal price;
     private BigDecimal priceAfterDiscount;
     private Integer priority;
-    private Date fromDate;
-    private Date toDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant fromDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant toDate;
+
     private Map<String, Object> configs;
 
     public PromotionRulePricingDTO(Long promotionRuleId, String type, String discountType, BigDecimal discountValue, String itemGroup, Long itemPriceId, Integer priority, Map<String, Object> configs) {
@@ -48,7 +61,7 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
 
     public PromotionRulePricingDTO(Long id, Long promotionRuleId, String type, String discountType, String description,
                                    BigDecimal discountValue, String itemGroup, Long itemPriceId, BigDecimal price,
-                                   String currency, Date fromDate, Date toDate, Map<String, Object> configs,String itemCode) {
+                                   String currency, Instant fromDate, Instant toDate, Map<String, Object> configs, String itemCode) {
         this.id = id;
         this.promotionRuleId = promotionRuleId;
         this.type = type;
@@ -64,4 +77,5 @@ public class PromotionRulePricingDTO extends XDPBaseDTO {
         this.configs = configs;
         this.itemCode = itemCode;
     }
+
 }

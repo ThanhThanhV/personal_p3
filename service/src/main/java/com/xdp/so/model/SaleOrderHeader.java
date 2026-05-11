@@ -15,7 +15,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.util.Instant;
 
 @Entity
 @Setter
@@ -33,7 +33,7 @@ public class SaleOrderHeader extends BaseEntity<Long> {
     private String headerCode;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date dateValueHeader;
+    private Instant dateValueHeader;
     private BigDecimal numberValueHeader;
     private String textValueHeader;
 
@@ -45,11 +45,11 @@ public class SaleOrderHeader extends BaseEntity<Long> {
         return of(companyId,saleOrderId,"number",headerCode,null,numberValueHeader,null);
     }
 
-    public static SaleOrderHeader of(Long companyId, Long saleOrderId, String headerCode, Date dataValueHeader){
+    public static SaleOrderHeader of(Long companyId, Long saleOrderId, String headerCode, Instant dataValueHeader){
         return of(companyId,saleOrderId,"date",headerCode,dataValueHeader,null,null);
     }
 
-    public static SaleOrderHeader of(Long companyId, Long saleOrderId, String headerType, String headerCode, Date dateValueHeader, BigDecimal numberValueHeader, String textValueHeader) {
+    public static SaleOrderHeader of(Long companyId, Long saleOrderId, String headerType, String headerCode, Instant dateValueHeader, BigDecimal numberValueHeader, String textValueHeader) {
         return SaleOrderHeader
                 .builder()
                 .id(SnowflakeId.getInstance().nextId())

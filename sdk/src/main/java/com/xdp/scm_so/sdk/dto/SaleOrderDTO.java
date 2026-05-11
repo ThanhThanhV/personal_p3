@@ -1,18 +1,14 @@
 package com.xdp.scm_so.sdk.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.converter.HashMapConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
 import java.util.Map;
 
 @Setter

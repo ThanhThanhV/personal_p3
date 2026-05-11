@@ -1,3 +1,4 @@
+/*
 package com.xdp.so.utils;
 
 import com.xdp.lib.utils.DateUtil;
@@ -8,7 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjuster;
 import java.time.temporal.WeekFields;
 import java.util.Calendar;
-import java.util.Date;
+import java.util.Instant;
 
 @Slf4j
 public class DateUtils extends DateUtil {
@@ -24,7 +25,7 @@ public class DateUtils extends DateUtil {
         return offsetDateTime.toLocalDateTime();
     }
 
-    public static Date convertToDate(String date) {
+    public static Instant convertToDate(String date) {
         return toDate(convertToLocalDateTime(date));
     }
 
@@ -38,22 +39,22 @@ public class DateUtils extends DateUtil {
     }
 
 
-    public static LocalDateTime getLocalDateTimeOf(Date date, TemporalAdjuster adjuster) {
+    public static LocalDateTime getLocalDateTimeOf(Instant date, TemporalAdjuster adjuster) {
         LocalDateTime localDateTime = toLocalDateTime(date);
         return localDateTime.with(adjuster);
     }
 
-    public static Date toDate(LocalDateTime date) {
+    public static Instant toDate(LocalDateTime date) {
         ZoneId zoneId = ZoneId.of(DEFAULT_ZONE);
-        return Date.from(date.atZone(zoneId).toInstant());
+        return Instant.from(date.atZone(zoneId).toInstant());
     }
 
-    public static Date toDate(LocalDate date) {
+    public static Instant toDate(LocalDate date) {
         ZoneId zoneId = ZoneId.of(DEFAULT_ZONE);
-        return Date.from(date.atStartOfDay(zoneId).toInstant());
+        return Instant.from(date.atStartOfDay(zoneId).toInstant());
     }
 
-    public static LocalDateTime toLocalDateTime(Date date) {
+    public static LocalDateTime toLocalDateTime(Instant date) {
         ZoneId zoneId = ZoneId.of(DEFAULT_ZONE);
         return date.toInstant().atZone(zoneId).toLocalDateTime();
     }
@@ -69,7 +70,7 @@ public class DateUtils extends DateUtil {
         return String.format("%d-W%02d", yearOfWeek, weekOfYear);
     }
 
-    public static Date addDays(Date receiverDate, Integer days) {
+    public static Instant addDays(Instant receiverDate, Integer days) {
         if (days == null || days <= 0) {
             return null;
         }
@@ -81,3 +82,4 @@ public class DateUtils extends DateUtil {
 
 
 }
+*/

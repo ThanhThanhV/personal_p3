@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -87,8 +87,8 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             @Param("customerCodes") Set<String> customerCodes,
             @Param("soHeaderCodes") Set<String> soHeaderCodes,
             @Param("doHeaderCodes") Set<String> doHeaderCodes,
-            @Param("fromTransDate") Date fromTransDate,
-            @Param("toTransDate") Date toTransDate,
+            @Param("fromTransDate") Instant fromTransDate,
+            @Param("toTransDate") Instant toTransDate,
             @Param("status") Integer status
     );
 

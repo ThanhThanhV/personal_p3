@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.util.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -54,8 +54,8 @@ public interface SaleOrderRepo extends JpaRepository<SaleOrder, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("soTypes") List<String> soTypes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("statuses") List<Integer> statuses,
             @Param("statusWork") Integer statusWork,
             Pageable pageable

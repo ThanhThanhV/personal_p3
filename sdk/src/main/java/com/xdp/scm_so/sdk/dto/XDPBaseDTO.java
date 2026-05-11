@@ -1,14 +1,14 @@
 package com.xdp.scm_so.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.MappedSuperclass;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @NoArgsConstructor
@@ -16,31 +16,37 @@ import java.util.Date;
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class XDPBaseDTO {
+
     Long id;
+
     Long companyId;
+
     Long version;
-    @Temporal(TemporalType.TIMESTAMP)
+
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date createDate;
-    @Temporal(TemporalType.TIMESTAMP)
+    Instant createDate;
+
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date modifiedDate;
+    Instant modifiedDate;
+
     Integer status;
+
     String createBy;
+
     String updateBy;
 
-//    boolean isNew;
+    // boolean isNew;
 
-    public void setAuditFields(Long companyId, Date createDate, String createBy,
-                               Date modifiedDate, String updateBy, Long version, Integer status) {
+    public void setAuditFields(Long companyId, Instant createDate, String createBy,
+                               Instant modifiedDate, String updateBy, Long version, Integer status) {
         this.companyId = companyId;
         this.createDate = createDate;
         this.createBy = createBy;

@@ -12,6 +12,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -45,6 +46,8 @@ public class ConditionType extends PersistableEntity<Long> {
     private List<String> tags;
 
     public static ConditionType of(RequestContext context, ConditionTypeDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return ConditionType.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -53,8 +56,8 @@ public class ConditionType extends PersistableEntity<Long> {
                 .fieldKey(dto.getFieldKey())
                 .description(dto.getDescription())
                 .application(dto.getApplication())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ConditionConstants.ENTITY_ACTIVE)
@@ -63,4 +66,5 @@ public class ConditionType extends PersistableEntity<Long> {
                 .tags(dto.getTags())
                 .build();
     }
+
 }

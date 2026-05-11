@@ -1,13 +1,13 @@
 package com.xdp.so.service;
 
-import com.xdp.so.cache.CodeGeneratorCacheService;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.so.cache.CodeGeneratorCacheService;
 import com.xdp.so.dto.request.CodeGeneratorRequest;
 import com.xdp.so.model.CodeGenerator;
 import com.xdp.so.repository.CodeGeneratorRepo;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.PatternUtils;
-import com.xdp.lib.exceptions.BusinessException;
 import io.vertx.core.json.JsonObject;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -198,7 +199,7 @@ public class CodeGeneratorService {
 
         generator.setStatus(ApplicationConstants.ENTITY_INACTIVE);
         generator.setUpdateBy(context.getRequester());
-        generator.setModifiedDate(context.getRequestTime());
+        generator.setModifiedDate(Instant.now());
 
         generatorRepo.save(generator);
 

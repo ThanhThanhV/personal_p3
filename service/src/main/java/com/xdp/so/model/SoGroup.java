@@ -9,18 +9,16 @@ import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.request.SoGroupRequest;
 import com.xdp.so.utils.ApplicationConstants;
-import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Entity
 @Data
@@ -33,6 +31,7 @@ import java.util.Set;
 })
 @SuperBuilder
 @IdClass(Identity.class)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     @Id
     private Long id;
@@ -41,9 +40,10 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     private String name;
     private String description;
     private String type;
-    @Type(ListArrayType.class)
+
     @Column(name = "orgs", columnDefinition = "bigint[]")
-    private List<Long> orgs;
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    List<Long> orgs;
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "jsonb")
@@ -53,6 +53,8 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     private String permission = ApplicationConstants.Permission.READ_ONLY.name();
 
     public static SoGroup of(RequestContext context, SoGroupRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return SoGroup.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -66,19 +68,23 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
                 .permission(dto.getPermission())
                 .orgs(dto.getOrgs())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void updateFrom(RequestContext context, SoGroupRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
@@ -88,7 +94,7 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
         this.setParentId(request.getParentId());
         this.setPermission(request.getPermission());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
@@ -102,4 +108,5 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     public String getCouchId() {
         return id != null ? id.toString() : null;
     }
+
 }

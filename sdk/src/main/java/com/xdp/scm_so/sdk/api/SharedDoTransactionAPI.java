@@ -3,11 +3,11 @@ package com.xdp.scm_so.sdk.api;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.DoTransactionDTO;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -22,8 +22,8 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-so.key:nothing}")
     private String scmSoServiceKey;
 
-    public SharedDoTransactionAPI(RestTemplateBuilder builder) {
-        super(builder);
+    public SharedDoTransactionAPI(RestClient restClient) {
+        super(restClient);
     }
 
     private HttpHeaders createHeader(RequestContext context) {
@@ -32,7 +32,7 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
 
     public List<DoTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "by-header", String.valueOf(headerId))
                 .toUriString();
 
@@ -43,7 +43,7 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
 
     public List<DoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "by-header", String.valueOf(headerCode))
                 .toUriString();
 
@@ -54,7 +54,7 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
 
     public DoTransactionDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .pathSegment("do-transaction", "get-by-code", code)
                 .toUriString();
 
@@ -65,7 +65,7 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
 
     public List<DoTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .path("/do-transaction/get-by-ids")
                 .toUriString();
 
@@ -76,7 +76,7 @@ public class SharedDoTransactionAPI extends XDPAbstractApiClient {
 
     public List<DoTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .path("/do-transaction/get-by-codes")
                 .toUriString();
 

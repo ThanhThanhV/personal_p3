@@ -7,7 +7,6 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.model.SoHeader;
-import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -18,7 +17,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
-public class PromotionRuleServiceExtend  {
+public class PromotionRuleServiceExtend {
 
     @Autowired
     PromotionRuleService service;
@@ -41,4 +40,5 @@ public class PromotionRuleServiceExtend  {
             p.setPromotionScore(promotionScoreMap.get(p.getId()));
         }).collect(Collectors.toMap(PromotionRuleDTO::getId, p -> p));
     }
+
 }

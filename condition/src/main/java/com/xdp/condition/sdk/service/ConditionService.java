@@ -18,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -56,7 +57,7 @@ public class ConditionService {
         condition.setConditionType(request.getConditionType());
         condition.setApplication(request.getApplication());
         condition.setUpdateBy(context.getRequester());
-        condition.setModifiedDate(context.getRequestTime());
+        condition.setModifiedDate(Instant.now());
         condition.setParentId(request.getParentId());
         condition.setDescription(request.getDescription());
         setPath(context, condition);

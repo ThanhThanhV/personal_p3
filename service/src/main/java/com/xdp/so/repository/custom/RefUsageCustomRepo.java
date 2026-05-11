@@ -13,7 +13,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.sql.*;
-import java.util.Date;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -131,10 +130,13 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     }
 
     private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, RefUsageDTO dto) throws SQLException {
+        Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+        Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+
         preparedStatement.setObject(1, context.getCompanyId());
         preparedStatement.setObject(2, context.getRequester());
-        preparedStatement.setObject(3, new Date(), Types.TIMESTAMP);
-        preparedStatement.setObject(4, new Date(), Types.TIMESTAMP);
+        preparedStatement.setObject(3, createdAt, Types.TIMESTAMP);
+        preparedStatement.setObject(4, updatedAt, Types.TIMESTAMP);
         preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
         preparedStatement.setObject(6, context.getRequester());
         preparedStatement.setObject(7, 0);
@@ -152,8 +154,10 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, RefUsageDTO dto) throws SQLException {
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
         preparedStatement.setObject(1, context.getRequester());
-        preparedStatement.setObject(2, new Date(), Types.TIMESTAMP);
+        preparedStatement.setObject(2, now, Types.TIMESTAMP);
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
         preparedStatement.setObject(5, dto.getSourceType());
@@ -171,6 +175,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     }
 
     private RefUsageDTO mapRefUsageDTO(ResultSet rs) throws SQLException {
+
         return new RefUsageDTO(
                 rs.getLong("id"),
                 rs.getString("source_type"),
@@ -184,9 +189,23 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                 rs.getDouble("base_quantity"),
                 rs.getString("base_unit"),
                 rs.getLong("company_id"),
-                rs.getTimestamp("create_date"),
+
+                /*
+                 * create_date
+                 */
+                rs.getTimestamp("create_date") != null
+                        ? rs.getTimestamp("create_date").toInstant()
+                        : null,
+
                 rs.getString("create_by"),
-                rs.getTimestamp("modified_date"),
+
+                /*
+                 * modified_date
+                 */
+                rs.getTimestamp("modified_date") != null
+                        ? rs.getTimestamp("modified_date").toInstant()
+                        : null,
+
                 rs.getString("update_by"),
                 rs.getLong("version"),
                 rs.getInt("status")

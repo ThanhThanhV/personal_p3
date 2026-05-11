@@ -7,9 +7,10 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 
 @SqlResultSetMappings({
         @SqlResultSetMapping(
@@ -22,14 +23,14 @@ import java.util.Date;
                                 @ColumnResult(name = "name", type = String.class),
                                 @ColumnResult(name = "conditionType", type = String.class),
                                 @ColumnResult(name = "parentId", type = Long.class),
-                                @ColumnResult(name = "effectiveDate", type = Date.class),
-                                @ColumnResult(name = "expiryDate", type = Date.class),
+                                @ColumnResult(name = "effectiveDate", type = Instant.class),
+                                @ColumnResult(name = "expiryDate", type = Instant.class),
                                 @ColumnResult(name = "application", type = String.class),
                                 @ColumnResult(name = "status", type = Integer.class),
                                 @ColumnResult(name = "createBy", type = String.class),
-                                @ColumnResult(name = "createDate", type = Date.class),
+                                @ColumnResult(name = "createDate", type = Instant.class),
                                 @ColumnResult(name = "updateBy", type = String.class),
-                                @ColumnResult(name = "modifiedDate", type = Date.class)
+                                @ColumnResult(name = "modifiedDate", type = Instant.class)
                         }
                 )),
 })
@@ -70,6 +71,7 @@ import java.util.Date;
         // Index cho date range query (optional - nếu data lớn)
         @Index(name = "idx_condition_dates", columnList = "effectiveDate, expiryDate")
 })
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class Condition extends PersistableEntity<Long> {
     @Id
     private Long id;
@@ -80,17 +82,27 @@ public class Condition extends PersistableEntity<Long> {
     @Column(columnDefinition = "ltree")
     private String path;
     private String description;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date effectiveDate;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date expiryDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant effectiveDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant expiryDate;
+
     private String application;
     private String businessKey;
     private String businessKeyParent;
 
-    public static Condition ofCreate(RequestContext context, ConditionDTO request){
+    public static Condition ofCreate(RequestContext context, ConditionDTO request) {
+        Instant now = context.getRequestTime().toInstant();
         return Condition.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -103,13 +115,13 @@ public class Condition extends PersistableEntity<Long> {
                 .expiryDate(request.getExpiryDate())
                 .application(request.getApplication())
                 .createBy(context.getRequester())
-                .createDate(new Date())
-                .modifiedDate(new Date())
+                .createDate(now)
+                .modifiedDate(now)
                 .updateBy(context.getRequester())
                 .build();
     }
 
-    public ConditionDTO toDTO(){
+    public ConditionDTO toDTO() {
         return ConditionDTO.builder()
                 .id(getId())
                 .code(getCode())
@@ -128,4 +140,5 @@ public class Condition extends PersistableEntity<Long> {
                 .modifiedDate(getModifiedDate())
                 .build();
     }
+
 }

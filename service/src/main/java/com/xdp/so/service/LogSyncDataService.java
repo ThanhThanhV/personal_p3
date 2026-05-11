@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.function.Supplier;
 
 @Service
@@ -44,7 +45,7 @@ public class LogSyncDataService {
                                                Supplier<H> supplier,
                                                boolean throwOnError) {
 
-        Date start = new Date();
+        Instant start = Instant.now();  // <-- thay đổi
         LogSyncData logSyncData = LogSyncData.of(context, code, method, type, LogSyncDataStatus.INIT.name());
 
         H result = null;
@@ -70,9 +71,13 @@ public class LogSyncDataService {
 
             if (throwOnError) throw e;
         } finally {
-            Date end = new Date();
+            Instant end = Instant.now();  // <-- thay đổi
             logSyncData.setEndDate(end);
-            logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+
+            // Tinh thoi gian dong bo bang giay (Co phan thap phan)
+            double timeSyncSeconds = Duration.between(start, end).toMillis() / 1000.0;
+            logSyncData.setTimeSync(timeSyncSeconds);
+
             logSyncData.setModifiedDate(end);
             logSyncData.setUpdateBy(context.getRequester());
 

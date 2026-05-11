@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Date;
+import java.util.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -49,10 +49,10 @@ public class SaleOrderHeaderService {
             return null;
         }
         // Check instance để xác định kiểu dữ liệu
-        if (value instanceof Date) {
-            return SaleOrderHeader.of(companyId, saleOrderId, headerCode, (Date) value);
+        if (value instanceof Instant) {
+            return SaleOrderHeader.of(companyId, saleOrderId, headerCode, (Instant) value);
         } else if (value instanceof LocalDateTime) {
-            Date date = Date.from(((LocalDateTime) value).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant());
+            Instant date = Instant.from(((LocalDateTime) value).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant());
             return SaleOrderHeader.of(companyId, saleOrderId, headerCode, date);
         } else if (value instanceof BigDecimal) {
             return SaleOrderHeader.of(companyId, saleOrderId, headerCode, (BigDecimal) value);

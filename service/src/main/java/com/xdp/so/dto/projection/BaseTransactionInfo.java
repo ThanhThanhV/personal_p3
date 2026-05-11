@@ -1,7 +1,7 @@
 package com.xdp.so.dto.projection;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 
 public interface BaseTransactionInfo {
@@ -28,9 +28,9 @@ public interface BaseTransactionInfo {
 
     /* Info Audit */
     Long getCompanyId();
-    Date getCreateDate();
+    Instant getCreateDate();
     String getCreateBy();
-    Date getModifiedDate();
+    Instant getModifiedDate();
     String getUpdateBy();
     Long getVersion();
     Integer getStatus();
