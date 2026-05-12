@@ -22,7 +22,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 @EnableJpaRepositories("com.xdp")
 @EntityScan(basePackages = "com.xdp")
-@OpenAPIDefinition(info = @Info(title = "scm-so-service", version = "0.0.1", description = "SCM SO Service"))
+@OpenAPIDefinition(info = @Info(title = "scm-so-service", version = "1.9.7", description = "SCM SO Service"))
 @ImportRuntimeHints(BaseRuntimeHintRegister.class)
 @EnableConfigurationProperties(ScmSoProperties.class)
 public class Application {
