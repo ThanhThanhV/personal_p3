@@ -227,7 +227,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
     }
 
     private RefUsageDTO create(RequestContext ctx, RefUsageRequest<H, Z> req, H source, Z target, String baseUnit) {
-        Instant now = ctx.getRequestTime().toInstant();
+        Instant now = ctx.getRequestTime();
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .sourceType(req.getSourceType())

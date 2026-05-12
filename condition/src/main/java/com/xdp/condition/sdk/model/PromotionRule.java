@@ -120,7 +120,7 @@ public class PromotionRule extends PersistableEntity<Long> {
     private List<String> tags;
 
     public static PromotionRule ofCreate(RequestContext context, PromotionRuleDTO request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return PromotionRule.builder()
                 .id(SnowflakeId.getInstance().nextId())

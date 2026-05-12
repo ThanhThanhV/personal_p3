@@ -41,7 +41,7 @@ public class ItemPriceService {
     }
 
     public ItemPrice create(RequestContext context, ItemPrice request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         valid(context, request, null);
         request.setCompanyId(context.getCompanyId());
@@ -55,7 +55,7 @@ public class ItemPriceService {
     }
 
     public ItemPrice update(RequestContext context, Long id, ItemPrice request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         ItemPrice itemPrice = findById(context, id);
         if (!itemPrice.getStatus().equals(ApplicationConstants.STATUS_NEW))
             throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);

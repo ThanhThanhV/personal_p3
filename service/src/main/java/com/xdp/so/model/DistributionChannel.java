@@ -37,7 +37,7 @@ public class DistributionChannel extends PersistableEntity<Long> {
     private String type;
 
     public static DistributionChannel of(RequestContext context, DistributionChannelRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return DistributionChannel.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -56,7 +56,7 @@ public class DistributionChannel extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -64,7 +64,7 @@ public class DistributionChannel extends PersistableEntity<Long> {
     }
 
     public void updateFrom(RequestContext context, DistributionChannelRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());
@@ -83,7 +83,7 @@ public class DistributionChannel extends PersistableEntity<Long> {
     }
 
     public static List<DistributionChannel> of(RequestContext context, String type, List<DistributionChannelRequest> requests) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         return requests.stream()
                 .map(request -> {
                     DistributionChannel distributionChannel = DistributionChannel.builder()

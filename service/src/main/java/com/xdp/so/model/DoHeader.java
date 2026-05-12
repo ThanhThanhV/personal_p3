@@ -156,7 +156,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     public static DoHeader create(RequestContext context, DoHeaderDTO dto) {
         String transType = dto.getTransType().toUpperCase();
         String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         return DoHeader.builder()
                 .id(id)
@@ -194,7 +194,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public static DoHeader createByOdoo(RequestContext context, DoHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         return DoHeader.builder()
                 .id(id)
@@ -234,7 +234,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, DoHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         String transType = dto.getTransType().toUpperCase();
         String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
 
@@ -268,7 +268,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);

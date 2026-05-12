@@ -46,7 +46,7 @@ public class ConditionType extends PersistableEntity<Long> {
     private List<String> tags;
 
     public static ConditionType of(RequestContext context, ConditionTypeDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return ConditionType.builder()
                 .id(SnowflakeId.getInstance().nextId())

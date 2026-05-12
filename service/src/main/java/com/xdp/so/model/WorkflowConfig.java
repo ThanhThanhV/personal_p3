@@ -1,11 +1,15 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.annotation.IdSnowflake;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.utils.ApplicationConstants;
-import jakarta.persistence.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -27,14 +31,14 @@ import java.time.Instant;
 public class WorkflowConfig extends PersistableEntity<Long> {
 
     @Id
-    @GeneratedValue(generator = "id")
+    @IdSnowflake
     private Long id;
     private String entity;
     private String type;
     private String workflowCode;
 
     public static WorkflowConfig of(RequestContext context, WorkflowConfig config) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         return WorkflowConfig.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())

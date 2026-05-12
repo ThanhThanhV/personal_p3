@@ -38,7 +38,7 @@ public class SoType extends PersistableEntity<Long> {
     private String transType;
 
     public static SoType of(RequestContext context, TypeRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return SoType.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -57,7 +57,7 @@ public class SoType extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -65,7 +65,7 @@ public class SoType extends PersistableEntity<Long> {
     }
 
     public void updateFrom(RequestContext context, TypeRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());
@@ -83,7 +83,7 @@ public class SoType extends PersistableEntity<Long> {
     }
 
     public static List<SoType> of(RequestContext context, List<TypeRequest> requests) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return requests.stream()
                 .map(request -> {

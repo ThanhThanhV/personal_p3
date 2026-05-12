@@ -1,6 +1,7 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.lib.annotation.IdSnowflake;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.so.utils.ApplicationConstants;
@@ -31,7 +32,7 @@ import java.time.Instant;
 public class LogSyncData extends PersistableEntity<Long> {
 
     @Id
-    @GeneratedValue(generator = "id")
+    @IdSnowflake
     @Column(name = "id")
     Long id;
 
@@ -85,7 +86,7 @@ public class LogSyncData extends PersistableEntity<Long> {
             String code, String method,
             String type, String state
     ) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return LogSyncData.builder()
                 .companyId(context.getCompanyId())
