@@ -182,7 +182,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Map<String, Object> configs;
 
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         // String transType = dto.getTransType().toUpperCase();
         // String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
@@ -230,7 +230,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, SoHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         // String transType = dto.getTransType().toUpperCase();
         // String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
@@ -273,7 +273,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);

@@ -53,7 +53,7 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     private String permission = ApplicationConstants.Permission.READ_ONLY.name();
 
     public static SoGroup of(RequestContext context, SoGroupRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return SoGroup.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -75,7 +75,7 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -83,7 +83,7 @@ public class SoGroup extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public void updateFrom(RequestContext context, SoGroupRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());

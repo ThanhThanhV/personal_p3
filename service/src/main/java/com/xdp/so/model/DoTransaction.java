@@ -123,7 +123,7 @@ public class DoTransaction extends PersistableEntity<Long> {
     }
 
     private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         return DoTransaction.builder()
                 .id(id)
@@ -170,7 +170,7 @@ public class DoTransaction extends PersistableEntity<Long> {
     }
 
     public static DoTransaction createByOdoo(RequestContext context, DoHeader header, DoTransactionDTO transaction) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         String code = header.getCode() + ApplicationConstants.TransactionCode._DOT_.name() + id;
         return DoTransaction.builder()
@@ -203,7 +203,7 @@ public class DoTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, DoTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());

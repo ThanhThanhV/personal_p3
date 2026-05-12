@@ -45,7 +45,7 @@ public class PromotionRulePricing extends PersistableEntity<Long> {
     private static Map<String, Integer> typePriority = Map.of("item", 1, "group", 2, "all", 3);
 
     public static PromotionRulePricing of(RequestContext context, PromotionRulePricingDTO request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         return PromotionRulePricing.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())

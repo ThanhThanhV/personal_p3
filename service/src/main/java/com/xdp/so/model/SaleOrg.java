@@ -46,7 +46,7 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     List<Long> orgs;
 
     public static SaleOrg of(RequestContext context, SaleOrgRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return SaleOrg.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -66,7 +66,7 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -74,7 +74,7 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public void updateFrom(RequestContext context, SaleOrgRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());
@@ -94,7 +94,7 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public static List<SaleOrg> of(RequestContext context, String type, List<SaleOrgRequest> requests) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         return requests.stream()
                 .map(request -> {
                     SaleOrg saleOrg = SaleOrg.builder()

@@ -102,7 +102,7 @@ public class Condition extends PersistableEntity<Long> {
     private String businessKeyParent;
 
     public static Condition ofCreate(RequestContext context, ConditionDTO request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         return Condition.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())

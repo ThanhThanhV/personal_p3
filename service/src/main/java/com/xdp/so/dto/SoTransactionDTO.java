@@ -179,7 +179,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     }
 
     public static SoTransactionDTO create(RequestContext context, SoHeaderDTO headerDTO, SoTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._SOT_.name() + id;
         return SoTransactionDTO.builder()
@@ -211,7 +211,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     }
 
     public void update(RequestContext context, SoTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
