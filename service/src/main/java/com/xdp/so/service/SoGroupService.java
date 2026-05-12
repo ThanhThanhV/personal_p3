@@ -3,7 +3,6 @@ package com.xdp.so.service;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.event.SyncCouchDBEvent;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
@@ -65,7 +64,7 @@ public class SoGroupService {
         checkExists(context, request);
         SoGroup soGroup = repo.save(SoGroup.of(context, request));
         involveService.saveAll(Involve.of(context, SoGroup.class.getSimpleName(), soGroup.getId(), request.getInvolves()));
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
         sendMd(context, soGroup, ApplicationConstants.CMD_CREATE);
         return soGroup;
     }
@@ -77,7 +76,7 @@ public class SoGroupService {
         soGroup.updateFrom(context, request);
         repo.save(soGroup);
         involveService.updateInvolves(context, request);
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
         sendMd(context, soGroup, ApplicationConstants.CMD_UPDATE);
         return soGroup;
     }
@@ -92,7 +91,7 @@ public class SoGroupService {
         SoGroup soGroup = findById(context, id);
         soGroup.changeStatus(context, status);
         repo.save(soGroup);
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, soGroup));
         return soGroup;
     }
 

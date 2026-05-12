@@ -14,7 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -166,7 +166,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
                             Double quantity, BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
                             BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -196,6 +196,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     }
 
     public static DoTransactionDTO create(RequestContext context, DoHeaderDTO headerDTO, DoTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._DOT_.name() + id;
         return DoTransactionDTO.builder()
@@ -221,8 +222,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(dto.getTotalAmount())
                 .totalTaxAmount(dto.getTotalTaxAmount())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
@@ -231,6 +232,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     }
 
     public void update(RequestContext context, DoTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -248,7 +251,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

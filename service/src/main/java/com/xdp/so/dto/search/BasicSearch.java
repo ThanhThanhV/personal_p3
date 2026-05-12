@@ -1,16 +1,14 @@
 package com.xdp.so.dto.search;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collections;
-import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 
@@ -36,7 +34,7 @@ public class BasicSearch {
     String keyword = DEFAULT_STRING;
 
     @Builder.Default
-    String type=DEFAULT_STRING;
+    String type = DEFAULT_STRING;
 
     @Builder.Default
     String transType = DEFAULT_STRING;
@@ -66,21 +64,19 @@ public class BasicSearch {
     @Builder.Default
     Set<String> refCodes = DEFAULT_STRING_SET;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromDate;
+    Instant fromDate;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toDate;
+    Instant toDate;
 
     @Builder.Default
     BigDecimal fromTotalAmount = BigDecimal.valueOf(-1);

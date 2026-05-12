@@ -1,7 +1,6 @@
 package com.xdp.so.service;
 
 import com.xdp.condition.sdk.dto.PromotionRuleDTO;
-import com.xdp.condition.sdk.model.PromotionRule;
 import com.xdp.condition.sdk.service.PromotionRuleService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -10,17 +9,21 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.model.ItemPrice;
 import com.xdp.so.repository.ItemPriceRepo;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.scm_so.sdk.utils.MapUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,18 +41,21 @@ public class ItemPriceService {
     }
 
     public ItemPrice create(RequestContext context, ItemPrice request) {
+        Instant now = context.getRequestTime().toInstant();
+
         valid(context, request, null);
         request.setCompanyId(context.getCompanyId());
         request.setId(SnowflakeId.getInstance().nextId());
-        request.setCreateDate(new Date());
+        request.setCreateDate(now);
         request.setCreateBy(context.getRequester());
-        request.setModifiedDate(new Date());
+        request.setModifiedDate(now);
         request.setUpdateBy(context.getRequester());
         request.setStatus(ApplicationConstants.ENTITY_ACTIVE);
         return repo.save(request);
     }
 
     public ItemPrice update(RequestContext context, Long id, ItemPrice request) {
+        Instant now = context.getRequestTime().toInstant();
         ItemPrice itemPrice = findById(context, id);
         if (!itemPrice.getStatus().equals(ApplicationConstants.STATUS_NEW))
             throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);
@@ -58,7 +64,7 @@ public class ItemPriceService {
         itemPrice.setType(request.getType());
         itemPrice.setFromDate(request.getFromDate());
         itemPrice.setToDate(request.getToDate());
-        itemPrice.setModifiedDate(new Date());
+        itemPrice.setModifiedDate(now);
         itemPrice.setUpdateBy(context.getRequester());
         valid(context, itemPrice, id);
         return repo.save(itemPrice);
@@ -96,8 +102,9 @@ public class ItemPriceService {
             if (itemPrice.getFromDate() == null)
                 throw new BusinessException(ApplicationConstants.ValidationCode.from_date_invalid);
             if (itemPrice.getToDate() != null) {
-                if (itemPrice.getToDate().before(itemPrice.getFromDate()))
+                if (itemPrice.getToDate().isBefore(itemPrice.getFromDate())) {
                     throw new BusinessException(ApplicationConstants.ValidationCode.from_to_date_invalid);
+                }
             }
             if (repo.checkExistItemPricePeriod(context.getCompanyId(), itemPrice.getItemId(), id != null ? id : -1, itemPrice.getFromDate(), itemPrice.getToDate(), itemPrice.getCurrency())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.item_price_date_invalid);
@@ -114,10 +121,12 @@ public class ItemPriceService {
         }
         String type = MapUtils.getString(request, "type", "#");
         Date date = MapUtils.getDate(request, "date");
-        return repo.getList(context.getCompanyId(), itemIds, type, date);
+        Instant instant = date.toInstant();
+
+        return repo.getList(context.getCompanyId(), itemIds, type, instant);
     }
 
-    public List<ItemPriceDTO> getListByItemCodes(Long cid, Collection<String> itemCodes, String currency, Date date) {
+    public List<ItemPriceDTO> getListByItemCodes(Long cid, Collection<String> itemCodes, String currency, Instant date) {
         return repo.getListByItemCodes(cid, itemCodes, currency, date);
     }
 

@@ -1,15 +1,13 @@
 package com.xdp.so.dto.search;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Set;
 
 @Setter
@@ -27,21 +25,19 @@ public class SoHeaderSearch extends BasicSearch {
     Set<String> soHeaderCodes = Set.of("#");
 
     @Builder.Default
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromShippingDate = new Date(0);
+    Instant fromShippingDate = Instant.EPOCH;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toShippingDate;
+    Instant toShippingDate;
 
     @Builder.Default
     BigDecimal fromTotalAmount = BigDecimal.valueOf(-1);

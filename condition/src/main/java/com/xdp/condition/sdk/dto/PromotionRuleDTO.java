@@ -1,9 +1,15 @@
 package com.xdp.condition.sdk.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.*;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -11,35 +17,64 @@ import java.util.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PromotionRuleDTO {
+
     private Long id;
     private Long companyId;
     private String code;
     private String name;
     private String type;
     private Map<String, Object> configs;
-    private Date fromDate;
-    private Date toDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant fromDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant toDate;
+
     private String description;
     private Integer status;
-    private Date createDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant createDate;
+
     private String createBy;
-    private Date modifiedDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant modifiedDate;
+
     private String updateBy;
     private int score;
     private List<String> tags;
     private Object promotionScore;
 
-    public PromotionRuleDTO(Long id, String code, String name, String type, Date fromDate, Date toDate, String description, Integer status, Date createDate,
-                            String createBy, Date modifiedDate, String updateBy, String[] tags) {
+    public PromotionRuleDTO(Long id, String code, String name, String type, Instant fromDate, Instant toDate, String description, Integer status, Instant createDate,
+                            String createBy, Instant modifiedDate, String updateBy, String[] tags) {
         this.id = id;
         this.code = code;
         this.name = name;
         this.type = type;
         this.fromDate = fromDate;
         this.toDate = toDate;
-//        this.discountType = discountType;
-//        this.discountValue = discountValue;
+        // this.discountType = discountType;
+        // this.discountValue = discountValue;
         this.description = description;
         this.status = status;
         this.createDate = createDate;
@@ -48,5 +83,6 @@ public class PromotionRuleDTO {
         this.updateBy = updateBy;
         this.tags = tags != null ? new ArrayList<>(Arrays.asList(tags)) : new ArrayList<>();
     }
+
 }
 

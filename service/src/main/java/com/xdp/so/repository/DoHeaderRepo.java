@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -153,10 +153,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -222,10 +222,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -408,10 +408,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -476,10 +476,10 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -564,8 +564,8 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
             @Param("customerCodes") Set<String> customerCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("statuses") Set<Integer> statuses
     );*/
 

@@ -11,6 +11,7 @@ import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.*;
 
 @Setter
@@ -64,43 +65,39 @@ public class SoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeRateEffectDate;
+    Instant exchangeRateEffectDate;
 
     // Ti gia
     Double exchangeRate;
 
     // Ky han thanh toan
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date paymentDeadline;
+    Instant paymentDeadline;
 
     // Ngay giao hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date shippingDate;
+    Instant shippingDate;
 
     // Ngay huy hoa don
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date invoiceCancelDate;
+    Instant invoiceCancelDate;
 
     // Tong tien don ban hang (Tong cac giao dich chi tiet)
     BigDecimal totalOrderAmount;
@@ -144,7 +141,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     }
 
     public SoHeaderDTO(Long id, String code, String name, String transaction, String customerCode,
-                       String contractNo, String currency, Date shippingDate, String requester, Integer status) {
+                       String contractNo, String currency, Instant shippingDate, String requester, Integer status) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -160,11 +157,11 @@ public class SoHeaderDTO extends XDPBaseDTO {
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
                        String salesStyle, String transCode, String transType, String transaction, String customerCode,
                        String contractNo, String debtLimit, String applicablePrice, String currency,
-                       String exchangeType, Date exchangeRateEffectDate, Double exchangeRate, Date paymentDeadline,
-                       Date shippingDate, Date invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
+                       String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate, Instant paymentDeadline,
+                       Instant shippingDate, Instant invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
                        BigDecimal totalAmount, String requester, String orderStatus,
                        String responsibleId, Long processInstanceId, String state,
-                       Long companyId, Date createDate, String createBy, Date modifiedDate,
+                       Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status, Map<String, Object> data, Map<String, Object> configs) {
         this.id = id;
         this.code = code;

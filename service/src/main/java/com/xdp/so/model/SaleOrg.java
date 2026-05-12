@@ -7,14 +7,17 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.request.SaleOrgRequest;
-import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -28,6 +31,7 @@ import java.util.List;
 })
 @SuperBuilder
 @IdClass(Identity.class)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     @Id
     private Long id;
@@ -36,12 +40,14 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     private String name;
     private String description;
     private String type;
-    @Type(ListArrayType.class)
-    @Column(name = "orgs", columnDefinition = "bigint[]")
-    private List<Long> orgs;
 
+    @Column(name = "orgs", columnDefinition = "bigint[]")
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    List<Long> orgs;
 
     public static SaleOrg of(RequestContext context, SaleOrgRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return SaleOrg.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -53,19 +59,23 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
                 .name(dto.getName())
                 .type(dto.getType())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void updateFrom(RequestContext context, SaleOrgRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
@@ -73,7 +83,7 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
@@ -84,6 +94,7 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public static List<SaleOrg> of(RequestContext context, String type, List<SaleOrgRequest> requests) {
+        Instant now = context.getRequestTime().toInstant();
         return requests.stream()
                 .map(request -> {
                     SaleOrg saleOrg = SaleOrg.builder()
@@ -96,8 +107,8 @@ public class SaleOrg extends PersistableEntity<Long> implements CouchDbEntity {
                             .name(request.getName())
                             .type(type)
                             .description(request.getDescription())
-                            .createDate(context.getRequestTime())
-                            .modifiedDate(context.getRequestTime())
+                            .createDate(now)
+                            .modifiedDate(now)
                             .status(Constants.ENTITY_ACTIVE)
                             .build();
                     return saleOrg;

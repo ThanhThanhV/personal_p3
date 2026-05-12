@@ -46,6 +46,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -766,7 +768,7 @@ public class DoHeaderService
 
     @Transactional
     public boolean syncInventoryWithLog(RequestContext context, DoHeader entity) {
-        Date start = new Date();
+        Instant start = Instant.now();
         String method = "DoHeaderService ---> finishRequest() ---> Type: " + entity.getType();
 
         LogSyncData logSyncData = LogSyncData.of(
@@ -803,10 +805,11 @@ public class DoHeaderService
             return false;
 
         } finally {
-            Date end = new Date();
+            Instant end = Instant.now();
 
             logSyncData.setEndDate(end);
-            logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+            double timeSyncSeconds = Duration.between(start, end).toMillis() / 1000.0;
+            logSyncData.setTimeSync(timeSyncSeconds);
             logSyncData.setModifiedDate(end);
             logSyncData.setUpdateBy(context.getRequester());
 

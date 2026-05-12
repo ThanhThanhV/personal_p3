@@ -2,15 +2,16 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.PersistableEntity;
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity
@@ -22,7 +23,9 @@ import java.util.Date;
         @Index(name = "idx_item_price_date", columnList = "type, fromDate, toDate, companyId"),
         @Index(name = "idx_item_price_search", columnList = "itemCode,type,currency, fromDate, toDate, companyId")
 })
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class ItemPrice extends PersistableEntity<Long> {
+
     @Id
     private Long id;
     private String itemCode;
@@ -30,10 +33,19 @@ public class ItemPrice extends PersistableEntity<Long> {
     private String currency;
     private BigDecimal price;
     private String type; //fix,period
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date fromDate;
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date toDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant fromDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant toDate;
+
 }

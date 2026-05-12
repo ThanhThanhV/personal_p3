@@ -13,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
 
 @Entity
@@ -122,6 +123,7 @@ public class DoTransaction extends PersistableEntity<Long> {
     }
 
     private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         return DoTransaction.builder()
                 .id(id)
@@ -145,8 +147,8 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .totalTaxAmount(dto.getTotalTaxAmount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -168,6 +170,7 @@ public class DoTransaction extends PersistableEntity<Long> {
     }
 
     public static DoTransaction createByOdoo(RequestContext context, DoHeader header, DoTransactionDTO transaction) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         String code = header.getCode() + ApplicationConstants.TransactionCode._DOT_.name() + id;
         return DoTransaction.builder()
@@ -191,8 +194,8 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .totalTaxAmount(transaction.getTotalTaxAmount())
                 // Info Audit
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
@@ -200,6 +203,8 @@ public class DoTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, DoTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -217,7 +222,7 @@ public class DoTransaction extends PersistableEntity<Long> {
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

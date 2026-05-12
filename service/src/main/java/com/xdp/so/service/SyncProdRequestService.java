@@ -22,7 +22,8 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -48,7 +49,7 @@ public class SyncProdRequestService {
 
     @Transactional
     public Map<String, Object> processSyncWithSO(RequestContext context, JsonObject object) {
-        Date start = new Date();
+        Instant start = Instant.now();
         Map<String, Object> result = new HashMap<>();
 
         if (ObjectUtils.isEmpty(object)) {
@@ -130,10 +131,14 @@ public class SyncProdRequestService {
         }
     }
 
-    private void completeLog(LogSyncData log, RequestContext context, Date start) {
-        Date end = new Date();
+    private void completeLog(LogSyncData log, RequestContext context, Instant start) {
+        Instant end = Instant.now();
         log.setEndDate(end);
-        log.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+
+        // Tinh thoi gian dong bo bang giay (Co phan thap phan)
+        double timeSyncSeconds = Duration.between(start, end).toMillis() / 1000.0;
+        log.setTimeSync(timeSyncSeconds);
+
         log.setModifiedDate(end);
         log.setUpdateBy(context.getRequester());
     }

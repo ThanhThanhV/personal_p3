@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -41,8 +42,8 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
     boolean checkExistItemPricePeriod(@Param("cid") Long cid,
                                       @Param("itemId") Long itemId,
                                       @Param("id") Long id,
-                                      @Param("fromDate") Date fromDate,
-                                      @Param("toDate") Date toDate,
+                                      @Param("fromDate") Instant fromDate,
+                                      @Param("toDate") Instant toDate,
                                       @Param("currency") String currency);
 
     @Query(value = "select i " +
@@ -67,7 +68,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
     List<ItemPrice> getList(@Param("cid") Long cid,
                             @Param("itemIds") List<Long> itemIds,
                             @Param("type") String type,
-                            @Param("date") Date date);
+                            @Param("date") Instant date);
 
     @Query(value = "select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price,i.toDate,i.fromDate) " +
             "from ItemPrice i " +
@@ -79,7 +80,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
     List<ItemPriceDTO> getListByItemCodes(@Param("cid") Long cid,
                                           @Param("itemCodes") Collection<String> itemCodes,
                                           @Param("currency") String currency,
-                                          @Param("date") Date date);
+                                          @Param("date") Instant date);
 
     @Query(value = """
             select new com.xdp.scm_so.sdk.dto.ItemPriceDTO(i.id,i.itemCode,i.currency,i.price,i.toDate,i.fromDate)
@@ -91,7 +92,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             """)
     List<ItemPriceDTO> getForPromotionRule(@Param("cid") Long cid,
                                            @Param("type") String type,
-                                           @Param("fromDate") Date fromDate,
-                                           @Param("toDate") Date toDate,
+                                           @Param("fromDate") Instant fromDate,
+                                           @Param("toDate") Instant toDate,
                                            @Param("currency") String currency);
 }

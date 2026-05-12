@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -65,7 +66,7 @@ public class PromotionRulePricingService {
         promotionRulePricing.setItemGroup(request.getItemGroup());
         promotionRulePricing.setItemPriceId(request.getItemPriceId());
         promotionRulePricing.setConfigs(request.getConfigs());
-        promotionRulePricing.setModifiedDate(new Date());
+        promotionRulePricing.setModifiedDate(Instant.now());
         promotionRulePricing.setUpdateBy(context.getRequester());
         return repo.save(promotionRulePricing).toDTO();
     }
@@ -149,7 +150,7 @@ public class PromotionRulePricingService {
 
     private Object getPromotionRule(RequestContext context, Map<Long, PromotionRuleDTO> promotionRuleMap, List<String> itemCodes, String currency) {
         Map<String, String> mapItemGroup = itemClient.getByCode(context, new HashSet<>(itemCodes)).stream().filter(i -> i.getGoodsGroupCode() != null).collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getGoodsGroupCode));
-        List<ItemPriceDTO> itemPrices = itemPriceService.getListByItemCodes(context.getCompanyId(), itemCodes, currency, new Date());
+        List<ItemPriceDTO> itemPrices = itemPriceService.getListByItemCodes(context.getCompanyId(), itemCodes, currency, Instant.now());
         Map<Long, PromotionRulePricingDTO> mapProAll = new HashMap<>();
         Map<Long, Map<String, PromotionRulePricingDTO>> mapProGroup = new HashMap<>();
         Map<Long, Map<Long, PromotionRulePricingDTO>> mapProItem = new HashMap<>();

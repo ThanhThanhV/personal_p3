@@ -13,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
@@ -98,6 +99,8 @@ public class SoTransaction extends PersistableEntity<Long> {
     Map<String, Object> data;
 
     public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         Long id = SnowflakeId.getInstance().nextId();
         return SoTransaction.builder()
                 .id(id)
@@ -117,8 +120,8 @@ public class SoTransaction extends PersistableEntity<Long> {
                 .totalAmountDiscount(dto.getTotalAmountDiscount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -127,6 +130,8 @@ public class SoTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, SoTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -141,7 +146,7 @@ public class SoTransaction extends PersistableEntity<Long> {
         this.setDescription(dto.getDescription());
         this.setData(dto.getData());
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

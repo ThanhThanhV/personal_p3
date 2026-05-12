@@ -1,12 +1,12 @@
 package com.xdp.so.intergration;
 
+import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.HttpUtils;
 import com.xdp.scm_inv.sdk.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.so.dto.md.TransactionTypeDto;
-import com.xdp.lib.dto.BaseResponse;
-import com.xdp.lib.utils.HttpUtils;
 import io.vertx.core.json.JsonObject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +15,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ public class MasterDataService {
         }
     }
 
-    public Boolean checkPeriodIsOpen(RequestContext context, String module, Date date, boolean isThrow) {
+    public Boolean checkPeriodIsOpen(RequestContext context, String module, Instant instant, boolean isThrow) {
         try {
             ApplicationConstants.MODULE_ID moduleType = ApplicationConstants.MODULE_ID.valueOf(module);
 
@@ -58,7 +58,7 @@ public class MasterDataService {
                     this.uri,
                     ContextPath.PERIOD_IS_OPEN.getPath(),
                     moduleType.getValue(),
-                    DateUtils.format(date, DateUtils.PATTERN_DATE_FORMAT_DMY)
+                    DateUtils.formatDate(instant, DateUtils.PATTERN_DATE_FORMAT_DMY)
             );
 
             JsonObject headersJson = new JsonObject(headers)
@@ -127,7 +127,7 @@ public class MasterDataService {
         return null;
     }
 
-    public JsonObject fetchPeriod(RequestContext context, Date date) throws Exception {
+    public JsonObject fetchPeriod(RequestContext context, Instant date) throws Exception {
         String url = this.uri + ContextPath.PERIOD_BY_DATE.getPath();
         JsonObject headerRequest = new JsonObject(headers);
         headerRequest.put("cid", context.getCompanyId());

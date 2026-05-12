@@ -16,7 +16,7 @@ import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 
 @Entity
@@ -81,14 +81,13 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String transaction;
 
     // Ngay giao dich
-    @Temporal(TemporalType.TIMESTAMP)
+    @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    @Column(nullable = false)
-    Date transDate;
+    Instant transDate;
 
     // Ky ke toan
     @Column(nullable = false)
@@ -106,13 +105,12 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String documentNo;
 
     // Ngay chung tu
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date documentDate;
+    Instant documentDate;
 
     // Loai tien te
     @Column(nullable = false)
@@ -122,13 +120,12 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeRateEffectDate;
+    Instant exchangeRateEffectDate;
 
     // Ti gia
     @Column(nullable = false)
@@ -159,7 +156,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     public static DoHeader create(RequestContext context, DoHeaderDTO dto) {
         String transType = dto.getTransType().toUpperCase();
         String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
-
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         return DoHeader.builder()
                 .id(id)
@@ -188,8 +185,8 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .processInstanceId(dto.getProcessInstanceId())
                 .state(dto.getState())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
@@ -197,6 +194,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public static DoHeader createByOdoo(RequestContext context, DoHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         return DoHeader.builder()
                 .id(id)
@@ -227,8 +225,8 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .processInstanceId(dto.getProcessInstanceId())
                 .state(dto.getState())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_APPROVED)
@@ -236,6 +234,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, DoHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         String transType = dto.getTransType().toUpperCase();
         String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
 
@@ -264,13 +263,15 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setState(dto.getState());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

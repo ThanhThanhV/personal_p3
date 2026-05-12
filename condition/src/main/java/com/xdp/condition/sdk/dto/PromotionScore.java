@@ -12,11 +12,12 @@ import java.util.List;
 public class PromotionScore {
     private Long promotionRuleId;
     private int score;
-//    private int maxPossibleScore; // Max score có thể đạt được (từ getScore())
+    // private int maxPossibleScore; // Max score có thể đạt được (từ getScore())
     private boolean passed;
     private boolean disqualified;
     private List<EvaluationResult> rootResults;
     private String errorMessage;
+
     // Methods
     public boolean isEligible() {
         return passed && !disqualified;

@@ -20,7 +20,7 @@ processors:
   resource:
     attributes:
       - key: service.name
-        value: "taskcenter-service"
+        value: "scm-so-service"
         action: insert
 
 exporters:

@@ -1,10 +1,10 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.DistributionChannelRequest;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -12,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -36,6 +37,8 @@ public class DistributionChannel extends PersistableEntity<Long> {
     private String type;
 
     public static DistributionChannel of(RequestContext context, DistributionChannelRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return DistributionChannel.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -46,26 +49,30 @@ public class DistributionChannel extends PersistableEntity<Long> {
                 .name(dto.getName())
                 .type(dto.getType())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void updateFrom(RequestContext context, DistributionChannelRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
         this.setType(request.getType());
         this.setParentId(request.getParentId());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
@@ -76,6 +83,7 @@ public class DistributionChannel extends PersistableEntity<Long> {
     }
 
     public static List<DistributionChannel> of(RequestContext context, String type, List<DistributionChannelRequest> requests) {
+        Instant now = context.getRequestTime().toInstant();
         return requests.stream()
                 .map(request -> {
                     DistributionChannel distributionChannel = DistributionChannel.builder()
@@ -88,8 +96,8 @@ public class DistributionChannel extends PersistableEntity<Long> {
                             .name(request.getName())
                             .type(type)
                             .description(request.getDescription())
-                            .createDate(context.getRequestTime())
-                            .modifiedDate(context.getRequestTime())
+                            .createDate(now)
+                            .modifiedDate(now)
                             .status(Constants.ENTITY_ACTIVE)
                             .build();
                     return distributionChannel;

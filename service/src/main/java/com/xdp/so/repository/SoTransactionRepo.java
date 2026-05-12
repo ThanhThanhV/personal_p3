@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -270,8 +270,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("customerCodes") Set<String> customerCodes,
             @Param("soHeaderCodes") Set<String> soHeaderCodes,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromShippingDate") Instant fromShippingDate,
+            @Param("toShippingDate") Instant toShippingDate,
             @Param("status") Integer status
     );
 
@@ -303,8 +303,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("customerCodes") Set<String> customerCodes,
             @Param("soHeaderCodes") Set<String> soHeaderCodes,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromShippingDate") Instant fromShippingDate,
+            @Param("toShippingDate") Instant toShippingDate,
             @Param("status") Integer status
     );
 

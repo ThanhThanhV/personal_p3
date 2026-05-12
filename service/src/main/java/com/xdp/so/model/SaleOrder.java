@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.util.Instant;
 import java.util.Map;
 
 @Entity
@@ -42,7 +42,7 @@ public class SaleOrder extends PersistableEntity<Long> implements WorkflowProces
     private String currency;
     //    @Temporal(TemporalType.TIMESTAMP)
 //    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-//    private Date exchangeDate;
+//    private Instant exchangeDate;
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
     private Map<String, Object> data;
@@ -67,9 +67,9 @@ public class SaleOrder extends PersistableEntity<Long> implements WorkflowProces
                 .data(data)
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
-                .createDate(new Date())
+                .createDate(new Instant())
                 .updateBy(context.getRequester())
-                .modifiedDate(new Date())
+                .modifiedDate(new Instant())
                 .status(ApplicationConstants.ENTITY_DRAFT)
                 .description(dto.getDescription())
                 .build();
@@ -107,7 +107,7 @@ public class SaleOrder extends PersistableEntity<Long> implements WorkflowProces
         this.soType = soType;
         this.data = data;
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(new Date());
+        this.setModifiedDate(new Instant());
         this.description = dto.getDescription();
     }
 }

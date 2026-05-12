@@ -3,11 +3,11 @@ package com.xdp.scm_so.sdk.api;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -22,8 +22,8 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-so.key:nothing}")
     private String scmSoServiceKey;
 
-    public SharedSoHeaderAPI(RestTemplateBuilder builder) {
-        super(builder);
+    public SharedSoHeaderAPI(RestClient restClient) {
+        super(restClient);
     }
 
     private HttpHeaders createHeader(RequestContext context) {
@@ -32,7 +32,7 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
 
     public SoHeaderDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .pathSegment("so-header", "get-by-code", code)
                 .toUriString();
 
@@ -43,7 +43,7 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
 
     public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .path("/so-header/get-by-codes")
                 .toUriString();
 

@@ -1,5 +1,6 @@
 package com.xdp.scm_so.sdk.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -7,7 +8,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Setter
@@ -23,10 +24,35 @@ public class ItemPriceDTO {
     private String currency;
     private BigDecimal price;
     private String type;
-    private Date fromDate;
-    private Date toDate;
-    private Date createDate;
-    private Date modifiedDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant fromDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant toDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant createDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant modifiedDate;
+
     private Long version;
     private Integer status;
     private Long companyId;
@@ -34,7 +60,7 @@ public class ItemPriceDTO {
     private String updateBy;
     private List<PromotionRulePricingDTO> promotionRules;
 
-    private ItemPriceDTO(Long id,String itemCode,String currency,BigDecimal price,Date fromDate,Date toDate){
+    private ItemPriceDTO(Long id, String itemCode, String currency, BigDecimal price, Instant fromDate, Instant toDate) {
         this.id = id;
         this.itemCode = itemCode;
         this.currency = currency;
@@ -42,4 +68,5 @@ public class ItemPriceDTO {
         this.toDate = toDate;
         this.fromDate = fromDate;
     }
+
 }

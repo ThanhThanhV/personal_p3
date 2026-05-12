@@ -1,19 +1,19 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.so.model.WorkflowConfig;
-import com.xdp.so.repository.WorkflowConfigRepo;
-import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.Constants;
+import com.xdp.so.model.WorkflowConfig;
+import com.xdp.so.repository.WorkflowConfigRepo;
+import com.xdp.so.utils.ApplicationConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -45,9 +45,9 @@ public class WorkflowConfigService {
             exists.setStatus(Constants.ENTITY_ACTIVE);
             exists.setWorkflowCode(config.getWorkflowCode());
             exists.setUpdateBy(context.getRequester());
-            exists.setModifiedDate(new Date());
+            exists.setModifiedDate(Instant.now());
         } else {
-            exists =WorkflowConfig.of(context, config);
+            exists = WorkflowConfig.of(context, config);
         }
         return repo.save(exists);
     }
@@ -58,7 +58,7 @@ public class WorkflowConfigService {
         valid(config);
         exists.setWorkflowCode(config.getWorkflowCode());
         exists.setUpdateBy(context.getRequester());
-        exists.setModifiedDate(new Date());
+        exists.setModifiedDate(Instant.now());
         exists.setStatus(config.getStatus() != null ? config.getStatus() : Constants.ENTITY_ACTIVE);
         return repo.save(exists);
     }
@@ -83,7 +83,7 @@ public class WorkflowConfigService {
                 return exists;
             }
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_config_workflow);
-        }else {
+        } else {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_config_workflow);
         }
     }

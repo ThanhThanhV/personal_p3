@@ -1,23 +1,23 @@
 package com.xdp.so.model;
 
 import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.CouchDbEntity;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.CategoryRequest;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
 @Entity
-@Data
+@Setter
+@Getter
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -52,6 +52,7 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public static Category of(RequestContext context, String type, CategoryRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
         return Category.builder()
                 .companyId(context.getCompanyId())
                 .id(SnowflakeId.getInstance().nextId())
@@ -59,8 +60,8 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
                 .updateBy(context.getRequester())
                 .parentId(dto.getParentId())
                 .locale(dto.getLocale())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .name(dto.getName())
                 .code(dto.getCode())
@@ -73,6 +74,7 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
      * Factory method để tạo Category từ CategoryDTO
      */
     public static Category of(RequestContext context, CategoryRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
         return Category.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -80,8 +82,8 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
                 .updateBy(context.getRequester())
                 .parentId(dto.getParentId())
                 .locale(dto.getLocale())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .name(dto.getName())
                 .code(dto.getCode())
@@ -91,8 +93,10 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
@@ -100,11 +104,13 @@ public class Category extends PersistableEntity<Long> implements CouchDbEntity {
      * Cập nhật thông tin từ CategoryDTO
      */
     public void updateFrom(RequestContext context, CategoryRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setLocale(request.getLocale());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 

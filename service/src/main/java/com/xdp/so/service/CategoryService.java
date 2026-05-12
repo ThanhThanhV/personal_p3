@@ -3,10 +3,8 @@ package com.xdp.so.service;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.event.SyncCouchDBEvent;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.service.SyncCouchDB;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_so.sdk.utils.MapUtils;
@@ -46,8 +44,8 @@ public class CategoryService {
     private CategoryRepo categoryRepo;
     @Autowired
     private ApplicationEventPublisher publisher;
-    @Autowired
-    private SyncCouchDB syncCouchDB;
+    // @Autowired
+    // private SyncCouchDD syncCouchDB;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, CategoryRequest request) {
@@ -83,7 +81,7 @@ public class CategoryService {
         Category category = repo.save(Category.of(context, request));
         sendMd(context, category, ApplicationConstants.CMD_CREATE);
         cacheService.putToCache(context.getCompanyId(), BaseCategory.of(category));
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
         return category;
     }
 
@@ -95,7 +93,7 @@ public class CategoryService {
         Category updatedCategory = repo.save(category);
         sendMd(context, category, ApplicationConstants.CMD_UPDATE);
         cacheService.putToCache(context.getCompanyId(), BaseCategory.of(updatedCategory));
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
         return updatedCategory;
     }
 
@@ -111,7 +109,7 @@ public class CategoryService {
         Category updatedCategory = repo.save(category);
         // Update cache với BaseCategory representation
         cacheService.putToCache(context.getCompanyId(), BaseCategory.of(updatedCategory));
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, category));
         return updatedCategory;
     }
 
@@ -264,10 +262,11 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public long syncAllCategories(Long cid) {
-        return syncCouchDB.streamSyncFromDatabase(
+        return 0L;
+        /*return syncCouchDB.streamSyncFromDatabase(
                 () -> repo.streamAllByCompanyId(cid),
                 Category.class.getSimpleName(),
                 1000
-        );
+        );*/
     }
 }

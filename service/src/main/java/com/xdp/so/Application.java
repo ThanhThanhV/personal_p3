@@ -8,8 +8,8 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -22,7 +22,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 @EnableJpaRepositories("com.xdp")
 @EntityScan(basePackages = "com.xdp")
-@OpenAPIDefinition(info = @Info(title = "scm-so-service", version = "0.0.1", description = "SCM SO Service"))
+@OpenAPIDefinition(info = @Info(title = "scm-so-service", version = "1.9.7", description = "SCM SO Service"))
 @ImportRuntimeHints(BaseRuntimeHintRegister.class)
 @EnableConfigurationProperties(ScmSoProperties.class)
 public class Application {

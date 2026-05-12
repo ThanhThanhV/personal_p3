@@ -1,10 +1,10 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.request.TypeRequest;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -12,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
 import java.util.List;
 
 
@@ -37,6 +38,8 @@ public class SoType extends PersistableEntity<Long> {
     private String transType;
 
     public static SoType of(RequestContext context, TypeRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return SoType.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -47,26 +50,30 @@ public class SoType extends PersistableEntity<Long> {
                 .transType(dto.getTransType())
                 .cancelDay(dto.getCancelDay())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void updateFrom(RequestContext context, TypeRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
         this.setTransType(request.getTransType());
         this.setCancelDay(request.getCancelDay());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
@@ -76,6 +83,8 @@ public class SoType extends PersistableEntity<Long> {
     }
 
     public static List<SoType> of(RequestContext context, List<TypeRequest> requests) {
+        Instant now = context.getRequestTime().toInstant();
+
         return requests.stream()
                 .map(request -> {
                     SoType soType = SoType.builder()
@@ -88,8 +97,8 @@ public class SoType extends PersistableEntity<Long> {
                             .transType(request.getTransType())
                             .cancelDay(request.getCancelDay())
                             .description(request.getDescription())
-                            .createDate(context.getRequestTime())
-                            .modifiedDate(context.getRequestTime())
+                            .createDate(now)
+                            .modifiedDate(now)
                             .status(Constants.ENTITY_ACTIVE)
                             .build();
                     return soType;

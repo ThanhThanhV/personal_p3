@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -72,10 +72,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromShippingDate") Instant fromShippingDate,
+            @Param("toShippingDate") Instant toShippingDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -151,10 +151,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromShippingDate") Instant fromShippingDate,
+            @Param("toShippingDate") Instant toShippingDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -319,10 +319,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromShippingDate") Instant fromShippingDate,
+            @Param("toShippingDate") Instant toShippingDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -397,10 +397,10 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromShippingDate") Date fromShippingDate,
-            @Param("toShippingDate") Date toShippingDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromShippingDate") Instant fromShippingDate,
+            @Param("toShippingDate") Instant toShippingDate,
             @Param("fromTotalAmount") BigDecimal fromTotalAmount,
             @Param("toTotalAmount") BigDecimal toTotalAmount,
             @Param("creators") Set<String> creators,
@@ -619,7 +619,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("ids") Set<Long> ids,
             @Param("status") Integer status
     );
-    
+
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.transaction, soh.customerCode,

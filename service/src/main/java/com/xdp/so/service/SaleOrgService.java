@@ -3,7 +3,6 @@ package com.xdp.so.service;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.event.SyncCouchDBEvent;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MessageContext;
@@ -65,7 +64,7 @@ public class SaleOrgService {
         checkExists(context, request);
         SaleOrg saleOrg = repo.save(SaleOrg.of(context, request));
         sendMd(context, saleOrg, ApplicationConstants.CMD_CREATE);
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
         return saleOrg;
     }
 
@@ -76,7 +75,7 @@ public class SaleOrgService {
         saleOrg.updateFrom(context, request);
         SaleOrg updatedSaleOrg = repo.save(saleOrg);
         sendMd(context, saleOrg, ApplicationConstants.CMD_UPDATE);
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
         return updatedSaleOrg;
     }
 
@@ -90,7 +89,7 @@ public class SaleOrgService {
         SaleOrg saleOrg = findById(context, id);
         saleOrg.changeStatus(context, status);
         repo.save(saleOrg);
-        publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
+        // publisher.publishEvent(new SyncCouchDBEvent<>(this, saleOrg));
         return saleOrg;
     }
 

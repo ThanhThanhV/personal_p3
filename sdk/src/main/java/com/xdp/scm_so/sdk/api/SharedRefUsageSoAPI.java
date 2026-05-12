@@ -3,10 +3,10 @@ package com.xdp.scm_so.sdk.api;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -20,8 +20,8 @@ public class SharedRefUsageSoAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-so.key:nothing}")
     private String scmSoServiceKey;
 
-    public SharedRefUsageSoAPI(RestTemplateBuilder builder) {
-        super(builder);
+    public SharedRefUsageSoAPI(RestClient restClient) {
+        super(restClient);
     }
 
     private HttpHeaders createHeader(RequestContext context) {
@@ -30,7 +30,7 @@ public class SharedRefUsageSoAPI extends XDPAbstractApiClient {
 
     public void processSaveOther(RequestContext context, List<RefUsageSoDTO> DTOs) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .path("/ref-usage/process-save/other")
                 .toUriString();
 
@@ -39,7 +39,7 @@ public class SharedRefUsageSoAPI extends XDPAbstractApiClient {
 
     public void processCancelOther(RequestContext context, List<RefUsageSoDTO> DTOs) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmSoServiceURL)
+                .fromUriString(this.scmSoServiceURL)
                 .path("/ref-usage/process-cancel/other")
                 .toUriString();
 
