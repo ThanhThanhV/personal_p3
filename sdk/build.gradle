@@ -4,10 +4,12 @@ apply plugin: 'maven-publish'
 dependencies {
     // Lib Core
     implementation "com.xdp:md-sdk"
+    implementation "com.xdp:notice-share"
     implementation "com.xdp:ns-cache"
     implementation "com.xdp:ns-kafka"
     implementation "com.xdp:ns-lib"
     implementation "com.xdp:ns-utils"
+    implementation "com.xdp:user-share"
     // Lib Business
     // Lib System
     implementation "org.springframework.boot:spring-boot-starter-data-jpa"
@@ -43,4 +45,8 @@ publishing {
             }
         }
     }
+}
+
+compileJava {
+    options.compilerArgs += ['-parameters']
 }
