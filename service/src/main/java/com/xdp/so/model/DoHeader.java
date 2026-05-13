@@ -84,7 +84,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant transDate;
@@ -107,7 +107,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay chung tu
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant documentDate;
@@ -122,7 +122,7 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay hieu luc ty gia
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant exchangeRateEffectDate;
