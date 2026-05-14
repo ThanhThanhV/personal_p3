@@ -67,7 +67,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             TransactionRequest<Z> request
     ) {
         List<Z> records = request.getTransactions();
-        boolean showError = request.isShowError();
+        boolean showError = request.getShowError();
         Set<Long> deleteIds = request.getDeleteIds();
 
         Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
