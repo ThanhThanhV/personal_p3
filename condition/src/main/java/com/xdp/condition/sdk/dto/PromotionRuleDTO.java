@@ -30,14 +30,14 @@ public class PromotionRuleDTO {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant fromDate;
 
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant toDate;
 
@@ -47,7 +47,7 @@ public class PromotionRuleDTO {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant createDate;
 
@@ -56,7 +56,7 @@ public class PromotionRuleDTO {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant modifiedDate;
 

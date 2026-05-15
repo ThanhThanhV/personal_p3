@@ -24,14 +24,14 @@ public class XDPBaseDTO {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant createDate;
 
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant modifiedDate;
 

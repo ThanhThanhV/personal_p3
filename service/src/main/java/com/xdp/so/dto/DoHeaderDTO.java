@@ -54,7 +54,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant transDate;
 
@@ -76,7 +76,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant documentDate;
 
@@ -90,7 +90,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant exchangeRateEffectDate;
 
