@@ -6,7 +6,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.HttpUtils;
 import com.xdp.scm_inv.sdk.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
-import com.xdp.so.dto.md.TransactionTypeDto;
+import com.xdp.so.dto.md.TransactionTypeDTO;
 import io.vertx.core.json.JsonObject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +32,7 @@ public class MasterDataService {
     @Value("${nspace.service.md.headers}")
     public String headers;
 
-    Map<Long, Map<String, TransactionTypeDto>> transactionTypeMap = new HashMap<>();
+    Map<Long, Map<String, TransactionTypeDTO>> transactionTypeMap = new HashMap<>();
 
     @Getter
     public enum ContextPath {
@@ -88,8 +88,8 @@ public class MasterDataService {
         }
     }
 
-    public TransactionTypeDto getTransactionType(RequestContext context, String code) {
-        Map<String, TransactionTypeDto> result = new ConcurrentHashMap<>();
+    public TransactionTypeDTO getTransactionType(RequestContext context, String code) {
+        Map<String, TransactionTypeDTO> result = new ConcurrentHashMap<>();
         if (transactionTypeMap.containsKey(context.getCompanyId())) {
             result = transactionTypeMap.get(context.getCompanyId());
         } else {
@@ -101,9 +101,9 @@ public class MasterDataService {
         return null;
     }
 
-    private Map<String, TransactionTypeDto> fetchTransactionType(RequestContext requestContext) {
+    private Map<String, TransactionTypeDTO> fetchTransactionType(RequestContext requestContext) {
         try {
-            Map<String, TransactionTypeDto> results = new ConcurrentHashMap<>();
+            Map<String, TransactionTypeDTO> results = new ConcurrentHashMap<>();
             String url = this.uri + ContextPath.TRANSACTION_TYPE.getPath();
             JsonObject headerRequest = new JsonObject(headers);
             headerRequest.put("cid", requestContext.getCompanyId());
@@ -112,8 +112,8 @@ public class MasterDataService {
             if (baseResponse.isSuccess()) {
                 List<Map<String, Object>> data = (List) baseResponse.getData();
                 if (data != null && !data.isEmpty()) {
-                    List<TransactionTypeDto> transactionTypes = TransactionTypeDto.of(data);
-                    results = transactionTypes.stream().collect(Collectors.toMap(TransactionTypeDto::getCode, item -> item));
+                    List<TransactionTypeDTO> transactionTypes = TransactionTypeDTO.of(data);
+                    results = transactionTypes.stream().collect(Collectors.toMap(TransactionTypeDTO::getCode, item -> item));
                     transactionTypeMap.put(requestContext.getCompanyId(), results);
                     return results;
                 }
