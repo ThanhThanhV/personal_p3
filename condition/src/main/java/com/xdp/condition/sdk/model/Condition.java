@@ -1,6 +1,6 @@
 package com.xdp.condition.sdk.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.condition.sdk.dto.ConditionDTO;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
@@ -83,18 +83,18 @@ public class Condition extends PersistableEntity<Long> {
     private String path;
     private String description;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant effectiveDate;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant expiryDate;
 
     private String application;

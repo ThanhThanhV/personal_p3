@@ -1,6 +1,6 @@
 package com.xdp.so.dto.search;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -25,18 +25,18 @@ public class SoHeaderSearch extends BasicSearch {
     Set<String> soHeaderCodes = Set.of("#");
 
     @Builder.Default
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant fromShippingDate = Instant.EPOCH;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant toShippingDate;
 
     @Builder.Default

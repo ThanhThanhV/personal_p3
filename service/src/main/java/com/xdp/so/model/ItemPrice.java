@@ -1,6 +1,6 @@
 package com.xdp.so.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.PersistableEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -34,18 +34,18 @@ public class ItemPrice extends PersistableEntity<Long> {
     private BigDecimal price;
     private String type; //fix,period
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant fromDate;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant toDate;
 
 }

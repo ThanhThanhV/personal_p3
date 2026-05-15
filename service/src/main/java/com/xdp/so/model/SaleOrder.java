@@ -1,7 +1,7 @@
 /*
 package com.xdp.so.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -41,7 +41,7 @@ public class SaleOrder extends PersistableEntity<Long> implements WorkflowProces
     private String customerGroup;
     private String currency;
     //    @Temporal(TemporalType.TIMESTAMP)
-//    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+//    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "UTC")
 //    private Instant exchangeDate;
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")

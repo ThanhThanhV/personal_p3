@@ -25,6 +25,7 @@ public class ProdRequestDTO {
     // Ma giao dich ban hang
     String soTransCode;
 
-    boolean sync;
+    @Builder.Default
+    Boolean sync = false;
 
 }
