@@ -52,7 +52,7 @@ public class SaleOrderHeaderService {
         if (value instanceof Instant) {
             return SaleOrderHeader.of(companyId, saleOrderId, headerCode, (Instant) value);
         } else if (value instanceof LocalDateTime) {
-            Instant date = Instant.from(((LocalDateTime) value).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant());
+            Instant date = Instant.from(((LocalDateTime) value).atZone(ZoneId.of("UTC")).toInstant());
             return SaleOrderHeader.of(companyId, saleOrderId, headerCode, date);
         } else if (value instanceof BigDecimal) {
             return SaleOrderHeader.of(companyId, saleOrderId, headerCode, (BigDecimal) value);

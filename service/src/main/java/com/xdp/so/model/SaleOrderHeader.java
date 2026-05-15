@@ -1,7 +1,7 @@
 /*
 package com.xdp.so.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.Entity;
@@ -32,7 +32,7 @@ public class SaleOrderHeader extends BaseEntity<Long> {
     private String headerType; // text,number,date
     private String headerCode;
     @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "UTC")
     private Instant dateValueHeader;
     private BigDecimal numberValueHeader;
     private String textValueHeader;

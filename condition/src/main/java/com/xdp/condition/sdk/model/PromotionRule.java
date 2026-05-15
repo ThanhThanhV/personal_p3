@@ -1,6 +1,6 @@
 package com.xdp.condition.sdk.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.condition.sdk.dto.PromotionRuleDTO;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.converter.HashMapConverter;
@@ -94,18 +94,18 @@ public class PromotionRule extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     private Map<String, Object> configs;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant fromDate;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant toDate;
 
     @Column(columnDefinition = "text")

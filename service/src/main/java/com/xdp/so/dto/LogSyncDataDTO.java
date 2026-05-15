@@ -1,6 +1,6 @@
 package com.xdp.so.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -24,19 +24,19 @@ public class LogSyncDataDTO extends XDPBaseDTO {
     String type;
 
     // Ngay bat dau
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant startDate;
 
     // Ngay ket thuc
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant endDate;
 
     // Thoi gian dong bo

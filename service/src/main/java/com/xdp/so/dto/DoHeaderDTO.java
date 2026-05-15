@@ -1,6 +1,7 @@
 package com.xdp.so.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
+
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import com.xdp.so.dto.projection.DoHeaderProjection;
 import jakarta.persistence.Column;
@@ -50,11 +51,11 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant transDate;
 
     String transaction;
@@ -72,11 +73,11 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String documentNo;
 
     // Ngay chung tu
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant documentDate;
 
     // Loai tien te
@@ -86,11 +87,11 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+            timezone = "UTC"
+    )*/
     Instant exchangeRateEffectDate;
 
     // Ti gia
@@ -114,9 +115,11 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     String state;
 
-    boolean syncAuto;
+    @Builder.Default
+    boolean syncAuto = false;
 
-    boolean odoo;
+    @Builder.Default
+    boolean odoo = false;
 
     List<DoTransactionDTO> transactions;
 
