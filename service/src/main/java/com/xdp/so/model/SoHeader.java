@@ -100,7 +100,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant exchangeRateEffectDate;
 
@@ -112,7 +112,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant paymentDeadline;
 
@@ -120,7 +120,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant shippingDate;
 
@@ -128,7 +128,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant invoiceCancelDate;
 

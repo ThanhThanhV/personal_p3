@@ -30,28 +30,28 @@ public class DoHeaderSearch extends BasicSearch {
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant fromDocumentDate = Instant.EPOCH;
 
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant toDocumentDate;
 
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant fromTransDate;
 
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "UTC"
+            timezone = "Asia/Ho_Chi_Minh"
     )*/
     Instant toTransDate;
 
