@@ -31,7 +31,7 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         List<Z> records = request.getTransactions();
-        boolean showError = request.getShowError();
+        boolean showError = request.isShowError();
 
         processBatch(context, header, records, refResponse, showError, infoMessages);
 
