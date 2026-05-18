@@ -1,6 +1,7 @@
 package com.xdp.so.model;
 
 // import com.fasterxml.jackson.annotation.JsonFormat;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.annotation.IdSnowflake;
@@ -11,7 +12,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
 
 import java.time.Instant;
 import java.util.*;
@@ -39,6 +39,7 @@ public class Involve extends BaseEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )*/
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant createDate;
 
     //user, org, company
