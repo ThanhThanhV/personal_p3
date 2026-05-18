@@ -88,6 +88,7 @@ public class Condition extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant effectiveDate;
 
     @JsonFormat(
@@ -95,6 +96,7 @@ public class Condition extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiryDate;
 
     private String application;

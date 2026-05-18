@@ -102,6 +102,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeRateEffectDate;
 
     // Ti gia
@@ -114,6 +115,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant paymentDeadline;
 
     // Ngay giao hang
@@ -122,6 +124,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant shippingDate;
 
     // Ngay huy hoa don
@@ -130,6 +133,7 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant invoiceCancelDate;
 
     // Tong tien don ban hang (Tong cac giao dich chi tiet)

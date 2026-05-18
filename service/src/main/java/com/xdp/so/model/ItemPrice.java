@@ -2,10 +2,7 @@ package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.PersistableEntity;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -39,6 +36,7 @@ public class ItemPrice extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant fromDate;
 
     @JsonFormat(
@@ -46,6 +44,7 @@ public class ItemPrice extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant toDate;
 
 }

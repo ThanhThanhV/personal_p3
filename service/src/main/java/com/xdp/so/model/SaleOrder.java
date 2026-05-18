@@ -42,6 +42,7 @@ public class SaleOrder extends PersistableEntity<Long> implements WorkflowProces
     private String currency;
     //    @Temporal(TemporalType.TIMESTAMP)
 //    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+//  @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
 //    private Instant exchangeDate;
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")

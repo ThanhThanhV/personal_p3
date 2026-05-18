@@ -45,7 +45,7 @@ public class LogSyncData extends PersistableEntity<Long> {
     String type;
 
     // Ngay bat dau
-    @Column(name = "start_date", nullable = false)
+    @Column(name = "start_date", nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
@@ -54,7 +54,7 @@ public class LogSyncData extends PersistableEntity<Long> {
     Instant startDate;
 
     // Ngay ket thuc
-    @Column(name = "end_date", nullable = false)
+    @Column(name = "end_date", nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
