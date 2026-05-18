@@ -1,7 +1,6 @@
 package com.xdp.so.model;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
-
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
@@ -82,12 +81,12 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String transaction;
 
     // Ngay giao dich
-    /*@JsonFormat(
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
-    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
+    )
     Instant transDate;
 
     // Ky ke toan
@@ -106,11 +105,11 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String documentNo;
 
     // Ngay chung tu
-    /*@JsonFormat(
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant documentDate;
 
@@ -122,11 +121,11 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    /*@JsonFormat(
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeRateEffectDate;
 

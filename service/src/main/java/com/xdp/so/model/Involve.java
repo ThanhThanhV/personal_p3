@@ -1,7 +1,6 @@
 package com.xdp.so.model;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
-
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.annotation.IdSnowflake;
@@ -34,12 +33,12 @@ public class Involve extends BaseEntity<Long> {
 
     private Long companyId;
 
-    /*@JsonFormat(
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
-    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
+    )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant createDate;
 
     //user, org, company

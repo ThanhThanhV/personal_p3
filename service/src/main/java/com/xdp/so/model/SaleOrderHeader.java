@@ -33,6 +33,7 @@ public class SaleOrderHeader extends BaseEntity<Long> {
     private String headerCode;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant dateValueHeader;
     private BigDecimal numberValueHeader;
     private String textValueHeader;
