@@ -1,6 +1,6 @@
 package com.xdp.condition.sdk.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -21,18 +21,18 @@ public class ConditionDTO extends XDPBaseDTO {
     private String path;
     private String description;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )
+    )*/
     Instant effectiveDate;
 
-    @JsonFormat(
+    /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )
+    )*/
     Instant expiryDate;
 
     // @Builder.Default

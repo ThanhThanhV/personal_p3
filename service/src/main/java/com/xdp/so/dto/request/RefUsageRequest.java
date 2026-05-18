@@ -3,6 +3,7 @@ package com.xdp.so.dto.request;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -13,7 +14,7 @@ import java.util.Set;
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor
-@Builder
+@SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class RefUsageRequest<H extends BaseTransactionDTO, Z extends BaseTransactionDTO> {
 

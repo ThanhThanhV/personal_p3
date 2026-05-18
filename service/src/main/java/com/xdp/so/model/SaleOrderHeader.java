@@ -1,7 +1,7 @@
 /*
 package com.xdp.so.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.Entity;
