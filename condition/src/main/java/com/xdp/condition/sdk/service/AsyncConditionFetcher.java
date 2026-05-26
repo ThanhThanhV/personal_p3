@@ -47,11 +47,7 @@ public class AsyncConditionFetcher {
             log.debug("[AsyncFetcher-API] Calling eventService with apiCode: {} for fieldKey: {}",
                     apiCode, fieldKey);
 
-            List<ConditionDTO> conditions = eventService.getListConditionByEvenCode(
-                    context.getCompanyId(),
-                    context.getRequester(),
-                    apiCode
-            );
+            List<ConditionDTO> conditions = eventService.getListConditionByEvenCode(context, apiCode);
 
             long duration = System.currentTimeMillis() - startTime;
             log.info("[AsyncFetcher-API] Successfully fetched {} conditions for fieldKey: {} (apiCode: {}) in {}ms",

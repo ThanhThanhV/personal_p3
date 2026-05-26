@@ -82,7 +82,7 @@ public class ConditionService {
             Map<String, Object> configs = ct.getConfigs();
             String apiCode = MapConditionUtils.getString(configs, "apiCode");
             if (apiCode == null) throw new BusinessException("apiCode-invalid");
-            return eventService.getListConditionByEvenCode(context.getCompanyId(), context.getRequester(), apiCode);
+            return eventService.getListConditionByEvenCode(context, apiCode);
         }
     }
 
