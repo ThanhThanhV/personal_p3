@@ -11,6 +11,7 @@ import com.xdp.condition.sdk.repository.PriceRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.condition.sdk.utils.RuleTimeValidator;
+import com.xdp.condition.sdk.utils.unique.RuleConditionUniqueValidator;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -35,6 +36,7 @@ public class PriceRuleService {
     final BusinessRuleConditionBuildService conditionBuildService;
     final RuleItemTransactionConditionService transactionConditionService;
     final RuleTimeValidator ruleTimeValidator;
+    final RuleConditionUniqueValidator conditionUniqueValidator;
 
     @Transactional(readOnly = true)
     public List<RuleListProjection> listTree(
@@ -60,6 +62,14 @@ public class PriceRuleService {
         PriceRule ruleRequest = dto.toEntity();
 
         validateRule(context, ruleRequest, null);
+
+        conditionUniqueValidator.validate(
+                context,
+                RuleConstants.REF_PRICE_RULE,
+                null,
+                ruleRequest.getParentId(),
+                ruleRequest.getConfigs()
+        );
 
         PriceRule entity = PriceRule.ofCreate(context, ruleRequest);
         prepareTreeFields(context, entity);
@@ -87,6 +97,14 @@ public class PriceRuleService {
         ruleRequest.setId(id);
 
         validateRule(context, ruleRequest, entity);
+
+        conditionUniqueValidator.validate(
+                context,
+                RuleConstants.REF_PRICE_RULE,
+                entity.getId(),
+                ruleRequest.getParentId(),
+                ruleRequest.getConfigs()
+        );
 
         entity.ofUpdate(context, ruleRequest);
         prepareTreeFields(context, entity);
