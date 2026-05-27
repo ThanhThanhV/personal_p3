@@ -428,7 +428,9 @@ public class ApplicationConstants extends Constants {
         not_blank_date("1120", "common.validate.not_blank.date", "common.validate.not_blank.date"),
         not_blank_start_date("1121", "common.validate.not_blank.start_date", "common.validate.not_blank.start_date"),
         not_blank_end_date("1122", "common.validate.not_blank.end_date", "common.validate.not_blank.end_date"),
-        not_blank_deadline("1123", "common.validate.not_blank.deadline", "common.validate.not_blank.deadline"),
+        not_blank_from_date("1123", "common.validate.not_blank.from_date", "common.validate.not_blank.from_date"),
+        not_blank_to_date("1124", "common.validate.not_blank.to_date", "common.validate.not_blank.to_date"),
+        not_blank_deadline("1125", "common.validate.not_blank.deadline", "common.validate.not_blank.deadline"),
         // Not Found
         not_found_type("1201", "common.validate.not_found.type", "common.validate.not_found.type"),
         not_found_type_category("1202", "common.validate.not_found.type.category", "common.validate.not_found.type.category"),
@@ -462,10 +464,14 @@ public class ApplicationConstants extends Constants {
         request_in_workflow_or_finish("1502", "common.validate.request.workflow_or_finish", "common.validate.request.workflow_or_finish"),
         // Format
         format_field_code("1600", "common.validate.format.field_code", "common.validate.format.field_code"),
+        // Invalid
+        invalid_to_date_must_after_or_equal_from_date("1700", "common.validate.invalid.to_date_must_after_or_equal_from_date", "common.validate.invalid.to_date_must_after_or_equal_from_date"),
+        invalid_child_from_date_must_inside_parent_date("1701", "common.validate.invalid.child_from_date_must_inside_parent_date", "common.validate.invalid.child_from_date_must_inside_parent_date"),
+        invalid_child_to_date_must_inside_parent_date("1702", "common.validate.invalid.child_to_date_must_inside_parent_date", "common.validate.invalid.child_to_date_must_inside_parent_date"),
         // Workflow
-        workflow_config_not_found("1700", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
-        workflow_config_not_blank_code("1701", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
-        workflow_config_not_blank_type("1702", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
+        workflow_config_not_found("1800", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
+        workflow_config_not_blank_code("1801", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
+        workflow_config_not_blank_type("1802", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // SO Header
         so_header_not_found("3000", "so_header.validate.not_found", "so_header.validate.not_found"),
         so_header_validate_not_found_transaction("3001", "so_header.validate.not_found.transaction", "so_header.validate.not_found.transaction"),

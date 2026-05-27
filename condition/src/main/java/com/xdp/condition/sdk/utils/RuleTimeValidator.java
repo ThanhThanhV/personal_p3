@@ -11,11 +11,11 @@ public class RuleTimeValidator {
 
     public void validateRange(Instant fromDate, Instant toDate) {
         if (fromDate == null) {
-            throw new BusinessException("from_date_required");
+            throw new BusinessException(ConditionConstants.ValidationCode.not_blank_from_date);
         }
 
         if (toDate != null && toDate.isBefore(fromDate)) {
-            throw new BusinessException("to_date_must_after_or_equal_from_date");
+            throw new BusinessException(ConditionConstants.ValidationCode.invalid_to_date_must_after_or_equal_from_date);
         }
     }
 
@@ -24,7 +24,7 @@ public class RuleTimeValidator {
         validateRange(parent.getFromDate(), parent.getToDate());
 
         if (child.getFromDate().isBefore(parent.getFromDate())) {
-            throw new BusinessException("child_from_date_must_inside_parent_date");
+            throw new BusinessException(ConditionConstants.ValidationCode.invalid_child_from_date_must_inside_parent_date);
         }
 
         // Cha vô thời hạn => con có hạn hoặc vô thời hạn đều được
@@ -34,11 +34,11 @@ public class RuleTimeValidator {
 
         // Cha có hạn mà con vô thời hạn => sai
         if (child.getToDate() == null) {
-            throw new BusinessException("child_to_date_must_inside_parent_date");
+            throw new BusinessException(ConditionConstants.ValidationCode.invalid_child_to_date_must_inside_parent_date);
         }
 
         if (child.getToDate().isAfter(parent.getToDate())) {
-            throw new BusinessException("child_to_date_must_inside_parent_date");
+            throw new BusinessException(ConditionConstants.ValidationCode.invalid_child_to_date_must_inside_parent_date);
         }
     }
 

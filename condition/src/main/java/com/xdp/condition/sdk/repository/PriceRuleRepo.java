@@ -128,15 +128,15 @@ public interface PriceRuleRepo extends JpaRepository<PriceRule, Long> {
                         OR r.id <> :excludeId
                   )
                   AND (
-                        (r.to_date IS NULL AND :toDate IS NULL)
-                        OR (r.to_date IS NULL AND :toDate >= r.from_date)
-                        OR (:toDate IS NULL AND r.to_date >= :fromDate)
-                        OR (
-                            r.to_date IS NOT NULL
-                            AND :toDate IS NOT NULL
-                            AND r.from_date <= :toDate
-                            AND r.to_date >= :fromDate
-                        )
+                       (r.to_date IS NULL AND CAST(:toDate AS timestamptz) IS NULL)
+                       OR (r.to_date IS NULL AND CAST(:toDate AS timestamptz) >= r.from_date)
+                       OR (CAST(:toDate AS timestamptz) IS NULL AND r.to_date >= CAST(:fromDate AS timestamptz))
+                       OR (
+                           r.to_date IS NOT NULL
+                           AND CAST(:toDate AS timestamptz) IS NOT NULL
+                           AND r.from_date <= CAST(:toDate AS timestamptz)
+                           AND r.to_date >= CAST(:fromDate AS timestamptz)
+                       )
                   )
             )
             """, nativeQuery = true)

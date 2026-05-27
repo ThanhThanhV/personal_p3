@@ -8,6 +8,7 @@ import com.xdp.condition.sdk.model.DiscountRule;
 import com.xdp.condition.sdk.model.DiscountRuleItem;
 import com.xdp.condition.sdk.repository.DiscountRuleItemRepo;
 import com.xdp.condition.sdk.repository.DiscountRuleRepo;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.condition.sdk.utils.RuleTimeValidator;
 import com.xdp.lib.dto.RequestContext;
@@ -79,7 +80,7 @@ public class DiscountRuleService {
     @Transactional
     public DiscountRuleDTO update(RequestContext context, Long id, DiscountRuleDTO dto) {
         DiscountRule entity = discountRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("discount_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_not_found));
 
         DiscountRule ruleRequest = dto.toEntity();
         ruleRequest.setId(id);
@@ -111,7 +112,7 @@ public class DiscountRuleService {
     @Transactional(readOnly = true)
     public DiscountRuleDTO get(RequestContext context, Long id) {
         DiscountRule entity = discountRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("discount_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_not_found));
 
         Map<String, Object> configs = conditionBuildService.buildConfigsFromDb(
                 context.getCompanyId(),
@@ -146,7 +147,7 @@ public class DiscountRuleService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         DiscountRule entity = discountRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("discount_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_not_found));
 
         entity.setStatus(0);
         entity.setUpdateBy(context.getRequester());
@@ -183,7 +184,7 @@ public class DiscountRuleService {
                             context.getCompanyId(),
                             request.getParentId()
                     )
-                    .orElseThrow(() -> new BusinessException("parent_discount_rule_not_found"));
+                    .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_not_found_parent));
 
             ruleTimeValidator.validateInsideParent(request, parent);
         }
@@ -198,7 +199,7 @@ public class DiscountRuleService {
         );
 
         if (overlap) {
-            throw new BusinessException("discount_rule_time_overlap");
+            throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_invalid_time_overlap);
         }
     }
 
@@ -214,10 +215,11 @@ public class DiscountRuleService {
                         context.getCompanyId(),
                         entity.getParentId()
                 )
-                .orElseThrow(() -> new BusinessException("parent_discount_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_not_found_parent));
 
         entity.setRootId(parent.getRootId() == null ? parent.getId() : parent.getRootId());
         entity.setLevel(Optional.ofNullable(parent.getLevel()).orElse(0) + 1);
         entity.setPath(parent.getPath() + "." + entity.getId());
     }
+
 }

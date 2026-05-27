@@ -57,7 +57,7 @@ public interface DiscountRuleRepo extends JpaRepository<DiscountRule, Long> {
             SELECT DISTINCT ON (rt.id)
                 rt.id AS id,
                 rt.company_id AS companyId,
-                            
+            
                 rt.parent_id AS parentId,
             
                 p.code AS parentCode,
@@ -111,19 +111,31 @@ public interface DiscountRuleRepo extends JpaRepository<DiscountRule, Long> {
     Optional<DiscountRule> findByCompanyIdAndId(Long companyId, Long id);
 
     @Query(value = """
-            select exists (
-                select 1
-                from {h-schema}discount_rule r
-                where r.company_id = :cid
-                  and r.status = 1
-                  and r.code = :code
-                  and (
-                        (:parentId is null and r.parent_id is null)
-                        or r.parent_id = :parentId
+            SELECT EXISTS (
+                SELECT 1
+                FROM {h-schema}discount_rule r
+                WHERE r.company_id = :cid
+                  AND r.status = 1
+                  AND r.code = :code
+                  AND (
+                        (
+                            CAST(:parentId AS BIGINT) IS NULL
+                            AND r.parent_id IS NULL
+                        )
+                        OR r.parent_id = CAST(:parentId AS BIGINT)
                   )
-                  and (:excludeId is null or r.id <> :excludeId)
-                  and r.from_date <= coalesce(:toDate, timestamp with time zone '9999-12-31 23:59:59+00')
-                  and coalesce(r.to_date, timestamp with time zone '9999-12-31 23:59:59+00') >= :fromDate
+                  AND (
+                        CAST(:excludeId AS BIGINT) IS NULL
+                        OR r.id <> CAST(:excludeId AS BIGINT)
+                  )
+                  AND (
+                        CAST(:toDate AS TIMESTAMPTZ) IS NULL
+                        OR r.from_date <= CAST(:toDate AS TIMESTAMPTZ)
+                  )
+                  AND (
+                        r.to_date IS NULL
+                        OR r.to_date >= CAST(:fromDate AS TIMESTAMPTZ)
+                  )
             )
             """, nativeQuery = true)
     boolean existsOverlap(

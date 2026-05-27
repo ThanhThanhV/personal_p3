@@ -1,13 +1,15 @@
 package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.PriceRuleItemDTO;
-import com.xdp.condition.sdk.dto.RuleItemTransactionConditionDTO;
 import com.xdp.condition.sdk.dto.import_data.PriceRuleItemImportDTO;
+import com.xdp.condition.sdk.dto.import_data.base.ImportErrors;
+import com.xdp.condition.sdk.dto.import_data.base.ImportResult;
 import com.xdp.condition.sdk.dto.search.RuleItemSearch;
 import com.xdp.condition.sdk.model.PriceRuleItem;
 import com.xdp.condition.sdk.model.RuleItemTransactionCondition;
 import com.xdp.condition.sdk.repository.PriceRuleItemRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -83,7 +85,7 @@ public class PriceRuleItemService {
     @Transactional
     public PriceRuleItemDTO update(RequestContext context, Long id, PriceRuleItemDTO request) {
         PriceRuleItem entity = priceRuleItemRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("price_rule_item_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_found));
 
         request.setPriceRuleId(entity.getPriceRuleId());
 
@@ -103,7 +105,7 @@ public class PriceRuleItemService {
     @Transactional(readOnly = true)
     public PriceRuleItemDTO get(RequestContext context, Long id) {
         PriceRuleItem item = priceRuleItemRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("price_rule_item_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_found));
 
         return PriceRuleItemDTO.of(
                 item,
@@ -116,18 +118,39 @@ public class PriceRuleItemService {
     }
 
     @Transactional
-    public List<PriceRuleItemDTO> importItems(
+    public ImportResult importItems(
             RequestContext context,
             Long priceRuleId,
-            List<PriceRuleItemImportDTO> requests
+            List<PriceRuleItemImportDTO> DTOs
     ) {
         validateRuleExists(context, priceRuleId);
 
-        if (requests == null || requests.isEmpty()) {
-            return List.of();
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return ImportResult.success(0);
         }
 
-        List<PriceRuleItem> items = requests.stream()
+        ImportErrors errors = new ImportErrors();
+
+        for (int i = 0; i < DTOs.size(); i++) {
+            long rowIndex = i + 1L;
+            PriceRuleItemImportDTO row = DTOs.get(i);
+
+            validatePriceItemRow(row, rowIndex, errors);
+
+            if (row != null) {
+                transactionConditionService.validateRows(
+                        row.getTransactionConditions(),
+                        rowIndex,
+                        errors
+                );
+            }
+        }
+
+        if (errors.hasError()) {
+            return ImportResult.errors(0, DTOs.size(), errors);
+        }
+
+        List<PriceRuleItem> items = DTOs.stream()
                 .peek(dto -> dto.setPriceRuleId(priceRuleId))
                 .map(PriceRuleItemImportDTO::toEntity)
                 .map(entity -> PriceRuleItem.ofCreate(context, entity))
@@ -138,35 +161,56 @@ public class PriceRuleItemService {
         List<RuleItemTransactionCondition> allConditions = new ArrayList<>();
 
         for (int i = 0; i < savedItems.size(); i++) {
-            PriceRuleItem savedItem = savedItems.get(i);
-            PriceRuleItemImportDTO sourceDto = requests.get(i);
-
-            List<RuleItemTransactionConditionDTO> conditions = sourceDto.getTransactionConditions();
-            if (conditions == null || conditions.isEmpty()) {
-                continue;
-            }
-
             allConditions.addAll(
-                    transactionConditionService.buildEntities(
+                    transactionConditionService.buildEntitiesNoValidate(
                             context,
                             RuleConstants.REF_PRICE_RULE_ITEM,
-                            savedItem.getId(),
-                            conditions
+                            savedItems.get(i).getId(),
+                            DTOs.get(i).getTransactionConditions()
                     )
             );
         }
 
         transactionConditionService.saveAllBuilt(allConditions);
 
-        return savedItems.stream()
-                .map(item -> PriceRuleItemDTO.of(item, List.of()))
-                .toList();
+        return ImportResult.success(savedItems.size());
+    }
+
+    private void validatePriceItemRow(
+            PriceRuleItemImportDTO row,
+            Long rowIndex,
+            ImportErrors errors
+    ) {
+        if (row == null) {
+            errors.addHeader(rowIndex, "row", ConditionConstants.ValidationCode.price_rule_item_not_blank_row);
+            return;
+        }
+
+        if (ObjectUtils.isEmpty(row.getApplyType())) {
+            errors.addHeader(rowIndex, "applyType", ConditionConstants.ValidationCode.price_rule_item_not_blank_apply_type);
+        }
+
+        if ("ITEM_GROUP".equals(row.getApplyType()) && ObjectUtils.isEmpty(row.getItemGroup())) {
+            errors.addHeader(rowIndex, "itemGroup", ConditionConstants.ValidationCode.price_rule_item_not_blank_item_group);
+        }
+
+        if ("ITEM".equals(row.getApplyType()) && row.getItemPriceId() == null) {
+            errors.addHeader(rowIndex, "itemPriceId", ConditionConstants.ValidationCode.price_rule_item_not_blank_item_price_id);
+        }
+
+        if (ObjectUtils.isEmpty(row.getPriceType())) {
+            errors.addHeader(rowIndex, "priceType", ConditionConstants.ValidationCode.price_rule_item_not_blank_price_type);
+        }
+
+        if (row.getPriceValue() == null) {
+            errors.addHeader(rowIndex, "priceValue", ConditionConstants.ValidationCode.price_rule_item_not_blank_price_value);
+        }
     }
 
     @Transactional
     public void delete(RequestContext context, Long id) {
         PriceRuleItem entity = priceRuleItemRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("price_rule_item_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_found));
 
         entity.setStatus(0);
         entity.setUpdateBy(context.getRequester());
@@ -177,11 +221,11 @@ public class PriceRuleItemService {
 
     private void validateRuleExists(RequestContext context, Long priceRuleId) {
         if (priceRuleId == null) {
-            throw new BusinessException("price_rule_id_required");
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_blank_price_rule_id);
         }
 
         priceRuleRepo.findByCompanyIdAndId(context.getCompanyId(), priceRuleId)
-                .orElseThrow(() -> new BusinessException("price_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found));
     }
 
     private String normalizeKeyword(String keyword) {

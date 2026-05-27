@@ -12,7 +12,6 @@ public class ConditionConstants extends Constants {
     @Getter
     public enum ValidationCode implements BusinessState {
         // Common Data
-        // Common Data
         data_not_found("0001", "common.data.not_found", "common.data.not_found"),
         data_call_not_found("0002", "common.data.call.not_found", "common.data.call.not_found"),
         data_error_when_query("0003", "common.data.error.when_query", "common.data.error.when_query"),
@@ -59,7 +58,9 @@ public class ConditionConstants extends Constants {
         not_blank_date("1120", "common.validate.not_blank.date", "common.validate.not_blank.date"),
         not_blank_start_date("1121", "common.validate.not_blank.start_date", "common.validate.not_blank.start_date"),
         not_blank_end_date("1122", "common.validate.not_blank.end_date", "common.validate.not_blank.end_date"),
-        not_blank_deadline("1123", "common.validate.not_blank.deadline", "common.validate.not_blank.deadline"),
+        not_blank_from_date("1123", "common.validate.not_blank.from_date", "common.validate.not_blank.from_date"),
+        not_blank_to_date("1124", "common.validate.not_blank.to_date", "common.validate.not_blank.to_date"),
+        not_blank_deadline("1125", "common.validate.not_blank.deadline", "common.validate.not_blank.deadline"),
         // Not Found
         not_found_type("1201", "common.validate.not_found.type", "common.validate.not_found.type"),
         not_found_type_category("1202", "common.validate.not_found.type.category", "common.validate.not_found.type.category"),
@@ -91,10 +92,14 @@ public class ConditionConstants extends Constants {
         request_in_workflow_or_finish("1502", "common.validate.request.workflow_or_finish", "common.validate.request.workflow_or_finish"),
         // Format
         format_field_code("1600", "common.validate.format.field_code", "common.validate.format.field_code"),
+        // Invalid
+        invalid_to_date_must_after_or_equal_from_date("1700", "common.validate.invalid.to_date_must_after_or_equal_from_date", "common.validate.invalid.to_date_must_after_or_equal_from_date"),
+        invalid_child_from_date_must_inside_parent_date("1701", "common.validate.invalid.child_from_date_must_inside_parent_date", "common.validate.invalid.child_from_date_must_inside_parent_date"),
+        invalid_child_to_date_must_inside_parent_date("1702", "common.validate.invalid.child_to_date_must_inside_parent_date", "common.validate.invalid.child_to_date_must_inside_parent_date"),
         // Workflow
-        workflow_config_not_found("1700", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
-        workflow_config_not_blank_code("1701", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
-        workflow_config_not_blank_type("1702", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
+        workflow_config_not_found("1800", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
+        workflow_config_not_blank_code("1801", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
+        workflow_config_not_blank_type("1802", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // SO Header
         so_header_not_found("3000", "so_header.validate.not_found", "so_header.validate.not_found"),
         so_header_not_blank_trans_code("3101", "so_header.validate.not_blank.trans_code", "so_header.validate.not_blank.trans_code"),
@@ -151,6 +156,45 @@ public class ConditionConstants extends Constants {
         ref_usage_validate_not_blank_target_type("7102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),
         ref_usage_validate_not_blank_target_code("7103", "ref_usage.validate.not_blank.target_code", "ref_usage.validate.not_blank.target_code"),
         ref_usage_validate_check_value_quantity("7200", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        // Price Rule
+        price_rule_not_found("8000", "price_rule.validate.not_found", "price_rule.validate.not_found"),
+        price_rule_not_found_parent("8001", "price_rule.validate.not_found.parent", "price_rule.validate.not_found.parent"),
+        price_rule_not_blank_code("8100", "price_rule.validate.not_blank.code", "price_rule.validate.not_blank.code"),
+        price_rule_not_blank_name("8101", "price_rule.validate.not_blank.name", "price_rule.validate.not_blank.name"),
+        price_rule_invalid_time_overlap("8200", "price_rule.validate.invalid.time_overlap", "price_rule.validate.invalid.time_overlap"),
+        // Price Rule Item
+        price_rule_item_not_found("9000", "price_rule_item.validate.not_found", "price_rule_item.validate.not_found"),
+        price_rule_item_not_blank_row("9100", "price_rule_item.validate.not_blank.row", "price_rule_item.validate.not_blank.row"),
+        price_rule_item_not_blank_apply_type("9101", "price_rule_item.validate.not_blank.apply_type", "price_rule_item.validate.not_blank.apply_type"),
+        price_rule_item_not_blank_item_group("9102", "price_rule_item.validate.not_blank.item_group", "price_rule_item.validate.not_blank.item_group"),
+        price_rule_item_not_blank_item_price_id("9103", "price_rule_item.validate.not_blank.item_price_id", "price_rule_item.validate.not_blank.item_price_id"),
+        price_rule_item_not_blank_price_type("9104", "price_rule_item.validate.not_blank.price_type", "price_rule_item.validate.not_blank.price_type"),
+        price_rule_item_not_blank_price_value("9105", "price_rule_item.validate.not_blank.price_value", "price_rule_item.validate.not_blank.price_value"),
+        price_rule_item_not_blank_price_rule_id("9106", "price_rule_item.validate.not_blank.price_rule_id", "price_rule_item.validate.not_blank.price_rule_id"),
+        // Discount Rule
+        discount_rule_not_found("10000", "discount_rule.validate.not_found", "discount_rule.validate.not_found"),
+        discount_rule_not_found_parent("10001", "discount_rule.validate.not_found.parent", "discount_rule.validate.not_found.parent"),
+        discount_rule_not_blank_code("10100", "discount_rule.validate.not_blank.code", "discount_rule.validate.not_blank.code"),
+        discount_rule_not_blank_name("10101", "discount_rule.validate.not_blank.name", "discount_rule.validate.not_blank.name"),
+        discount_rule_invalid_time_overlap("10102", "discount_rule.validate.invalid.time_overlap", "discount_rule.validate.invalid.time_overlap"),
+        // Discount Rule Item
+        discount_rule_item_not_found("11000", "discount_rule_item.validate.not_found", "discount_rule_item.validate.not_found"),
+        discount_rule_item_not_blank_row("11001", "discount_rule_item.validate.not_blank.row", "discount_rule_item.validate.not_blank.row"),
+        discount_rule_item_not_blank_apply_type("11100", "discount_rule_item.validate.not_blank.apply_type", "discount_rule_item.validate.not_blank.apply_type"),
+        discount_rule_item_not_blank_item_group("11101", "discount_rule_item.validate.not_blank.item_group", "discount_rule_item.validate.not_blank.item_group"),
+        discount_rule_item_not_blank_item_price_id("11102", "discount_rule_item.validate.not_blank.item_price_id", "discount_rule_item.validate.not_blank.item_price_id"),
+        discount_rule_item_not_blank_discount_type("11103", "discount_rule_item.validate.not_blank.discount_type", "discount_rule_item.validate.not_blank.discount_type"),
+        discount_rule_item_not_blank_discount_value("11104", "discount_rule_item.validate.not_blank.discount_value", "discount_rule_item.validate.not_blank.discount_value"),
+        discount_rule_item_not_blank_discount_rule_id("11105", "discount_rule_item.validate.not_blank.discount_rule_id", "discount_rule_item.validate.not_blank.discount_rule_id"),
+        // Rule Item Transaction Condition
+        rule_item_trans_condition_not_found("12000", "rule_item_trans_condition.validate.not_found", "rule_item_trans_condition.validate.not_found"),
+        rule_item_trans_condition_not_blank_row("12100", "rule_item_trans_condition.validate.not_blank.row", "rule_item_trans_condition.validate.not_blank.row"),
+        rule_item_trans_condition_not_blank_condition_type("12101", "rule_item_trans_condition.validate.not_blank.condition_type", "rule_item_trans_condition.validate.not_blank.condition_type"),
+        rule_item_trans_condition_not_blank_from_value("12102", "rule_item_trans_condition.validate.not_blank.from_value", "rule_item_trans_condition.validate.not_blank.from_value"),
+        rule_item_trans_condition_not_blank_to_value("12103", "rule_item_trans_condition.validate.not_blank.to_value", "rule_item_trans_condition.validate.not_blank.to_value"),
+        rule_item_trans_condition_not_blank_action_value("12104", "rule_item_trans_condition.validate.not_blank.action_value", "rule_item_trans_condition.validate.not_blank.action_value"),
+        rule_item_trans_condition_not_blank_action_type("12105", "rule_item_trans_condition.validate.not_blank.action_type", "rule_item_trans_condition.validate.not_blank.action_type"),
+        rule_item_trans_condition_equals_to_value_greater_from_value("12200", "rule_item_trans_condition.validate.equals.to_value.greater.from_value", "rule_item_trans_condition.validate.equals.to_value.greater.from_value"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
