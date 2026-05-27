@@ -8,6 +8,7 @@ import com.xdp.condition.sdk.model.PriceRule;
 import com.xdp.condition.sdk.model.PriceRuleItem;
 import com.xdp.condition.sdk.repository.PriceRuleItemRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.condition.sdk.utils.RuleTimeValidator;
 import com.xdp.lib.dto.RequestContext;
@@ -15,6 +16,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,7 +81,7 @@ public class PriceRuleService {
     @Transactional
     public PriceRuleDTO update(RequestContext context, Long id, PriceRuleDTO dto) {
         PriceRule entity = priceRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("price_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found));
 
         PriceRule ruleRequest = dto.toEntity();
         ruleRequest.setId(id);
@@ -111,7 +113,7 @@ public class PriceRuleService {
     @Transactional(readOnly = true)
     public PriceRuleDTO get(RequestContext context, Long id) {
         PriceRule entity = priceRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("price_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found));
 
         Map<String, Object> configs = conditionBuildService.buildConfigsFromDb(
                 context.getCompanyId(),
@@ -146,7 +148,7 @@ public class PriceRuleService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         PriceRule entity = priceRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException("price_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found));
 
         entity.setStatus(0);
         entity.setUpdateBy(context.getRequester());
@@ -176,6 +178,14 @@ public class PriceRuleService {
     }
 
     private void validateRule(RequestContext context, PriceRule request, PriceRule oldEntity) {
+        if (ObjectUtils.isEmpty(request.getCode())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_not_blank_code);
+        }
+
+        if (ObjectUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_not_blank_name);
+        }
+
         ruleTimeValidator.validateRange(request.getFromDate(), request.getToDate());
 
         if (request.getParentId() != null) {
@@ -183,7 +193,7 @@ public class PriceRuleService {
                             context.getCompanyId(),
                             request.getParentId()
                     )
-                    .orElseThrow(() -> new BusinessException("parent_price_rule_not_found"));
+                    .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found_parent));
 
             ruleTimeValidator.validateInsideParent(request, parent);
         }
@@ -198,7 +208,7 @@ public class PriceRuleService {
         );
 
         if (overlap) {
-            throw new BusinessException("price_rule_time_overlap");
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_invalid_time_overlap);
         }
     }
 
@@ -214,7 +224,7 @@ public class PriceRuleService {
                         context.getCompanyId(),
                         entity.getParentId()
                 )
-                .orElseThrow(() -> new BusinessException("parent_price_rule_not_found"));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found_parent));
 
         entity.setRootId(parent.getRootId() == null ? parent.getId() : parent.getRootId());
         entity.setLevel(Optional.ofNullable(parent.getLevel()).orElse(0) + 1);
