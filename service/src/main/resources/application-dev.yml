@@ -137,7 +137,7 @@ cache:
   expireAfter: write
 
 nspace:
-  gateway-prefix: /xdp/scm-so
+  # gateway-prefix: /xdp/scm-so
   publish-handler:
     topic-sync:
       listen: 'scm-so-service-sync'

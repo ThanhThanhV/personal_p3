@@ -11,8 +11,6 @@ import java.util.regex.Matcher;
 
 public class MapConditionUtils extends MapUtils {
 
-
-
     public static Double safe(Double d) {
         return d == null ? 0D : d;
     }
