@@ -11,10 +11,12 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UsedConditionKeyDTO {
 
+    Long refId;
+    String refType;
+
     String sourceApplication;
     String sourceType;
     String sourceCode;
-
     String fieldKey;
 
     Long conditionId;

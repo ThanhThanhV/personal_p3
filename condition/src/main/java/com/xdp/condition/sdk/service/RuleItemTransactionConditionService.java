@@ -15,11 +15,9 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +25,97 @@ import java.util.stream.Collectors;
 public class RuleItemTransactionConditionService {
 
     private final RuleItemTransactionConditionRepo repo;
+
+    @Transactional
+    public RuleItemTransactionConditionDTO create(
+            RequestContext context,
+            RuleItemTransactionConditionDTO dto
+    ) {
+        validateRef(dto.getRefType(), dto.getRefId());
+        validateOne(dto);
+
+        RuleItemTransactionCondition entity = dto.toEntity();
+
+        entity = repo.save(RuleItemTransactionCondition.ofCreate(context, entity));
+
+        return RuleItemTransactionConditionDTO.of(entity);
+    }
+
+    @Transactional
+    public RuleItemTransactionConditionDTO update(
+            RequestContext context,
+            Long id,
+            RuleItemTransactionConditionDTO request
+    ) {
+        RuleItemTransactionCondition entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
+
+        validateOne(request);
+
+        entity.ofUpdate(context, request.toEntity());
+        entity = repo.save(entity);
+
+        return RuleItemTransactionConditionDTO.of(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public RuleItemTransactionConditionDTO get(
+            RequestContext context,
+            Long id
+    ) {
+        RuleItemTransactionCondition entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
+
+        return RuleItemTransactionConditionDTO.of(entity);
+    }
+
+    @Transactional
+    public void delete(RequestContext context, Long id) {
+        RuleItemTransactionCondition entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
+
+        entity.setStatus(ConditionConstants.ENTITY_INACTIVE);
+        entity.setUpdateBy(context.getRequester());
+        entity.setModifiedDate(context.getRequestTime());
+
+        repo.save(entity);
+    }
+
+    private void validateRef(String refType, Long refId) {
+        if (ObjectUtils.isEmpty(refType)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_blank_ref_type);
+        }
+        if (ObjectUtils.isEmpty(refId)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_blank_ref_id);
+        }
+    }
+
+    private void validateOne(RuleItemTransactionConditionDTO dto) {
+        if (dto == null) {
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_row);
+        }
+
+        if (ObjectUtils.isEmpty(dto.getConditionType())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_condition_type);
+        }
+
+        if (dto.getFromValue() == null) {
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_from_value);
+        }
+
+        if (dto.getToValue() != null
+                && dto.getToValue().compareTo(dto.getFromValue()) < 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_equals_to_value_greater_from_value);
+        }
+
+        if (ObjectUtils.isEmpty(dto.getActionType())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_type);
+        }
+
+        if (ObjectUtils.isEmpty(dto.getActionValue())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_value);
+        }
+    }
 
     public void validateRows(
             List<RuleItemTransactionConditionDTO> DTOs,
@@ -200,31 +289,6 @@ public class RuleItemTransactionConditionService {
         );
     }
 
-    public List<RuleItemTransactionCondition> buildEntities(
-            RequestContext context,
-            String refType,
-            Long refId,
-            List<RuleItemTransactionConditionDTO> requests
-    ) {
-        if (requests == null || requests.isEmpty()) {
-            return List.of();
-        }
-
-        List<RuleItemTransactionCondition> entities = requests.stream()
-                .map(RuleItemTransactionConditionDTO::toEntity)
-                .peek(e -> {
-                    e.setRefType(refType);
-                    e.setRefId(refId);
-                })
-                .toList();
-
-        validate(entities);
-
-        return entities.stream()
-                .map(e -> RuleItemTransactionCondition.ofCreate(context, e))
-                .toList();
-    }
-
     @Transactional(readOnly = true)
     public List<RuleItemTransactionConditionDTO> getByRef(
             RequestContext context,
@@ -239,31 +303,59 @@ public class RuleItemTransactionConditionService {
                 .toList();
     }
 
-    private void validate(List<RuleItemTransactionCondition> requests) {
-        for (RuleItemTransactionCondition item : requests) {
-            if (item.getConditionType() == null || item.getConditionType().isBlank()) {
-                throw new BusinessException("transaction_condition_type_required");
+    @Transactional(readOnly = true)
+    public Map<Long, List<RuleItemTransactionConditionDTO>> getByRefs(
+            RequestContext context,
+            String refType,
+            Collection<Long> refIds
+    ) {
+        if (ObjectUtils.isEmpty(refIds)) {
+            return Map.of();
+        }
+
+        try (Stream<RuleItemTransactionCondition> stream = repo
+                .findByCompanyIdAndRefTypeAndRefIdInAndStatusOrderByRefIdAscPriorityDescFromValueDesc(
+                        context.getCompanyId(),
+                        refType,
+                        refIds,
+                        RuleConstants.ACTIVE
+                )
+        ) {
+            return stream
+                    .map(RuleItemTransactionConditionDTO::of)
+                    .collect(Collectors.groupingBy(
+                            RuleItemTransactionConditionDTO::getRefId,
+                            LinkedHashMap::new,
+                            Collectors.toList()
+                    ));
+        }
+    }
+
+    private void validate(List<RuleItemTransactionCondition> entities) {
+        for (RuleItemTransactionCondition item : entities) {
+            if (ObjectUtils.isEmpty(item.getConditionType())) {
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_condition_type);
             }
 
             if (item.getFromValue() == null) {
-                throw new BusinessException("transaction_condition_from_required");
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_from_value);
             }
 
             if (item.getToValue() != null && item.getToValue().compareTo(item.getFromValue()) < 0) {
-                throw new BusinessException("transaction_condition_to_must_gte_from");
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_equals_to_value_greater_from_value);
             }
 
             if (item.getActionValue() == null) {
-                throw new BusinessException("transaction_condition_action_value_required");
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_value);
             }
         }
 
-        validateNoOverlap(requests);
+        validateNoOverlap(entities);
     }
 
-    private void validateNoOverlap(List<RuleItemTransactionCondition> DTOs) {
+    private void validateNoOverlap(List<RuleItemTransactionCondition> entities) {
         Map<String, List<RuleItemTransactionCondition>> byType =
-                DTOs.stream()
+                entities.stream()
                         .collect(Collectors.groupingBy(RuleItemTransactionCondition::getConditionType));
 
         for (List<RuleItemTransactionCondition> group : byType.values()) {
@@ -276,11 +368,11 @@ public class RuleItemTransactionConditionService {
                 RuleItemTransactionCondition current = sorted.get(i);
 
                 if (previous.getToValue() == null) {
-                    throw new BusinessException("transaction_condition_range_overlap");
+                    throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_invalid_range_value_overlap);
                 }
 
                 if (current.getFromValue().compareTo(previous.getToValue()) <= 0) {
-                    throw new BusinessException("transaction_condition_range_overlap");
+                    throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_invalid_range_value_overlap);
                 }
             }
         }

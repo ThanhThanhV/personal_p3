@@ -20,6 +20,22 @@ public class RuleItemTransactionConditionDTO {
     @Schema(description = "Id", example = "2001")
     Long id;
 
+    @Schema(
+            description = "Loại đối tượng tham chiếu",
+            example = "PRICE_RULE_ITEM",
+            allowableValues = {
+                    "PRICE_RULE_ITEM",
+                    "DISCOUNT_RULE_ITEM"
+            }
+    )
+    String refType;
+
+    /**
+     * price_rule_item.id hoặc discount_rule_item.id
+     */
+    @Schema(description = "Id đối tượng tham chiếu", example = "5001")
+    Long refId;
+
     @Schema(description = "Loại điều kiện giao dịch", example = "quantity", allowableValues = {"quantity", "amount"})
     String conditionType;
 
@@ -51,6 +67,8 @@ public class RuleItemTransactionConditionDTO {
                 .actionType(actionType)
                 .priority(priority)
                 .configs(configs)
+                .refId(refId)
+                .refType(refType)
                 .build();
     }
 
@@ -66,6 +84,8 @@ public class RuleItemTransactionConditionDTO {
                 .actionType(entity.getActionType())
                 .priority(entity.getPriority())
                 .configs(entity.getConfigs())
+                .refId(entity.getRefId())
+                .refType(entity.getRefType())
                 .build();
     }
 
