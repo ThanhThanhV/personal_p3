@@ -195,6 +195,7 @@ public class ConditionConstants extends Constants {
         rule_item_trans_condition_not_blank_action_value("12104", "rule_item_trans_condition.validate.not_blank.action_value", "rule_item_trans_condition.validate.not_blank.action_value"),
         rule_item_trans_condition_not_blank_action_type("12105", "rule_item_trans_condition.validate.not_blank.action_type", "rule_item_trans_condition.validate.not_blank.action_type"),
         rule_item_trans_condition_equals_to_value_greater_from_value("12200", "rule_item_trans_condition.validate.equals.to_value.greater.from_value", "rule_item_trans_condition.validate.equals.to_value.greater.from_value"),
+        rule_item_trans_condition_invalid_range_value_overlap("12300", "rule_item_trans_condition.validate.invalid.range.value_overlap", "rule_item_trans_condition.validate.invalid.range.value_overlap"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

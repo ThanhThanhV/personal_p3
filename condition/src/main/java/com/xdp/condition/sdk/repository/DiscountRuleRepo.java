@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -88,6 +89,9 @@ public interface DiscountRuleRepo extends JpaRepository<DiscountRule, Long> {
             
                 rt.status AS status,
             
+                rt.create_by AS createBy,
+                rt.create_date AS createDate,
+                rt.update_by AS updateBy,
                 rt.modified_date AS modifiedDate,
             
                 BOOL_OR(rt.matched) OVER (PARTITION BY rt.id) AS matched
@@ -106,6 +110,49 @@ public interface DiscountRuleRepo extends JpaRepository<DiscountRule, Long> {
             @Param("status") Integer status,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
+    );
+
+    @Query(value = """
+            WITH RECURSIVE
+            
+            UpTree AS (
+                SELECT r.id, r.parent_id
+                FROM {h-schema}discount_rule r
+                WHERE r.company_id = :cid
+                  AND r.id = :id
+            
+                UNION ALL
+            
+                SELECT p.id, p.parent_id
+                FROM {h-schema}discount_rule p
+                INNER JOIN UpTree u ON u.parent_id = p.id
+                WHERE p.company_id = :cid
+            ),
+            
+            DownTree AS (
+                SELECT r.id, r.parent_id
+                FROM {h-schema}discount_rule r
+                WHERE r.company_id = :cid
+                  AND r.id = :id
+            
+                UNION ALL
+            
+                SELECT c.id, c.parent_id
+                FROM {h-schema}discount_rule c
+                INNER JOIN DownTree d ON c.parent_id = d.id
+                WHERE c.company_id = :cid
+            )
+            
+            SELECT DISTINCT x.id
+            FROM (
+                SELECT id FROM UpTree
+                UNION
+                SELECT id FROM DownTree
+            ) x
+            """, nativeQuery = true)
+    List<Long> findFamilyIds(
+            @Param("cid") Long cid,
+            @Param("id") Long id
     );
 
     Optional<DiscountRule> findByCompanyIdAndId(Long companyId, Long id);

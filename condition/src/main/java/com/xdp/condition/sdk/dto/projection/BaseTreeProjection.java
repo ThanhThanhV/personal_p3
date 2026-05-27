@@ -38,6 +38,12 @@ public interface BaseTreeProjection {
 
     Integer getStatus();
 
+    String getCreateBy();
+
+    Instant getCreateDate();
+
+    String getUpdateBy();
+
     Instant getModifiedDate();
 
     Boolean getMatched();

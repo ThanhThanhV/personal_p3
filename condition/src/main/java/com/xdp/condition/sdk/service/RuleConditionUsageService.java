@@ -3,10 +3,14 @@ package com.xdp.condition.sdk.service;
 import com.xdp.condition.sdk.dto.UsedConditionKeyDTO;
 import com.xdp.condition.sdk.model.BusinessRuleCondition;
 import com.xdp.condition.sdk.repository.BusinessRuleConditionRepo;
+import com.xdp.condition.sdk.repository.DiscountRuleRepo;
+import com.xdp.condition.sdk.repository.PriceRuleRepo;
+import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +22,9 @@ import java.util.stream.Stream;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class RuleConditionUsageService {
 
-    private final BusinessRuleConditionRepo conditionRepo;
+    final BusinessRuleConditionRepo conditionRepo;
+    final PriceRuleRepo priceRuleRepo;
+    final DiscountRuleRepo discountRuleRepo;
 
     @Transactional(readOnly = true)
     public List<UsedConditionKeyDTO> getUsedKeys(
@@ -26,13 +32,23 @@ public class RuleConditionUsageService {
             String refType,
             Long refId
     ) {
-        try (Stream<BusinessRuleCondition> stream = conditionRepo.findUsedConditionKeys(
-                context.getCompanyId(),
-                refType,
-                refId
-        )) {
+        List<Long> refIds = getFamilyIds(context.getCompanyId(), refType, refId);
+
+        if (ObjectUtils.isEmpty(refIds)) {
+            return List.of();
+        }
+
+        try (Stream<BusinessRuleCondition> stream =
+                     conditionRepo.findUsedConditionKeysByRefs(
+                             context.getCompanyId(),
+                             refType,
+                             refIds
+                     )) {
+
             return stream
                     .map(c -> UsedConditionKeyDTO.builder()
+                            .refId(c.getRefId())
+                            .refType(c.getRefType())
                             .sourceApplication(c.getSourceApplication())
                             .sourceType(c.getSourceType())
                             .sourceCode(c.getSourceCode())
@@ -44,4 +60,21 @@ public class RuleConditionUsageService {
                     .toList();
         }
     }
+
+    private List<Long> getFamilyIds(
+            Long cid,
+            String refType,
+            Long refId
+    ) {
+        if (RuleConstants.REF_PRICE_RULE.equals(refType)) {
+            return priceRuleRepo.findFamilyIds(cid, refId);
+        }
+
+        if (RuleConstants.REF_DISCOUNT_RULE.equals(refType)) {
+            return discountRuleRepo.findFamilyIds(cid, refId);
+        }
+
+        return List.of(refId);
+    }
+
 }

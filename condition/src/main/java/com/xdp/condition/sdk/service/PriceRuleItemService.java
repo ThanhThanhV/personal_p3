@@ -1,6 +1,7 @@
 package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.PriceRuleItemDTO;
+import com.xdp.condition.sdk.dto.RuleItemTransactionConditionDTO;
 import com.xdp.condition.sdk.dto.import_data.PriceRuleItemImportDTO;
 import com.xdp.condition.sdk.dto.import_data.base.ImportErrors;
 import com.xdp.condition.sdk.dto.import_data.base.ImportResult;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -45,24 +47,33 @@ public class PriceRuleItemService {
 
         RuleItemSearch s = search == null ? new RuleItemSearch() : search;
 
-        return priceRuleItemRepo.search(
-                        context.getCompanyId(),
-                        priceRuleId,
-                        normalizeKeyword(s.getKeyword()),
-                        blankToNull(s.getApplyType()),
-                        blankToNull(s.getItemGroup()),
-                        s.getItemPriceId(),
-                        s.getStatus() == null ? RuleConstants.ACTIVE : s.getStatus(),
-                        pageable
-                )
-                .map(item -> PriceRuleItemDTO.of(
-                        item,
-                        transactionConditionService.getByRef(
-                                context,
-                                RuleConstants.REF_PRICE_RULE_ITEM,
-                                item.getId()
-                        )
-                ));
+        Page<PriceRuleItem> page = priceRuleItemRepo.search(
+                context.getCompanyId(),
+                priceRuleId,
+                s.getKeyword(),
+                s.getApplyType(),
+                s.getItemGroup(),
+                s.getItemPriceId(),
+                s.getStatus(),
+                pageable
+        );
+
+        List<Long> refIds = page.getContent()
+                .stream()
+                .map(PriceRuleItem::getId)
+                .toList();
+
+        Map<Long, List<RuleItemTransactionConditionDTO>> conditionMap =
+                transactionConditionService.getByRefs(
+                        context,
+                        RuleConstants.REF_PRICE_RULE_ITEM,
+                        refIds
+                );
+
+        return page.map(item -> PriceRuleItemDTO.of(
+                item,
+                conditionMap.getOrDefault(item.getId(), List.of())
+        ));
     }
 
     @Transactional
