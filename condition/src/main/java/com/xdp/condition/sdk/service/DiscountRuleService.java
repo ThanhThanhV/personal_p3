@@ -1,0 +1,223 @@
+package com.xdp.condition.sdk.service;
+
+import com.xdp.condition.sdk.dto.DiscountRuleDTO;
+import com.xdp.condition.sdk.dto.DiscountRuleItemDTO;
+import com.xdp.condition.sdk.dto.projection.DiscountRuleProjection;
+import com.xdp.condition.sdk.dto.search.RuleTreeSearch;
+import com.xdp.condition.sdk.model.DiscountRule;
+import com.xdp.condition.sdk.model.DiscountRuleItem;
+import com.xdp.condition.sdk.repository.DiscountRuleItemRepo;
+import com.xdp.condition.sdk.repository.DiscountRuleRepo;
+import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.RuleTimeValidator;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class DiscountRuleService {
+
+    final DiscountRuleRepo discountRuleRepo;
+    final DiscountRuleItemRepo discountRuleItemRepo;
+    final BusinessRuleConditionBuildService conditionBuildService;
+    final RuleItemTransactionConditionService transactionConditionService;
+    final RuleTimeValidator ruleTimeValidator;
+
+    @Transactional(readOnly = true)
+    public List<DiscountRuleProjection> listTree(
+            RequestContext context,
+            RuleTreeSearch search
+    ) {
+        RuleTreeSearch s = search == null ? new RuleTreeSearch() : search;
+        try (Stream<DiscountRuleProjection> stream = discountRuleRepo.listTree(
+                context.getCompanyId(),
+                s.getKeyword(),
+                s.getId(),
+                s.getParentId(),
+                s.getStatus(),
+                s.getFromDate(),
+                s.getToDate()
+        )) {
+            return stream.toList();
+        }
+    }
+
+    @Transactional
+    public DiscountRuleDTO create(RequestContext context, DiscountRuleDTO dto) {
+        DiscountRule ruleRequest = dto.toEntity();
+
+        validateRule(context, ruleRequest, null);
+
+        DiscountRule entity = DiscountRule.ofCreate(context, ruleRequest);
+        prepareTreeFields(context, entity);
+
+        entity = discountRuleRepo.save(entity);
+
+        conditionBuildService.rebuildConditions(
+                context,
+                RuleConstants.REF_DISCOUNT_RULE,
+                entity.getId(),
+                entity.getConfigs()
+        );
+
+        saveItems(context, entity.getId(), dto.getItems());
+
+        return get(context, entity.getId());
+    }
+
+    @Transactional
+    public DiscountRuleDTO update(RequestContext context, Long id, DiscountRuleDTO dto) {
+        DiscountRule entity = discountRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new BusinessException("discount_rule_not_found"));
+
+        DiscountRule ruleRequest = dto.toEntity();
+        ruleRequest.setId(id);
+
+        validateRule(context, ruleRequest, entity);
+
+        entity.ofUpdate(context, ruleRequest);
+        prepareTreeFields(context, entity);
+
+        entity = discountRuleRepo.save(entity);
+
+        conditionBuildService.rebuildConditions(
+                context,
+                RuleConstants.REF_DISCOUNT_RULE,
+                entity.getId(),
+                entity.getConfigs()
+        );
+
+        discountRuleItemRepo.deleteByCompanyIdAndDiscountRuleId(
+                context.getCompanyId(),
+                entity.getId()
+        );
+
+        saveItems(context, entity.getId(), dto.getItems());
+
+        return get(context, entity.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public DiscountRuleDTO get(RequestContext context, Long id) {
+        DiscountRule entity = discountRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new BusinessException("discount_rule_not_found"));
+
+        Map<String, Object> configs = conditionBuildService.buildConfigsFromDb(
+                context.getCompanyId(),
+                RuleConstants.REF_DISCOUNT_RULE,
+                entity.getId()
+        );
+
+        List<DiscountRuleItemDTO> items =
+                discountRuleItemRepo.findByCompanyIdAndDiscountRuleIdAndStatusOrderByPriorityDesc(
+                                context.getCompanyId(),
+                                entity.getId(),
+                                RuleConstants.ACTIVE
+                        )
+                        .stream()
+                        .map(item -> DiscountRuleItemDTO.of(
+                                item,
+                                transactionConditionService.getByRef(
+                                        context,
+                                        RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                                        item.getId()
+                                )
+                        ))
+                        .toList();
+
+        return DiscountRuleDTO.of(
+                entity,
+                configs != null ? configs : entity.getConfigs(),
+                items
+        );
+    }
+
+    @Transactional
+    public void delete(RequestContext context, Long id) {
+        DiscountRule entity = discountRuleRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new BusinessException("discount_rule_not_found"));
+
+        entity.setStatus(0);
+        entity.setUpdateBy(context.getRequester());
+        entity.setModifiedDate(context.getRequestTime());
+
+        discountRuleRepo.save(entity);
+    }
+
+    private void saveItems(RequestContext context, Long discountRuleId, List<DiscountRuleItemDTO> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+
+        for (DiscountRuleItemDTO dto : items) {
+            dto.setDiscountRuleId(discountRuleId);
+
+            DiscountRuleItem item = DiscountRuleItem.ofCreate(context, dto.toEntity());
+            item = discountRuleItemRepo.save(item);
+
+            transactionConditionService.rebuild(
+                    context,
+                    RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                    item.getId(),
+                    dto.getTransactionConditions()
+            );
+        }
+    }
+
+    private void validateRule(RequestContext context, DiscountRule request, DiscountRule oldEntity) {
+        ruleTimeValidator.validateRange(request.getFromDate(), request.getToDate());
+
+        if (request.getParentId() != null) {
+            DiscountRule parent = discountRuleRepo.findByCompanyIdAndId(
+                            context.getCompanyId(),
+                            request.getParentId()
+                    )
+                    .orElseThrow(() -> new BusinessException("parent_discount_rule_not_found"));
+
+            ruleTimeValidator.validateInsideParent(request, parent);
+        }
+
+        boolean overlap = discountRuleRepo.existsOverlap(
+                context.getCompanyId(),
+                request.getParentId(),
+                request.getCode(),
+                request.getFromDate(),
+                request.getToDate(),
+                oldEntity == null ? null : oldEntity.getId()
+        );
+
+        if (overlap) {
+            throw new BusinessException("discount_rule_time_overlap");
+        }
+    }
+
+    private void prepareTreeFields(RequestContext context, DiscountRule entity) {
+        if (entity.getParentId() == null) {
+            entity.setRootId(entity.getId());
+            entity.setLevel(0);
+            entity.setPath(String.valueOf(entity.getId()));
+            return;
+        }
+
+        DiscountRule parent = discountRuleRepo.findByCompanyIdAndId(
+                        context.getCompanyId(),
+                        entity.getParentId()
+                )
+                .orElseThrow(() -> new BusinessException("parent_discount_rule_not_found"));
+
+        entity.setRootId(parent.getRootId() == null ? parent.getId() : parent.getRootId());
+        entity.setLevel(Optional.ofNullable(parent.getLevel()).orElse(0) + 1);
+        entity.setPath(parent.getPath() + "." + entity.getId());
+    }
+}
