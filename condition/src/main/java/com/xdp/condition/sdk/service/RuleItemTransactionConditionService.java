@@ -57,6 +57,42 @@ public class RuleItemTransactionConditionService {
         );
     }
 
+    public List<RuleItemTransactionCondition> buildEntities(
+            RequestContext context,
+            String refType,
+            Long refId,
+            List<RuleItemTransactionConditionDTO> requests
+    ) {
+        if (requests == null || requests.isEmpty()) {
+            return List.of();
+        }
+
+        List<RuleItemTransactionCondition> entities = requests.stream()
+                .map(RuleItemTransactionConditionDTO::toEntity)
+                .peek(e -> {
+                    e.setRefType(refType);
+                    e.setRefId(refId);
+                })
+                .toList();
+
+        validate(entities);
+
+        return entities.stream()
+                .map(e -> RuleItemTransactionCondition.ofCreate(context, e))
+                .toList();
+    }
+
+    @Transactional
+    public List<RuleItemTransactionCondition> saveAllBuilt(
+            List<RuleItemTransactionCondition> entities
+    ) {
+        if (entities == null || entities.isEmpty()) {
+            return List.of();
+        }
+
+        return repo.saveAll(entities);
+    }
+
     @Transactional(readOnly = true)
     public List<RuleItemTransactionConditionDTO> getByRef(
             RequestContext context,

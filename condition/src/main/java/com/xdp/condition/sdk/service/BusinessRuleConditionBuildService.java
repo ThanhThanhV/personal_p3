@@ -186,6 +186,8 @@ public class BusinessRuleConditionBuildService {
         }
 
         node.put("id", id);
+        node.put("key", id);
+        node.put("originId", condition.getId());
         node.put("itemType", condition.getItemType());
 
         if (RuleConstants.NODE_GROUP.equals(condition.getItemType())) {
