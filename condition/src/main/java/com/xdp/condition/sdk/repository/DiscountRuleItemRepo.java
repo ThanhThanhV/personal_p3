@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,7 +25,7 @@ public interface DiscountRuleItemRepo extends JpaRepository<DiscountRuleItem, Lo
               AND (:itemGroup = '#' OR i.itemGroup = :itemGroup)
               AND (:itemPriceId = -1L OR i.itemPriceId = :itemPriceId)
               AND (
-                    :keyword IS NULL
+                    :keyword = '#'
                     OR LOWER(CONCAT(
                         COALESCE(i.applyType, ''),
                         COALESCE(i.itemGroup, ''),
@@ -49,6 +50,12 @@ public interface DiscountRuleItemRepo extends JpaRepository<DiscountRuleItem, Lo
 
     List<DiscountRuleItem> findByCompanyIdAndDiscountRuleIdAndStatusOrderByPriorityDesc(
             Long companyId, Long discountRuleId, Integer status
+    );
+
+    List<DiscountRuleItem> findByCompanyIdAndDiscountRuleIdInAndStatusOrderByPriorityDesc(
+            Long companyId,
+            Collection<Long> discountRuleIds,
+            Integer status
     );
 
     void deleteByCompanyIdAndDiscountRuleId(Long companyId, Long discountRuleId);

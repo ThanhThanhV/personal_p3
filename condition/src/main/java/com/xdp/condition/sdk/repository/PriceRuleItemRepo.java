@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,9 +23,9 @@ public interface PriceRuleItemRepo extends JpaRepository<PriceRuleItem, Long> {
               AND (:status = -1 OR i.status = :status)
               AND (:applyType = '#' OR i.applyType = :applyType)
               AND (:itemGroup = '#' OR i.itemGroup = :itemGroup)
-              AND (:itemPriceId = 1 OR i.itemPriceId = :itemPriceId)
+              AND (:itemPriceId = 1L OR i.itemPriceId = :itemPriceId)
               AND (
-                    :keyword IS NULL
+                    :keyword = '#'
                     OR LOWER(CONCAT(
                         COALESCE(i.applyType, ''),
                         COALESCE(i.itemGroup, ''),
@@ -49,6 +50,12 @@ public interface PriceRuleItemRepo extends JpaRepository<PriceRuleItem, Long> {
 
     List<PriceRuleItem> findByCompanyIdAndPriceRuleIdAndStatusOrderByPriorityDesc(
             Long companyId, Long priceRuleId, Integer status
+    );
+
+    List<PriceRuleItem> findByCompanyIdAndPriceRuleIdInAndStatusOrderByPriorityDesc(
+            Long companyId,
+            Collection<Long> priceRuleIds,
+            Integer status
     );
 
     void deleteByCompanyIdAndPriceRuleId(Long companyId, Long priceRuleId);

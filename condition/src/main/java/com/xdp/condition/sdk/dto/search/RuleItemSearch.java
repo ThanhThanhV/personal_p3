@@ -36,7 +36,8 @@ public class RuleItemSearch {
     String itemGroup = DEFAULT_STRING;
 
     @Schema(description = "Id item price", example = "999")
-    Long itemPriceId;
+    @Builder.Default
+    Long itemPriceId = DEFAULT_LONG;
 
     @Schema(description = "Trạng thái. -1 là tất cả", example = "1")
     @Builder.Default
@@ -56,6 +57,10 @@ public class RuleItemSearch {
 
     private void setItemGroup(String itemGroup) {
         this.itemGroup = itemGroup == null ? DEFAULT_STRING : itemGroup;
+    }
+
+    private void setItemPriceId(Long itemPriceId) {
+        this.itemPriceId = itemPriceId == null ? DEFAULT_LONG : itemPriceId;
     }
 
     private void setStatus(Integer status) {

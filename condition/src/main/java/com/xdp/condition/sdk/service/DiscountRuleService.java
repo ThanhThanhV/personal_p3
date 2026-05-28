@@ -3,7 +3,12 @@ package com.xdp.condition.sdk.service;
 import com.xdp.condition.sdk.dto.DiscountRuleDTO;
 import com.xdp.condition.sdk.dto.DiscountRuleItemDTO;
 import com.xdp.condition.sdk.dto.projection.DiscountRuleProjection;
+import com.xdp.condition.sdk.dto.request.DiscountRuleApplyItemsRequest;
+import com.xdp.condition.sdk.dto.request.DiscountRuleMatchRequest;
+import com.xdp.condition.sdk.dto.response.DiscountRuleApplyResponse;
+import com.xdp.condition.sdk.dto.response.RuleMatchResponse;
 import com.xdp.condition.sdk.dto.search.RuleTreeSearch;
+import com.xdp.condition.sdk.handler.rule.discount_rule.DiscountRuleEngineHandler;
 import com.xdp.condition.sdk.model.DiscountRule;
 import com.xdp.condition.sdk.model.DiscountRuleItem;
 import com.xdp.condition.sdk.repository.DiscountRuleItemRepo;
@@ -11,6 +16,7 @@ import com.xdp.condition.sdk.repository.DiscountRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.condition.sdk.utils.RuleTimeValidator;
+import com.xdp.condition.sdk.utils.unique.RuleConditionUniqueValidator;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -34,6 +40,8 @@ public class DiscountRuleService {
     final BusinessRuleConditionBuildService conditionBuildService;
     final RuleItemTransactionConditionService transactionConditionService;
     final RuleTimeValidator ruleTimeValidator;
+    final RuleConditionUniqueValidator conditionUniqueValidator;
+    final DiscountRuleEngineHandler discountRuleEngineHandler;
 
     @Transactional(readOnly = true)
     public List<DiscountRuleProjection> listTree(
@@ -59,6 +67,14 @@ public class DiscountRuleService {
         DiscountRule ruleRequest = dto.toEntity();
 
         validateRule(context, ruleRequest, null);
+
+        conditionUniqueValidator.validate(
+                context,
+                RuleConstants.REF_DISCOUNT_RULE,
+                null,
+                ruleRequest.getParentId(),
+                ruleRequest.getConfigs()
+        );
 
         DiscountRule entity = DiscountRule.ofCreate(context, ruleRequest);
         prepareTreeFields(context, entity);
@@ -86,6 +102,14 @@ public class DiscountRuleService {
         ruleRequest.setId(id);
 
         validateRule(context, ruleRequest, entity);
+
+        conditionUniqueValidator.validate(
+                context,
+                RuleConstants.REF_DISCOUNT_RULE,
+                entity.getId(),
+                ruleRequest.getParentId(),
+                ruleRequest.getConfigs()
+        );
 
         entity.ofUpdate(context, ruleRequest);
         prepareTreeFields(context, entity);
@@ -154,6 +178,22 @@ public class DiscountRuleService {
         entity.setModifiedDate(context.getRequestTime());
 
         discountRuleRepo.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RuleMatchResponse> match(
+            RequestContext context,
+            DiscountRuleMatchRequest request
+    ) {
+        return discountRuleEngineHandler.match(context, request);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DiscountRuleApplyResponse> applyItems(
+            RequestContext context,
+            DiscountRuleApplyItemsRequest request
+    ) {
+        return discountRuleEngineHandler.applyItems(context, request);
     }
 
     private void saveItems(RequestContext context, Long discountRuleId, List<DiscountRuleItemDTO> items) {

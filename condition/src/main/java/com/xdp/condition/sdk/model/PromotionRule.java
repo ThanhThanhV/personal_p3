@@ -68,6 +68,7 @@ import java.util.Map;
                 resultSetMapping = "PriceConditionDTOBase"),
 })
 
+@Deprecated
 @EqualsAndHashCode(callSuper = false)
 @Entity
 @Data

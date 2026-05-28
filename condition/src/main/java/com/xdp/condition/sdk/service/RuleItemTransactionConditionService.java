@@ -15,6 +15,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -79,6 +80,30 @@ public class RuleItemTransactionConditionService {
         entity.setModifiedDate(context.getRequestTime());
 
         repo.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<RuleItemTransactionConditionDTO> findMatched(
+            Long companyId,
+            String refType,
+            Long refId,
+            String conditionType,
+            BigDecimal actualValue
+    ) {
+        if (actualValue == null) {
+            return Optional.empty();
+        }
+
+        return repo.findMatched(
+                        companyId,
+                        refType,
+                        refId,
+                        conditionType,
+                        actualValue
+                )
+                .stream()
+                .findFirst()
+                .map(RuleItemTransactionConditionDTO::of);
     }
 
     private void validateRef(String refType, Long refId) {

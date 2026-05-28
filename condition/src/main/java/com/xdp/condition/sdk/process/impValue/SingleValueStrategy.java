@@ -6,6 +6,7 @@ import com.xdp.condition.sdk.process.ValuePreparationStrategy;
 
 import java.util.*;
 
+@Deprecated
 public class SingleValueStrategy implements ValuePreparationStrategy {
     @Override
     public Object prepareValue(RuleConditionDTO condition, Map<String, List<ConditionDTO>> mapCondition) {

@@ -1,6 +1,8 @@
 package com.xdp.condition.sdk.controller;
 
 import com.xdp.condition.sdk.dto.DiscountRuleDTO;
+import com.xdp.condition.sdk.dto.request.DiscountRuleApplyItemsRequest;
+import com.xdp.condition.sdk.dto.request.DiscountRuleMatchRequest;
 import com.xdp.condition.sdk.dto.search.RuleTreeSearch;
 import com.xdp.condition.sdk.service.DiscountRuleService;
 import com.xdp.condition.sdk.service.RuleConditionUsageService;
@@ -123,6 +125,36 @@ public class DiscountRuleController {
                             id
                     )
             );
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @Operation(summary = "Match chiết khấu theo điều kiện động")
+    @PostMapping("/match")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> match(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody DiscountRuleMatchRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.match(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @Operation(summary = "Tính chiết khấu cho danh sách hàng hóa")
+    @PostMapping("/apply-items")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> applyItems(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody DiscountRuleApplyItemsRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.applyItems(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

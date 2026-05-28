@@ -12,6 +12,8 @@ dependencies {
     implementation "com.xdp:ns-utils"
     implementation "com.xdp:user-share"
     // Lib Business
+    //
+    implementation project(":sdk")
     // Lib System
     implementation "org.springframework.boot:spring-boot-starter-data-jpa"
     implementation "org.apache.httpcomponents.client5:httpclient5"

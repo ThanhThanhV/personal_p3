@@ -1,6 +1,7 @@
 package com.xdp.scm_so.sdk.dto;
 
 // import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

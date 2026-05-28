@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
 
+@Deprecated
 @Slf4j
 public class GroupNode implements RuleNode {
     private final RuleConditionDTO group;
@@ -49,7 +50,7 @@ public class GroupNode implements RuleNode {
         } else {
             return EvaluationResult.failed(group, true, childResults, "Unknown operator: " + group.getExpression());
         }
-        return EvaluationResult.ofGroup(group,groupResult,childResults);
+        return EvaluationResult.ofGroup(group, groupResult, childResults);
     }
 
     private boolean evaluateAnd(List<EvaluationResult> results) {

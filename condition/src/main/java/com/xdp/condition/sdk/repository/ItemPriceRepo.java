@@ -1,18 +1,16 @@
-package com.xdp.so.repository;
+package com.xdp.condition.sdk.repository;
 
 import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
-import com.xdp.so.model.ItemPrice;
+import com.xdp.condition.sdk.model.ItemPrice;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Stream;
 
 @Repository
 public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
@@ -95,4 +93,28 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
                                            @Param("fromDate") Instant fromDate,
                                            @Param("toDate") Instant toDate,
                                            @Param("currency") String currency);
+
+    @Query("""
+            SELECT p
+            FROM ItemPrice p
+            WHERE p.companyId = :cid
+              AND p.status = 1
+              AND (:itemId IS NULL OR p.itemId = :itemId)
+              AND (:itemCode IS NULL OR p.itemCode = :itemCode)
+              AND (:currency IS NULL OR p.currency = :currency)
+              AND p.fromDate <= :documentDate
+              AND (p.toDate IS NULL OR p.toDate >= :documentDate)
+            ORDER BY
+                CASE WHEN p.type = 'fix' THEN 1 ELSE 2 END,
+                p.fromDate DESC,
+                p.id DESC
+            """)
+    List<ItemPrice> findActivePrice(
+            @Param("cid") Long cid,
+            @Param("itemId") Long itemId,
+            @Param("itemCode") String itemCode,
+            @Param("currency") String currency,
+            @Param("documentDate") Instant documentDate
+    );
+
 }

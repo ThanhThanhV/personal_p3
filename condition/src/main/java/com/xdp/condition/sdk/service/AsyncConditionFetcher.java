@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
+@Deprecated
 @Service
 @Slf4j
 public class AsyncConditionFetcher {

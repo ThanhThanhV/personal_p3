@@ -3,7 +3,7 @@ package com.xdp.so.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.so.model.ItemPrice;
+import com.xdp.condition.sdk.model.ItemPrice;
 import com.xdp.so.service.ItemPriceService;
 import com.xdp.so.utils.ApplicationPermission;
 import org.springframework.beans.factory.annotation.Autowired;

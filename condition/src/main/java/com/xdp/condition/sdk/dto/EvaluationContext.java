@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Deprecated
 @Data
 public class EvaluationContext {
     private final Map<String, Object> inputValues;
