@@ -1,11 +1,12 @@
 package com.xdp.so.controller;
 
+import com.xdp.condition.sdk.model.ItemPrice;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.condition.sdk.model.ItemPrice;
 import com.xdp.so.service.ItemPriceService;
 import com.xdp.so.utils.ApplicationPermission;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -105,4 +106,19 @@ public class ItemPriceController {
             return ResponseUtils.handlerException(e);
         }
     }
+
+    @PostMapping("/get-for-rule")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getForRule(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody Map<String, Object> request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getForRule(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }
