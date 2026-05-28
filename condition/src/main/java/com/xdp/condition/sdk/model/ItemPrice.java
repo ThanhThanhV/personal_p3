@@ -24,12 +24,17 @@ import java.time.Instant;
 public class ItemPrice extends PersistableEntity<Long> {
 
     @Id
-    private Long id;
-    private String itemCode;
-    private Long itemId;
-    private String currency;
-    private BigDecimal price;
-    private String type; //fix,period
+    Long id;
+
+    String itemCode;
+
+    Long itemId;
+
+    String currency;
+
+    BigDecimal price;
+
+    String type; // FIX, PERIOD
 
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,

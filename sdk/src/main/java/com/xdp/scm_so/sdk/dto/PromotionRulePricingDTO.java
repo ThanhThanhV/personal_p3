@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 
+@Deprecated
 @Setter
 @Getter
 @SuperBuilder

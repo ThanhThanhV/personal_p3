@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Deprecated
 @Service
 public class PromotionRulePricingService {
 
