@@ -23,7 +23,7 @@ public interface PriceRuleItemRepo extends JpaRepository<PriceRuleItem, Long> {
               AND (:status = -1 OR i.status = :status)
               AND (:applyType = '#' OR i.applyType = :applyType)
               AND (:itemGroup = '#' OR i.itemGroup = :itemGroup)
-              AND (:itemPriceId = 1L OR i.itemPriceId = :itemPriceId)
+              AND (:itemPriceId = -1L OR i.itemPriceId = :itemPriceId)
               AND (
                     :keyword = '#'
                     OR LOWER(CONCAT(
