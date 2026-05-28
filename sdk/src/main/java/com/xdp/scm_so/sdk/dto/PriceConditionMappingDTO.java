@@ -1,12 +1,14 @@
 package com.xdp.scm_so.sdk.dto;
 
 // import com.fasterxml.jackson.annotation.JsonFormat;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
 
+@Deprecated
 @Setter
 @Getter
 @SuperBuilder

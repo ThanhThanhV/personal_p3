@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+@Deprecated
 @Repository
 public interface PromotionRulePricingRepo extends JpaRepository<PromotionRulePricing, Long> {
 
@@ -42,11 +43,11 @@ public interface PromotionRulePricingRepo extends JpaRepository<PromotionRulePri
             "and (r.discountType = :discountType or :discountType = '#')" +
             "and (r.status = :status or :status = -1)")
     Page<PromotionRulePricingDTO> getPage(@Param("cid") Long cid,
-                                       @Param("promotionRuleId") Long promotionRuleId,
-                                       @Param("type") String type,
-                                       @Param("discountType") String discountType,
-                                       @Param("status") Integer status,
-                                       Pageable pageable);
+                                          @Param("promotionRuleId") Long promotionRuleId,
+                                          @Param("type") String type,
+                                          @Param("discountType") String discountType,
+                                          @Param("status") Integer status,
+                                          Pageable pageable);
 
     @Query(value = """
             select exists (select 1

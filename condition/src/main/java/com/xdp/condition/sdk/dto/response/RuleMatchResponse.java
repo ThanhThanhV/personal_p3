@@ -44,7 +44,7 @@ public class RuleMatchResponse {
     @Schema(description = "Ngày bắt đầu hiệu lực")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant fromDate;
@@ -52,7 +52,7 @@ public class RuleMatchResponse {
     @Schema(description = "Ngày kết thúc hiệu lực")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant toDate;

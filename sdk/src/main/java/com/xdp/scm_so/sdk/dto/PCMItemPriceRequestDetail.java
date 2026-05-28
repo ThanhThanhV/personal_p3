@@ -5,6 +5,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 
+@Deprecated
 @Setter
 @Getter
 @SuperBuilder
