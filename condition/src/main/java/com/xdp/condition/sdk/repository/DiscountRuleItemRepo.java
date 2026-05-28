@@ -25,7 +25,7 @@ public interface DiscountRuleItemRepo extends JpaRepository<DiscountRuleItem, Lo
               AND (:itemGroup = '#' OR i.itemGroup = :itemGroup)
               AND (:itemPriceId = -1L OR i.itemPriceId = :itemPriceId)
               AND (
-                    :keyword IS NULL
+                    :keyword = '#'
                     OR LOWER(CONCAT(
                         COALESCE(i.applyType, ''),
                         COALESCE(i.itemGroup, ''),
