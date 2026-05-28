@@ -8,6 +8,7 @@ import com.xdp.condition.sdk.utils.MapConditionUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -58,11 +59,16 @@ public class ConditionTypeService {
 
     public Page<ConditionType> search(RequestContext context, Map<String, Object> request, Pageable pageable) {
         Integer status = MapConditionUtils.getInteger(request, "status", -1);
-        String search = MapConditionUtils.getQueryLikeParam(request, "search");
+        String keyword = MapConditionUtils.getString(request, "keyword");
+        if (ObjectUtils.isEmpty(keyword)) {
+            keyword = "#";
+        } else {
+            keyword = "%" + keyword.trim().toLowerCase() + "%";
+        }
         List<String> tags = MapConditionUtils.getObjectToList(request, "tags");
         if (tags == null) tags = new ArrayList<>();
         String tagsString = tags.stream().collect(Collectors.joining(",", "{", "}"));
-        return repo.search(context.getCompanyId(), search, status, tagsString, pageable);
+        return repo.search(context.getCompanyId(), keyword, status, tagsString, pageable);
     }
 
     private void valid(RequestContext context, Long id, ConditionTypeDTO request) {

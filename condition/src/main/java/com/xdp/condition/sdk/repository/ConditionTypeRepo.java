@@ -29,18 +29,43 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                                                @Param("fieldKeys") Set<String> fieldKeys);
 
     @Query(value = """
-                        select *
-                        from {h-schema}condition_type c
-                        where c.company_id = :cid
-                        and ((:search) = '#' or lower(unaccent(concat(c.code,'.',c.name,'.',coalesce(c.description,''),'.',c.field_key,'.',c.application))) like unaccent(:search))
-                        and (c.status = :status or :status = -1)
-                        and ('{}' = :tagsString or c.tags && CAST((:tagsString) AS TEXT[]))
+            SELECT *
+            FROM {h-schema}condition_type c
+            WHERE c.company_id = :cid
+              AND (
+                    :keyword = '#'
+                    OR LOWER(
+                        UNACCENT(
+                            CONCAT(
+                                COALESCE(c.code, ''),
+                                '.',
+                                COALESCE(c.name, ''),
+                                '.',
+                                COALESCE(c.description, ''),
+                                '.',
+                                COALESCE(c.field_key, ''),
+                                '.',
+                                COALESCE(c.application, '')
+                            )
+                        )
+                    ) LIKE LOWER(UNACCENT(:keyword))
+              )
+              AND (
+                    c.status = :status
+                    OR :status = -1
+              )
+              AND (
+                    :tagsString = '{}'
+                    OR c.tags && CAST(:tagsString AS TEXT[])
+              )
             """, nativeQuery = true)
-    Page<ConditionType> search(@Param("cid") Long cid,
-                               @Param("search") String search,
-                               @Param("status") Integer status,
-                               @Param("tagsString") String tagsString,
-                               Pageable pageable);
+    Page<ConditionType> search(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("tagsString") String tagsString,
+            Pageable pageable
+    );
 
     @Query(value = """
                         select *
