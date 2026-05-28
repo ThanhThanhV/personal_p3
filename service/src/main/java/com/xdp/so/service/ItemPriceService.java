@@ -1,6 +1,12 @@
 package com.xdp.so.service;
 
+import com.xdp.condition.sdk.dto.DiscountRuleDTO;
+import com.xdp.condition.sdk.dto.PriceRuleDTO;
 import com.xdp.condition.sdk.dto.PromotionRuleDTO;
+import com.xdp.condition.sdk.model.ItemPrice;
+import com.xdp.condition.sdk.repository.ItemPriceRepo;
+import com.xdp.condition.sdk.service.DiscountRuleService;
+import com.xdp.condition.sdk.service.PriceRuleService;
 import com.xdp.condition.sdk.service.PromotionRuleService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -10,9 +16,8 @@ import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
-import com.xdp.condition.sdk.model.ItemPrice;
-import com.xdp.condition.sdk.repository.ItemPriceRepo;
 import com.xdp.so.utils.ApplicationConstants;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,8 +36,16 @@ public class ItemPriceService {
 
     @Autowired
     private ItemPriceRepo repo;
+
     @Autowired
     private PromotionRuleService promotionRuleService;
+
+    @Autowired
+    private PriceRuleService priceRuleService;
+
+    @Autowired
+    private DiscountRuleService discountRuleService;
+
     @Autowired
     private SharedItemAPI sharedItemAPI;
 
@@ -144,4 +157,80 @@ public class ItemPriceService {
         });
         return itemPriceDTO;
     }
+
+    public List<ItemPriceDTO> getForRule(
+            RequestContext context,
+            Map<String, Object> request
+    ) {
+        Map<String, String> mapCodeNameItem = sharedItemAPI
+                .getByBase(context, Map.of("status", -1))
+                .stream()
+                .collect(Collectors.toMap(
+                        ItemDTO::getCode,
+                        i -> i.getName() != null ? i.getName() : i.getCode(),
+                        (a, b) -> a
+                ));
+
+        RuleDateRange dateRange = resolveRuleDateRange(context, request);
+
+        String type = MapUtils.getString(request, "type", "#");
+        String currency = MapUtils.getString(request, "currency", "#");
+
+        List<ItemPriceDTO> itemPrices = repo.getForPromotionRule(
+                context.getCompanyId(),
+                type,
+                dateRange.fromDate(),
+                dateRange.toDate(),
+                currency
+        );
+
+        itemPrices.forEach(item -> {
+            String itemName = mapCodeNameItem.get(item.getItemCode());
+            if (itemName != null) {
+                item.setItemName(itemName);
+            }
+        });
+
+        return itemPrices;
+    }
+
+    private RuleDateRange resolveRuleDateRange(
+            RequestContext context,
+            Map<String, Object> request
+    ) {
+        Long priceRuleId = MapUtils.getLong(request, "priceRuleId");
+        if (ObjectUtils.isEmpty(priceRuleId)) {
+            PriceRuleDTO rule = priceRuleService.get(
+                    context,
+                    priceRuleId
+            );
+
+            return new RuleDateRange(
+                    rule.getFromDate(),
+                    rule.getToDate()
+            );
+        }
+
+        Long discountRuleId = MapUtils.getLong(request, "discountRuleId");
+        if (ObjectUtils.isNotEmpty(discountRuleId)) {
+            DiscountRuleDTO rule = discountRuleService.get(
+                    context,
+                    discountRuleId
+            );
+
+            return new RuleDateRange(
+                    rule.getFromDate(),
+                    rule.getToDate()
+            );
+        }
+
+        throw new BusinessException("ruleId is required");
+    }
+
+    private record RuleDateRange(
+            Instant fromDate,
+            Instant toDate
+    ) {
+    }
+
 }
