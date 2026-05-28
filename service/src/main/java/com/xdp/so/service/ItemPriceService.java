@@ -199,7 +199,7 @@ public class ItemPriceService {
             Map<String, Object> request
     ) {
         Long priceRuleId = MapUtils.getLong(request, "priceRuleId");
-        if (ObjectUtils.isEmpty(priceRuleId)) {
+        if (ObjectUtils.isNotEmpty(priceRuleId)) {
             PriceRuleDTO rule = priceRuleService.get(
                     context,
                     priceRuleId
