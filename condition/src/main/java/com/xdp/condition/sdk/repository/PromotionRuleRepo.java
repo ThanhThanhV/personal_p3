@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+@Deprecated
 @Repository
 public interface PromotionRuleRepo extends JpaRepository<PromotionRule, Long> {
 
@@ -21,7 +22,7 @@ public interface PromotionRuleRepo extends JpaRepository<PromotionRule, Long> {
 
     Optional<PromotionRule> findByCompanyIdAndCode(Long companyId, String code);
 
-    @Query(name = "PromotionRule.search",nativeQuery = true)
+    @Query(name = "PromotionRule.search", nativeQuery = true)
     Page<PromotionRuleDTO> search(@Param("cid") Long cid,
                                   @Param("keyword") String keyword,
                                   @Param("status") Integer status,

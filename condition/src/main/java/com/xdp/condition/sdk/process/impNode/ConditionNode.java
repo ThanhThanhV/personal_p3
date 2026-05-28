@@ -11,6 +11,7 @@ import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import java.util.Collection;
 
+@Deprecated
 @Slf4j
 public class ConditionNode implements RuleNode {
     private final RuleConditionDTO condition;

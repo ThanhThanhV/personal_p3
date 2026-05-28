@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+@Deprecated
 @RestController
 @RequestMapping("rule-condition")
 public class RuleConditionController {
@@ -20,7 +21,7 @@ public class RuleConditionController {
     @ActionMapping(action = Permission.PUBLIC)
     public ResponseEntity<?> create(
             @RequestHeader(name = "cid") Long cid,
-            @RequestBody Map<String,Object> request
+            @RequestBody Map<String, Object> request
     ) {
         try {
             service.reRunSave(cid, request);

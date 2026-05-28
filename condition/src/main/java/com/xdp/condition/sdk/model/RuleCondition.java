@@ -8,6 +8,7 @@ import lombok.*;
 
 import java.util.Map;
 
+@Deprecated
 @EqualsAndHashCode(callSuper = false)
 @Entity
 @Data

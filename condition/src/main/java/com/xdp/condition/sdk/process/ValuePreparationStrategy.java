@@ -6,6 +6,7 @@ import com.xdp.condition.sdk.dto.RuleConditionDTO;
 import java.util.List;
 import java.util.Map;
 
+@Deprecated
 public interface ValuePreparationStrategy {
     Object prepareValue(RuleConditionDTO condition, Map<String, List<ConditionDTO>> mapCondition);
 

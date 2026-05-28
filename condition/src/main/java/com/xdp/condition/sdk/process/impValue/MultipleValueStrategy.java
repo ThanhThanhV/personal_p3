@@ -7,6 +7,7 @@ import com.xdp.condition.sdk.process.ValuePreparationStrategy;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Deprecated
 public class MultipleValueStrategy implements ValuePreparationStrategy {
     private final SingleValueStrategy singleStrategy = new SingleValueStrategy();
 

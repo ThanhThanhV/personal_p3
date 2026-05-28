@@ -5,6 +5,13 @@ import com.xdp.lib.utils.Constants;
 import lombok.Getter;
 
 public class ConditionConstants extends Constants {
+
+    public enum RuleEngineType {
+        PRICE,
+        DISCOUNT,
+        PROMOTION
+    }
+
     public enum itemType {
         condition, group
     }

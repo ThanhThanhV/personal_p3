@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -192,6 +193,52 @@ public interface DiscountRuleRepo extends JpaRepository<DiscountRule, Long> {
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
             @Param("excludeId") Long excludeId
+    );
+
+    @Query("""
+            SELECT r
+            FROM DiscountRule r
+            WHERE r.companyId = :cid
+              AND r.status = 1
+              AND r.fromDate <= :documentDate
+              AND (r.toDate IS NULL OR r.toDate >= :documentDate)
+            ORDER BY r.level DESC, r.priority DESC, r.id ASC
+            """)
+    List<DiscountRule> findActiveRules(
+            @Param("cid") Long cid,
+            @Param("documentDate") Instant documentDate
+    );
+
+    @Query("""
+            SELECT r
+            FROM DiscountRule r
+            WHERE r.companyId = :cid
+              AND r.status = 1
+              AND r.id IN :ids
+              AND r.fromDate <= :documentDate
+              AND (r.toDate IS NULL OR r.toDate >= :documentDate)
+            ORDER BY r.level DESC, r.priority DESC, r.id ASC
+            """)
+    List<DiscountRule> findActiveCandidateRules(
+            @Param("cid") Long cid,
+            @Param("ids") Collection<Long> ids,
+            @Param("documentDate") Instant documentDate
+    );
+
+    @Query("""
+            SELECT r
+            FROM DiscountRule r
+            WHERE r.companyId = :cid
+              AND r.status = 1
+              AND r.id IN :ids
+              AND r.fromDate <= :documentDate
+              AND (r.toDate IS NULL OR r.toDate >= :documentDate)
+            ORDER BY r.level DESC, r.priority DESC, r.id ASC
+            """)
+    List<DiscountRule> findActiveByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Collection<Long> ids,
+            @Param("documentDate") Instant documentDate
     );
 
 }

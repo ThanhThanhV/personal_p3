@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,6 +50,12 @@ public interface PriceRuleItemRepo extends JpaRepository<PriceRuleItem, Long> {
 
     List<PriceRuleItem> findByCompanyIdAndPriceRuleIdAndStatusOrderByPriorityDesc(
             Long companyId, Long priceRuleId, Integer status
+    );
+
+    List<PriceRuleItem> findByCompanyIdAndPriceRuleIdInAndStatusOrderByPriorityDesc(
+            Long companyId,
+            Collection<Long> priceRuleIds,
+            Integer status
     );
 
     void deleteByCompanyIdAndPriceRuleId(Long companyId, Long priceRuleId);

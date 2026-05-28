@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Collection;
 import java.util.List;
 
+@Deprecated
 @Repository
 public interface RuleConditionRepo extends JpaRepository<RuleCondition, Long> {
 
