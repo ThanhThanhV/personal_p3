@@ -155,7 +155,7 @@ public class DiscountRuleService {
                                 item,
                                 transactionConditionService.getByRef(
                                         context,
-                                        RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                                        RuleConstants.REF_DISCOUNT_RULE_LINE,
                                         item.getId()
                                 )
                         ))
@@ -209,7 +209,7 @@ public class DiscountRuleService {
 
             transactionConditionService.rebuild(
                     context,
-                    RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                    RuleConstants.REF_DISCOUNT_RULE_LINE,
                     item.getId(),
                     dto.getTransactionConditions()
             );

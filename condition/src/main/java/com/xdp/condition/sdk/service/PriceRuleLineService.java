@@ -65,7 +65,7 @@ public class PriceRuleLineService {
         Map<Long, List<RuleLineTierDTO>> conditionMap =
                 transactionConditionService.getByRefs(
                         context,
-                        RuleConstants.REF_PRICE_RULE_ITEM,
+                        RuleConstants.REF_PRICE_RULE_LINE,
                         refIds
                 );
 
@@ -84,7 +84,7 @@ public class PriceRuleLineService {
 
         transactionConditionService.rebuild(
                 context,
-                RuleConstants.REF_PRICE_RULE_ITEM,
+                RuleConstants.REF_PRICE_RULE_LINE,
                 item.getId(),
                 dto.getTransactionConditions()
         );
@@ -104,7 +104,7 @@ public class PriceRuleLineService {
 
         transactionConditionService.rebuild(
                 context,
-                RuleConstants.REF_PRICE_RULE_ITEM,
+                RuleConstants.REF_PRICE_RULE_LINE,
                 entity.getId(),
                 dto.getTransactionConditions()
         );
@@ -121,7 +121,7 @@ public class PriceRuleLineService {
                 item,
                 transactionConditionService.getByRef(
                         context,
-                        RuleConstants.REF_PRICE_RULE_ITEM,
+                        RuleConstants.REF_PRICE_RULE_LINE,
                         item.getId()
                 )
         );
@@ -174,7 +174,7 @@ public class PriceRuleLineService {
             allConditions.addAll(
                     transactionConditionService.buildEntitiesNoValidate(
                             context,
-                            RuleConstants.REF_PRICE_RULE_ITEM,
+                            RuleConstants.REF_PRICE_RULE_LINE,
                             savedItems.get(i).getId(),
                             DTOs.get(i).getTransactionConditions()
                     )
