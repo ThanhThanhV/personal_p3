@@ -182,9 +182,9 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             FROM ItemPrice p
             WHERE p.companyId = :cid
               AND p.status = 1
-              AND (:itemIds IN -1L OR p.itemId = :itemId)
-              AND (:itemCodes IN '#' OR p.itemCode = :itemCode)
-              AND (:currencies IN '#' OR p.currency = :currency)
+              AND (-1L IN :itemIds OR p.itemId IN :itemIds)
+              AND ('#' IN :itemCodes OR p.itemCode IN :itemCodes)
+              AND ('#' IN :currencies OR p.currency IN :currencies)
               AND p.fromDate <= :documentDate
               AND (p.toDate IS NULL OR p.toDate >= :documentDate)
             ORDER BY
