@@ -1,6 +1,6 @@
 package com.xdp.condition.sdk.repository;
 
-import com.xdp.condition.sdk.model.RuleItemTransactionCondition;
+import com.xdp.condition.sdk.model.RuleLineTier;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,23 +13,23 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 @Repository
-public interface RuleItemTransactionConditionRepo extends JpaRepository<RuleItemTransactionCondition, Long> {
+public interface RuleLineTierRepo extends JpaRepository<RuleLineTier, Long> {
 
-    Optional<RuleItemTransactionCondition> findByCompanyIdAndId(
+    Optional<RuleLineTier> findByCompanyIdAndId(
             Long companyId,
             Long id
     );
 
     void deleteByCompanyIdAndRefTypeAndRefId(Long companyId, String refType, Long refId);
 
-    List<RuleItemTransactionCondition> findByCompanyIdAndRefTypeAndRefIdAndStatusOrderByPriorityDescFromValueDesc(
+    List<RuleLineTier> findByCompanyIdAndRefTypeAndRefIdAndStatusOrderByPriorityDescFromValueDesc(
             Long companyId,
             String refType,
             Long refId,
             Integer status
     );
 
-    Stream<RuleItemTransactionCondition> findByCompanyIdAndRefTypeAndRefIdInAndStatusOrderByRefIdAscPriorityDescFromValueDesc(
+    Stream<RuleLineTier> findByCompanyIdAndRefTypeAndRefIdInAndStatusOrderByRefIdAscPriorityDescFromValueDesc(
             Long companyId,
             String refType,
             Collection<Long> refIds,
@@ -38,7 +38,7 @@ public interface RuleItemTransactionConditionRepo extends JpaRepository<RuleItem
 
     @Query("""
             SELECT r
-            FROM RuleItemTransactionCondition r
+            FROM RuleLineTier r
             WHERE r.companyId = :cid
               AND r.refType = :refType
               AND r.refId = :refId
@@ -48,7 +48,7 @@ public interface RuleItemTransactionConditionRepo extends JpaRepository<RuleItem
               AND (r.toValue IS NULL OR r.toValue >= :actualValue)
             ORDER BY r.priority DESC, r.fromValue DESC
             """)
-    List<RuleItemTransactionCondition> findMatched(
+    List<RuleLineTier> findMatched(
             @Param("cid") Long cid,
             @Param("refType") String refType,
             @Param("refId") Long refId,

@@ -21,7 +21,7 @@ import java.util.Map;
 public class DiscountRuleDTO extends BaseRuleDTO {
 
     @ArraySchema(schema = @Schema(description = "Danh sách dòng chiết khấu"))
-    List<DiscountRuleItemDTO> items;
+    List<DiscountRuleLineDTO> items;
 
     public DiscountRule toEntity() {
         return DiscountRule.builder()
@@ -46,7 +46,7 @@ public class DiscountRuleDTO extends BaseRuleDTO {
     public static DiscountRuleDTO of(
             DiscountRule entity,
             Map<String, Object> configs,
-            List<DiscountRuleItemDTO> items
+            List<DiscountRuleLineDTO> items
     ) {
         return DiscountRuleDTO.builder()
                 .id(entity.getId())

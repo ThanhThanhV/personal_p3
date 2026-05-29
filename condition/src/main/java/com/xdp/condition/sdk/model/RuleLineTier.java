@@ -16,10 +16,10 @@ import java.util.Map;
 
 @Entity
 @Table(
-        name = "rule_item_transaction_condition",
+        name = "rule_line_tier",
         indexes = {
-                @Index(name = "rule_item_trans_condition_idx_ref", columnList = "companyId, refType, refId, status"),
-                @Index(name = "rule_item_trans_condition_idx_range", columnList = "companyId, refType, refId, conditionType, fromValue, toValue")
+                @Index(name = "rule_line_tier_idx_ref", columnList = "companyId, refType, refId, status"),
+                @Index(name = "rule_line_tier_idx_range", columnList = "companyId, refType, refId, conditionType, fromValue, toValue")
         }
 )
 @Getter
@@ -29,7 +29,7 @@ import java.util.Map;
 @SuperBuilder
 @EqualsAndHashCode(callSuper = false)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class RuleItemTransactionCondition extends PersistableEntity<Long> {
+public class RuleLineTier extends PersistableEntity<Long> {
 
     @Id
     Long id;
@@ -76,13 +76,13 @@ public class RuleItemTransactionCondition extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     Map<String, Object> configs;
 
-    public static RuleItemTransactionCondition ofCreate(
+    public static RuleLineTier ofCreate(
             RequestContext context,
-            RuleItemTransactionCondition request
+            RuleLineTier request
     ) {
         Instant now = context.getRequestTime();
 
-        return RuleItemTransactionCondition.builder()
+        return RuleLineTier.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .refType(request.getRefType())
                 .refId(request.getRefId())
@@ -104,7 +104,7 @@ public class RuleItemTransactionCondition extends PersistableEntity<Long> {
 
     public void ofUpdate(
             RequestContext context,
-            RuleItemTransactionCondition request
+            RuleLineTier request
     ) {
         this.conditionType = request.getConditionType();
         this.fromValue = request.getFromValue();

@@ -15,6 +15,7 @@ import java.util.Map;
 @AllArgsConstructor
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PROTECTED)
+@Schema(description = "Base rule")
 public class BaseRuleDTO {
 
     @Schema(description = "Id", example = "1001")

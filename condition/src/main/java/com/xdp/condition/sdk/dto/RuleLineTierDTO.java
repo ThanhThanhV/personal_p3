@@ -1,6 +1,6 @@
 package com.xdp.condition.sdk.dto;
 
-import com.xdp.condition.sdk.model.RuleItemTransactionCondition;
+import com.xdp.condition.sdk.model.RuleLineTier;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -15,7 +15,7 @@ import java.util.Map;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Schema(description = "Điều kiện bậc thang theo số lượng hoặc số tiền")
-public class RuleItemTransactionConditionDTO {
+public class RuleLineTierDTO {
 
     @Schema(description = "Id", example = "2001")
     Long id;
@@ -57,8 +57,8 @@ public class RuleItemTransactionConditionDTO {
     @Schema(description = "Cấu hình mở rộng")
     Map<String, Object> configs;
 
-    public RuleItemTransactionCondition toEntity() {
-        return RuleItemTransactionCondition.builder()
+    public RuleLineTier toEntity() {
+        return RuleLineTier.builder()
                 .id(id)
                 .conditionType(conditionType)
                 .fromValue(fromValue)
@@ -72,10 +72,10 @@ public class RuleItemTransactionConditionDTO {
                 .build();
     }
 
-    public static RuleItemTransactionConditionDTO of(
-            RuleItemTransactionCondition entity
+    public static RuleLineTierDTO of(
+            RuleLineTier entity
     ) {
-        return RuleItemTransactionConditionDTO.builder()
+        return RuleLineTierDTO.builder()
                 .id(entity.getId())
                 .conditionType(entity.getConditionType())
                 .fromValue(entity.getFromValue())

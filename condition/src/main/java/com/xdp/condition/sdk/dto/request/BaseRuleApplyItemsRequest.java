@@ -44,4 +44,5 @@ public class BaseRuleApplyItemsRequest {
             )
     )
     List<RuleApplyItemRequest> items;
+
 }

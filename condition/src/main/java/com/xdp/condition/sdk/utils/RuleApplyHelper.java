@@ -11,27 +11,29 @@ import java.util.Objects;
 public class RuleApplyHelper {
 
     public int applyTypePriority(String applyType) {
-        if ("ITEM".equals(applyType)) return 3;
-        if ("ITEM_GROUP".equals(applyType)) return 2;
-        if ("ALL".equals(applyType)) return 1;
+        if (RuleConstants.APPLY_TYPE_ITEM.equals(applyType)) return 3;
+        if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) return 2;
+        if (RuleConstants.APPLY_TYPE_ALL.equals(applyType)) return 1;
         return 0;
     }
 
     public boolean matchTarget(
             String applyType,
-            String itemGroup,
-            Long itemPriceId,
-            RuleApplyItemRequest item
+            Long lineItemId,
+            String lineItemCode,
+            String lineItemGroup,
+            RuleApplyItemRequest itemRequest
     ) {
-        if ("ITEM".equals(applyType)) {
-            return Objects.equals(itemPriceId, item.getItemPriceId());
+        if (RuleConstants.APPLY_TYPE_ITEM.equals(applyType)) {
+            return Objects.equals(lineItemId, itemRequest.getItemId())
+                    || Objects.equals(lineItemCode, itemRequest.getItemCode());
         }
 
-        if ("ITEM_GROUP".equals(applyType)) {
-            return Objects.equals(itemGroup, item.getItemGroup());
+        if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) {
+            return Objects.equals(lineItemGroup, itemRequest.getItemGroupCode());
         }
 
-        return "ALL".equals(applyType);
+        return RuleConstants.APPLY_TYPE_ALL.equals(applyType);
     }
 
     public BigDecimal quantity(RuleApplyItemRequest item) {
@@ -43,12 +45,10 @@ public class RuleApplyHelper {
     }
 
     public BigDecimal percent(BigDecimal base, BigDecimal rate) {
-        if (base == null || rate == null) {
-            return BigDecimal.ZERO;
-        }
+        if (base == null || rate == null) return BigDecimal.ZERO;
 
         return base.multiply(rate)
                 .divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
     }
-    
+
 }

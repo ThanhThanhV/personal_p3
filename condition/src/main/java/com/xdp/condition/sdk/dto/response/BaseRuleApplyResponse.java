@@ -19,16 +19,13 @@ public class BaseRuleApplyResponse {
     @Schema(description = "Id hàng hóa", example = "10")
     Long itemId;
 
-    @Schema(description = "Mã hàng hóa", example = "COCA")
+    @Schema(description = "Mã hàng hóa", example = "KEO_DUA")
     String itemCode;
 
-    @Schema(description = "Id item price", example = "9001")
-    Long itemPriceId;
+    @Schema(description = "Mã nhóm hàng", example = "CANDY")
+    String itemGroupCode;
 
-    @Schema(description = "Nhóm hàng hóa", example = "BEVERAGE")
-    String itemGroup;
-
-    @Schema(description = "Số lượng", example = "12")
+    @Schema(description = "Số lượng", example = "20")
     BigDecimal quantity;
 
 }

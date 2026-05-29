@@ -21,7 +21,7 @@ import java.util.Map;
 public class PriceRuleDTO extends BaseRuleDTO {
 
     @ArraySchema(schema = @Schema(description = "Danh sách dòng bảng giá"))
-    List<PriceRuleItemDTO> items;
+    List<PriceRuleLineDTO> items;
 
     public PriceRule toEntity() {
         return PriceRule.builder()
@@ -46,7 +46,7 @@ public class PriceRuleDTO extends BaseRuleDTO {
     public static PriceRuleDTO of(
             PriceRule entity,
             Map<String, Object> configs,
-            List<PriceRuleItemDTO> items
+            List<PriceRuleLineDTO> items
     ) {
         return PriceRuleDTO.builder()
                 .id(entity.getId())

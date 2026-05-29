@@ -16,6 +16,9 @@ import java.math.BigDecimal;
 @Schema(description = "Kết quả áp bảng giá")
 public class PriceRuleApplyResponse extends BaseRuleApplyResponse {
 
+    @Schema(description = "Id item price", example = "9001")
+    Long itemPriceId;
+
     @Schema(description = "Giá gốc", example = "150000")
     BigDecimal basePrice;
 
@@ -32,7 +35,7 @@ public class PriceRuleApplyResponse extends BaseRuleApplyResponse {
     String priceRuleName;
 
     @Schema(description = "Id dòng bảng giá", example = "5001")
-    Long priceRuleItemId;
+    Long priceRuleLineId;
 
     @Schema(
             description = "Loại giá",
@@ -48,4 +51,11 @@ public class PriceRuleApplyResponse extends BaseRuleApplyResponse {
 
     @Schema(description = "Giá trị áp dụng", example = "140000")
     BigDecimal priceValue;
+
+    @Schema(description = "Nguồn giá", example = "PRICE_RULE", allowableValues = {"PRICE_RULE", "ITEM_PRICE"})
+    String priceSource;
+
+    @Schema(description = "Thông tin giá nền lấy từ item_price, backend tự set")
+    ItemPriceLookupResponse itemPrice;
+
 }

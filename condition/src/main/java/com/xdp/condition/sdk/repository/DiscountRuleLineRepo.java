@@ -1,6 +1,6 @@
 package com.xdp.condition.sdk.repository;
 
-import com.xdp.condition.sdk.model.DiscountRuleItem;
+import com.xdp.condition.sdk.model.DiscountRuleLine;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,46 +13,44 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface DiscountRuleItemRepo extends JpaRepository<DiscountRuleItem, Long> {
+public interface DiscountRuleLineRepo extends JpaRepository<DiscountRuleLine, Long> {
 
     @Query("""
             SELECT i
-            FROM DiscountRuleItem i
+            FROM DiscountRuleLine i
             WHERE i.companyId = :cid
               AND i.discountRuleId = :discountRuleId
               AND (:status = -1 OR i.status = :status)
               AND (:applyType = '#' OR i.applyType = :applyType)
-              AND (:itemGroup = '#' OR i.itemGroup = :itemGroup)
-              AND (:itemPriceId = -1L OR i.itemPriceId = :itemPriceId)
+              AND (:itemGroupCode = '#' OR i.itemGroupCode = :itemGroupCode)
               AND (
                     :keyword = '#'
                     OR LOWER(CONCAT(
                         COALESCE(i.applyType, ''),
-                        COALESCE(i.itemGroup, ''),
+                        COALESCE(i.itemGroupCode, ''),
                         COALESCE(i.discountType, ''),
                         COALESCE(i.description, '')
                     )) LIKE LOWER(CONCAT('%', :keyword, '%'))
               )
             ORDER BY i.priority DESC, i.id DESC
             """)
-    Page<DiscountRuleItem> search(
+    Page<DiscountRuleLine> search(
             @Param("cid") Long cid,
             @Param("discountRuleId") Long discountRuleId,
             @Param("keyword") String keyword,
             @Param("applyType") String applyType,
-            @Param("itemGroup") String itemGroup,
-            @Param("itemPriceId") Long itemPriceId,
+            @Param("itemGroupCode") String itemGroupCode,
             @Param("status") Integer status,
             Pageable pageable
     );
 
-    Optional<DiscountRuleItem> findByCompanyIdAndId(Long companyId, Long id);
+    Optional<DiscountRuleLine> findByCompanyIdAndId(Long companyId, Long id);
 
-    List<DiscountRuleItem> findByCompanyIdAndDiscountRuleIdAndStatusOrderByPriorityDesc(
+    List<DiscountRuleLine> findByCompanyIdAndDiscountRuleIdAndStatusOrderByPriorityDesc(
             Long companyId, Long discountRuleId, Integer status
     );
 
-    List<DiscountRuleItem> findByCompanyIdAndDiscountRuleIdInAndStatusOrderByPriorityDesc(
+    List<DiscountRuleLine> findByCompanyIdAndDiscountRuleIdInAndStatusOrderByPriorityDesc(
             Long companyId,
             Collection<Long> discountRuleIds,
             Integer status
