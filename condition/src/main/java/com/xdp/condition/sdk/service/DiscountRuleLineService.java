@@ -1,14 +1,14 @@
 package com.xdp.condition.sdk.service;
 
-import com.xdp.condition.sdk.dto.DiscountRuleItemDTO;
-import com.xdp.condition.sdk.dto.RuleItemTransactionConditionDTO;
-import com.xdp.condition.sdk.dto.import_data.DiscountRuleItemImportDTO;
+import com.xdp.condition.sdk.dto.DiscountRuleLineDTO;
+import com.xdp.condition.sdk.dto.RuleLineTierDTO;
+import com.xdp.condition.sdk.dto.import_data.DiscountRuleLineImportDTO;
 import com.xdp.condition.sdk.dto.import_data.base.ImportErrors;
 import com.xdp.condition.sdk.dto.import_data.base.ImportResult;
 import com.xdp.condition.sdk.dto.search.RuleItemSearch;
-import com.xdp.condition.sdk.model.DiscountRuleItem;
-import com.xdp.condition.sdk.model.RuleItemTransactionCondition;
-import com.xdp.condition.sdk.repository.DiscountRuleItemRepo;
+import com.xdp.condition.sdk.model.DiscountRuleLine;
+import com.xdp.condition.sdk.model.RuleLineTier;
+import com.xdp.condition.sdk.repository.DiscountRuleLineRepo;
 import com.xdp.condition.sdk.repository.DiscountRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
@@ -30,14 +30,14 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class DiscountRuleItemService {
+public class DiscountRuleLineService {
 
     final DiscountRuleRepo discountRuleRepo;
-    final DiscountRuleItemRepo discountRuleItemRepo;
-    final RuleItemTransactionConditionService transactionConditionService;
+    final DiscountRuleLineRepo discountRuleLineRepo;
+    final RuleLineTierService transactionConditionService;
 
     @Transactional(readOnly = true)
-    public Page<DiscountRuleItemDTO> search(
+    public Page<DiscountRuleLineDTO> search(
             RequestContext context,
             Long discountRuleId,
             RuleItemSearch search,
@@ -47,82 +47,81 @@ public class DiscountRuleItemService {
 
         RuleItemSearch s = search == null ? new RuleItemSearch() : search;
 
-        Page<DiscountRuleItem> page = discountRuleItemRepo.search(
+        Page<DiscountRuleLine> page = discountRuleLineRepo.search(
                 context.getCompanyId(),
                 discountRuleId,
                 s.getKeyword(),
                 s.getApplyType(),
                 s.getItemGroup(),
-                s.getItemPriceId(),
                 s.getStatus(),
                 pageable
         );
 
         List<Long> itemIds = page.getContent()
                 .stream()
-                .map(DiscountRuleItem::getId)
+                .map(DiscountRuleLine::getId)
                 .toList();
 
-        Map<Long, List<RuleItemTransactionConditionDTO>> conditionMap =
+        Map<Long, List<RuleLineTierDTO>> conditionMap =
                 transactionConditionService.getByRefs(
                         context,
-                        RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                        RuleConstants.REF_DISCOUNT_RULE_LINE,
                         itemIds
                 );
 
-        return page.map(item -> DiscountRuleItemDTO.of(
+        return page.map(item -> DiscountRuleLineDTO.of(
                 item,
                 conditionMap.getOrDefault(item.getId(), List.of())
         ));
     }
 
     @Transactional
-    public DiscountRuleItemDTO create(RequestContext context, DiscountRuleItemDTO request) {
-        validateRuleExists(context, request.getDiscountRuleId());
+    public DiscountRuleLineDTO create(RequestContext context, DiscountRuleLineDTO dto) {
+        validateRuleExists(context, dto.getDiscountRuleId());
 
-        DiscountRuleItem item = DiscountRuleItem.ofCreate(context, request.toEntity());
-        item = discountRuleItemRepo.save(item);
+        DiscountRuleLine item = DiscountRuleLine.ofCreate(context, dto.toEntity());
+        item = discountRuleLineRepo.save(item);
 
         transactionConditionService.rebuild(
                 context,
-                RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                RuleConstants.REF_DISCOUNT_RULE_LINE,
                 item.getId(),
-                request.getTransactionConditions()
+                dto.getTransactionConditions()
         );
 
         return get(context, item.getId());
     }
 
     @Transactional
-    public DiscountRuleItemDTO update(RequestContext context, Long id, DiscountRuleItemDTO request) {
-        DiscountRuleItem entity = discountRuleItemRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+    public DiscountRuleLineDTO update(RequestContext context, Long id, DiscountRuleLineDTO dto) {
+        DiscountRuleLine entity = discountRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_item_not_found));
 
-        request.setDiscountRuleId(entity.getDiscountRuleId());
+        dto.setDiscountRuleId(entity.getDiscountRuleId());
 
-        entity.ofUpdate(context, request.toEntity());
-        entity = discountRuleItemRepo.save(entity);
+        entity.ofUpdate(context, dto.toEntity());
+        entity = discountRuleLineRepo.save(entity);
 
         transactionConditionService.rebuild(
                 context,
-                RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                RuleConstants.REF_DISCOUNT_RULE_LINE,
                 entity.getId(),
-                request.getTransactionConditions()
+                dto.getTransactionConditions()
         );
 
         return get(context, entity.getId());
     }
 
     @Transactional(readOnly = true)
-    public DiscountRuleItemDTO get(RequestContext context, Long id) {
-        DiscountRuleItem item = discountRuleItemRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+    public DiscountRuleLineDTO get(RequestContext context, Long id) {
+        DiscountRuleLine item = discountRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_item_not_found));
 
-        return DiscountRuleItemDTO.of(
+        return DiscountRuleLineDTO.of(
                 item,
                 transactionConditionService.getByRef(
                         context,
-                        RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                        RuleConstants.REF_DISCOUNT_RULE_LINE,
                         item.getId()
                 )
         );
@@ -132,7 +131,7 @@ public class DiscountRuleItemService {
     public ImportResult importItems(
             RequestContext context,
             Long discountRuleId,
-            List<DiscountRuleItemImportDTO> DTOs
+            List<DiscountRuleLineImportDTO> DTOs
     ) {
         validateRuleExists(context, discountRuleId);
 
@@ -144,7 +143,7 @@ public class DiscountRuleItemService {
 
         for (int i = 0; i < DTOs.size(); i++) {
             long rowIndex = i + 1L;
-            DiscountRuleItemImportDTO row = DTOs.get(i);
+            DiscountRuleLineImportDTO row = DTOs.get(i);
 
             validateDiscountItemRow(row, rowIndex, errors);
 
@@ -161,21 +160,21 @@ public class DiscountRuleItemService {
             return ImportResult.errors(0, DTOs.size(), errors);
         }
 
-        List<DiscountRuleItem> items = DTOs.stream()
+        List<DiscountRuleLine> items = DTOs.stream()
                 .peek(dto -> dto.setDiscountRuleId(discountRuleId))
-                .map(DiscountRuleItemImportDTO::toEntity)
-                .map(entity -> DiscountRuleItem.ofCreate(context, entity))
+                .map(DiscountRuleLineImportDTO::toEntity)
+                .map(entity -> DiscountRuleLine.ofCreate(context, entity))
                 .toList();
 
-        List<DiscountRuleItem> savedItems = discountRuleItemRepo.saveAll(items);
+        List<DiscountRuleLine> savedItems = discountRuleLineRepo.saveAll(items);
 
-        List<RuleItemTransactionCondition> allConditions = new ArrayList<>();
+        List<RuleLineTier> allConditions = new ArrayList<>();
 
         for (int i = 0; i < savedItems.size(); i++) {
             allConditions.addAll(
                     transactionConditionService.buildEntitiesNoValidate(
                             context,
-                            RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                            RuleConstants.REF_DISCOUNT_RULE_LINE,
                             savedItems.get(i).getId(),
                             DTOs.get(i).getTransactionConditions()
                     )
@@ -188,7 +187,7 @@ public class DiscountRuleItemService {
     }
 
     private void validateDiscountItemRow(
-            DiscountRuleItemImportDTO row,
+            DiscountRuleLineImportDTO row,
             Long rowIndex,
             ImportErrors errors
     ) {
@@ -201,12 +200,12 @@ public class DiscountRuleItemService {
             errors.addHeader(rowIndex, "applyType", ConditionConstants.ValidationCode.discount_rule_item_not_blank_apply_type);
         }
 
-        if ("ITEM_GROUP".equals(row.getApplyType()) && ObjectUtils.isEmpty(row.getItemGroup())) {
-            errors.addHeader(rowIndex, "itemGroup", ConditionConstants.ValidationCode.discount_rule_item_not_blank_item_group);
+        if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(row.getApplyType()) && ObjectUtils.isEmpty(row.getItemGroupCode())) {
+            errors.addHeader(rowIndex, "itemGroup", ConditionConstants.ValidationCode.discount_rule_item_not_blank_item_group_code);
         }
 
-        if ("ITEM".equals(row.getApplyType()) && row.getItemPriceId() == null) {
-            errors.addHeader(rowIndex, "itemPriceId", ConditionConstants.ValidationCode.discount_rule_item_not_blank_item_price_id);
+        if (RuleConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
+            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.discount_rule_item_not_blank_item_id);
         }
 
         if (ObjectUtils.isEmpty(row.getDiscountType())) {
@@ -220,14 +219,14 @@ public class DiscountRuleItemService {
 
     @Transactional
     public void delete(RequestContext context, Long id) {
-        DiscountRuleItem entity = discountRuleItemRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+        DiscountRuleLine entity = discountRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_item_not_found));
 
         entity.setStatus(0);
         entity.setUpdateBy(context.getRequester());
         entity.setModifiedDate(context.getRequestTime());
 
-        discountRuleItemRepo.save(entity);
+        discountRuleLineRepo.save(entity);
     }
 
     private void validateRuleExists(RequestContext context, Long discountRuleId) {

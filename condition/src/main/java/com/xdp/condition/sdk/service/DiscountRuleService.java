@@ -1,7 +1,7 @@
 package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.DiscountRuleDTO;
-import com.xdp.condition.sdk.dto.DiscountRuleItemDTO;
+import com.xdp.condition.sdk.dto.DiscountRuleLineDTO;
 import com.xdp.condition.sdk.dto.projection.DiscountRuleProjection;
 import com.xdp.condition.sdk.dto.request.DiscountRuleApplyItemsRequest;
 import com.xdp.condition.sdk.dto.request.DiscountRuleMatchRequest;
@@ -10,8 +10,8 @@ import com.xdp.condition.sdk.dto.response.RuleMatchResponse;
 import com.xdp.condition.sdk.dto.search.RuleTreeSearch;
 import com.xdp.condition.sdk.handler.rule.discount_rule.DiscountRuleEngineHandler;
 import com.xdp.condition.sdk.model.DiscountRule;
-import com.xdp.condition.sdk.model.DiscountRuleItem;
-import com.xdp.condition.sdk.repository.DiscountRuleItemRepo;
+import com.xdp.condition.sdk.model.DiscountRuleLine;
+import com.xdp.condition.sdk.repository.DiscountRuleLineRepo;
 import com.xdp.condition.sdk.repository.DiscountRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
@@ -36,9 +36,9 @@ import java.util.stream.Stream;
 public class DiscountRuleService {
 
     final DiscountRuleRepo discountRuleRepo;
-    final DiscountRuleItemRepo discountRuleItemRepo;
+    final DiscountRuleLineRepo discountRuleLineRepo;
     final BusinessRuleConditionBuildService conditionBuildService;
-    final RuleItemTransactionConditionService transactionConditionService;
+    final RuleLineTierService transactionConditionService;
     final RuleTimeValidator ruleTimeValidator;
     final RuleConditionUniqueValidator conditionUniqueValidator;
     final DiscountRuleEngineHandler discountRuleEngineHandler;
@@ -123,7 +123,7 @@ public class DiscountRuleService {
                 entity.getConfigs()
         );
 
-        discountRuleItemRepo.deleteByCompanyIdAndDiscountRuleId(
+        discountRuleLineRepo.deleteByCompanyIdAndDiscountRuleId(
                 context.getCompanyId(),
                 entity.getId()
         );
@@ -144,18 +144,18 @@ public class DiscountRuleService {
                 entity.getId()
         );
 
-        List<DiscountRuleItemDTO> items =
-                discountRuleItemRepo.findByCompanyIdAndDiscountRuleIdAndStatusOrderByPriorityDesc(
+        List<DiscountRuleLineDTO> items =
+                discountRuleLineRepo.findByCompanyIdAndDiscountRuleIdAndStatusOrderByPriorityDesc(
                                 context.getCompanyId(),
                                 entity.getId(),
                                 RuleConstants.ACTIVE
                         )
                         .stream()
-                        .map(item -> DiscountRuleItemDTO.of(
+                        .map(item -> DiscountRuleLineDTO.of(
                                 item,
                                 transactionConditionService.getByRef(
                                         context,
-                                        RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                                        RuleConstants.REF_DISCOUNT_RULE_LINE,
                                         item.getId()
                                 )
                         ))
@@ -196,20 +196,20 @@ public class DiscountRuleService {
         return discountRuleEngineHandler.applyItems(context, request);
     }
 
-    private void saveItems(RequestContext context, Long discountRuleId, List<DiscountRuleItemDTO> items) {
+    private void saveItems(RequestContext context, Long discountRuleId, List<DiscountRuleLineDTO> items) {
         if (items == null || items.isEmpty()) {
             return;
         }
 
-        for (DiscountRuleItemDTO dto : items) {
+        for (DiscountRuleLineDTO dto : items) {
             dto.setDiscountRuleId(discountRuleId);
 
-            DiscountRuleItem item = DiscountRuleItem.ofCreate(context, dto.toEntity());
-            item = discountRuleItemRepo.save(item);
+            DiscountRuleLine item = DiscountRuleLine.ofCreate(context, dto.toEntity());
+            item = discountRuleLineRepo.save(item);
 
             transactionConditionService.rebuild(
                     context,
-                    RuleConstants.REF_DISCOUNT_RULE_ITEM,
+                    RuleConstants.REF_DISCOUNT_RULE_LINE,
                     item.getId(),
                     dto.getTransactionConditions()
             );

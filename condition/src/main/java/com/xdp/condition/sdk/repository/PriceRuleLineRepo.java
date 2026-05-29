@@ -1,6 +1,6 @@
 package com.xdp.condition.sdk.repository;
 
-import com.xdp.condition.sdk.model.PriceRuleItem;
+import com.xdp.condition.sdk.model.PriceRuleLine;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,46 +13,44 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface PriceRuleItemRepo extends JpaRepository<PriceRuleItem, Long> {
+public interface PriceRuleLineRepo extends JpaRepository<PriceRuleLine, Long> {
 
     @Query("""
             SELECT i
-            FROM PriceRuleItem i
+            FROM PriceRuleLine i
             WHERE i.companyId = :cid
               AND i.priceRuleId = :priceRuleId
               AND (:status = -1 OR i.status = :status)
               AND (:applyType = '#' OR i.applyType = :applyType)
-              AND (:itemGroup = '#' OR i.itemGroup = :itemGroup)
-              AND (:itemPriceId = -1L OR i.itemPriceId = :itemPriceId)
+              AND (:itemGroupCode = '#' OR i.itemGroupCode = :itemGroupCode)
               AND (
                     :keyword = '#'
                     OR LOWER(CONCAT(
                         COALESCE(i.applyType, ''),
-                        COALESCE(i.itemGroup, ''),
+                        COALESCE(i.itemGroupCode, ''),
                         COALESCE(i.priceType, ''),
                         COALESCE(i.description, '')
                     )) LIKE LOWER(CONCAT('%', :keyword, '%'))
               )
             ORDER BY i.priority DESC, i.id DESC
             """)
-    Page<PriceRuleItem> search(
+    Page<PriceRuleLine> search(
             @Param("cid") Long cid,
             @Param("priceRuleId") Long priceRuleId,
             @Param("keyword") String keyword,
             @Param("applyType") String applyType,
-            @Param("itemGroup") String itemGroup,
-            @Param("itemPriceId") Long itemPriceId,
+            @Param("itemGroupCode") String itemGroupCode,
             @Param("status") Integer status,
             Pageable pageable
     );
 
-    Optional<PriceRuleItem> findByCompanyIdAndId(Long companyId, Long id);
+    Optional<PriceRuleLine> findByCompanyIdAndId(Long companyId, Long id);
 
-    List<PriceRuleItem> findByCompanyIdAndPriceRuleIdAndStatusOrderByPriorityDesc(
+    List<PriceRuleLine> findByCompanyIdAndPriceRuleIdAndStatusOrderByPriorityDesc(
             Long companyId, Long priceRuleId, Integer status
     );
 
-    List<PriceRuleItem> findByCompanyIdAndPriceRuleIdInAndStatusOrderByPriorityDesc(
+    List<PriceRuleLine> findByCompanyIdAndPriceRuleIdInAndStatusOrderByPriorityDesc(
             Long companyId,
             Collection<Long> priceRuleIds,
             Integer status

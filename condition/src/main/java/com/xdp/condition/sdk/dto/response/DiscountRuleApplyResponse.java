@@ -16,40 +16,31 @@ import java.math.BigDecimal;
 @Schema(description = "Kết quả áp chiết khấu")
 public class DiscountRuleApplyResponse extends BaseRuleApplyResponse {
 
-    @Schema(description = "Giá trị trước giảm", example = "1800000")
+    @Schema(description = "Số tiền trước giảm", example = "1000000")
     BigDecimal baseAmount;
 
-    @Schema(description = "Tiền giảm", example = "90000")
+    @Schema(description = "Số tiền giảm", example = "100000")
     BigDecimal discountAmount;
 
-    @Schema(description = "Giá trị sau giảm", example = "1710000")
+    @Schema(description = "Số tiền sau giảm", example = "900000")
     BigDecimal finalAmount;
 
-    @Schema(description = "Id rule", example = "2001")
+    @Schema(description = "Id rule chiết khấu", example = "1001")
     Long discountRuleId;
 
-    @Schema(description = "Mã chiết khấu", example = "DISC_VIP")
+    @Schema(description = "Mã rule chiết khấu", example = "DISC_HN_VIP")
     String discountRuleCode;
 
-    @Schema(description = "Tên chiết khấu")
+    @Schema(description = "Tên rule chiết khấu", example = "Chiết khấu VIP Hà Nội")
     String discountRuleName;
 
     @Schema(description = "Id dòng chiết khấu", example = "6001")
-    Long discountRuleItemId;
+    Long discountRuleLineId;
 
-    @Schema(
-            description = "Loại chiết khấu",
-            example = "PERCENT",
-            allowableValues = {
-                    "PERCENT",
-                    "AMOUNT",
-                    "FIX_PRICE",
-                    "FIX_PRICE_VALUE"
-            }
-    )
+    @Schema(description = "Loại chiết khấu", example = "PERCENT", allowableValues = {"PERCENT", "AMOUNT", "FIX_PRICE_VALUE"})
     String discountType;
 
-    @Schema(description = "Giá trị chiết khấu", example = "5")
+    @Schema(description = "Giá trị chiết khấu", example = "10")
     BigDecimal discountValue;
 
 }

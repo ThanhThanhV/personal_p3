@@ -1,7 +1,7 @@
 package com.xdp.condition.sdk.dto.import_data;
 
-import com.xdp.condition.sdk.dto.RuleItemTransactionConditionDTO;
-import com.xdp.condition.sdk.model.PriceRuleItem;
+import com.xdp.condition.sdk.dto.RuleLineTierDTO;
+import com.xdp.condition.sdk.model.PriceRuleLine;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Schema(description = "Payload import dòng bảng giá")
-public class PriceRuleItemImportDTO {
+public class PriceRuleLineImportDTO {
 
     @Schema(description = "Id bảng giá. Có thể truyền qua path nên field này có thể null", example = "1001")
     Long priceRuleId;
@@ -26,11 +26,11 @@ public class PriceRuleItemImportDTO {
     @Schema(description = "Phạm vi áp dụng", example = "ITEM", allowableValues = {"ALL", "ITEM_GROUP", "ITEM"})
     String applyType;
 
-    @Schema(description = "Mã nhóm hàng nếu applyType = ITEM_GROUP", example = "FOOD")
-    String itemGroup;
-
     @Schema(description = "Id hàng hóa/giá hàng hóa nếu applyType = ITEM", example = "999")
-    Long itemPriceId;
+    Long itemId;
+
+    @Schema(description = "Mã nhóm hàng nếu applyType = ITEM_GROUP", example = "FOOD")
+    String itemGroupCode;
 
     @Schema(description = "Loại giá", example = "FIX_PRICE", allowableValues = {"FIX_PRICE", "PRICE_LIST", "FORMULA"})
     String priceType;
@@ -48,14 +48,14 @@ public class PriceRuleItemImportDTO {
     Map<String, Object> configs;
 
     @ArraySchema(schema = @Schema(description = "Danh sách điều kiện bậc thang"))
-    List<RuleItemTransactionConditionDTO> transactionConditions;
+    List<RuleLineTierDTO> transactionConditions;
 
-    public PriceRuleItem toEntity() {
-        return PriceRuleItem.builder()
+    public PriceRuleLine toEntity() {
+        return PriceRuleLine.builder()
                 .priceRuleId(priceRuleId)
                 .applyType(applyType)
-                .itemGroup(itemGroup)
-                .itemPriceId(itemPriceId)
+                .itemId(itemId)
+                .itemGroupCode(itemGroupCode)
                 .priceType(priceType)
                 .priceValue(priceValue)
                 .priority(priority)

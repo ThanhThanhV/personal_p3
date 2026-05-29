@@ -1,9 +1,9 @@
 package com.xdp.condition.sdk.controller;
 
-import com.xdp.condition.sdk.dto.PriceRuleItemDTO;
-import com.xdp.condition.sdk.dto.import_data.PriceRuleItemImportDTO;
+import com.xdp.condition.sdk.dto.PriceRuleLineDTO;
+import com.xdp.condition.sdk.dto.import_data.PriceRuleLineImportDTO;
 import com.xdp.condition.sdk.dto.search.RuleItemSearch;
-import com.xdp.condition.sdk.service.PriceRuleItemService;
+import com.xdp.condition.sdk.service.PriceRuleLineService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -25,11 +25,11 @@ import java.util.List;
 @RestController
 @RequestMapping("price-rule-item")
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "PriceRuleItemController", description = "Price Rule Item Controller")
-public class PriceRuleItemController {
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Tag(name = "PriceRuleLineController", description = "Price Rule Line Controller")
+public class PriceRuleLineController {
 
-    final PriceRuleItemService service;
+    PriceRuleLineService service;
 
     @Operation(summary = "Tạo dòng bảng giá")
     @PostMapping("/create")
@@ -37,7 +37,7 @@ public class PriceRuleItemController {
     public ResponseEntity<?> create(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Create") @RequestBody PriceRuleItemDTO dto
+            @Parameter(description = "Payload Create") @RequestBody PriceRuleLineDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.create(RequestContext.of(cid, uid), dto));
@@ -53,7 +53,7 @@ public class PriceRuleItemController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable Long id,
-            @Parameter(description = "Payload Update") @RequestBody PriceRuleItemDTO dto
+            @Parameter(description = "Payload Update") @RequestBody PriceRuleLineDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.update(RequestContext.of(cid, uid), id, dto));
@@ -101,7 +101,7 @@ public class PriceRuleItemController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable Price Rule ID") @PathVariable Long priceRuleId,
-            @Parameter(description = "Payload DTOs") @RequestBody List<PriceRuleItemImportDTO> DTOs
+            @Parameter(description = "Payload DTOs") @RequestBody List<PriceRuleLineImportDTO> DTOs
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.importItems(RequestContext.of(cid, uid), priceRuleId, DTOs));

@@ -182,14 +182,37 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             FROM ItemPrice p
             WHERE p.companyId = :cid
               AND p.status = 1
-              AND (:itemId IS NULL OR p.itemId = :itemId)
-              AND (:itemCode IS NULL OR p.itemCode = :itemCode)
-              AND (:currency IS NULL OR p.currency = :currency)
+              AND (:itemIds IN -1L OR p.itemId = :itemId)
+              AND (:itemCodes IN '#' OR p.itemCode = :itemCode)
+              AND (:currencies IN '#' OR p.currency = :currency)
               AND p.fromDate <= :documentDate
-              AND (
-                    p.toDate IS NULL
-                    OR p.toDate >= :documentDate
-              )
+              AND (p.toDate IS NULL OR p.toDate >= :documentDate)
+            ORDER BY
+                p.itemId ASC,
+                p.itemCode ASC,
+                p.currency ASC,
+                CASE WHEN p.type = 'fix' THEN 1 ELSE 2 END,
+                p.fromDate DESC,
+                p.id DESC
+            """)
+    List<ItemPrice> findActivePrices(
+            @Param("cid") Long cid,
+            @Param("itemIds") Collection<Long> itemIds,
+            @Param("itemCodes") Collection<String> itemCodes,
+            @Param("currencies") Collection<String> currencies,
+            @Param("documentDate") Instant documentDate
+    );
+
+    @Query("""
+            SELECT p
+            FROM ItemPrice p
+            WHERE p.companyId = :cid
+              AND p.status = 1
+              AND (:itemId = -1L OR p.itemId = :itemId)
+              AND (:itemCode = '#' OR p.itemCode = :itemCode)
+              AND (:currency = '#' OR p.currency = :currency)
+              AND p.fromDate <= :documentDate
+              AND (p.toDate IS NULL OR p.toDate >= :documentDate)
             ORDER BY
                 CASE WHEN p.type = 'fix' THEN 1 ELSE 2 END,
                 p.fromDate DESC,

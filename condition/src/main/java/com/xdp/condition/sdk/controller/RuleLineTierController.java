@@ -1,9 +1,7 @@
 package com.xdp.condition.sdk.controller;
 
-import com.xdp.condition.sdk.dto.DiscountRuleItemDTO;
-import com.xdp.condition.sdk.dto.import_data.DiscountRuleItemImportDTO;
-import com.xdp.condition.sdk.dto.search.RuleItemSearch;
-import com.xdp.condition.sdk.service.DiscountRuleItemService;
+import com.xdp.condition.sdk.dto.RuleLineTierDTO;
+import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -15,29 +13,29 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @Slf4j
 @RestController
-@RequestMapping("discount-rule-item")
+@RequestMapping("rule-line-tier")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Tag(name = "DiscountRuleItemController", description = "Discount Rule Item Controller")
-public class DiscountRuleItemController {
+@Tag(
+        name = "RuleLineTierController",
+        description = "Rule Line Tier Controller"
+)
+public class RuleLineTierController {
 
-    DiscountRuleItemService service;
+    RuleLineTierService service;
 
-    @Operation(summary = "Tạo dòng chiết khấu")
+    @Operation(summary = "Tạo điều kiện bậc thang cho rule item")
     @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> create(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Create") @RequestBody DiscountRuleItemDTO dto
+            @Parameter(description = "Payload Create") @RequestBody RuleLineTierDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.create(RequestContext.of(cid, uid), dto));
@@ -46,14 +44,14 @@ public class DiscountRuleItemController {
         }
     }
 
-    @Operation(summary = "Cập nhật dòng chiết khấu")
+    @Operation(summary = "Cập nhật điều kiện bậc thang")
     @PutMapping("/update/{id}")
     @ActionMapping(action = Permission.UPDATE)
     public ResponseEntity<?> update(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable Long id,
-            @Parameter(description = "Payload Update") @RequestBody DiscountRuleItemDTO dto
+            @Parameter(description = "Payload Update") @RequestBody RuleLineTierDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.update(RequestContext.of(cid, uid), id, dto));
@@ -62,7 +60,7 @@ public class DiscountRuleItemController {
         }
     }
 
-    @Operation(summary = "Lấy chi tiết dòng chiết khấu")
+    @Operation(summary = "Lấy chi tiết điều kiện bậc thang")
     @GetMapping("/get/{id}")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> get(
@@ -77,40 +75,23 @@ public class DiscountRuleItemController {
         }
     }
 
-    @Operation(summary = "Tìm kiếm dòng chiết khấu")
-    @PostMapping("/search/{discountRuleId}")
+    @Operation(summary = "Lấy danh sách điều kiện bậc thang theo ref")
+    @GetMapping("/by-ref")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> search(
+    public ResponseEntity<?> getByRef(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Discount Rule ID") @PathVariable Long discountRuleId,
-            @Parameter(description = "Payload Search") @RequestBody(required = false) RuleItemSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Request Param RefType") @RequestParam String refType,
+            @Parameter(description = "Request Param RefID") @RequestParam Long refId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.search(RequestContext.of(cid, uid), discountRuleId, search, pageable));
+            return ResponseUtils.handlerSuccess(service.getByRef(RequestContext.of(cid, uid), refType, refId));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @Operation(summary = "Import nhiều dòng chiết khấu")
-    @PostMapping("/import/{discountRuleId}")
-    @ActionMapping(action = Permission.CREATE)
-    public ResponseEntity<?> importItems(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Discount Rule ID") @PathVariable Long discountRuleId,
-            @Parameter(description = "Payload DTOs") @RequestBody List<DiscountRuleItemImportDTO> DTOs
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(service.importItems(RequestContext.of(cid, uid), discountRuleId, DTOs));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @Operation(summary = "Xóa dòng chiết khấu")
+    @Operation(summary = "Xóa điều kiện bậc thang")
     @DeleteMapping("/delete/{id}")
     @ActionMapping(action = Permission.DELETE)
     public ResponseEntity<?> delete(

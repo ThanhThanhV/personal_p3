@@ -12,9 +12,30 @@ import lombok.experimental.SuperBuilder;
 @Table(
         name = "price_rule",
         indexes = {
-                @Index(name = "price_rule_idx_find", columnList = "companyId, status, fromDate, toDate"),
-                @Index(name = "price_rule_idx_tree", columnList = "companyId, rootId, parentId"),
-                @Index(name = "price_rule_idx_code", columnList = "companyId, parentId, code, status")
+                @Index(
+                        name = "idx_price_rule_company_status",
+                        columnList = "companyId,status"
+                ),
+                @Index(
+                        name = "idx_price_rule_parent",
+                        columnList = "companyId,parentId"
+                ),
+                @Index(
+                        name = "idx_price_rule_root",
+                        columnList = "companyId,rootId"
+                ),
+                @Index(
+                        name = "idx_price_rule_effective",
+                        columnList = "companyId,status,fromDate,toDate"
+                ),
+                @Index(
+                        name = "idx_price_rule_priority",
+                        columnList = "companyId,status,level,priority"
+                ),
+                @Index(
+                        name = "idx_price_rule_code",
+                        columnList = "companyId,code"
+                )
         }
 )
 @Getter

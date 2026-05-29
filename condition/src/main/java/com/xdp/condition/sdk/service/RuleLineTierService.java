@@ -1,9 +1,9 @@
 package com.xdp.condition.sdk.service;
 
-import com.xdp.condition.sdk.dto.RuleItemTransactionConditionDTO;
+import com.xdp.condition.sdk.dto.RuleLineTierDTO;
 import com.xdp.condition.sdk.dto.import_data.base.ImportErrors;
-import com.xdp.condition.sdk.model.RuleItemTransactionCondition;
-import com.xdp.condition.sdk.repository.RuleItemTransactionConditionRepo;
+import com.xdp.condition.sdk.model.RuleLineTier;
+import com.xdp.condition.sdk.repository.RuleLineTierRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.dto.RequestContext;
@@ -23,32 +23,32 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class RuleItemTransactionConditionService {
+public class RuleLineTierService {
 
-    private final RuleItemTransactionConditionRepo repo;
+    private final RuleLineTierRepo repo;
 
     @Transactional
-    public RuleItemTransactionConditionDTO create(
+    public RuleLineTierDTO create(
             RequestContext context,
-            RuleItemTransactionConditionDTO dto
+            RuleLineTierDTO dto
     ) {
         validateRef(dto.getRefType(), dto.getRefId());
         validateOne(dto);
 
-        RuleItemTransactionCondition entity = dto.toEntity();
+        RuleLineTier entity = dto.toEntity();
 
-        entity = repo.save(RuleItemTransactionCondition.ofCreate(context, entity));
+        entity = repo.save(RuleLineTier.ofCreate(context, entity));
 
-        return RuleItemTransactionConditionDTO.of(entity);
+        return RuleLineTierDTO.of(entity);
     }
 
     @Transactional
-    public RuleItemTransactionConditionDTO update(
+    public RuleLineTierDTO update(
             RequestContext context,
             Long id,
-            RuleItemTransactionConditionDTO request
+            RuleLineTierDTO request
     ) {
-        RuleItemTransactionCondition entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
 
         validateOne(request);
@@ -56,23 +56,23 @@ public class RuleItemTransactionConditionService {
         entity.ofUpdate(context, request.toEntity());
         entity = repo.save(entity);
 
-        return RuleItemTransactionConditionDTO.of(entity);
+        return RuleLineTierDTO.of(entity);
     }
 
     @Transactional(readOnly = true)
-    public RuleItemTransactionConditionDTO get(
+    public RuleLineTierDTO get(
             RequestContext context,
             Long id
     ) {
-        RuleItemTransactionCondition entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
 
-        return RuleItemTransactionConditionDTO.of(entity);
+        return RuleLineTierDTO.of(entity);
     }
 
     @Transactional
     public void delete(RequestContext context, Long id) {
-        RuleItemTransactionCondition entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
 
         entity.setStatus(ConditionConstants.ENTITY_INACTIVE);
@@ -83,7 +83,7 @@ public class RuleItemTransactionConditionService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<RuleItemTransactionConditionDTO> findMatched(
+    public Optional<RuleLineTierDTO> findMatched(
             Long companyId,
             String refType,
             Long refId,
@@ -94,16 +94,10 @@ public class RuleItemTransactionConditionService {
             return Optional.empty();
         }
 
-        return repo.findMatched(
-                        companyId,
-                        refType,
-                        refId,
-                        conditionType,
-                        actualValue
-                )
+        return repo.findMatched(companyId, refType, refId, conditionType, actualValue)
                 .stream()
                 .findFirst()
-                .map(RuleItemTransactionConditionDTO::of);
+                .map(RuleLineTierDTO::of);
     }
 
     private void validateRef(String refType, Long refId) {
@@ -115,7 +109,7 @@ public class RuleItemTransactionConditionService {
         }
     }
 
-    private void validateOne(RuleItemTransactionConditionDTO dto) {
+    private void validateOne(RuleLineTierDTO dto) {
         if (dto == null) {
             throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_row);
         }
@@ -143,7 +137,7 @@ public class RuleItemTransactionConditionService {
     }
 
     public void validateRows(
-            List<RuleItemTransactionConditionDTO> DTOs,
+            List<RuleLineTierDTO> DTOs,
             Long itemRowIndex,
             ImportErrors errors
     ) {
@@ -151,10 +145,10 @@ public class RuleItemTransactionConditionService {
             return;
         }
 
-        List<RuleItemTransactionCondition> entities = new ArrayList<>();
+        List<RuleLineTier> entities = new ArrayList<>();
 
         for (int i = 0; i < DTOs.size(); i++) {
-            RuleItemTransactionConditionDTO dto = DTOs.get(i);
+            RuleLineTierDTO dto = DTOs.get(i);
             long transactionRowIndex = buildTransactionRowIndex(itemRowIndex, i + 1);
 
             if (dto == null) {
@@ -214,29 +208,29 @@ public class RuleItemTransactionConditionService {
         validateNoOverlap(itemRowIndex, entities, errors);
     }
 
-    public List<RuleItemTransactionCondition> buildEntitiesNoValidate(
+    public List<RuleLineTier> buildEntitiesNoValidate(
             RequestContext context,
             String refType,
             Long refId,
-            List<RuleItemTransactionConditionDTO> DTOs
+            List<RuleLineTierDTO> DTOs
     ) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return List.of();
         }
 
         return DTOs.stream()
-                .map(RuleItemTransactionConditionDTO::toEntity)
+                .map(RuleLineTierDTO::toEntity)
                 .peek(e -> {
                     e.setRefType(refType);
                     e.setRefId(refId);
                 })
-                .map(e -> RuleItemTransactionCondition.ofCreate(context, e))
+                .map(e -> RuleLineTier.ofCreate(context, e))
                 .toList();
     }
 
     @Transactional
-    public List<RuleItemTransactionCondition> saveAllBuilt(
-            List<RuleItemTransactionCondition> entities
+    public List<RuleLineTier> saveAllBuilt(
+            List<RuleLineTier> entities
     ) {
         if (entities == null || entities.isEmpty()) {
             return List.of();
@@ -247,23 +241,23 @@ public class RuleItemTransactionConditionService {
 
     private void validateNoOverlap(
             Long itemRowIndex,
-            List<RuleItemTransactionCondition> conditions,
+            List<RuleLineTier> conditions,
             ImportErrors errors
     ) {
-        Map<String, List<RuleItemTransactionCondition>> byType =
+        Map<String, List<RuleLineTier>> byType =
                 conditions.stream()
                         .filter(e -> ObjectUtils.isNotEmpty(e.getConditionType()))
                         .filter(e -> e.getFromValue() != null)
-                        .collect(Collectors.groupingBy(RuleItemTransactionCondition::getConditionType));
+                        .collect(Collectors.groupingBy(RuleLineTier::getConditionType));
 
-        for (Map.Entry<String, List<RuleItemTransactionCondition>> entry : byType.entrySet()) {
-            List<RuleItemTransactionCondition> sorted = entry.getValue().stream()
-                    .sorted(Comparator.comparing(RuleItemTransactionCondition::getFromValue))
+        for (Map.Entry<String, List<RuleLineTier>> entry : byType.entrySet()) {
+            List<RuleLineTier> sorted = entry.getValue().stream()
+                    .sorted(Comparator.comparing(RuleLineTier::getFromValue))
                     .toList();
 
             for (int i = 1; i < sorted.size(); i++) {
-                RuleItemTransactionCondition previous = sorted.get(i - 1);
-                RuleItemTransactionCondition current = sorted.get(i);
+                RuleLineTier previous = sorted.get(i - 1);
+                RuleLineTier current = sorted.get(i);
 
                 if (previous.getToValue() == null
                         || current.getFromValue().compareTo(previous.getToValue()) <= 0) {
@@ -287,18 +281,16 @@ public class RuleItemTransactionConditionService {
             RequestContext context,
             String refType,
             Long refId,
-            List<RuleItemTransactionConditionDTO> DTOs
+            List<RuleLineTierDTO> DTOs
     ) {
-        repo.deleteByCompanyIdAndRefTypeAndRefId(
-                context.getCompanyId(), refType, refId
-        );
+        repo.deleteByCompanyIdAndRefTypeAndRefId(context.getCompanyId(), refType, refId);
 
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
 
-        List<RuleItemTransactionCondition> entities = DTOs.stream()
-                .map(RuleItemTransactionConditionDTO::toEntity)
+        List<RuleLineTier> entities = DTOs.stream()
+                .map(RuleLineTierDTO::toEntity)
                 .peek(e -> {
                     e.setRefType(refType);
                     e.setRefId(refId);
@@ -309,13 +301,13 @@ public class RuleItemTransactionConditionService {
 
         repo.saveAll(
                 entities.stream()
-                        .map(e -> RuleItemTransactionCondition.ofCreate(context, e))
+                        .map(e -> RuleLineTier.ofCreate(context, e))
                         .toList()
         );
     }
 
     @Transactional(readOnly = true)
-    public List<RuleItemTransactionConditionDTO> getByRef(
+    public List<RuleLineTierDTO> getByRef(
             RequestContext context,
             String refType,
             Long refId
@@ -324,12 +316,12 @@ public class RuleItemTransactionConditionService {
                         context.getCompanyId(), refType, refId, RuleConstants.ACTIVE
                 )
                 .stream()
-                .map(RuleItemTransactionConditionDTO::of)
+                .map(RuleLineTierDTO::of)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public Map<Long, List<RuleItemTransactionConditionDTO>> getByRefs(
+    public Map<Long, List<RuleLineTierDTO>> getByRefs(
             RequestContext context,
             String refType,
             Collection<Long> refIds
@@ -338,7 +330,7 @@ public class RuleItemTransactionConditionService {
             return Map.of();
         }
 
-        try (Stream<RuleItemTransactionCondition> stream = repo
+        try (Stream<RuleLineTier> stream = repo
                 .findByCompanyIdAndRefTypeAndRefIdInAndStatusOrderByRefIdAscPriorityDescFromValueDesc(
                         context.getCompanyId(),
                         refType,
@@ -347,17 +339,17 @@ public class RuleItemTransactionConditionService {
                 )
         ) {
             return stream
-                    .map(RuleItemTransactionConditionDTO::of)
+                    .map(RuleLineTierDTO::of)
                     .collect(Collectors.groupingBy(
-                            RuleItemTransactionConditionDTO::getRefId,
+                            RuleLineTierDTO::getRefId,
                             LinkedHashMap::new,
                             Collectors.toList()
                     ));
         }
     }
 
-    private void validate(List<RuleItemTransactionCondition> entities) {
-        for (RuleItemTransactionCondition item : entities) {
+    private void validate(List<RuleLineTier> entities) {
+        for (RuleLineTier item : entities) {
             if (ObjectUtils.isEmpty(item.getConditionType())) {
                 throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_condition_type);
             }
@@ -378,19 +370,19 @@ public class RuleItemTransactionConditionService {
         validateNoOverlap(entities);
     }
 
-    private void validateNoOverlap(List<RuleItemTransactionCondition> entities) {
-        Map<String, List<RuleItemTransactionCondition>> byType =
+    private void validateNoOverlap(List<RuleLineTier> entities) {
+        Map<String, List<RuleLineTier>> byType =
                 entities.stream()
-                        .collect(Collectors.groupingBy(RuleItemTransactionCondition::getConditionType));
+                        .collect(Collectors.groupingBy(RuleLineTier::getConditionType));
 
-        for (List<RuleItemTransactionCondition> group : byType.values()) {
-            List<RuleItemTransactionCondition> sorted = group.stream()
-                    .sorted(Comparator.comparing(RuleItemTransactionCondition::getFromValue))
+        for (List<RuleLineTier> group : byType.values()) {
+            List<RuleLineTier> sorted = group.stream()
+                    .sorted(Comparator.comparing(RuleLineTier::getFromValue))
                     .toList();
 
             for (int i = 1; i < sorted.size(); i++) {
-                RuleItemTransactionCondition previous = sorted.get(i - 1);
-                RuleItemTransactionCondition current = sorted.get(i);
+                RuleLineTier previous = sorted.get(i - 1);
+                RuleLineTier current = sorted.get(i);
 
                 if (previous.getToValue() == null) {
                     throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_invalid_range_value_overlap);

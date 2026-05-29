@@ -2,43 +2,42 @@ package com.xdp.condition.sdk.handler.rule;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.condition.sdk.dto.RuleItemTransactionConditionDTO;
+import com.xdp.condition.sdk.dto.RuleLineTierDTO;
 import com.xdp.condition.sdk.dto.request.BaseRuleApplyItemsRequest;
 import com.xdp.condition.sdk.dto.request.BaseRuleMatchRequest;
 import com.xdp.condition.sdk.dto.request.RuleApplyItemRequest;
 import com.xdp.condition.sdk.model.BaseRule;
-import com.xdp.condition.sdk.model.BaseRuleItem;
+import com.xdp.condition.sdk.model.BaseRuleLine;
 import com.xdp.condition.sdk.service.BusinessRuleMatchService;
 import com.xdp.condition.sdk.service.RuleCandidateService;
-import com.xdp.condition.sdk.service.RuleItemTransactionConditionService;
+import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.RuleApplyHelper;
+import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.dto.RequestContext;
-import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import org.apache.commons.collections.CollectionUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PROTECTED)
 public abstract class AbstractRuleEngineHandler<
-        R extends BaseRule,
-        I extends BaseRuleItem,
+        H extends BaseRule,
+        L extends BaseRuleLine,
         MATCH_REQ extends BaseRuleMatchRequest,
         APPLY_REQ extends BaseRuleApplyItemsRequest,
         MATCH_RES,
         APPLY_RES
         > implements RuleEngineHandler {
 
-    final ObjectMapper objectMapper;
-    final RuleCandidateService candidateService;
-    final BusinessRuleMatchService matchService;
-    final RuleItemTransactionConditionService transactionConditionService;
-    final RuleApplyHelper helper;
+    protected final ObjectMapper objectMapper;
+    protected final RuleCandidateService candidateService;
+    protected final BusinessRuleMatchService matchService;
+    protected final RuleLineTierService ruleLineTierService;
+    protected final RuleApplyHelper helper;
 
     protected abstract Class<MATCH_REQ> matchRequestClass();
 
@@ -46,68 +45,61 @@ public abstract class AbstractRuleEngineHandler<
 
     protected abstract String ruleRefType();
 
-    protected abstract String itemRefType();
+    /**
+     * PRICE_RULE_LINE / DISCOUNT_RULE_LINE
+     */
+    protected abstract String lineRefType();
 
-    protected abstract List<R> findActiveRules(Long cid, Instant date);
+    protected abstract List<H> findActiveRules(Long cid, Instant date);
 
-    protected abstract List<R> findActiveCandidateRules(
+    protected abstract List<H> findActiveCandidateRules(
             Long cid,
             Collection<Long> ids,
             Instant date
     );
 
-    protected abstract List<R> findActiveRulesByIds(
-            Long cid,
-            Collection<Long> ids,
-            Instant date
-    );
+    protected abstract List<H> findActiveRulesByIds(Long cid, Collection<Long> ids, Instant date);
 
-    protected abstract List<I> findItems(
-            Long cid,
-            Collection<Long> ruleIds
-    );
+    protected abstract List<L> findLines(Long cid, Collection<Long> ruleIds);
 
-    protected abstract Long getRuleId(I item);
+    protected abstract Long getRuleId(L line);
 
-    protected abstract MATCH_RES toMatchResult(R rule);
+    protected abstract MATCH_RES toMatchResult(H rule);
 
-    protected abstract APPLY_RES applyMatchedItem(
+    protected abstract APPLY_RES applyMatchedLine(
             RequestContext context,
             Instant date,
             RuleApplyItemRequest requestItem,
-            R rule,
-            I ruleItem,
-            RuleItemTransactionConditionDTO condition
+            H rule,
+            L line,
+            RuleLineTierDTO tier
     );
 
     protected abstract APPLY_RES buildDefaultResult(
             RequestContext context,
             Instant date,
-            RuleApplyItemRequest item
+            RuleApplyItemRequest itemRequest
     );
-
-    protected MATCH_REQ parseMatch(JsonNode payload) {
-        return objectMapper.convertValue(payload, matchRequestClass());
-    }
-
-    protected APPLY_REQ parseApply(JsonNode payload) {
-        return objectMapper.convertValue(payload, applyRequestClass());
-    }
 
     @Override
     public Object match(RequestContext context, JsonNode payload) {
-        return match(context, parseMatch(payload));
+        return match(context, objectMapper.convertValue(payload, matchRequestClass()));
     }
 
     @Override
     public Object applyItems(RequestContext context, JsonNode payload) {
-        return applyItems(context, parseApply(payload));
+        return applyItems(context, objectMapper.convertValue(payload, applyRequestClass()));
     }
 
-    public List<MATCH_RES> match(
+    protected List<RuleApplyItemRequest> prepareItems(
             RequestContext context,
-            MATCH_REQ request
+            Instant date,
+            List<RuleApplyItemRequest> itemRequests
     ) {
+        return itemRequests;
+    }
+
+    public List<MATCH_RES> match(RequestContext context, MATCH_REQ request) {
         Instant date = resolveDate(context, request.getDocumentDate());
 
         Map<String, Object> fields = request.getFields() == null
@@ -120,7 +112,7 @@ public abstract class AbstractRuleEngineHandler<
                 fields
         );
 
-        List<R> rules = CollectionUtils.isEmpty(candidateIds)
+        List<H> rules = CollectionUtils.isEmpty(candidateIds)
                 ? findActiveRules(context.getCompanyId(), date)
                 : findActiveCandidateRules(
                 context.getCompanyId(),
@@ -128,7 +120,7 @@ public abstract class AbstractRuleEngineHandler<
                 date
         );
 
-        return rules.stream()
+        List<H> matchedRules = rules.stream()
                 .filter(rule -> matchService.matches(
                         context.getCompanyId(),
                         ruleRefType(),
@@ -136,23 +128,30 @@ public abstract class AbstractRuleEngineHandler<
                         fields
                 ))
                 .sorted(ruleComparator())
-                .map(this::toMatchResult)
+                .toList();
+
+        AtomicInteger rank = new AtomicInteger(1);
+
+        return matchedRules.stream()
+                .map(rule -> markDefaultSelected(
+                        toMatchResult(rule),
+                        rank.getAndIncrement()
+                ))
                 .toList();
     }
 
-    public List<APPLY_RES> applyItems(
-            RequestContext context,
-            APPLY_REQ request
-    ) {
+    public List<APPLY_RES> applyItems(RequestContext context, APPLY_REQ request) {
         Instant date = resolveDate(context, request.getDocumentDate());
 
         if (CollectionUtils.isEmpty(request.getItems())) {
             return List.of();
         }
 
-        List<R> rules = CollectionUtils.isEmpty(request.getRuleIds())
-                ? List.of()
-                : findActiveRulesByIds(
+        if (CollectionUtils.isEmpty(request.getRuleIds())) {
+            return buildDefaultResults(context, date, request.getItems());
+        }
+
+        List<H> rules = findActiveRulesByIds(
                 context.getCompanyId(),
                 request.getRuleIds(),
                 date
@@ -162,205 +161,159 @@ public abstract class AbstractRuleEngineHandler<
             return buildDefaultResults(context, date, request.getItems());
         }
 
-        List<I> ruleItems = findItems(
+        List<L> lines = findLines(
                 context.getCompanyId(),
                 rules.stream().map(BaseRule::getId).toList()
         );
 
-        Map<Long, List<I>> itemMap = ruleItems.stream()
+        if (CollectionUtils.isEmpty(lines)) {
+            return buildDefaultResults(context, date, request.getItems());
+        }
+
+        Map<Long, List<L>> lineMap = lines.stream()
                 .collect(Collectors.groupingBy(
                         this::getRuleId,
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
 
-        Map<Long, List<RuleItemTransactionConditionDTO>> conditionMap =
-                transactionConditionService.getByRefs(
+        List<Long> lineIds = lines.stream()
+                .map(BaseRuleLine::getId)
+                .toList();
+
+        Map<Long, List<RuleLineTierDTO>> tierMap =
+                ruleLineTierService.getByRefs(
                         context,
-                        itemRefType(),
-                        ruleItems.stream().map(BaseRuleItem::getId).toList()
+                        lineRefType(),
+                        lineIds
                 );
 
         return request.getItems()
                 .stream()
-                .map(item -> applyOneItem(
-                        context,
-                        date,
-                        item,
-                        rules,
-                        itemMap,
-                        conditionMap
+                .map(itemRequest -> applyOneItem(
+                        context, date, itemRequest,
+                        rules, lineMap, tierMap
                 ))
                 .toList();
     }
 
-    List<R> loadRulesForApply(
-            RequestContext context,
-            APPLY_REQ request,
-            Instant date
-    ) {
-        if (CollectionUtils.isEmpty(request.getRuleIds())) {
-            return List.of();
-        }
-
-        return findActiveRulesByIds(
-                context.getCompanyId(),
-                request.getRuleIds(),
-                date
-        );
-    }
-
-    APPLY_RES applyOneItem(
+    protected APPLY_RES applyOneItem(
             RequestContext context,
             Instant date,
-            RuleApplyItemRequest requestItem,
-            List<R> rules,
-            Map<Long, List<I>> itemMap,
-            Map<Long, List<RuleItemTransactionConditionDTO>> conditionMap
+            RuleApplyItemRequest itemRequest,
+            List<H> rules,
+            Map<Long, List<L>> lineMap,
+            Map<Long, List<RuleLineTierDTO>> tierMap
     ) {
-        for (R rule : rules) {
-            Optional<I> matchedItem = itemMap
+        for (H rule : rules) {
+            Optional<L> matchedLine = lineMap
                     .getOrDefault(rule.getId(), List.of())
                     .stream()
-                    .filter(ruleItem -> matchRuleItem(ruleItem, requestItem))
-                    .min(ruleItemComparator());
+                    .filter(line -> matchRuleLine(line, itemRequest))
+                    .min(lineComparator());
 
-            if (matchedItem.isEmpty()) {
+            if (matchedLine.isEmpty()) {
                 continue;
             }
 
-            I ruleItem = matchedItem.get();
+            L line = matchedLine.get();
 
-            Optional<RuleItemTransactionConditionDTO> condition =
-                    findMatchedTransactionConditionInMemory(
-                            conditionMap.getOrDefault(
-                                    ruleItem.getId(),
-                                    List.of()
-                            ),
-                            requestItem
-                    );
+            RuleLineTierDTO tier = findMatchedTierInMemory(
+                    line,
+                    tierMap.getOrDefault(line.getId(), List.of()),
+                    itemRequest
+            ).orElse(null);
 
-            return applyMatchedItem(
-                    context,
-                    date,
-                    requestItem,
-                    rule,
-                    ruleItem,
-                    condition.orElse(null)
-            );
+            return applyMatchedLine(context, date, itemRequest, rule, line, tier);
         }
 
-        return buildDefaultResult(
-                context,
-                date,
-                requestItem
-        );
+        return buildDefaultResult(context, date, itemRequest);
     }
 
-    List<APPLY_RES> buildDefaultResults(
-            RequestContext context,
-            Instant date,
-            List<RuleApplyItemRequest> items
-    ) {
-        return items.stream()
-                .map(item -> buildDefaultResult(
-                        context,
-                        date,
-                        item
-                ))
-                .toList();
-    }
-
-    boolean matchRuleItem(
-            I ruleItem,
-            RuleApplyItemRequest requestItem
-    ) {
+    protected boolean matchRuleLine(L line, RuleApplyItemRequest itemRequest) {
         return helper.matchTarget(
-                ruleItem.getApplyType(),
-                ruleItem.getItemGroup(),
-                ruleItem.getItemPriceId(),
-                requestItem
+                line.getApplyType(),
+                line.getItemId(),
+                line.getItemCode(),
+                line.getItemGroupCode(),
+                itemRequest
         );
     }
 
-    protected Optional<RuleItemTransactionConditionDTO> findMatchedTransactionConditionInMemory(
-            List<RuleItemTransactionConditionDTO> conditions,
-            RuleApplyItemRequest item
+    protected Optional<RuleLineTierDTO> findMatchedTierInMemory(
+            L line,
+            List<RuleLineTierDTO> tiers,
+            RuleApplyItemRequest itemRequest
     ) {
-        Optional<RuleItemTransactionConditionDTO> amountCondition =
-                findByConditionType(
-                        conditions,
-                        "amount",
-                        item.getAmount()
-                );
+        String conditionType = getTransactionConditionType(line);
 
-        if (amountCondition.isPresent()) {
-            return amountCondition;
-        }
+        BigDecimal actualValue = RuleConstants.AMOUNT.equals(conditionType)
+                ? itemRequest.getAmount()
+                : itemRequest.getQuantity();
 
         return findByConditionType(
-                conditions,
-                "quantity",
-                item.getQuantity()
+                tiers,
+                conditionType,
+                actualValue
         );
     }
 
-    private Optional<RuleItemTransactionConditionDTO> findByConditionType(
-            List<RuleItemTransactionConditionDTO> conditions,
+    private Optional<RuleLineTierDTO> findByConditionType(
+            List<RuleLineTierDTO> tiers,
             String conditionType,
             BigDecimal actualValue
     ) {
-        if (actualValue == null || CollectionUtils.isEmpty(conditions)) {
+        if (actualValue == null || CollectionUtils.isEmpty(tiers)) {
             return Optional.empty();
         }
 
-        return conditions.stream()
-                .filter(c -> conditionType.equals(c.getConditionType()))
-                .filter(c -> c.getFromValue() != null)
-                .filter(c -> c.getFromValue().compareTo(actualValue) <= 0)
-                .filter(c -> c.getToValue() == null || c.getToValue().compareTo(actualValue) >= 0).min(transactionConditionComparator());
+        return tiers.stream()
+                .filter(tier -> conditionType.equals(tier.getConditionType()))
+                .filter(tier -> tier.getFromValue() != null)
+                .filter(tier -> tier.getFromValue().compareTo(actualValue) <= 0)
+                .filter(tier -> tier.getToValue() == null
+                        || tier.getToValue().compareTo(actualValue) >= 0)
+                .min(tierComparator());
     }
 
-    protected Comparator<RuleItemTransactionConditionDTO> transactionConditionComparator() {
-        return Comparator
-                .comparing(
-                        RuleItemTransactionConditionDTO::getPriority,
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                )
-                .thenComparing(
-                        RuleItemTransactionConditionDTO::getFromValue,
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                )
-                .thenComparing(
-                        RuleItemTransactionConditionDTO::getId,
-                        Comparator.nullsLast(Comparator.naturalOrder())
-                );
+    protected String getTransactionConditionType(L line) {
+        if (line.getTransactionConditionType() == null
+                || line.getTransactionConditionType().isBlank()) {
+            return RuleConstants.QUANTITY;
+        }
+
+        return line.getTransactionConditionType();
     }
 
-    protected Comparator<I> ruleItemComparator() {
-        return Comparator
-                .comparing(
-                        (I item) -> helper.applyTypePriority(item.getApplyType())
-                )
-                .reversed()
-                .thenComparing(
-                        BaseRuleItem::getPriority,
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                )
-                .thenComparing(
-                        BaseRuleItem::getId,
-                        Comparator.nullsLast(Comparator.naturalOrder())
-                );
+    protected List<APPLY_RES> buildDefaultResults(
+            RequestContext context,
+            Instant date,
+            List<RuleApplyItemRequest> itemRequests
+    ) {
+        return itemRequests.stream()
+                .map(itemRequest -> buildDefaultResult(context, date, itemRequest))
+                .toList();
     }
 
-    protected Comparator<R> ruleComparator() {
+    protected MATCH_RES markDefaultSelected(
+            MATCH_RES response,
+            int rank
+    ) {
+        return response;
+    }
+
+    protected Comparator<H> ruleComparator() {
         return Comparator
                 .comparing(
-                        (R rule) -> rule.getLevel(),
+                        (H rule) -> rule.getLevel(),
                         Comparator.nullsLast(Comparator.reverseOrder())
                 )
                 .thenComparing(
                         BaseRule::getPriority,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
+                .thenComparing(
+                        BaseRule::getFromDate,
                         Comparator.nullsLast(Comparator.reverseOrder())
                 )
                 .thenComparing(
@@ -369,13 +322,43 @@ public abstract class AbstractRuleEngineHandler<
                 );
     }
 
+    protected Comparator<L> lineComparator() {
+        return Comparator
+                .comparing(
+                        (L line) -> helper.applyTypePriority(line.getApplyType())
+                )
+                .reversed()
+                .thenComparing(
+                        BaseRuleLine::getPriority,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
+                .thenComparing(
+                        BaseRuleLine::getId,
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                );
+    }
+
+    protected Comparator<RuleLineTierDTO> tierComparator() {
+        return Comparator
+                .comparing(
+                        RuleLineTierDTO::getPriority,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
+                .thenComparing(
+                        RuleLineTierDTO::getFromValue,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
+                .thenComparing(
+                        RuleLineTierDTO::getId,
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                );
+    }
+
     protected Instant resolveDate(
             RequestContext context,
             Instant date
     ) {
-        return date == null
-                ? context.getRequestTime()
-                : date;
+        return date == null ? context.getRequestTime() : date;
     }
 
 }
