@@ -342,11 +342,11 @@ public abstract class AbstractRuleEngineHandler<
         return Comparator
                 .comparing(
                         RuleLineTierDTO::getPriority,
-                        Comparator.nullsLast(Comparator.reverseOrder())
+                        Comparator.nullsLast(Comparator.naturalOrder())
                 )
                 .thenComparing(
                         RuleLineTierDTO::getFromValue,
-                        Comparator.nullsLast(Comparator.reverseOrder())
+                        Comparator.nullsLast(Comparator.naturalOrder())
                 )
                 .thenComparing(
                         RuleLineTierDTO::getId,
