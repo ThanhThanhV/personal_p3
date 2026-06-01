@@ -1,10 +1,11 @@
 package com.xdp.so.dto;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.utils.ApplicationConstants;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -12,7 +13,10 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -65,38 +69,38 @@ public class SoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    /*@JsonFormat(
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    )
     Instant exchangeRateEffectDate;
 
     // Ti gia
     Double exchangeRate;
 
     // Ky han thanh toan
-    /*@JsonFormat(
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    )
     Instant paymentDeadline;
 
     // Ngay giao hang
-    /*@JsonFormat(
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    )
     Instant shippingDate;
 
     // Ngay huy hoa don
-    /*@JsonFormat(
+    @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    )
     Instant invoiceCancelDate;
 
     // Tong tien don ban hang (Tong cac giao dich chi tiet)
@@ -122,8 +126,6 @@ public class SoHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
-
-    // List<SoTransactionDTO> soTransactionDTOs;
 
     Map<String, Object> data;
 
@@ -197,6 +199,59 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public void init(RequestContext context) {
+        Instant now = context.getRequestTime();
+
+        this.setId(SnowflakeId.getInstance().nextId());
+
+        // Audit
+        this.setCreateDate(now);
+        this.setCreateBy(context.getRequester());
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
+        this.setStatus(ApplicationConstants.STATUS_NEW);
+        this.setNew(true);
+    }
+
+    public void update(RequestContext context, SoHeaderDTO dto) {
+        Instant now = context.getRequestTime();
+
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setSaleGroupId(dto.getSaleGroupId());
+        this.setSaleOrgId(dto.getSaleOrgId());
+        this.setSalesStyle(dto.getSalesStyle());
+        this.setTransCode(dto.getTransCode());
+        this.setTransType(transType);
+        this.setTransaction(transaction);
+        this.setCustomerCode(dto.getCustomerCode());
+        this.setContractNo(dto.getContractNo());
+        this.setDebtLimit(dto.getDebtLimit());
+        this.setApplicablePrice(dto.getApplicablePrice());
+        this.setCurrency(dto.getCurrency());
+        this.setExchangeType(dto.getExchangeType());
+        this.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setPaymentDeadline(dto.getPaymentDeadline());
+        this.setShippingDate(dto.getShippingDate());
+        this.setInvoiceCancelDate(dto.getInvoiceCancelDate());
+        this.setOrderStatus(dto.getOrderStatus());
+        this.setRequester(dto.getRequester());
+        this.setDescription(dto.getDescription());
+        this.setResponsibleId(dto.getResponsibleId());
+        this.setProcessInstanceId(dto.getProcessInstanceId());
+        this.setState(dto.getState());
+        this.setData(dto.getData());
+
+        // Cap nhap Data
+        this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());
+        this.data = MapUtils.mergeData(this.data, dto.getData());
+
+        // Audit
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
     }
 
 }

@@ -85,7 +85,7 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
 
     @Override
     protected void persistAll(RequestContext context, SoHeaderDTO soHeaderDTO, RefTransactionResponse<SoTransactionDTO> response, Set<Long> deleteIds) {
-        List<SoTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+        List<SoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -98,15 +98,15 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
                 soTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(prTransactionDTOs)) {
-                soTransactionCustomRepo.processSaveAll(connection, context, prTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                soTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(prTransactionDTOs);
+            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             soHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            soHeaderCustomRepo.updateAmount(connection, context, soHeaderDTO);
+            soHeaderCustomRepo.processSaveAll(connection, context, List.of(soHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);

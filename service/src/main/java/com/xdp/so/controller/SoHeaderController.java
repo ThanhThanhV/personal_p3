@@ -6,6 +6,7 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_so.sdk.dto.ProdRequestDTO;
 import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.dto.request.SoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
@@ -144,6 +145,35 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(soHeaderService.update(RequestContext.of(cid, uid), id, dto));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("create")
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> createV2(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody SoRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.createV2(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("update/{id}")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> updateV2(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Payload Request") @Valid @RequestBody SoRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.updateV2(RequestContext.of(cid, uid), id, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
