@@ -23,7 +23,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("discount-rule-item")
+@RequestMapping("discount-rule-line")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Tag(name = "DiscountRuleLineController", description = "Discount Rule Line Controller")
