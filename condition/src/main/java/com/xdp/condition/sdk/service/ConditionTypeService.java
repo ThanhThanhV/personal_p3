@@ -14,11 +14,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,14 +37,7 @@ public class ConditionTypeService {
     public ConditionType update(RequestContext context, Long id, ConditionTypeDTO request) {
         valid(context, id, request);
         ConditionType conditionType = repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(ConditionType.class, id));
-        conditionType.setCode(request.getCode());
-        conditionType.setName(request.getName());
-        conditionType.setFieldKey(request.getFieldKey());
-        conditionType.setUpdateBy(context.getRequester());
-        conditionType.setModifiedDate(Instant.now());
-        conditionType.setConfigs(request.getConfigs());
-        conditionType.setTags(request.getTags());
-        conditionType.setStatus(Optional.of(request.getStatus()).orElse(conditionType.getStatus()));
+        conditionType.update(context, request);
         return repo.save(conditionType);
     }
 
