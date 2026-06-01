@@ -1,6 +1,7 @@
 package com.xdp.so.dto.projection;
 
 import java.util.List;
+import java.util.Set;
 
 public interface SaleGroupResponse {
 
@@ -21,5 +22,7 @@ public interface SaleGroupResponse {
     List<Long> getOrgs();
 
     String getInvolveId();
+
+    Set<String> getInvolveIds();
 
 }
