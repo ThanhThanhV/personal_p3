@@ -15,6 +15,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity
@@ -65,6 +66,19 @@ public class ConditionType extends PersistableEntity<Long> {
                 .sourceType(dto.getSourceType() != null ? dto.getSourceType() : "custom")
                 .tags(dto.getTags())
                 .build();
+    }
+
+    public void update(RequestContext context, ConditionTypeDTO dto) {
+        this.setCode(dto.getCode());
+        this.setName(dto.getName());
+        this.setApplication(dto.getApplication());
+        this.setFieldKey(dto.getFieldKey());
+        this.setConfigs(dto.getConfigs());
+        this.setTags(dto.getTags());
+        this.setStatus(Optional.of(dto.getStatus()).orElse(getStatus()));
+        // Audit
+        this.setUpdateBy(context.getRequester());
+        this.setModifiedDate(Instant.now());
     }
 
 }
