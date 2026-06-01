@@ -420,16 +420,16 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     ) {
         SoResponse soResponse = new SoResponse();
 
-        InfoResponse response = InfoResponse.builder().build();
+        InfoResponse infoResponse = InfoResponse.builder().build();
 
         if (ObjectUtils.isNotEmpty(infoMessages)) {
-            response.setError(true);
-            response.setInfoMessages(infoMessages);
+            infoResponse.setError(true);
+            infoResponse.setInfoMessages(infoMessages);
         } else {
             soResponse.setHeader(dto);
         }
 
-        soResponse.setTransaction(response);
+        soResponse.setItem(infoResponse);
 
         return soResponse;
     }

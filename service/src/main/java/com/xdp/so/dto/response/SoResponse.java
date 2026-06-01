@@ -17,6 +17,6 @@ public class SoResponse {
 
     SoHeaderDTO header;
 
-    InfoResponse transaction;
+    InfoResponse item;
 
 }
