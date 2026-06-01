@@ -1,11 +1,10 @@
 package com.xdp.scm_so.sdk.dto;
 
 // import com.fasterxml.jackson.annotation.JsonFormat;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
@@ -44,7 +43,9 @@ public class XDPBaseDTO {
 
     String updateBy;
 
-    // boolean isNew;
+    @Builder.Default
+    @JsonProperty("isNew")
+    boolean isNew = false;
 
     public void setAuditFields(Long companyId, Instant createDate, String createBy,
                                Instant modifiedDate, String updateBy, Long version, Integer status) {

@@ -1,5 +1,6 @@
 package com.xdp.so.repository.custom;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
@@ -14,6 +15,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Set;
 
 @Slf4j
@@ -21,6 +23,7 @@ import java.util.Set;
 public abstract class AbstractSqlProvider implements XDPBaseSqlProvider {
 
     final SnowflakeId snowflakeId = SnowflakeId.getInstance();
+    final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     @Value("${DB_SCHEMA:scm_so_service}")
     private String dbSchema;
@@ -88,6 +91,26 @@ public abstract class AbstractSqlProvider implements XDPBaseSqlProvider {
     protected void deletePrepared(PreparedStatement ps, RequestContext context, Long id) throws SQLException {
         ps.setLong(1, context.getCompanyId());
         ps.setLong(2, id);
+    }
+
+    protected void setJson(
+            PreparedStatement preparedStatement,
+            int index,
+            Object value
+    ) throws SQLException {
+        if (value == null) {
+            preparedStatement.setNull(index, Types.VARCHAR);
+            return;
+        }
+
+        try {
+            preparedStatement.setString(
+                    index,
+                    OBJECT_MAPPER.writeValueAsString(value)
+            );
+        } catch (Exception e) {
+            preparedStatement.setNull(index, Types.VARCHAR);
+        }
     }
 
 }

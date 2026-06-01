@@ -9,19 +9,20 @@ import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
+import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
+import com.xdp.so.dto.request.SoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
+import com.xdp.so.dto.response.SoResponse;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.intergration.InventoryProcess;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
@@ -70,6 +71,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
+    final TransactionProcessor transactionProcessor;
 
     final ItemClient itemClient;
 
@@ -369,6 +371,70 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     @Transactional
+    public SoResponse createV2(RequestContext context, SoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ValidationCode.request_required);
+        }
+
+        SoHeaderDTO dto = request.getHeader();
+        dto.init(context);
+        dto.setCode(generateCode(context, dto));
+
+        validate(dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
+                context,
+                ApplicationConstants.BusinessType.SO.getValue(),
+                dto,
+                request.getItem()
+        );
+
+        return buildInfoResponse(dto, infoMessages);
+    }
+
+    @Transactional
+    public SoResponse updateV2(RequestContext context, Long id, SoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ValidationCode.request_required);
+        }
+
+        SoHeaderDTO exists = getById(context, id);
+        SoHeaderDTO dto = request.getHeader();
+
+        validate(dto, exists);
+        exists.update(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
+                context,
+                ApplicationConstants.BusinessType.SO.getValue(),
+                exists,
+                request.getItem()
+        );
+
+        return buildInfoResponse(exists, infoMessages);
+    }
+
+    private SoResponse buildInfoResponse(
+            SoHeaderDTO dto,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        SoResponse soResponse = new SoResponse();
+
+        InfoResponse response = InfoResponse.builder().build();
+
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        } else {
+            soResponse.setHeader(dto);
+        }
+
+        soResponse.setTransaction(response);
+
+        return soResponse;
+    }
+
+    @Transactional
     public SoHeader changeStatus(RequestContext context, Long id, Integer status) {
         SoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
@@ -557,6 +623,16 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ValidationCode.so_header_not_change_code);
+            }
+        }
+    }
+
+    private void validate(SoHeaderDTO dto, SoHeaderDTO exits) {
+        validateRequired(dto.getTransCode(), dto.getSalesStyle(), dto.getCurrency(), dto.getExchangeRate());
+
+        if (ObjectUtils.isNotEmpty(exits)) {
+            if (!Objects.equals(dto.getCode(), exits.getCode())) {
                 throw new BusinessException(ValidationCode.so_header_not_change_code);
             }
         }
