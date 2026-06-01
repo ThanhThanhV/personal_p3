@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -45,6 +46,7 @@ public class ConditionTypeService {
         conditionType.setModifiedDate(Instant.now());
         conditionType.setConfigs(request.getConfigs());
         conditionType.setTags(request.getTags());
+        conditionType.setStatus(Optional.of(request.getStatus()).orElse(conditionType.getStatus()));
         return repo.save(conditionType);
     }
 
