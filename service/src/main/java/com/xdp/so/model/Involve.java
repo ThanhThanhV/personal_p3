@@ -3,7 +3,6 @@ package com.xdp.so.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.lib.annotation.IdSnowflake;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -28,7 +27,7 @@ import java.util.*;
 public class Involve extends BaseEntity<Long> {
 
     @Id
-    @IdSnowflake
+    // @IdSnowflake
     private Long id;
 
     private Long companyId;
@@ -59,15 +58,17 @@ public class Involve extends BaseEntity<Long> {
         List<Involve> involves = new ArrayList<>();
         request.forEach((role, roleInvolves) -> {
             roleInvolves.forEach(involve -> {
-                Involve.builder()
-                        .id(SnowflakeId.getInstance().nextId())
-                        .createDate(Instant.now())
-                        .companyId(context.getCompanyId())
-                        .entityId(entityId)
-                        .role(role)
-                        .entity(entity)
-                        .involveId(involve)
-                        .build();
+                involves.add(
+                        Involve.builder()
+                                .id(SnowflakeId.getInstance().nextId())
+                                .createDate(Instant.now())
+                                .companyId(context.getCompanyId())
+                                .entityId(entityId)
+                                .role(role)
+                                .entity(entity)
+                                .involveId(involve)
+                                .build()
+                );
             });
         });
         return involves;
