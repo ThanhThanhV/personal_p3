@@ -80,21 +80,28 @@ public interface SoGroupRepo extends BaseRepo<SoGroup, Long> {
     @Query(
             value = """
                     SELECT
-                        sg.id                   AS id,
-                        sg.parent_id            AS parentId,
-                        sg.code                 AS code,
-                        sg.name                 AS name,
-                        sg.description          AS description,
-                        sg.type                 AS type,
-                        sg.status               AS status,
-                        sg.orgs                 AS orgs,
-                        i.involve_id            AS involveId
+                       sg.id,
+                       sg.parent_id,
+                       sg.code,
+                       sg.name,
+                       sg.description,
+                       sg.type,
+                       sg.status,
+                       sg.orgs,
+                       array_agg(i.involve_id) AS involveIds
                     FROM {h-schema}so_group sg
-                    JOIN {h-schema}involve i ON i.entity_id = sg.id 
-                        AND i.entity = 'SoGroup'
-                    WHERE sg.company_id = :cid
-                        AND i.company_id = :cid
-                    ORDER BY sg.create_date DESC
+                    JOIN {h-schema}involve i ON i.entity_id = sg.id AND i.entity = 'SoGroup'
+                    WHERE sg.company_id = :cid AND i.company_id = :cid
+                    GROUP BY
+                        sg.id,
+                        sg.parent_id,
+                        sg.code,
+                        sg.name,
+                        sg.description,
+                        sg.type,
+                        sg.status,
+                        sg.orgs
+                    ORDER BY MAX(sg.create_date) DESC
                     """,
             nativeQuery = true)
     Stream<SaleGroupResponse> getListBy(
