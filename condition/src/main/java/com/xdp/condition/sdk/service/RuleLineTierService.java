@@ -49,7 +49,7 @@ public class RuleLineTierService {
             RuleLineTierDTO request
     ) {
         RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_found));
 
         validateOne(request);
 
@@ -65,7 +65,7 @@ public class RuleLineTierService {
             Long id
     ) {
         RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_found));
 
         return RuleLineTierDTO.of(entity);
     }
@@ -73,7 +73,7 @@ public class RuleLineTierService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_found));
 
         entity.setStatus(ConditionConstants.ENTITY_INACTIVE);
         entity.setUpdateBy(context.getRequester());
@@ -111,28 +111,28 @@ public class RuleLineTierService {
 
     private void validateOne(RuleLineTierDTO dto) {
         if (dto == null) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_row);
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_row);
         }
 
         if (ObjectUtils.isEmpty(dto.getConditionType())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_condition_type);
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type);
         }
 
         if (dto.getFromValue() == null) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_from_value);
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value);
         }
 
         if (dto.getToValue() != null
                 && dto.getToValue().compareTo(dto.getFromValue()) < 0) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_equals_to_value_greater_from_value);
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value);
         }
 
         if (ObjectUtils.isEmpty(dto.getActionType())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_type);
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_type);
         }
 
         if (ObjectUtils.isEmpty(dto.getActionValue())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_value);
+            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value);
         }
     }
 
@@ -164,7 +164,7 @@ public class RuleLineTierService {
                 errors.addTransaction(
                         transactionRowIndex,
                         "conditionType",
-                        ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_condition_type
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type
                 );
             }
 
@@ -172,7 +172,7 @@ public class RuleLineTierService {
                 errors.addTransaction(
                         transactionRowIndex,
                         "fromValue",
-                        ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_from_value
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value
                 );
             }
 
@@ -182,7 +182,7 @@ public class RuleLineTierService {
                 errors.addTransaction(
                         transactionRowIndex,
                         "toValue",
-                        ConditionConstants.ValidationCode.rule_item_trans_condition_equals_to_value_greater_from_value
+                        ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value
                 );
             }
 
@@ -190,7 +190,7 @@ public class RuleLineTierService {
                 errors.addTransaction(
                         transactionRowIndex,
                         "actionValue",
-                        ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_value
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value
                 );
             }
 
@@ -198,7 +198,7 @@ public class RuleLineTierService {
                 errors.addTransaction(
                         transactionRowIndex,
                         "actionType",
-                        ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_type
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_type
                 );
             }
 
@@ -351,19 +351,19 @@ public class RuleLineTierService {
     private void validate(List<RuleLineTier> entities) {
         for (RuleLineTier item : entities) {
             if (ObjectUtils.isEmpty(item.getConditionType())) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_condition_type);
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type);
             }
 
             if (item.getFromValue() == null) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_from_value);
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value);
             }
 
             if (item.getToValue() != null && item.getToValue().compareTo(item.getFromValue()) < 0) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_equals_to_value_greater_from_value);
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value);
             }
 
             if (item.getActionValue() == null) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_not_blank_action_value);
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value);
             }
         }
 
@@ -385,11 +385,11 @@ public class RuleLineTierService {
                 RuleLineTier current = sorted.get(i);
 
                 if (previous.getToValue() == null) {
-                    throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_invalid_range_value_overlap);
+                    throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_range_value_overlap);
                 }
 
                 if (current.getFromValue().compareTo(previous.getToValue()) <= 0) {
-                    throw new BusinessException(ConditionConstants.ValidationCode.rule_item_trans_condition_invalid_range_value_overlap);
+                    throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_range_value_overlap);
                 }
             }
         }

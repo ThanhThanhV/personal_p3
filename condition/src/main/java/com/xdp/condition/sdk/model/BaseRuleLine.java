@@ -1,5 +1,6 @@
 package com.xdp.condition.sdk.model;
 
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
@@ -100,40 +101,47 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
     }
 
     protected void normalize() {
-        this.applyType = normalizeText(this.applyType);
+        this.applyType = upper(this.applyType);
 
-        this.itemCode = normalizeText(this.itemCode);
-        this.itemGroupCode = normalizeText(this.itemGroupCode);
+        this.itemCode = trim(this.itemCode);
+        this.itemGroupCode = trim(this.itemGroupCode);
 
         this.transactionConditionType = resolveTransactionConditionType();
         this.priority = this.priority == null ? 0 : this.priority;
 
-        if (ObjectUtils.isEmpty(this.configs)) {
+        if (this.configs == null) {
             this.configs = new HashMap<>();
         }
 
         validateApplyTarget();
+        validateTransactionConditionType();
     }
 
     private String resolveTransactionConditionType() {
         if (ObjectUtils.isNotEmpty(this.configs)) {
             Object type = this.configs.get(RuleConstants.TRANSACTION_CONDITION_TYPE);
             if (type != null && !type.toString().isBlank()) {
-                return type.toString().trim();
+                return lower(type.toString());
             }
         }
 
-        if (this.transactionConditionType != null
-                && !this.transactionConditionType.isBlank()) {
-            return this.transactionConditionType.trim();
+        if (ObjectUtils.isNotEmpty(this.transactionConditionType)) {
+            return lower(this.transactionConditionType);
         }
 
-        return RuleConstants.QUANTITY; // "quantity"
+        return RuleConstants.QUANTITY;
+    }
+
+    private void validateTransactionConditionType() {
+        if (!RuleConstants.QUANTITY.equals(this.transactionConditionType)
+                && !RuleConstants.AMOUNT.equals(this.transactionConditionType)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_invalid_transaction_condition_type);
+        }
     }
 
     private void validateApplyTarget() {
         if (this.applyType == null || this.applyType.isBlank()) {
-            throw new BusinessException("1997", "apply_type_required");
+            throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_not_blank_apply_type);
         }
 
         if (RuleConstants.APPLY_TYPE_ITEM.equals(this.applyType)) {
@@ -141,20 +149,26 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
                     || ObjectUtils.isNotEmpty(this.itemCode);
 
             if (!hasItem) {
-                throw new BusinessException("1997", "rule_line_item_required");
+                throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_not_blank_item);
             }
         }
 
         if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(this.applyType)
                 && ObjectUtils.isEmpty(this.itemGroupCode)) {
-            throw new BusinessException("1997", "rule_line_item_group_required");
+            throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_not_blank_item_group);
         }
     }
 
-    private String normalizeText(String value) {
-        return value == null || value.isBlank()
-                ? null
-                : value.trim();
+    private String trim(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String upper(String value) {
+        return value == null || value.isBlank() ? null : value.trim().toUpperCase();
+    }
+
+    private String lower(String value) {
+        return value == null || value.isBlank() ? null : value.trim().toLowerCase();
     }
 
 }

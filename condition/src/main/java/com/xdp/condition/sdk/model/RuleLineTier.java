@@ -35,13 +35,13 @@ public class RuleLineTier extends PersistableEntity<Long> {
     Long id;
 
     /**
-     * PRICE_RULE_ITEM / DISCOUNT_RULE_ITEM
+     * PRICE_RULE_LINE / DISCOUNT_RULE_LINE
      */
     @Column(nullable = false, length = 50)
     String refType;
 
     /**
-     * price_rule_item.id hoặc discount_rule_item.id
+     * price_rule_line.id hoặc discount_rule_line.id
      */
     @Column(nullable = false)
     Long refId;

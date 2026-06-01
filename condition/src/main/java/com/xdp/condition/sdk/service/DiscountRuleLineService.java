@@ -95,7 +95,7 @@ public class DiscountRuleLineService {
     @Transactional
     public DiscountRuleLineDTO update(RequestContext context, Long id, DiscountRuleLineDTO dto) {
         DiscountRuleLine entity = discountRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_item_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_not_found));
 
         dto.setDiscountRuleId(entity.getDiscountRuleId());
 
@@ -115,7 +115,7 @@ public class DiscountRuleLineService {
     @Transactional(readOnly = true)
     public DiscountRuleLineDTO get(RequestContext context, Long id) {
         DiscountRuleLine item = discountRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_item_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_not_found));
 
         return DiscountRuleLineDTO.of(
                 item,
@@ -192,35 +192,35 @@ public class DiscountRuleLineService {
             ImportErrors errors
     ) {
         if (row == null) {
-            errors.addHeader(rowIndex, "row", ConditionConstants.ValidationCode.discount_rule_item_not_blank_row);
+            errors.addHeader(rowIndex, "row", ConditionConstants.ValidationCode.discount_rule_line_not_blank_row);
             return;
         }
 
         if (ObjectUtils.isEmpty(row.getApplyType())) {
-            errors.addHeader(rowIndex, "applyType", ConditionConstants.ValidationCode.discount_rule_item_not_blank_apply_type);
+            errors.addHeader(rowIndex, "applyType", ConditionConstants.ValidationCode.discount_rule_line_not_blank_apply_type);
         }
 
         if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(row.getApplyType()) && ObjectUtils.isEmpty(row.getItemGroupCode())) {
-            errors.addHeader(rowIndex, "itemGroup", ConditionConstants.ValidationCode.discount_rule_item_not_blank_item_group_code);
+            errors.addHeader(rowIndex, "itemGroupCode", ConditionConstants.ValidationCode.discount_rule_line_not_blank_item_group_code);
         }
 
         if (RuleConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
-            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.discount_rule_item_not_blank_item_id);
+            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.discount_rule_line_not_blank_item_id);
         }
 
         if (ObjectUtils.isEmpty(row.getDiscountType())) {
-            errors.addHeader(rowIndex, "discountType", ConditionConstants.ValidationCode.discount_rule_item_not_blank_discount_type);
+            errors.addHeader(rowIndex, "discountType", ConditionConstants.ValidationCode.discount_rule_line_not_blank_discount_type);
         }
 
         if (row.getDiscountValue() == null) {
-            errors.addHeader(rowIndex, "discountValue", ConditionConstants.ValidationCode.discount_rule_item_not_blank_discount_value);
+            errors.addHeader(rowIndex, "discountValue", ConditionConstants.ValidationCode.discount_rule_line_not_blank_discount_value);
         }
     }
 
     @Transactional
     public void delete(RequestContext context, Long id) {
         DiscountRuleLine entity = discountRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_item_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_not_found));
 
         entity.setStatus(0);
         entity.setUpdateBy(context.getRequester());
@@ -231,7 +231,7 @@ public class DiscountRuleLineService {
 
     private void validateRuleExists(RequestContext context, Long discountRuleId) {
         if (discountRuleId == null) {
-            throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_item_not_blank_discount_rule_id);
+            throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_not_blank_discount_rule_id);
         }
 
         discountRuleRepo.findByCompanyIdAndId(context.getCompanyId(), discountRuleId)

@@ -31,7 +31,7 @@ public class RuleLineTierDTO {
     String refType;
 
     /**
-     * price_rule_item.id hoặc discount_rule_item.id
+     * price_rule_line.id hoặc discount_rule_line.id
      */
     @Schema(description = "Id đối tượng tham chiếu", example = "5001")
     Long refId;
