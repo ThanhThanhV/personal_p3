@@ -17,10 +17,10 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ItemPriceLookupService {
 
-    final ItemPriceRepo itemPriceRepo;
+    ItemPriceRepo itemPriceRepo;
 
     @Transactional(readOnly = true)
     public ItemPriceLookupResponse resolveBasePrice(
@@ -29,17 +29,11 @@ public class ItemPriceLookupService {
             Instant documentDate
     ) {
         if (item == null) {
-            return null;
+            return ItemPriceLookupResponse.notFound(null);
         }
 
         if (item.getOriginalPrice() != null) {
-            return ItemPriceLookupResponse.builder()
-                    .itemId(item.getItemId())
-                    .itemCode(item.getItemCode())
-                    .currency(item.getCurrency())
-                    .price(item.getOriginalPrice())
-                    .type("ORIGINAL_PRICE")
-                    .build();
+            return ItemPriceLookupResponse.originalPrice(item);
         }
 
         return itemPriceRepo.findActivePrice(
@@ -52,7 +46,7 @@ public class ItemPriceLookupService {
                 .stream()
                 .findFirst()
                 .map(ItemPriceLookupResponse::of)
-                .orElse(null);
+                .orElseGet(() -> ItemPriceLookupResponse.notFound(item));
     }
 
     @Transactional(readOnly = true)
@@ -72,12 +66,12 @@ public class ItemPriceLookupService {
 
         Set<String> itemCodes = itemRequests.stream()
                 .map(RuleApplyItemRequest::getItemCode)
-                .filter(Objects::nonNull)
+                .filter(ObjectUtils::isNotEmpty)
                 .collect(Collectors.toSet());
 
         Set<String> currencies = itemRequests.stream()
                 .map(RuleApplyItemRequest::getCurrency)
-                .filter(Objects::nonNull)
+                .filter(ObjectUtils::isNotEmpty)
                 .collect(Collectors.toSet());
 
         List<ItemPrice> prices = itemPriceRepo.findActivePrices(
@@ -94,24 +88,17 @@ public class ItemPriceLookupService {
             String key = buildKey(itemRequest);
 
             if (itemRequest.getOriginalPrice() != null) {
-                result.put(
-                        key,
-                        ItemPriceLookupResponse.builder()
-                                .itemId(itemRequest.getItemId())
-                                .itemCode(itemRequest.getItemCode())
-                                .currency(itemRequest.getCurrency())
-                                .price(itemRequest.getOriginalPrice())
-                                .type("ORIGINAL_PRICE")
-                                .build()
-                );
+                result.put(key, ItemPriceLookupResponse.originalPrice(itemRequest));
                 continue;
             }
 
-            prices.stream()
+            ItemPriceLookupResponse lookup = prices.stream()
                     .filter(price -> matchItemPrice(price, itemRequest))
                     .findFirst()
                     .map(ItemPriceLookupResponse::of)
-                    .ifPresent(price -> result.put(key, price));
+                    .orElseGet(() -> ItemPriceLookupResponse.notFound(itemRequest));
+
+            result.put(key, lookup);
         }
 
         return result;
@@ -120,8 +107,8 @@ public class ItemPriceLookupService {
     public String buildKey(RuleApplyItemRequest item) {
         return "%s|%s|%s".formatted(
                 item.getItemId(),
-                item.getItemCode(),
-                item.getCurrency()
+                normalizeKey(item.getItemCode()),
+                normalizeKey(item.getCurrency())
         );
     }
 
@@ -132,13 +119,28 @@ public class ItemPriceLookupService {
         boolean matchItemId = item.getItemId() != null
                 && Objects.equals(price.getItemId(), item.getItemId());
 
-        boolean matchItemCode = item.getItemCode() != null
-                && Objects.equals(price.getItemCode(), item.getItemCode());
+        boolean matchItemCode = ObjectUtils.isNotEmpty(item.getItemCode())
+                && equalsIgnoreCase(price.getItemCode(), item.getItemCode());
 
-        boolean matchCurrency = item.getCurrency() == null
-                || Objects.equals(price.getCurrency(), item.getCurrency());
+        boolean matchCurrency = ObjectUtils.isEmpty(item.getCurrency())
+                || equalsIgnoreCase(price.getCurrency(), item.getCurrency());
 
         return (matchItemId || matchItemCode) && matchCurrency;
+    }
+
+    private String normalizeKey(String value) {
+        return value == null ? "#" : value.trim().toUpperCase();
+    }
+
+    private boolean equalsIgnoreCase(
+            String a,
+            String b
+    ) {
+        if (a == null || b == null) {
+            return false;
+        }
+
+        return a.trim().equalsIgnoreCase(b.trim());
     }
 
 }

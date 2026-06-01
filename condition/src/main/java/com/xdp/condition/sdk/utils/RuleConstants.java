@@ -31,8 +31,13 @@ public final class RuleConstants {
     public static final String AMOUNT = "amount";
 
     // Price list
+    public static final String PRICE_SOURCE_PRICE_RULE = "PRICE_RULE";
+    public static final String PRICE_SOURCE_ITEM_PRICE = "ITEM_PRICE";
+    public static final String PRICE_SOURCE_ITEM_PRICE_NOT_FOUND = "ITEM_PRICE_NOT_FOUND";
+    public static final String PRICE_SOURCE_ORIGINAL_PRICE = "ORIGINAL_PRICE";
+
+    public static final String ORIGINAL_PRICE = "ORIGINAL_PRICE";
     public static final String PRICE_LIST = "PRICE_LIST";
-    public static final String ITEM_PRICE = "ITEM_PRICE";
 
     // Price adjustment (fix / percent)
     public static final String PRICE_RULE = "PRICE_RULE";

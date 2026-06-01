@@ -1,6 +1,9 @@
 package com.xdp.condition.sdk.model;
 
+import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -8,8 +11,10 @@ import jakarta.persistence.Table;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
 @Table(
@@ -50,35 +55,77 @@ public class DiscountRuleLine extends BaseRuleLine {
     Long discountRuleId;
 
     /**
-     * PERCENT / AMOUNT / FIX_PRICE
+     * PERCENT / AMOUNT / FIX_PRICE_VALUE
      */
     @Column(length = 50)
     String discountType;
 
     BigDecimal discountValue;
 
-    public static DiscountRuleLine ofCreate(RequestContext context, DiscountRuleLine request) {
+    public static DiscountRuleLine ofCreate(
+            RequestContext context,
+            DiscountRuleLine request
+    ) {
         DiscountRuleLine entity = DiscountRuleLine.builder()
                 .discountRuleId(request.getDiscountRuleId())
                 .applyType(request.getApplyType())
+                .itemId(request.getItemId())
+                .itemCode(request.getItemCode())
                 .itemGroupCode(request.getItemGroupCode())
+                .transactionConditionType(request.getTransactionConditionType())
                 .discountType(request.getDiscountType())
                 .discountValue(request.getDiscountValue())
-                .priority(request.getPriority() == null ? 0 : request.getPriority())
+                .priority(request.getPriority())
                 .description(request.getDescription())
                 .configs(request.getConfigs())
                 .build();
 
         entity.initCreate(context);
+        entity.normalizeDiscount();
+
         return entity;
     }
 
-    public void ofUpdate(RequestContext context, DiscountRuleLine request) {
+    public void ofUpdate(
+            RequestContext context,
+            DiscountRuleLine request
+    ) {
         applyUpdate(context, request);
 
         this.discountType = request.getDiscountType();
         this.discountValue = request.getDiscountValue();
-        this.priority = request.getPriority() == null ? 0 : request.getPriority();
+
+        normalizeDiscount();
+    }
+
+    private void normalizeDiscount() {
+        this.discountType = upper(this.discountType);
+
+        if (ObjectUtils.isEmpty(this.discountType)) {
+            this.discountType = RuleConstants.PERCENT;
+        }
+
+        if (!List.of(
+                RuleConstants.PERCENT,
+                RuleConstants.AMOUNT,
+                RuleConstants.FIX_PRICE_VALUE
+        ).contains(this.discountType)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_invalid_discount_type);
+        }
+
+        if (this.discountValue == null) {
+            throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_not_blank_discount_value);
+        }
+
+        if (this.discountValue.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_invalid_discount_value_must_gte_zero);
+        }
+    }
+
+    private String upper(String value) {
+        return value == null || value.isBlank()
+                ? null
+                : value.trim().toUpperCase();
     }
 
 }

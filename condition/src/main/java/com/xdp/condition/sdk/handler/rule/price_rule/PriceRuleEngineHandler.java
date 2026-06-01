@@ -167,6 +167,9 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 ? BigDecimal.ZERO
                 : helper.nvl(itemPrice.getPrice());
 
+        boolean priceFound = itemPrice != null
+                && Boolean.TRUE.equals(itemPrice.getPriceFound());
+
         String priceType = tier != null
                 ? tier.getActionType()
                 : ruleLine.getPriceType();
@@ -181,6 +184,10 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 priceValue
         );
 
+        String priceSource = priceFound
+                ? RuleConstants.PRICE_SOURCE_PRICE_RULE
+                : RuleConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
+
         return PriceRuleApplyResponse.builder()
                 .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
@@ -190,13 +197,14 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .itemPrice(itemPrice)
                 .basePrice(basePrice)
                 .finalPrice(finalPrice)
+                .priceFound(priceFound)
+                .priceSource(priceSource)
                 .priceRuleId(rule.getId())
                 .priceRuleCode(rule.getCode())
                 .priceRuleName(rule.getName())
                 .priceRuleLineId(ruleLine.getId())
                 .priceType(priceType)
                 .priceValue(priceValue)
-                .priceSource(RuleConstants.PRICE_RULE)
                 .build();
     }
 
@@ -212,6 +220,13 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 ? BigDecimal.ZERO
                 : helper.nvl(itemPrice.getPrice());
 
+        boolean priceFound = itemPrice != null
+                && Boolean.TRUE.equals(itemPrice.getPriceFound());
+
+        String priceSource = priceFound
+                ? RuleConstants.PRICE_SOURCE_ITEM_PRICE
+                : RuleConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
+
         return PriceRuleApplyResponse.builder()
                 .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
@@ -221,9 +236,10 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .itemPrice(itemPrice)
                 .basePrice(basePrice)
                 .finalPrice(basePrice)
+                .priceFound(priceFound)
+                .priceSource(priceSource)
                 .priceType(RuleConstants.PRICE_LIST)
                 .priceValue(basePrice)
-                .priceSource(RuleConstants.ITEM_PRICE)
                 .build();
     }
 

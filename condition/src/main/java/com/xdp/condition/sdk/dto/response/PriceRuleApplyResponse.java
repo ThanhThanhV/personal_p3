@@ -55,6 +55,20 @@ public class PriceRuleApplyResponse extends BaseRuleApplyResponse {
     @Schema(description = "Nguồn giá", example = "PRICE_RULE", allowableValues = {"PRICE_RULE", "ITEM_PRICE"})
     String priceSource;
 
+    @Schema(
+            description = """
+                    Trạng thái tìm thấy giá gốc.
+                    true:
+                        - Tìm thấy trong item_price
+                        - Hoặc request truyền originalPrice
+                    false:
+                        - Không tìm thấy giá trong item_price
+                        - Giá gốc mặc định = 0
+                    """,
+            example = "true"
+    )
+    Boolean priceFound;
+
     @Schema(description = "Thông tin giá nền lấy từ item_price, backend tự set")
     ItemPriceLookupResponse itemPrice;
 

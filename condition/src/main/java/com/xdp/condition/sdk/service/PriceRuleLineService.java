@@ -95,7 +95,7 @@ public class PriceRuleLineService {
     @Transactional
     public PriceRuleLineDTO update(RequestContext context, Long id, PriceRuleLineDTO dto) {
         PriceRuleLine entity = priceRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_line_not_found));
 
         dto.setPriceRuleId(entity.getPriceRuleId());
 
@@ -115,7 +115,7 @@ public class PriceRuleLineService {
     @Transactional(readOnly = true)
     public PriceRuleLineDTO get(RequestContext context, Long id) {
         PriceRuleLine item = priceRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_line_not_found));
 
         return PriceRuleLineDTO.of(
                 item,
@@ -192,35 +192,35 @@ public class PriceRuleLineService {
             ImportErrors errors
     ) {
         if (row == null) {
-            errors.addHeader(rowIndex, "row", ConditionConstants.ValidationCode.price_rule_item_not_blank_row);
+            errors.addHeader(rowIndex, "row", ConditionConstants.ValidationCode.price_rule_line_not_blank_row);
             return;
         }
 
         if (ObjectUtils.isEmpty(row.getApplyType())) {
-            errors.addHeader(rowIndex, "applyType", ConditionConstants.ValidationCode.price_rule_item_not_blank_apply_type);
+            errors.addHeader(rowIndex, "applyType", ConditionConstants.ValidationCode.price_rule_line_not_blank_apply_type);
         }
 
         if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(row.getApplyType()) && ObjectUtils.isEmpty(row.getItemGroupCode())) {
-            errors.addHeader(rowIndex, "itemGroup", ConditionConstants.ValidationCode.price_rule_item_not_blank_item_group_code);
+            errors.addHeader(rowIndex, "itemGroupCode", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_group_code);
         }
 
         if (RuleConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
-            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.price_rule_item_not_blank_item_id);
+            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_id);
         }
 
         if (ObjectUtils.isEmpty(row.getPriceType())) {
-            errors.addHeader(rowIndex, "priceType", ConditionConstants.ValidationCode.price_rule_item_not_blank_price_type);
+            errors.addHeader(rowIndex, "priceType", ConditionConstants.ValidationCode.price_rule_line_not_blank_price_type);
         }
 
         if (row.getPriceValue() == null) {
-            errors.addHeader(rowIndex, "priceValue", ConditionConstants.ValidationCode.price_rule_item_not_blank_price_value);
+            errors.addHeader(rowIndex, "priceValue", ConditionConstants.ValidationCode.price_rule_line_not_blank_price_value);
         }
     }
 
     @Transactional
     public void delete(RequestContext context, Long id) {
         PriceRuleLine entity = priceRuleLineRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_found));
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_line_not_found));
 
         entity.setStatus(0);
         entity.setUpdateBy(context.getRequester());
@@ -231,7 +231,7 @@ public class PriceRuleLineService {
 
     private void validateRuleExists(RequestContext context, Long priceRuleId) {
         if (priceRuleId == null) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_item_not_blank_price_rule_id);
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_not_blank_price_rule_id);
         }
 
         priceRuleRepo.findByCompanyIdAndId(context.getCompanyId(), priceRuleId)

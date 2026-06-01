@@ -1,6 +1,9 @@
 package com.xdp.condition.sdk.model;
 
+import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -8,8 +11,10 @@ import jakarta.persistence.Table;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
 @Table(
@@ -47,39 +52,79 @@ import java.math.BigDecimal;
 public class PriceRuleLine extends BaseRuleLine {
 
     @Column(nullable = false)
-    private Long priceRuleId;
+    Long priceRuleId;
 
     /**
-     * FIX_PRICE / PRICE_LIST / FORMULA
+     * PRICE_LIST / FIX_PRICE / FIX_PRICE_VALUE / PERCENT / AMOUNT
      */
     @Column(length = 50)
-    private String priceType;
+    String priceType;
 
-    private BigDecimal priceValue;
+    BigDecimal priceValue;
 
-    public static PriceRuleLine ofCreate(RequestContext context, PriceRuleLine request) {
+    public static PriceRuleLine ofCreate(
+            RequestContext context,
+            PriceRuleLine request
+    ) {
         PriceRuleLine entity = PriceRuleLine.builder()
                 .priceRuleId(request.getPriceRuleId())
                 .applyType(request.getApplyType())
+                .itemId(request.getItemId())
+                .itemCode(request.getItemCode())
                 .itemGroupCode(request.getItemGroupCode())
+                .transactionConditionType(request.getTransactionConditionType())
                 .priceType(request.getPriceType())
                 .priceValue(request.getPriceValue())
-                .priority(request.getPriority() == null ? 0 : request.getPriority())
                 .priority(request.getPriority())
                 .description(request.getDescription())
                 .configs(request.getConfigs())
                 .build();
 
         entity.initCreate(context);
+        entity.normalizePrice();
+
         return entity;
     }
 
-    public void ofUpdate(RequestContext context, PriceRuleLine request) {
+    public void ofUpdate(
+            RequestContext context,
+            PriceRuleLine request
+    ) {
         applyUpdate(context, request);
 
         this.priceType = request.getPriceType();
         this.priceValue = request.getPriceValue();
-        this.priority = request.getPriority() == null ? 0 : request.getPriority();
+
+        normalizePrice();
+    }
+
+    private void normalizePrice() {
+        this.priceType = upper(this.priceType);
+
+        if (ObjectUtils.isEmpty(this.priceType)) {
+            this.priceType = RuleConstants.PRICE_LIST;
+        }
+
+        if (!List.of(
+                RuleConstants.PRICE_LIST,
+                RuleConstants.FIX_PRICE,
+                RuleConstants.FIX_PRICE_VALUE,
+                RuleConstants.PERCENT,
+                RuleConstants.AMOUNT
+        ).contains(this.priceType)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_invalid_price_type);
+        }
+
+        if (!RuleConstants.PRICE_LIST.equals(this.priceType)
+                && this.priceValue == null) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_not_blank_price_value);
+        }
+    }
+
+    private String upper(String value) {
+        return value == null || value.isBlank()
+                ? null
+                : value.trim().toUpperCase();
     }
 
 }
