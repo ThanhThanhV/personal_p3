@@ -17,10 +17,10 @@ import com.xdp.condition.sdk.service.RuleCandidateService;
 import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleApplyHelper;
-import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -137,11 +137,11 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
     ) {
         BigDecimal baseAmount = resolveBaseAmount(itemRequest);
 
-        String discountType = tier != null
+        String discountType = tier != null && ObjectUtils.isNotEmpty(tier.getActionType())
                 ? tier.getActionType()
                 : ruleLine.getDiscountType();
 
-        BigDecimal discountValue = tier != null
+        BigDecimal discountValue = tier != null && tier.getActionValue() != null
                 ? tier.getActionValue()
                 : ruleLine.getDiscountValue();
 
@@ -203,11 +203,7 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
     ) {
         BigDecimal safeBaseAmount = helper.nvl(baseAmount);
 
-        if (discountType == null || discountType.isBlank()) {
-            return BigDecimal.ZERO;
-        }
-
-        if (value == null) {
+        if (ObjectUtils.isEmpty(discountType) || value == null) {
             return BigDecimal.ZERO;
         }
 
@@ -224,4 +220,5 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
 
         return result.min(safeBaseAmount);
     }
+
 }

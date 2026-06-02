@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.condition.sdk.model.BusinessRuleCondition;
 import com.xdp.condition.sdk.repository.BusinessRuleConditionRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.TextUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -63,7 +64,7 @@ public class BusinessRuleMatchService {
         }
 
         String rawFieldKey = condition.getFieldKey();
-        String fieldKey = normalizeFieldKey(rawFieldKey);
+        String fieldKey = TextUtils.fieldKey(rawFieldKey);
 
         if (ObjectUtils.isEmpty(fieldKey)) {
             return false;
@@ -158,7 +159,7 @@ public class BusinessRuleMatchService {
         if (value instanceof Collection<?> collection) {
             return collection.stream()
                     .filter(Objects::nonNull)
-                    .map(this::normalizeValue)
+                    .map(TextUtils::value)
                     .filter(Objects::nonNull)
                     .toList();
         }
@@ -167,7 +168,7 @@ public class BusinessRuleMatchService {
             if (value instanceof Object[] array) {
                 return Arrays.stream(array)
                         .filter(Objects::nonNull)
-                        .map(this::normalizeValue)
+                        .map(TextUtils::value)
                         .filter(Objects::nonNull)
                         .toList();
             }
@@ -175,7 +176,7 @@ public class BusinessRuleMatchService {
             return primitiveArrayToValues(value);
         }
 
-        String normalized = normalizeValue(value);
+        String normalized = TextUtils.value(value);
 
         return normalized == null
                 ? List.of()
@@ -189,7 +190,7 @@ public class BusinessRuleMatchService {
 
         for (int i = 0; i < length; i++) {
             Object item = Array.get(array, i);
-            String normalized = normalizeValue(item);
+            String normalized = TextUtils.value(item);
 
             if (normalized != null) {
                 values.add(normalized);
@@ -239,7 +240,7 @@ public class BusinessRuleMatchService {
     ) {
         return requestValues.stream()
                 .anyMatch(request -> expectedValues.stream()
-                        .anyMatch(expected -> equalsNormalized(request, expected)));
+                        .anyMatch(expected -> TextUtils.equalsIgnoreCase(request, expected)));
     }
 
     private boolean noneMatch(
@@ -248,66 +249,7 @@ public class BusinessRuleMatchService {
     ) {
         return requestValues.stream()
                 .noneMatch(request -> expectedValues.stream()
-                        .anyMatch(expected -> equalsNormalized(request, expected)));
-    }
-
-    private boolean equalsNormalized(
-            String a,
-            String b
-    ) {
-        if (a == null || b == null) {
-            return false;
-        }
-
-        return a.equalsIgnoreCase(b);
-    }
-
-    private String normalizeOperator(String operator) {
-        if (operator == null || operator.isBlank()) {
-            return "=";
-        }
-
-        String op = operator.trim().toUpperCase();
-
-        return switch (op) {
-            case "==" -> "=";
-            case "===" -> "=";
-            default -> op;
-        };
-    }
-
-    private String normalizeValue(Object value) {
-        if (value == null) {
-            return null;
-        }
-
-        return normalizeString(value.toString());
-    }
-
-    private String normalizeString(String value) {
-        if (value == null) {
-            return null;
-        }
-
-        String normalized = value.trim();
-
-        return normalized.isBlank()
-                ? null
-                : normalized;
-    }
-
-    private String normalizeFieldKey(String fieldKey) {
-        if (fieldKey == null) {
-            return null;
-        }
-
-        String key = fieldKey.trim();
-
-        if (key.startsWith("#")) {
-            key = key.substring(1);
-        }
-
-        return key;
+                        .anyMatch(expected -> TextUtils.equalsIgnoreCase(request, expected)));
     }
 
 }

@@ -2,6 +2,7 @@ package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.projection.RuleCandidateProjection;
 import com.xdp.condition.sdk.repository.BusinessRuleConditionIndexRepo;
+import com.xdp.condition.sdk.utils.TextUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -30,7 +31,7 @@ public class RuleCandidateService {
         Set<String> fieldKeys = fields.keySet()
                 .stream()
                 .filter(Objects::nonNull)
-                .map(this::normalizeKey)
+                .map(TextUtils::startsWithKey)
                 .collect(Collectors.toSet());
 
         Set<String> fieldValues = fields.values()
@@ -53,10 +54,6 @@ public class RuleCandidateService {
                 .stream()
                 .map(RuleCandidateProjection::getRefId)
                 .toList();
-    }
-
-    private String normalizeKey(String key) {
-        return key.startsWith("#") ? key : "#" + key;
     }
 
     private Stream<Object> flattenValue(Object value) {

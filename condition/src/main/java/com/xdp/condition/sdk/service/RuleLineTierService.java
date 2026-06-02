@@ -8,7 +8,7 @@ import com.xdp.condition.sdk.model.PriceRuleLine;
 import com.xdp.condition.sdk.model.RuleLineTier;
 import com.xdp.condition.sdk.repository.RuleLineTierRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.TextUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -39,7 +39,6 @@ public class RuleLineTierService {
 
         RuleLineTier entity = dto.toEntity();
         normalize(entity);
-
         validateOne(entity);
 
         entity = repo.save(RuleLineTier.ofCreate(context, entity));
@@ -112,7 +111,7 @@ public class RuleLineTierService {
 
         return repo.findMatched(
                         companyId,
-                        normalizeRefType(refType),
+                        TextUtils.normalizeUpper(refType),
                         refId,
                         normalizeConditionType(conditionType),
                         actualValue
@@ -132,7 +131,7 @@ public class RuleLineTierService {
     ) {
         repo.deleteByCompanyIdAndRefTypeAndRefId(
                 context.getCompanyId(),
-                normalizeRefType(refType),
+                TextUtils.normalizeUpper(refType),
                 refId
         );
 
@@ -143,7 +142,7 @@ public class RuleLineTierService {
         List<RuleLineTier> entities = DTOs.stream()
                 .map(RuleLineTierDTO::toEntity)
                 .peek(e -> {
-                    e.setRefType(normalizeRefType(refType));
+                    e.setRefType(TextUtils.normalizeUpper(refType));
                     e.setRefId(refId);
                     normalizeByLine(e, line);
                 })
@@ -173,7 +172,7 @@ public class RuleLineTierService {
         return DTOs.stream()
                 .map(RuleLineTierDTO::toEntity)
                 .peek(e -> {
-                    e.setRefType(normalizeRefType(refType));
+                    e.setRefType(TextUtils.normalizeUpper(refType));
                     e.setRefId(refId);
                     normalizeByLine(e, line);
                 })
@@ -203,7 +202,7 @@ public class RuleLineTierService {
     ) {
         return repo.findByCompanyIdAndRefTypeAndRefIdAndStatusOrderByPriorityDescFromValueDesc(
                         context.getCompanyId(),
-                        normalizeRefType(refType),
+                        TextUtils.normalizeUpper(refType),
                         refId,
                         ConditionConstants.ACTIVE
                 )
@@ -225,7 +224,7 @@ public class RuleLineTierService {
         try (Stream<RuleLineTier> stream =
                      repo.findByCompanyIdAndRefTypeAndRefIdInAndStatusOrderByRefIdAscPriorityDescFromValueDesc(
                              context.getCompanyId(),
-                             normalizeRefType(refType),
+                             TextUtils.normalizeUpper(refType),
                              refIds,
                              ConditionConstants.ACTIVE
                      )) {
@@ -241,18 +240,18 @@ public class RuleLineTierService {
     }
 
     public void validateRows(
-            List<RuleLineTierDTO> dtos,
+            List<RuleLineTierDTO> DTOs,
             Long lineRowIndex,
             ImportErrors errors
     ) {
-        if (ObjectUtils.isEmpty(dtos)) {
+        if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
 
         List<RuleLineTier> entities = new ArrayList<>();
 
-        for (int i = 0; i < dtos.size(); i++) {
-            RuleLineTierDTO dto = dtos.get(i);
+        for (int i = 0; i < DTOs.size(); i++) {
+            RuleLineTierDTO dto = DTOs.get(i);
             long rowIndex = buildTransactionRowIndex(lineRowIndex, i + 1);
 
             if (dto == null) {
@@ -483,7 +482,7 @@ public class RuleLineTierService {
     ) {
         normalize(tier);
 
-        String lineConditionType = normalizeConditionType(line.getTransactionConditionType());
+        String lineConditionType = line.getEffectiveTransactionConditionType();
 
         if (ObjectUtils.isEmpty(tier.getConditionType())) {
             tier.setConditionType(lineConditionType);
@@ -497,9 +496,9 @@ public class RuleLineTierService {
 
         if (ObjectUtils.isEmpty(tier.getActionType())) {
             if (line instanceof PriceRuleLine priceLine) {
-                tier.setActionType(normalizeActionType(priceLine.getPriceType()));
+                tier.setActionType(TextUtils.normalizeUpper(priceLine.getPriceType()));
             } else if (line instanceof DiscountRuleLine discountLine) {
-                tier.setActionType(normalizeActionType(discountLine.getDiscountType()));
+                tier.setActionType(TextUtils.normalizeUpper(discountLine.getDiscountType()));
             }
         }
 
@@ -511,26 +510,14 @@ public class RuleLineTierService {
             return;
         }
 
-        tier.setRefType(normalizeRefType(tier.getRefType()));
+        tier.setRefType(TextUtils.normalizeUpper(tier.getRefType()));
         tier.setConditionType(normalizeConditionType(tier.getConditionType()));
-        tier.setActionType(normalizeActionType(tier.getActionType()));
+        tier.setActionType(TextUtils.normalizeUpper(tier.getActionType()));
         tier.setPriority(tier.getPriority() == null ? 0 : tier.getPriority());
 
         if (tier.getConfigs() == null) {
             tier.setConfigs(new HashMap<>());
         }
-    }
-
-    private String normalizeRefType(String value) {
-        return ObjectUtils.isEmpty(value)
-                ? null
-                : value.trim().toUpperCase();
-    }
-
-    private String normalizeActionType(String value) {
-        return ObjectUtils.isEmpty(value)
-                ? null
-                : value.trim().toUpperCase();
     }
 
     private String normalizeConditionType(String value) {

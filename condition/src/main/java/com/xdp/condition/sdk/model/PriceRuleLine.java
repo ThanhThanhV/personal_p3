@@ -1,7 +1,7 @@
 package com.xdp.condition.sdk.model;
 
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.TextUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import jakarta.persistence.Column;
@@ -29,9 +29,13 @@ import java.util.List;
                         columnList = "companyId, itemId, itemCode, status"
                 ),
                 @Index(
+                        name = "price_rule_line_idx_item_group",
+                        columnList = "companyId, itemGroupCode, status"
+                ),
+                /*@Index(
                         name = "price_rule_line_idx_item_price",
                         columnList = "companyId, itemPriceId, status"
-                ),
+                ),*/
                 @Index(
                         name = "price_rule_line_idx_apply",
                         columnList = "companyId, applyType, status"
@@ -72,6 +76,7 @@ public class PriceRuleLine extends BaseRuleLine {
                 .itemId(request.getItemId())
                 .itemCode(request.getItemCode())
                 .itemGroupCode(request.getItemGroupCode())
+                //.itemPriceId(request.getItemPriceId())
                 .transactionConditionType(request.getTransactionConditionType())
                 .priceType(request.getPriceType())
                 .priceValue(request.getPriceValue())
@@ -99,7 +104,7 @@ public class PriceRuleLine extends BaseRuleLine {
     }
 
     private void normalizePrice() {
-        this.priceType = upper(this.priceType);
+        this.priceType = TextUtils.upper(this.priceType);
 
         if (ObjectUtils.isEmpty(this.priceType)) {
             this.priceType = ConditionConstants.PRICE_LIST;
@@ -129,12 +134,6 @@ public class PriceRuleLine extends BaseRuleLine {
                 && this.priceValue.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_invalid_price_percent_must_lte_100);
         }
-    }
-
-    private String upper(String value) {
-        return value == null || value.isBlank()
-                ? null
-                : value.trim().toUpperCase();
     }
 
 }

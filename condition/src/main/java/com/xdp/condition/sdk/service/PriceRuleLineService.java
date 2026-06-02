@@ -33,7 +33,7 @@ public class PriceRuleLineService {
 
     final PriceRuleRepo priceRuleRepo;
     final PriceRuleLineRepo priceRuleLineRepo;
-    final RuleLineTierService transactionConditionService;
+    final RuleLineTierService ruleLineTierService;
 
     @Transactional(readOnly = true)
     public Page<PriceRuleLineDTO> search(
@@ -62,7 +62,7 @@ public class PriceRuleLineService {
                 .toList();
 
         Map<Long, List<RuleLineTierDTO>> conditionMap =
-                transactionConditionService.getByRefs(
+                ruleLineTierService.getByRefs(
                         context,
                         ConditionConstants.REF_PRICE_RULE_LINE,
                         refIds
@@ -81,7 +81,7 @@ public class PriceRuleLineService {
         PriceRuleLine entity = PriceRuleLine.ofCreate(context, dto.toEntity());
         entity = priceRuleLineRepo.save(entity);
 
-        transactionConditionService.rebuild(
+        ruleLineTierService.rebuild(
                 context,
                 ConditionConstants.REF_PRICE_RULE_LINE,
                 entity.getId(),
@@ -102,7 +102,7 @@ public class PriceRuleLineService {
         entity.ofUpdate(context, dto.toEntity());
         entity = priceRuleLineRepo.save(entity);
 
-        transactionConditionService.rebuild(
+        ruleLineTierService.rebuild(
                 context,
                 ConditionConstants.REF_PRICE_RULE_LINE,
                 entity.getId(),
@@ -120,7 +120,7 @@ public class PriceRuleLineService {
 
         return PriceRuleLineDTO.of(
                 item,
-                transactionConditionService.getByRef(
+                ruleLineTierService.getByRef(
                         context,
                         ConditionConstants.REF_PRICE_RULE_LINE,
                         item.getId()
@@ -149,7 +149,7 @@ public class PriceRuleLineService {
             validatePriceItemRow(row, rowIndex, errors);
 
             if (row != null) {
-                transactionConditionService.validateRows(
+                ruleLineTierService.validateRows(
                         row.getTransactionConditions(),
                         rowIndex,
                         errors
@@ -173,7 +173,7 @@ public class PriceRuleLineService {
 
         for (int i = 0; i < savedItems.size(); i++) {
             allConditions.addAll(
-                    transactionConditionService.buildEntitiesNoValidate(
+                    ruleLineTierService.buildEntitiesNoValidate(
                             context,
                             ConditionConstants.REF_PRICE_RULE_LINE,
                             savedItems.get(i).getId(),
@@ -183,7 +183,7 @@ public class PriceRuleLineService {
             );
         }
 
-        transactionConditionService.saveAllBuilt(allConditions);
+        ruleLineTierService.saveAllBuilt(allConditions);
 
         return ImportResult.success(savedItems.size());
     }
@@ -238,14 +238,6 @@ public class PriceRuleLineService {
 
         priceRuleRepo.findByCompanyIdAndId(context.getCompanyId(), priceRuleId)
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found));
-    }
-
-    private String normalizeKeyword(String keyword) {
-        return keyword == null || keyword.isBlank() ? null : keyword.trim();
-    }
-
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 
 }

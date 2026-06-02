@@ -1,11 +1,12 @@
 package com.xdp.condition.sdk.model;
 
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.TextUtils;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -46,6 +47,9 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
     @Column(length = 100)
     String itemGroupCode;
 
+    // Thong tin cua gia nguyen tac
+    // Long itemPriceId;
+
     /**
      * quantity / amount
      */
@@ -84,27 +88,28 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
 
     protected void applyUpdate(
             RequestContext context,
-            BaseRuleLine request
+            BaseRuleLine entity
     ) {
-        this.applyType = request.getApplyType();
+        this.applyType = entity.getApplyType();
 
-        this.itemId = request.getItemId();
-        this.itemCode = request.getItemCode();
-        this.itemGroupCode = request.getItemGroupCode();
+        this.itemId = entity.getItemId();
+        this.itemCode = entity.getItemCode();
+        this.itemGroupCode = entity.getItemGroupCode();
+        // this.itemPriceId = entity.getItemPriceId();
 
-        this.transactionConditionType = request.getTransactionConditionType();
-        this.priority = request.getPriority();
-        this.description = request.getDescription();
-        this.configs = request.getConfigs();
+        this.transactionConditionType = entity.getTransactionConditionType();
+        this.priority = entity.getPriority();
+        this.description = entity.getDescription();
+        this.configs = entity.getConfigs();
 
         initUpdate(context);
     }
 
     protected void normalize() {
-        this.applyType = upper(this.applyType);
+        this.applyType = TextUtils.upper(this.applyType);
 
-        this.itemCode = trim(this.itemCode);
-        this.itemGroupCode = trim(this.itemGroupCode);
+        this.itemCode = TextUtils.trim(this.itemCode);
+        this.itemGroupCode = TextUtils.trim(this.itemGroupCode);
 
         this.transactionConditionType = resolveTransactionConditionType();
         this.priority = this.priority == null ? 0 : this.priority;
@@ -117,16 +122,35 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
         validateTransactionConditionType();
     }
 
+    public String getEffectiveTransactionConditionType() {
+        String conditionType = transactionConditionType;
+
+        if (ObjectUtils.isEmpty(conditionType)
+                && configs != null) {
+            conditionType = MapUtils.getString(configs, ConditionConstants.TRANSACTION_CONDITION_TYPE);
+        }
+
+        return normalizeConditionType(conditionType);
+    }
+
+    private String normalizeConditionType(
+            String value
+    ) {
+        return ObjectUtils.isEmpty(value)
+                ? ConditionConstants.QUANTITY
+                : value.trim().toLowerCase();
+    }
+
     private String resolveTransactionConditionType() {
         if (ObjectUtils.isNotEmpty(this.configs)) {
             Object type = this.configs.get(ConditionConstants.TRANSACTION_CONDITION_TYPE);
             if (type != null && !type.toString().isBlank()) {
-                return lower(type.toString());
+                return TextUtils.lower(type.toString());
             }
         }
 
         if (ObjectUtils.isNotEmpty(this.transactionConditionType)) {
-            return lower(this.transactionConditionType);
+            return TextUtils.lower(this.transactionConditionType);
         }
 
         return ConditionConstants.QUANTITY;
@@ -157,18 +181,6 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
                 && ObjectUtils.isEmpty(this.itemGroupCode)) {
             throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_not_blank_item_group);
         }
-    }
-
-    private String trim(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private String upper(String value) {
-        return value == null || value.isBlank() ? null : value.trim().toUpperCase();
-    }
-
-    private String lower(String value) {
-        return value == null || value.isBlank() ? null : value.trim().toLowerCase();
     }
 
 }
