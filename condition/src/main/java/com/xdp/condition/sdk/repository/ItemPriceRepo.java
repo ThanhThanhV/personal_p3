@@ -182,17 +182,26 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             FROM ItemPrice p
             WHERE p.companyId = :cid
               AND p.status = 1
-              AND (-1L IN :itemIds OR p.itemId IN :itemIds)
-              AND ('#' IN :itemCodes OR p.itemCode IN :itemCodes)
+              AND (
+                    (-1 IN :itemIds OR p.itemId IN :itemIds)
+                    OR ('#' IN :itemCodes OR p.itemCode IN :itemCodes)
+                  )
               AND ('#' IN :currencies OR p.currency IN :currencies)
-              AND p.fromDate <= :documentDate
-              AND (p.toDate IS NULL OR p.toDate >= :documentDate)
+              AND (
+                    p.type = 'fix'
+                    OR (
+                        p.type = 'period'
+                        AND p.fromDate <= :documentDate
+                        AND (p.toDate IS NULL OR p.toDate >= :documentDate)
+                    )
+                  )
             ORDER BY
-                p.itemId ASC,
-                p.itemCode ASC,
-                p.currency ASC,
-                CASE WHEN p.type = 'fix' THEN 1 ELSE 2 END,
-                p.fromDate DESC,
+                CASE
+                    WHEN p.type = 'period' THEN 1
+                    WHEN p.type = 'fix' THEN 2
+                    ELSE 3
+                END,
+                p.fromDate DESC NULLS LAST,
                 p.id DESC
             """)
     List<ItemPrice> findActivePrices(
@@ -200,29 +209,6 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             @Param("itemIds") Collection<Long> itemIds,
             @Param("itemCodes") Collection<String> itemCodes,
             @Param("currencies") Collection<String> currencies,
-            @Param("documentDate") Instant documentDate
-    );
-
-    @Query("""
-            SELECT p
-            FROM ItemPrice p
-            WHERE p.companyId = :cid
-              AND p.status = 1
-              AND (:itemId = -1L OR p.itemId = :itemId)
-              AND (:itemCode = '#' OR p.itemCode = :itemCode)
-              AND (:currency = '#' OR p.currency = :currency)
-              AND p.fromDate <= :documentDate
-              AND (p.toDate IS NULL OR p.toDate >= :documentDate)
-            ORDER BY
-                CASE WHEN p.type = 'fix' THEN 1 ELSE 2 END,
-                p.fromDate DESC,
-                p.id DESC
-            """)
-    List<ItemPrice> findActivePrice(
-            @Param("cid") Long cid,
-            @Param("itemId") Long itemId,
-            @Param("itemCode") String itemCode,
-            @Param("currency") String currency,
             @Param("documentDate") Instant documentDate
     );
 
