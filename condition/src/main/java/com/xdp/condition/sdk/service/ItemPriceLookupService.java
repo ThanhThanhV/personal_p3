@@ -23,33 +23,6 @@ public class ItemPriceLookupService {
     ItemPriceRepo itemPriceRepo;
 
     @Transactional(readOnly = true)
-    public ItemPriceLookupResponse resolveBasePrice(
-            Long companyId,
-            RuleApplyItemRequest item,
-            Instant documentDate
-    ) {
-        if (item == null) {
-            return ItemPriceLookupResponse.notFound(null);
-        }
-
-        if (item.getOriginalPrice() != null) {
-            return ItemPriceLookupResponse.originalPrice(item);
-        }
-
-        return itemPriceRepo.findActivePrice(
-                        companyId,
-                        item.getItemId(),
-                        item.getItemCode(),
-                        item.getCurrency(),
-                        documentDate
-                )
-                .stream()
-                .findFirst()
-                .map(ItemPriceLookupResponse::of)
-                .orElseGet(() -> ItemPriceLookupResponse.notFound(item));
-    }
-
-    @Transactional(readOnly = true)
     public Map<String, ItemPriceLookupResponse> resolveBasePrices(
             Long companyId,
             List<RuleApplyItemRequest> itemRequests,
@@ -64,15 +37,27 @@ public class ItemPriceLookupService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
+        if (itemIds.isEmpty()) {
+            itemIds = Set.of(-1L);
+        }
+
         Set<String> itemCodes = itemRequests.stream()
                 .map(RuleApplyItemRequest::getItemCode)
                 .filter(ObjectUtils::isNotEmpty)
                 .collect(Collectors.toSet());
 
+        if (itemCodes.isEmpty()) {
+            itemCodes = Set.of("#");
+        }
+
         Set<String> currencies = itemRequests.stream()
                 .map(RuleApplyItemRequest::getCurrency)
                 .filter(ObjectUtils::isNotEmpty)
                 .collect(Collectors.toSet());
+
+        if (currencies.isEmpty()) {
+            currencies = Set.of("#");
+        }
 
         List<ItemPrice> prices = itemPriceRepo.findActivePrices(
                 companyId,
@@ -87,16 +72,17 @@ public class ItemPriceLookupService {
         for (RuleApplyItemRequest itemRequest : itemRequests) {
             String key = buildKey(itemRequest);
 
-            if (itemRequest.getOriginalPrice() != null) {
-                result.put(key, ItemPriceLookupResponse.originalPrice(itemRequest));
-                continue;
-            }
+            ItemPriceLookupResponse lookup;
 
-            ItemPriceLookupResponse lookup = prices.stream()
-                    .filter(price -> matchItemPrice(price, itemRequest))
-                    .findFirst()
-                    .map(ItemPriceLookupResponse::of)
-                    .orElseGet(() -> ItemPriceLookupResponse.notFound(itemRequest));
+            if (itemRequest.getOriginalPrice() != null) {
+                lookup = ItemPriceLookupResponse.originalPrice(itemRequest);
+            } else {
+                lookup = prices.stream()
+                        .filter(price -> matchItemPrice(price, itemRequest))
+                        .findFirst()
+                        .map(ItemPriceLookupResponse::of)
+                        .orElseGet(() -> ItemPriceLookupResponse.notFound(itemRequest));
+            }
 
             result.put(key, lookup);
         }

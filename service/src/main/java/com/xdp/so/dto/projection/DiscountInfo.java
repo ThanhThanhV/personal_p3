@@ -5,6 +5,9 @@ import java.math.BigDecimal;
 public interface DiscountInfo {
 
     BigDecimal getDiscount();
+
+    BigDecimal getDiscountedPrice();
+
     BigDecimal getTotalAmountDiscount();
 
 }

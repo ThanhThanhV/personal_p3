@@ -19,7 +19,6 @@ import com.xdp.condition.sdk.service.RuleCandidateService;
 import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleApplyHelper;
-import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -145,9 +144,17 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                         date
                 );
 
-        items.forEach(item -> item.setItemPrice(
-                priceMap.get(itemPriceLookupService.buildKey(item))
-        ));
+        items.forEach(item -> {
+            ItemPriceLookupResponse itemPrice = priceMap.get(
+                    itemPriceLookupService.buildKey(item)
+            );
+
+            if (itemPrice == null) {
+                itemPrice = ItemPriceLookupResponse.notFound(item);
+            }
+
+            item.setItemPrice(itemPrice);
+        });
 
         return items;
     }

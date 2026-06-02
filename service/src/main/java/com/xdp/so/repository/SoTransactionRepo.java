@@ -21,8 +21,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -58,7 +59,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                           AND (:warehouseId = -1 OR sot.warehouse_id = :warehouseId)
                           AND (:status = -1 OR sot.status = :status)
                     ),
-
+                    
                     /* === 2) Tổng quantity của SO === */
                     po_total AS MATERIALIZED (
                         SELECT 
@@ -68,7 +69,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         WHERE sot.id IN (SELECT id FROM base_so)
                         GROUP BY sot.id
                     ),
-
+                    
                     /* === 3) Tổng draft DO status=5 theo ref SO === */
                     draft_total AS MATERIALIZED (
                         SELECT 
@@ -81,7 +82,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                           AND dot.ref_id IN (SELECT id FROM base_so)
                         GROUP BY dot.ref_id
                     ),
-
+                    
                     /* === 4) Draft thuộc GR khác === */
                     draft_other AS MATERIALIZED (
                         SELECT 
@@ -95,7 +96,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                           AND dot.header_id <> :headerId
                         GROUP BY dot.ref_id
                     ),
-
+                    
                     /* === 5) Tổng usage SO → DO === */
                     used_total AS MATERIALIZED (
                         SELECT 
@@ -107,7 +108,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                           AND ru.source_trans_id IN (SELECT id FROM base_so)
                         GROUP BY ru.source_trans_id
                     ),
-
+                    
                     /* === 6) Usage thuộc DO khác === */
                     used_other AS MATERIALIZED (
                         SELECT 
@@ -123,30 +124,32 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                           )
                         GROUP BY ru.source_trans_id
                     )
-
+                    
                     SELECT 
                         sot.id AS id,
                         sot.code AS code,
                         sot.header_id AS headerId,
                         sot.header_code AS headerCode,
-                              
+                    
                         sot.item_id AS itemId,
                         sot.item_code AS itemCode,
                         sot.item_name AS itemName,
-                              
+                    
                         sot.site_id AS siteId,
                         sot.warehouse_id AS warehouseId,
-                              
+                    
                         sot.unit AS unit,
                         sot.quantity AS quantity,
                         sot.unit_cost AS unitCost,
-                              
+                    
+                        sot.selling_price AS sellingPrice,
                         sot.discount AS discount,
-                        sot.total_amount_discount AS totalAmountDiscount,
+                        sot.discounted_price AS discountedPrice,
                         sot.total_amount AS totalAmount,
-                              
+                        sot.total_amount_discount AS totalAmountDiscount,
+                                            
                         sot.description AS description,
-                              
+                    
                         sot.company_id AS companyId,
                         sot.create_date AS createDate,
                         sot.create_by AS createBy,
@@ -154,28 +157,28 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         sot.update_by AS updateBy,
                         sot.version AS version,
                         sot.status AS status,
-
+                    
                         /* Remaining Info */
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(d_t.total_draft, 0) AS draftQuantity,
                         COALESCE(u_t.total_used, 0) AS usedQuantity,
-
+                    
                         GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
                         GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
-
+                    
                         /* remaining = SO - (totalDraft + totalUsed) */
                         COALESCE(p_t.total_quantity, 0)
                         - COALESCE(d_t.total_draft, 0)
                         - COALESCE(u_t.total_used, 0)
                             AS remainingQuantity
-
+                    
                     FROM {h-schema}so_transaction sot
                     LEFT JOIN po_total p_t ON p_t.ref_id = sot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = sot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = sot.id
                     LEFT JOIN used_total u_t ON u_t.ref_id = sot.id
                     LEFT JOIN used_other u_o ON u_o.ref_id = sot.id
-
+                    
                     WHERE sot.company_id = :cid
                       AND sot.header_id = :headerId
                       AND (:itemId = -1 OR sot.item_id = :itemId)
@@ -216,8 +219,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -241,8 +245,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -254,8 +259,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -334,8 +340,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -350,8 +357,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -368,8 +376,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -390,8 +399,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id
@@ -410,8 +420,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.totalAmount, sot.discount, sot.totalAmountDiscount, sot.description,
-                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status, sot.data
+                sot.unit, sot.quantity, sot.unitCost, sot.sellingPrice, sot.discount, sot.discountedPrice,
+                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
             JOIN SoHeader soh ON sot.headerId = soh.id

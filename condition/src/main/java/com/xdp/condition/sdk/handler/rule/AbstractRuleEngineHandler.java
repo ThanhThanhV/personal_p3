@@ -11,8 +11,8 @@ import com.xdp.condition.sdk.model.BaseRuleLine;
 import com.xdp.condition.sdk.service.BusinessRuleMatchService;
 import com.xdp.condition.sdk.service.RuleCandidateService;
 import com.xdp.condition.sdk.service.RuleLineTierService;
-import com.xdp.condition.sdk.utils.RuleApplyHelper;
 import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.RuleApplyHelper;
 import com.xdp.lib.dto.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
@@ -146,14 +146,23 @@ public abstract class AbstractRuleEngineHandler<
     public List<APPLY_RES> applyItems(RequestContext context, APPLY_REQ request) {
         Instant date = resolveDate(context, request.getDocumentDate());
 
-        if (CollectionUtils.isEmpty(request.getItems())) {
+        List<RuleApplyItemRequest> rawItems = request.getItems();
+
+        if (CollectionUtils.isEmpty(rawItems)) {
             return List.of();
         }
 
-        if (CollectionUtils.isEmpty(request.getRuleIds())) {
-            return buildDefaultResults(context, date, request.getItems());
+        List<RuleApplyItemRequest> applyItems = prepareItems(context, date, rawItems);
+
+        if (CollectionUtils.isEmpty(applyItems)) {
+            applyItems = rawItems;
         }
 
+        if (CollectionUtils.isEmpty(request.getRuleIds())) {
+            return buildDefaultResults(context, date, applyItems);
+        }
+
+        // Lay danh sach cac Rule tuong ung voi RuleIds dang hoat dong, Rule: PriceRule, DiscountRule
         List<H> rules = findActiveRulesByIds(
                 context.getCompanyId(),
                 request.getRuleIds(),
@@ -161,18 +170,20 @@ public abstract class AbstractRuleEngineHandler<
         );
 
         if (CollectionUtils.isEmpty(rules)) {
-            return buildDefaultResults(context, date, request.getItems());
+            return buildDefaultResults(context, date, applyItems);
         }
 
+        // Lay danh sach cac Line theo RuleIds
         List<L> lines = findLines(
                 context.getCompanyId(),
                 rules.stream().map(BaseRule::getId).toList()
         );
 
         if (CollectionUtils.isEmpty(lines)) {
-            return buildDefaultResults(context, date, request.getItems());
+            return buildDefaultResults(context, date, applyItems);
         }
 
+        // Map du lieu RuleLine theo RuleId
         Map<Long, List<L>> lineMap = lines.stream()
                 .collect(Collectors.groupingBy(
                         this::getRuleId,
@@ -180,18 +191,30 @@ public abstract class AbstractRuleEngineHandler<
                         Collectors.toList()
                 ));
 
+        lineMap.replaceAll((ruleId, ruleLines) ->
+                ruleLines.stream()
+                        .sorted(lineComparator())
+                        .toList()
+        );
+
         List<Long> lineIds = lines.stream()
                 .map(BaseRuleLine::getId)
                 .toList();
 
+        // Lay du lieu va Map RuleLineTier (Dieu kien bac thang) theo lineIds, key: lineId, value: List<RuleLineTierDTO>
         Map<Long, List<RuleLineTierDTO>> tierMap =
                 ruleLineTierService.getByRefs(
                         context,
                         lineRefType(),
                         lineIds
                 );
+        tierMap.replaceAll((lineId, tiers) ->
+                tiers.stream()
+                        .sorted(tierComparator())
+                        .toList()
+        );
 
-        return request.getItems()
+        return applyItems
                 .stream()
                 .map(itemRequest -> applyOneItem(
                         context, date, itemRequest,
@@ -213,7 +236,7 @@ public abstract class AbstractRuleEngineHandler<
                     .getOrDefault(rule.getId(), List.of())
                     .stream()
                     .filter(line -> matchRuleLine(line, itemRequest))
-                    .min(lineComparator());
+                    .findFirst();
 
             if (matchedLine.isEmpty()) {
                 continue;
