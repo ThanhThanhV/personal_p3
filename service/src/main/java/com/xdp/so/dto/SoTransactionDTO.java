@@ -7,6 +7,7 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.utils.ApplicationConstants;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -22,60 +23,73 @@ import java.util.Optional;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich don ban hang
+@Schema(description = "Thông tin dòng hàng hóa của đơn bán hàng")
 public class SoTransactionDTO extends BaseTransactionDTO {
 
+    @Schema(description = "ID giao dịch")
     Long id;
 
+    @Schema(description = "ID kiểm tra")
     Long checkId;
 
+    @Schema(description = "Mã giao dịch")
     String code;
 
-    // ID don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
+    @Schema(description = "ID đơn bán hàng")
     Long headerId;
 
-    // Ma don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
+    @Schema(description = "Mã đơn bán hàng")
     String headerCode;
 
-    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "ID hàng hóa")
     Long itemId;
 
-    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "Mã hàng hóa")
     String itemCode;
 
-    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "Tên hàng hóa")
     String itemName;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    @Schema(description = "ID nhà máy/xưởng")
     Long siteId;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    @Schema(description = "ID kho hàng")
     Long warehouseId;
 
-    // Don vi tinh
+    @Schema(description = "Đơn vị tính", example = "PCS")
     String unit;
 
-    // So luong
+    @Schema(description = "Số lượng", example = "100")
     Double quantity;
 
-    // Don gia
+    @Schema(description = "Đơn giá", example = "150000")
     BigDecimal unitCost;
 
-    // Tong tien = unitCost * quantity
-    BigDecimal totalAmount;
+    @Schema(description = "Giá bán", example = "180000")
+    BigDecimal sellingPrice;
 
-    // Giam gia
+    @Schema(description = "Chiết khấu (%)", example = "10")
     BigDecimal discount;
 
-    // Thanh tien = totalAmount - discount
+    @Schema(description = "Giá trị chiết khấu", example = "18000")
+    BigDecimal discountedPrice;
+
+    @Schema(description = "Tổng tiền trước chiết khấu = đơn giá × số lượng")
+    BigDecimal totalAmount;
+
+    @Schema(description = "Thành tiền sau chiết khấu")
     BigDecimal totalAmountDiscount;
 
+    @Schema(description = "Diễn giải")
     String description;
 
+    @Schema(description = "Thông tin số lượng còn lại")
     RemainingInfoDTO remainingInfo;
 
+    @Schema(description = "Dữ liệu mở rộng")
     Map<String, Object> data;
 
+    @Schema(description = "Thông tin số lượng (giữ kho, đã xuất, còn lại...)")
     Map<String, Object> qtyInfo;
 
     public BigDecimal getTotalAmount() {
@@ -114,7 +128,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .unit(p.getUnit())
                 .quantity(p.getQuantity())
                 .unitCost(p.getUnitCost())
+                .sellingPrice(p.getSellingPrice())
                 .discount(p.getDiscount())
+                .discountedPrice(p.getDiscountedPrice())
                 .totalAmountDiscount(p.getTotalAmountDiscount())
                 .totalAmount(p.getTotalAmount())
                 .description(p.getDescription())
@@ -151,11 +167,13 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.status = status;
     }
 
-    public SoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long itemId, String itemCode, String itemName,
+    public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long itemId, String itemCode, String itemName,
                             Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
-                            BigDecimal totalAmount, BigDecimal discount, BigDecimal totalAmountDiscount, String description,
+                            BigDecimal sellingPrice, BigDecimal discount, BigDecimal discountedPrice,
+                            BigDecimal totalAmount, BigDecimal totalAmountDiscount, String description, Map<String, Object> data,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-                            String updateBy, Long version, Integer status, Map<String, Object> data) {
+                            String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -168,8 +186,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
-        this.totalAmount = totalAmount;
+        this.sellingPrice = sellingPrice;
         this.discount = discount;
+        this.discountedPrice = discountedPrice;
+        this.totalAmount = totalAmount;
         this.totalAmountDiscount = totalAmountDiscount;
         this.description = description;
         this.data = data;
@@ -195,8 +215,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
-                .totalAmount(dto.getTotalAmount())
+                .sellingPrice(dto.getSellingPrice())
                 .discount(dto.getDiscount())
+                .discountedPrice(dto.getDiscountedPrice())
+                .totalAmount(dto.getTotalAmount())
                 .totalAmountDiscount(dto.getTotalAmountDiscount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
@@ -221,8 +243,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
-        this.setTotalAmount(dto.getTotalAmount());
+        this.setSellingPrice(dto.getSellingPrice());
         this.setDiscount(dto.getDiscount());
+        this.setDiscountedPrice(dto.getDiscountedPrice());
+        this.setTotalAmount(dto.getTotalAmount());
         this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
         this.setData(dto.getData());
