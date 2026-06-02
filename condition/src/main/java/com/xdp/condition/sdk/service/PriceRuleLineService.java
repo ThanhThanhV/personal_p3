@@ -11,7 +11,6 @@ import com.xdp.condition.sdk.model.RuleLineTier;
 import com.xdp.condition.sdk.repository.PriceRuleLineRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -65,7 +64,7 @@ public class PriceRuleLineService {
         Map<Long, List<RuleLineTierDTO>> conditionMap =
                 transactionConditionService.getByRefs(
                         context,
-                        RuleConstants.REF_PRICE_RULE_LINE,
+                        ConditionConstants.REF_PRICE_RULE_LINE,
                         refIds
                 );
 
@@ -79,17 +78,18 @@ public class PriceRuleLineService {
     public PriceRuleLineDTO create(RequestContext context, PriceRuleLineDTO dto) {
         validateRuleExists(context, dto.getPriceRuleId());
 
-        PriceRuleLine item = PriceRuleLine.ofCreate(context, dto.toEntity());
-        item = priceRuleLineRepo.save(item);
+        PriceRuleLine entity = PriceRuleLine.ofCreate(context, dto.toEntity());
+        entity = priceRuleLineRepo.save(entity);
 
         transactionConditionService.rebuild(
                 context,
-                RuleConstants.REF_PRICE_RULE_LINE,
-                item.getId(),
+                ConditionConstants.REF_PRICE_RULE_LINE,
+                entity.getId(),
+                entity,
                 dto.getTransactionConditions()
         );
 
-        return get(context, item.getId());
+        return get(context, entity.getId());
     }
 
     @Transactional
@@ -104,8 +104,9 @@ public class PriceRuleLineService {
 
         transactionConditionService.rebuild(
                 context,
-                RuleConstants.REF_PRICE_RULE_LINE,
+                ConditionConstants.REF_PRICE_RULE_LINE,
                 entity.getId(),
+                entity,
                 dto.getTransactionConditions()
         );
 
@@ -121,7 +122,7 @@ public class PriceRuleLineService {
                 item,
                 transactionConditionService.getByRef(
                         context,
-                        RuleConstants.REF_PRICE_RULE_LINE,
+                        ConditionConstants.REF_PRICE_RULE_LINE,
                         item.getId()
                 )
         );
@@ -174,8 +175,9 @@ public class PriceRuleLineService {
             allConditions.addAll(
                     transactionConditionService.buildEntitiesNoValidate(
                             context,
-                            RuleConstants.REF_PRICE_RULE_LINE,
+                            ConditionConstants.REF_PRICE_RULE_LINE,
                             savedItems.get(i).getId(),
+                            savedItems.get(i),
                             DTOs.get(i).getTransactionConditions()
                     )
             );
@@ -200,11 +202,11 @@ public class PriceRuleLineService {
             errors.addHeader(rowIndex, "applyType", ConditionConstants.ValidationCode.price_rule_line_not_blank_apply_type);
         }
 
-        if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(row.getApplyType()) && ObjectUtils.isEmpty(row.getItemGroupCode())) {
+        if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(row.getApplyType()) && ObjectUtils.isEmpty(row.getItemGroupCode())) {
             errors.addHeader(rowIndex, "itemGroupCode", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_group_code);
         }
 
-        if (RuleConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
+        if (ConditionConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
             errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_id);
         }
 

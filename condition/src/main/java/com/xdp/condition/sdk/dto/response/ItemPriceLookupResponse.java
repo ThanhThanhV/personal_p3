@@ -2,7 +2,7 @@ package com.xdp.condition.sdk.dto.response;
 
 import com.xdp.condition.sdk.dto.request.RuleApplyItemRequest;
 import com.xdp.condition.sdk.model.ItemPrice;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -50,7 +50,7 @@ public class ItemPriceLookupResponse {
                 .fromDate(entity.getFromDate())
                 .toDate(entity.getToDate())
                 .priceFound(true)
-                .priceSource(RuleConstants.PRICE_SOURCE_ITEM_PRICE)
+                .priceSource(ConditionConstants.PRICE_SOURCE_ITEM_PRICE)
                 .build();
     }
 
@@ -60,9 +60,9 @@ public class ItemPriceLookupResponse {
                 .itemCode(item.getItemCode())
                 .currency(item.getCurrency())
                 .price(item.getOriginalPrice())
-                .type(RuleConstants.ORIGINAL_PRICE)
+                .type(ConditionConstants.ORIGINAL_PRICE)
                 .priceFound(true)
-                .priceSource(RuleConstants.PRICE_SOURCE_ORIGINAL_PRICE)
+                .priceSource(ConditionConstants.PRICE_SOURCE_ORIGINAL_PRICE)
                 .build();
     }
 
@@ -73,7 +73,7 @@ public class ItemPriceLookupResponse {
                 .currency(item == null ? null : item.getCurrency())
                 .price(BigDecimal.ZERO)
                 .priceFound(false)
-                .priceSource(RuleConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND)
+                .priceSource(ConditionConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND)
                 .build();
     }
 

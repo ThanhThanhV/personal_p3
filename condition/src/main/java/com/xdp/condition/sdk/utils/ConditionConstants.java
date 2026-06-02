@@ -1,10 +1,85 @@
 package com.xdp.condition.sdk.utils;
 
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+import java.util.Arrays;
+import java.util.Set;
 
 public class ConditionConstants extends Constants {
+
+    public static final int ACTIVE = 1;
+
+    public static final String REF_PRICE_RULE = "PRICE_RULE";
+    public static final String REF_DISCOUNT_RULE = "DISCOUNT_RULE";
+
+    public static final String REF_PRICE_RULE_LINE = "PRICE_RULE_LINE";
+    public static final String REF_DISCOUNT_RULE_LINE = "DISCOUNT_RULE_LINE";
+
+    public static final String NODE_GROUP = "group";
+    public static final String NODE_CONDITION = "condition";
+
+    public static final String OP_AND = "AND";
+    public static final String OP_OR = "OR";
+
+    public static final String RANK = "LEVEL_DESC_PRIORITY_DESC_FROM_DATE_DESC";
+
+    public static final String APPLY_TYPE_ALL = "ALL";
+    public static final String APPLY_TYPE_ITEM = "ITEM";
+    public static final String APPLY_TYPE_ITEM_PRICE = "ITEM_PRICE";
+    public static final String APPLY_TYPE_ITEM_GROUP = "ITEM_GROUP";
+
+    // Quantity / Amount
+    public static final String QUANTITY = "quantity";
+    public static final String AMOUNT = "amount";
+
+    // Price list
+    public static final String PRICE_SOURCE_PRICE_RULE = "PRICE_RULE";
+    public static final String PRICE_SOURCE_ITEM_PRICE = "ITEM_PRICE";
+    public static final String PRICE_SOURCE_ITEM_PRICE_NOT_FOUND = "ITEM_PRICE_NOT_FOUND";
+    public static final String PRICE_SOURCE_ORIGINAL_PRICE = "ORIGINAL_PRICE";
+
+    public static final String ORIGINAL_PRICE = "ORIGINAL_PRICE";
+    public static final String PRICE_LIST = "PRICE_LIST";
+
+    // Price adjustment (fix / percent)
+    public static final String PRICE_RULE = "PRICE_RULE";
+    public static final String FIX_PRICE = "FIX_PRICE";
+    public static final String FIX_PRICE_VALUE = "FIX_PRICE_VALUE";
+    public static final String PERCENT = "PERCENT";
+    public static final String TRANSACTION_CONDITION_TYPE = "transactionConditionType";
+
+    @Getter
+    @RequiredArgsConstructor
+    public enum RuleConditionOperator {
+        EQ(Set.of("=", "==", "===", "EQ")),
+        NE(Set.of("!=", "<>", "NE")),
+        IN(Set.of("IN")),
+        NOT_IN(Set.of("NOT_IN", "NOT IN")),
+        GT(Set.of(">", "GT")),
+        GTE(Set.of(">=", "GTE")),
+        LT(Set.of("<", "LT")),
+        LTE(Set.of("<=", "LTE")),
+        BETWEEN(Set.of("BETWEEN"));
+
+        private final Set<String> symbols;
+
+        public static RuleConditionOperator of(String operator) {
+            if (operator == null || operator.isBlank()) {
+                return EQ;
+            }
+
+            String normalized = operator.trim().toUpperCase();
+
+            return Arrays.stream(values())
+                    .filter(item -> item.symbols.contains(normalized))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessException("invalid_rule_condition_operator"));
+        }
+    }
 
     public enum RuleEngineType {
         PRICE,
@@ -179,6 +254,8 @@ public class ConditionConstants extends Constants {
         price_rule_line_not_blank_price_value("9105", "price_rule_line.validate.not_blank.price_value", "price_rule_line.validate.not_blank.price_value"),
         price_rule_line_not_blank_price_rule_id("9106", "price_rule_line.validate.not_blank.price_rule_id", "price_rule_line.validate.not_blank.price_rule_id"),
         price_rule_line_invalid_price_type("9200", "price_rule_line.validate.invalid.price_type", "price_rule_line.validate.invalid.price_type"),
+        price_rule_line_invalid_price_value_must_gte_zero("9201", "price_rule_line.validate.invalid.price_value_must_gte_zero", "price_rule_line.validate.invalid.price_value_must_gte_zero"),
+        price_rule_line_invalid_price_percent_must_lte_100("9202", "price_rule_line.validate.invalid.price_percent_must_lte_100", "price_rule_line.validate.invalid.price_percent_must_lte_100"),
         // Discount Rule
         discount_rule_not_found("10000", "discount_rule.validate.not_found", "discount_rule.validate.not_found"),
         discount_rule_not_found_parent("10001", "discount_rule.validate.not_found.parent", "discount_rule.validate.not_found.parent"),
@@ -196,6 +273,7 @@ public class ConditionConstants extends Constants {
         discount_rule_line_not_blank_discount_rule_id("11105", "discount_rule_line.validate.not_blank.discount_rule_id", "discount_rule_line.validate.not_blank.discount_rule_id"),
         discount_rule_line_invalid_discount_type("11200", "discount_rule_line.validate.invalid.discount_type", "discount_rule_line.validate.invalid.discount_type"),
         discount_rule_line_invalid_discount_value_must_gte_zero("11201", "discount_rule_line.validate.invalid.discount_value_must_gte_zero", "discount_rule_line.validate.invalid.discount_value_must_gte_zero"),
+        discount_rule_line_invalid_discount_percent_must_lte_100("11202", "discount_rule_line.validate.invalid.discount_percent_must_lte_100", "discount_rule_line.validate.invalid.discount_percent_must_lte_100"),
         // Base Rule Line
         base_rule_line_not_blank_apply_type("12000", "base_rule_line.validate.not_blank.apply_type", "base_rule_line.validate.not_blank.apply_type"),
         base_rule_line_not_blank_item("12001", "base_rule_line.validate.not_blank.item", "base_rule_line.validate.not_blank.item"),
@@ -211,6 +289,11 @@ public class ConditionConstants extends Constants {
         rule_line_tier_not_blank_action_type("13105", "rule_line_tier.validate.not_blank.action_type", "rule_line_tier.validate.not_blank.action_type"),
         rule_line_tier_equals_to_value_greater_from_value("13200", "rule_line_tier.validate.equals.to_value.greater.from_value", "rule_line_tier.validate.equals.to_value.greater.from_value"),
         rule_line_tier_invalid_range_value_overlap("13300", "rule_line_tier.validate.invalid.range.value_overlap", "rule_line_tier.validate.invalid.range.value_overlap"),
+        rule_line_tier_invalid_action_value_gte_zero("13301", "rule_line_tier.validate.invalid.action_value.gte_zero", "rule_line_tier.validate.invalid.action_value.gte_zero"),
+        rule_line_tier_invalid_action_value_percent_must_lte_100("13302", "rule_line_tier.validate.invalid.action_value.percent_must_lte_100", "rule_line_tier.validate.invalid.action_value.percent_must_lte_100"),
+        rule_line_tier_invalid_condition_type("13303", "rule_line_tier.validate.invalid.condition_type", "rule_line_tier.validate.invalid.condition_type"),
+        rule_line_tier_invalid_action_type("13304", "rule_line_tier.validate.invalid.action_type", "rule_line_tier.validate.invalid.action_type"),
+        rule_line_tier_invalid_must_match_line_transaction_condition_type("13305", "rule_line_tier.validate.invalid.must_match_line.transaction_condition_type", "rule_line_tier.validate.invalid.must_match_line.transaction_condition_type"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

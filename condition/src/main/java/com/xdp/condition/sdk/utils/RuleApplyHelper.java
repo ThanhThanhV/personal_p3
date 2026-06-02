@@ -11,9 +11,9 @@ import java.util.Objects;
 public class RuleApplyHelper {
 
     public int applyTypePriority(String applyType) {
-        if (RuleConstants.APPLY_TYPE_ITEM.equals(applyType)) return 3;
-        if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) return 2;
-        if (RuleConstants.APPLY_TYPE_ALL.equals(applyType)) return 1;
+        if (ConditionConstants.APPLY_TYPE_ITEM.equals(applyType)) return 3;
+        if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) return 2;
+        if (ConditionConstants.APPLY_TYPE_ALL.equals(applyType)) return 1;
         return 0;
     }
 
@@ -24,16 +24,16 @@ public class RuleApplyHelper {
             String lineItemGroup,
             RuleApplyItemRequest itemRequest
     ) {
-        if (RuleConstants.APPLY_TYPE_ITEM.equals(applyType)) {
+        if (ConditionConstants.APPLY_TYPE_ITEM.equals(applyType)) {
             return Objects.equals(lineItemId, itemRequest.getItemId())
                     || Objects.equals(lineItemCode, itemRequest.getItemCode());
         }
 
-        if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) {
+        if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) {
             return Objects.equals(lineItemGroup, itemRequest.getItemGroupCode());
         }
 
-        return RuleConstants.APPLY_TYPE_ALL.equals(applyType);
+        return ConditionConstants.APPLY_TYPE_ALL.equals(applyType);
     }
 
     public BigDecimal quantity(RuleApplyItemRequest item) {

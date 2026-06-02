@@ -1,7 +1,7 @@
 package com.xdp.condition.sdk.model;
 
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import jakarta.persistence.Column;
@@ -102,22 +102,32 @@ public class PriceRuleLine extends BaseRuleLine {
         this.priceType = upper(this.priceType);
 
         if (ObjectUtils.isEmpty(this.priceType)) {
-            this.priceType = RuleConstants.PRICE_LIST;
+            this.priceType = ConditionConstants.PRICE_LIST;
         }
 
         if (!List.of(
-                RuleConstants.PRICE_LIST,
-                RuleConstants.FIX_PRICE,
-                RuleConstants.FIX_PRICE_VALUE,
-                RuleConstants.PERCENT,
-                RuleConstants.AMOUNT
+                ConditionConstants.PRICE_LIST,
+                ConditionConstants.FIX_PRICE,
+                ConditionConstants.FIX_PRICE_VALUE,
+                ConditionConstants.PERCENT,
+                ConditionConstants.AMOUNT
         ).contains(this.priceType)) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_invalid_price_type);
         }
 
-        if (!RuleConstants.PRICE_LIST.equals(this.priceType)
+        if (!ConditionConstants.PRICE_LIST.equals(this.priceType)
                 && this.priceValue == null) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_not_blank_price_value);
+        }
+
+        if (this.priceValue != null
+                && this.priceValue.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_invalid_price_value_must_gte_zero);
+        }
+
+        if (ConditionConstants.PERCENT.equals(this.priceType)
+                && this.priceValue.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_rule_line_invalid_price_percent_must_lte_100);
         }
     }
 

@@ -19,7 +19,7 @@ import com.xdp.condition.sdk.service.RuleCandidateService;
 import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleApplyHelper;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -79,12 +79,12 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
 
     @Override
     protected String ruleRefType() {
-        return RuleConstants.REF_PRICE_RULE;
+        return ConditionConstants.REF_PRICE_RULE;
     }
 
     @Override
     protected String lineRefType() {
-        return RuleConstants.REF_PRICE_RULE_LINE;
+        return ConditionConstants.REF_PRICE_RULE_LINE;
     }
 
     @Override
@@ -107,7 +107,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
         return priceRuleLineRepo.findByCompanyIdAndPriceRuleIdInAndStatusOrderByPriorityDesc(
                 cid,
                 ruleIds,
-                RuleConstants.ACTIVE
+                ConditionConstants.ACTIVE
         );
     }
 
@@ -128,7 +128,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
     ) {
         response.setRank(rank);
         response.setDefaultSelected(rank == 1);
-        response.setDefaultReason(rank == 1 ? RuleConstants.RANK : null);
+        response.setDefaultReason(rank == 1 ? ConditionConstants.RANK : null);
         return response;
     }
 
@@ -185,8 +185,8 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
         );
 
         String priceSource = priceFound
-                ? RuleConstants.PRICE_SOURCE_PRICE_RULE
-                : RuleConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
+                ? ConditionConstants.PRICE_SOURCE_PRICE_RULE
+                : ConditionConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
 
         return PriceRuleApplyResponse.builder()
                 .itemId(itemRequest.getItemId())
@@ -224,8 +224,8 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 && Boolean.TRUE.equals(itemPrice.getPriceFound());
 
         String priceSource = priceFound
-                ? RuleConstants.PRICE_SOURCE_ITEM_PRICE
-                : RuleConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
+                ? ConditionConstants.PRICE_SOURCE_ITEM_PRICE
+                : ConditionConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
 
         return PriceRuleApplyResponse.builder()
                 .itemId(itemRequest.getItemId())
@@ -238,7 +238,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .finalPrice(basePrice)
                 .priceFound(priceFound)
                 .priceSource(priceSource)
-                .priceType(RuleConstants.PRICE_LIST)
+                .priceType(ConditionConstants.PRICE_LIST)
                 .priceValue(basePrice)
                 .build();
     }
@@ -254,7 +254,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
             return safeBasePrice;
         }
 
-        if (RuleConstants.PRICE_LIST.equals(priceType)) {
+        if (ConditionConstants.PRICE_LIST.equals(priceType)) {
             return safeBasePrice;
         }
 
@@ -263,10 +263,10 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
         }
 
         BigDecimal result = switch (priceType) {
-            case RuleConstants.FIX_PRICE,
-                 RuleConstants.FIX_PRICE_VALUE -> value;
-            case RuleConstants.PERCENT -> helper.percent(safeBasePrice, value);
-            case RuleConstants.AMOUNT -> safeBasePrice.subtract(value);
+            case ConditionConstants.FIX_PRICE,
+                 ConditionConstants.FIX_PRICE_VALUE -> value;
+            case ConditionConstants.PERCENT -> helper.percent(safeBasePrice, value);
+            case ConditionConstants.AMOUNT -> safeBasePrice.subtract(value);
             default -> safeBasePrice;
         };
 

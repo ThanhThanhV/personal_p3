@@ -3,6 +3,7 @@ package com.xdp.condition.sdk.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.condition.sdk.model.BusinessRuleCondition;
 import com.xdp.condition.sdk.repository.BusinessRuleConditionRepo;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Array;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -38,12 +40,14 @@ public class BusinessRuleMatchService {
                              refId
                      )) {
 
+            // Tim va lay duoc ra danh sach Dieu kien cua nghiep vu, bao gom cac config va cac cau hinh value
             List<BusinessRuleCondition> conditions = stream.toList();
 
             if (conditions.isEmpty()) {
                 return true;
             }
 
+            // Xu ly lay dieu kien va match dieu kien dung tu fields dong
             return conditions
                     .stream()
                     .allMatch(condition -> matchCondition(condition, safeFields));
@@ -65,24 +69,60 @@ public class BusinessRuleMatchService {
             return false;
         }
 
+        // Lay ra duoc gia tri goc
         Object rawValue = getFieldValue(fields, rawFieldKey, fieldKey);
 
+        // Convert sang Array
         List<String> requestValues = toValues(rawValue);
 
         // Lay value, khong lay valueKey
         List<String> expectedValues = toExpectedValues(condition.getValue());
 
-        if (requestValues.isEmpty() || expectedValues.isEmpty()) {
+        if (ObjectUtils.isEmpty(requestValues) || ObjectUtils.isEmpty(expectedValues)) {
             return false;
         }
 
-        String operator = normalizeOperator(condition.getOperator());
+        ConditionConstants.RuleConditionOperator operator =
+                ConditionConstants.RuleConditionOperator.of(condition.getOperator());
 
         return switch (operator) {
-            case "=", "EQ", "IN" -> anyMatch(requestValues, expectedValues);
-            case "!=", "NE", "NOT_IN" -> noneMatch(requestValues, expectedValues);
-            default -> false;
+            case EQ, IN -> anyMatch(requestValues, expectedValues);
+            case NE, NOT_IN -> noneMatch(requestValues, expectedValues);
+            case GT -> compare(requestValues, expectedValues) > 0;
+            case GTE -> compare(requestValues, expectedValues) >= 0;
+            case LT -> compare(requestValues, expectedValues) < 0;
+            case LTE -> compare(requestValues, expectedValues) <= 0;
+            case BETWEEN -> between(requestValues, expectedValues);
         };
+    }
+
+    private int compare(
+            List<String> requestValues,
+            List<String> expectedValues
+    ) {
+        if (ObjectUtils.isEmpty(requestValues) || ObjectUtils.isEmpty(expectedValues)) {
+            return -1;
+        }
+
+        BigDecimal request = new BigDecimal(requestValues.getFirst());
+        BigDecimal expected = new BigDecimal(expectedValues.getFirst());
+
+        return request.compareTo(expected);
+    }
+
+    private boolean between(
+            List<String> requestValues,
+            List<String> expectedValues
+    ) {
+        if (ObjectUtils.isEmpty(requestValues) || expectedValues.size() < 2) {
+            return false;
+        }
+
+        BigDecimal request = new BigDecimal(requestValues.getFirst());
+        BigDecimal from = new BigDecimal(expectedValues.getFirst());
+        BigDecimal to = new BigDecimal(expectedValues.get(1));
+
+        return request.compareTo(from) >= 0 && request.compareTo(to) <= 0;
     }
 
     private Object getFieldValue(

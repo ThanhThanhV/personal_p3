@@ -6,7 +6,7 @@ import com.xdp.condition.sdk.dto.request.DiscountRuleMatchRequest;
 import com.xdp.condition.sdk.dto.search.RuleTreeSearch;
 import com.xdp.condition.sdk.service.DiscountRuleService;
 import com.xdp.condition.sdk.service.RuleConditionUsageService;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -121,7 +121,7 @@ public class DiscountRuleController {
             return ResponseUtils.handlerSuccess(
                     ruleConditionUsageService.getUsedKeys(
                             RequestContext.of(cid, uid),
-                            RuleConstants.REF_DISCOUNT_RULE,
+                            ConditionConstants.REF_DISCOUNT_RULE,
                             id
                     )
             );

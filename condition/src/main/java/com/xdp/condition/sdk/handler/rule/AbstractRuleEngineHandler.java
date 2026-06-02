@@ -12,7 +12,7 @@ import com.xdp.condition.sdk.service.BusinessRuleMatchService;
 import com.xdp.condition.sdk.service.RuleCandidateService;
 import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.RuleApplyHelper;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
@@ -106,12 +106,14 @@ public abstract class AbstractRuleEngineHandler<
                 ? Map.of()
                 : request.getFields();
 
+        // Tu du lieu Field dong, tim trong Condition Index tu do se tim ra duoc Condition tuong ung (ID BusinessRuleCondition)
         List<Long> candidateIds = candidateService.findCandidateRuleIds(
                 context.getCompanyId(),
                 ruleRefType(),
                 fields
         );
 
+        // Lay ra du lieu Danh sach cac Rule ---> PriceRule, DiscountRule...
         List<H> rules = CollectionUtils.isEmpty(candidateIds)
                 ? findActiveRules(context.getCompanyId(), date)
                 : findActiveCandidateRules(
@@ -120,6 +122,7 @@ public abstract class AbstractRuleEngineHandler<
                 date
         );
 
+        // Lay duoc Rule da duoc match sau khi xu ly tim kiem cac dieu kien
         List<H> matchedRules = rules.stream()
                 .filter(rule -> matchService.matches(
                         context.getCompanyId(),
@@ -247,7 +250,7 @@ public abstract class AbstractRuleEngineHandler<
     ) {
         String conditionType = getTransactionConditionType(line);
 
-        BigDecimal actualValue = RuleConstants.AMOUNT.equals(conditionType)
+        BigDecimal actualValue = ConditionConstants.AMOUNT.equals(conditionType)
                 ? itemRequest.getAmount()
                 : itemRequest.getQuantity();
 
@@ -279,7 +282,7 @@ public abstract class AbstractRuleEngineHandler<
     protected String getTransactionConditionType(L line) {
         if (line.getTransactionConditionType() == null
                 || line.getTransactionConditionType().isBlank()) {
-            return RuleConstants.QUANTITY;
+            return ConditionConstants.QUANTITY;
         }
 
         return line.getTransactionConditionType();

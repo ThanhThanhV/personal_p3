@@ -1,7 +1,7 @@
 package com.xdp.condition.sdk.model;
 
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import jakarta.persistence.Column;
@@ -102,13 +102,13 @@ public class DiscountRuleLine extends BaseRuleLine {
         this.discountType = upper(this.discountType);
 
         if (ObjectUtils.isEmpty(this.discountType)) {
-            this.discountType = RuleConstants.PERCENT;
+            this.discountType = ConditionConstants.PERCENT;
         }
 
         if (!List.of(
-                RuleConstants.PERCENT,
-                RuleConstants.AMOUNT,
-                RuleConstants.FIX_PRICE_VALUE
+                ConditionConstants.PERCENT,
+                ConditionConstants.AMOUNT,
+                ConditionConstants.FIX_PRICE_VALUE
         ).contains(this.discountType)) {
             throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_invalid_discount_type);
         }
@@ -119,6 +119,11 @@ public class DiscountRuleLine extends BaseRuleLine {
 
         if (this.discountValue.compareTo(BigDecimal.ZERO) < 0) {
             throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_invalid_discount_value_must_gte_zero);
+        }
+
+        if (ConditionConstants.PERCENT.equals(this.discountType)
+                && this.discountValue.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_line_invalid_discount_percent_must_lte_100);
         }
     }
 
