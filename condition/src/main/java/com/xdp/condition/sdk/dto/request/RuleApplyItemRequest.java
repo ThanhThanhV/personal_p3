@@ -22,8 +22,8 @@ public class RuleApplyItemRequest {
     @Schema(description = "Mã hàng hóa", example = "KEO_DUA")
     String itemCode;
 
-    @Schema(description = "Id item price", example = "9001")
-    Long itemPriceId;
+    /*@Schema(description = "Id bản ghi giá hàng hóa được chọn từ item_price", example = "9001")
+    Long itemPriceId;*/
 
     @Schema(description = "Mã nhóm hàng", example = "CANDY")
     String itemGroupCode;

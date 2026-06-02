@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
  * Fixed CodeGenerator model with clear field semantics
  * Eliminates confusion between code, type, pattern fields
  */
+@Deprecated
 @Entity
 @Data
 @SuperBuilder

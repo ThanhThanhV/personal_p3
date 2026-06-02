@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 @Schema(description = "Kết quả áp bảng giá")
 public class PriceRuleApplyResponse extends BaseRuleApplyResponse {
 
-    @Schema(description = "Id item price", example = "9001")
+    @Schema(description = "Id bản ghi giá hàng hóa được chọn từ item_price", example = "9001")
     Long itemPriceId;
 
     @Schema(description = "Giá gốc", example = "150000")

@@ -4,6 +4,7 @@ import com.xdp.condition.sdk.dto.request.RuleApplyItemRequest;
 import com.xdp.condition.sdk.dto.response.ItemPriceLookupResponse;
 import com.xdp.condition.sdk.model.ItemPrice;
 import com.xdp.condition.sdk.repository.ItemPriceRepo;
+import com.xdp.condition.sdk.utils.TextUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -93,8 +94,8 @@ public class ItemPriceLookupService {
     public String buildKey(RuleApplyItemRequest item) {
         return "%s|%s|%s".formatted(
                 item.getItemId(),
-                normalizeKey(item.getItemCode()),
-                normalizeKey(item.getCurrency())
+                TextUtils.stringKey(item.getItemCode()),
+                TextUtils.stringKey(item.getCurrency())
         );
     }
 
@@ -106,27 +107,12 @@ public class ItemPriceLookupService {
                 && Objects.equals(price.getItemId(), item.getItemId());
 
         boolean matchItemCode = ObjectUtils.isNotEmpty(item.getItemCode())
-                && equalsIgnoreCase(price.getItemCode(), item.getItemCode());
+                && TextUtils.equalsIgnoreCase(price.getItemCode(), item.getItemCode());
 
         boolean matchCurrency = ObjectUtils.isEmpty(item.getCurrency())
-                || equalsIgnoreCase(price.getCurrency(), item.getCurrency());
+                || TextUtils.equalsIgnoreCase(price.getCurrency(), item.getCurrency());
 
         return (matchItemId || matchItemCode) && matchCurrency;
-    }
-
-    private String normalizeKey(String value) {
-        return value == null ? "#" : value.trim().toUpperCase();
-    }
-
-    private boolean equalsIgnoreCase(
-            String a,
-            String b
-    ) {
-        if (a == null || b == null) {
-            return false;
-        }
-
-        return a.trim().equalsIgnoreCase(b.trim());
     }
 
 }

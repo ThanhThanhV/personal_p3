@@ -14,7 +14,6 @@ import com.xdp.condition.sdk.model.PriceRuleLine;
 import com.xdp.condition.sdk.repository.PriceRuleLineRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleTimeValidator;
 import com.xdp.condition.sdk.utils.unique.RuleConditionUniqueValidator;
 import com.xdp.lib.dto.RequestContext;

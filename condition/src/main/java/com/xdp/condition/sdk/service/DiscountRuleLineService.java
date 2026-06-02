@@ -240,12 +240,4 @@ public class DiscountRuleLineService {
                 .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_not_found));
     }
 
-    private String normalizeKeyword(String keyword) {
-        return keyword == null || keyword.isBlank() ? null : keyword.trim();
-    }
-
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
 }
