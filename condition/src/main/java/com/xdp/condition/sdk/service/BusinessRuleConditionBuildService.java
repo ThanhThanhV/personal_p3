@@ -5,7 +5,7 @@ import com.xdp.condition.sdk.model.BusinessRuleConditionIndex;
 import com.xdp.condition.sdk.repository.BusinessRuleConditionIndexRepo;
 import com.xdp.condition.sdk.repository.BusinessRuleConditionRepo;
 import com.xdp.condition.sdk.utils.MapConditionUtils;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +52,7 @@ public class BusinessRuleConditionBuildService {
         conditionRepo.saveAll(conditions);
 
         List<BusinessRuleConditionIndex> indexes = conditions.stream()
-                .filter(c -> RuleConstants.NODE_CONDITION.equals(c.getItemType()))
+                .filter(c -> ConditionConstants.NODE_CONDITION.equals(c.getItemType()))
                 .flatMap(c -> buildIndexes(context, c).stream())
                 .toList();
 
@@ -80,7 +80,7 @@ public class BusinessRuleConditionBuildService {
 
         result.add(condition);
 
-        if (!RuleConstants.NODE_GROUP.equals(condition.getItemType())) {
+        if (!ConditionConstants.NODE_GROUP.equals(condition.getItemType())) {
             return;
         }
 
@@ -155,7 +155,7 @@ public class BusinessRuleConditionBuildService {
     ) {
         List<BusinessRuleCondition> conditions =
                 conditionRepo.findByCompanyIdAndRefTypeAndRefIdAndStatusOrderByDepthAscIdAsc(
-                        companyId, refType, refId, RuleConstants.ACTIVE
+                        companyId, refType, refId, ConditionConstants.ACTIVE
                 );
 
         if (conditions.isEmpty()) {
@@ -190,7 +190,7 @@ public class BusinessRuleConditionBuildService {
         node.put("originId", condition.getId());
         node.put("itemType", condition.getItemType());
 
-        if (RuleConstants.NODE_GROUP.equals(condition.getItemType())) {
+        if (ConditionConstants.NODE_GROUP.equals(condition.getItemType())) {
             node.put("logicalOperator", condition.getOperator());
 
             List<Map<String, Object>> children =

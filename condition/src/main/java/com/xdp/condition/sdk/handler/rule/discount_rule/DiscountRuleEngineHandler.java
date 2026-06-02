@@ -17,7 +17,7 @@ import com.xdp.condition.sdk.service.RuleCandidateService;
 import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleApplyHelper;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -73,12 +73,12 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
 
     @Override
     protected String ruleRefType() {
-        return RuleConstants.REF_DISCOUNT_RULE;
+        return ConditionConstants.REF_DISCOUNT_RULE;
     }
 
     @Override
     protected String lineRefType() {
-        return RuleConstants.REF_DISCOUNT_RULE_LINE;
+        return ConditionConstants.REF_DISCOUNT_RULE_LINE;
     }
 
     @Override
@@ -101,7 +101,7 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
         return discountRuleLineRepo.findByCompanyIdAndDiscountRuleIdInAndStatusOrderByPriorityDesc(
                 cid,
                 ruleIds,
-                RuleConstants.ACTIVE
+                ConditionConstants.ACTIVE
         );
     }
 
@@ -122,7 +122,7 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
     ) {
         response.setRank(rank);
         response.setDefaultSelected(rank == 1);
-        response.setDefaultReason(rank == 1 ? RuleConstants.RANK : null);
+        response.setDefaultReason(rank == 1 ? ConditionConstants.RANK : null);
         return response;
     }
 
@@ -212,9 +212,9 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
         }
 
         BigDecimal result = switch (discountType) {
-            case RuleConstants.PERCENT -> helper.percent(safeBaseAmount, value);
-            case RuleConstants.AMOUNT -> value;
-            case RuleConstants.FIX_PRICE_VALUE -> safeBaseAmount.subtract(value);
+            case ConditionConstants.PERCENT -> helper.percent(safeBaseAmount, value);
+            case ConditionConstants.AMOUNT -> value;
+            case ConditionConstants.FIX_PRICE_VALUE -> safeBaseAmount.subtract(value);
             default -> BigDecimal.ZERO;
         };
 

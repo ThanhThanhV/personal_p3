@@ -14,7 +14,7 @@ import com.xdp.condition.sdk.model.PriceRuleLine;
 import com.xdp.condition.sdk.repository.PriceRuleLineRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.RuleTimeValidator;
 import com.xdp.condition.sdk.utils.unique.RuleConditionUniqueValidator;
 import com.xdp.lib.dto.RequestContext;
@@ -71,7 +71,7 @@ public class PriceRuleService {
 
         conditionUniqueValidator.validate(
                 context,
-                RuleConstants.REF_PRICE_RULE,
+                ConditionConstants.REF_PRICE_RULE,
                 null,
                 ruleRequest.getParentId(),
                 ruleRequest.getConfigs()
@@ -84,7 +84,7 @@ public class PriceRuleService {
 
         conditionBuildService.rebuildConditions(
                 context,
-                RuleConstants.REF_PRICE_RULE,
+                ConditionConstants.REF_PRICE_RULE,
                 entity.getId(),
                 entity.getConfigs()
         );
@@ -106,7 +106,7 @@ public class PriceRuleService {
 
         conditionUniqueValidator.validate(
                 context,
-                RuleConstants.REF_PRICE_RULE,
+                ConditionConstants.REF_PRICE_RULE,
                 entity.getId(),
                 ruleRequest.getParentId(),
                 ruleRequest.getConfigs()
@@ -119,7 +119,7 @@ public class PriceRuleService {
 
         conditionBuildService.rebuildConditions(
                 context,
-                RuleConstants.REF_PRICE_RULE,
+                ConditionConstants.REF_PRICE_RULE,
                 entity.getId(),
                 entity.getConfigs()
         );
@@ -141,7 +141,7 @@ public class PriceRuleService {
 
         Map<String, Object> configs = conditionBuildService.buildConfigsFromDb(
                 context.getCompanyId(),
-                RuleConstants.REF_PRICE_RULE,
+                ConditionConstants.REF_PRICE_RULE,
                 entity.getId()
         );
 
@@ -149,14 +149,14 @@ public class PriceRuleService {
                 priceRuleLineRepo.findByCompanyIdAndPriceRuleIdAndStatusOrderByPriorityDesc(
                                 context.getCompanyId(),
                                 entity.getId(),
-                                RuleConstants.ACTIVE
+                                ConditionConstants.ACTIVE
                         )
                         .stream()
                         .map(item -> PriceRuleLineDTO.of(
                                 item,
                                 transactionConditionService.getByRef(
                                         context,
-                                        RuleConstants.REF_PRICE_RULE_LINE,
+                                        ConditionConstants.REF_PRICE_RULE_LINE,
                                         item.getId()
                                 )
                         ))
@@ -197,21 +197,22 @@ public class PriceRuleService {
         return priceRuleEngineHandler.applyItems(context, request);
     }
 
-    private void saveItems(RequestContext context, Long priceRuleId, List<PriceRuleLineDTO> items) {
-        if (items == null || items.isEmpty()) {
+    private void saveItems(RequestContext context, Long priceRuleId, List<PriceRuleLineDTO> DTOs) {
+        if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
 
-        for (PriceRuleLineDTO dto : items) {
+        for (PriceRuleLineDTO dto : DTOs) {
             dto.setPriceRuleId(priceRuleId);
 
-            PriceRuleLine item = PriceRuleLine.ofCreate(context, dto.toEntity());
-            item = priceRuleLineRepo.save(item);
+            PriceRuleLine entity = PriceRuleLine.ofCreate(context, dto.toEntity());
+            entity = priceRuleLineRepo.save(entity);
 
             transactionConditionService.rebuild(
                     context,
-                    RuleConstants.REF_PRICE_RULE_LINE,
-                    item.getId(),
+                    ConditionConstants.REF_PRICE_RULE_LINE,
+                    entity.getId(),
+                    entity,
                     dto.getTransactionConditions()
             );
         }

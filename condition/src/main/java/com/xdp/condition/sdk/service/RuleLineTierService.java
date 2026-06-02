@@ -2,10 +2,13 @@ package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.RuleLineTierDTO;
 import com.xdp.condition.sdk.dto.import_data.base.ImportErrors;
+import com.xdp.condition.sdk.model.BaseRuleLine;
+import com.xdp.condition.sdk.model.DiscountRuleLine;
+import com.xdp.condition.sdk.model.PriceRuleLine;
 import com.xdp.condition.sdk.model.RuleLineTier;
 import com.xdp.condition.sdk.repository.RuleLineTierRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -22,10 +25,10 @@ import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RuleLineTierService {
 
-    private final RuleLineTierRepo repo;
+    RuleLineTierRepo repo;
 
     @Transactional
     public RuleLineTierDTO create(
@@ -33,9 +36,11 @@ public class RuleLineTierService {
             RuleLineTierDTO dto
     ) {
         validateRef(dto.getRefType(), dto.getRefId());
-        validateOne(dto);
 
         RuleLineTier entity = dto.toEntity();
+        normalize(entity);
+
+        validateOne(entity);
 
         entity = repo.save(RuleLineTier.ofCreate(context, entity));
 
@@ -49,11 +54,15 @@ public class RuleLineTierService {
             RuleLineTierDTO request
     ) {
         RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_found));
+                .orElseThrow(() -> new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_not_found
+                ));
 
-        validateOne(request);
+        RuleLineTier update = request.toEntity();
+        normalize(update);
+        validateOne(update);
 
-        entity.ofUpdate(context, request.toEntity());
+        entity.ofUpdate(context, update);
         entity = repo.save(entity);
 
         return RuleLineTierDTO.of(entity);
@@ -65,15 +74,22 @@ public class RuleLineTierService {
             Long id
     ) {
         RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_found));
+                .orElseThrow(() -> new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_not_found
+                ));
 
         return RuleLineTierDTO.of(entity);
     }
 
     @Transactional
-    public void delete(RequestContext context, Long id) {
+    public void delete(
+            RequestContext context,
+            Long id
+    ) {
         RuleLineTier entity = repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_found));
+                .orElseThrow(() -> new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_not_found
+                ));
 
         entity.setStatus(ConditionConstants.ENTITY_INACTIVE);
         entity.setUpdateBy(context.getRequester());
@@ -94,124 +110,60 @@ public class RuleLineTierService {
             return Optional.empty();
         }
 
-        return repo.findMatched(companyId, refType, refId, conditionType, actualValue)
+        return repo.findMatched(
+                        companyId,
+                        normalizeRefType(refType),
+                        refId,
+                        normalizeConditionType(conditionType),
+                        actualValue
+                )
                 .stream()
                 .findFirst()
                 .map(RuleLineTierDTO::of);
     }
 
-    private void validateRef(String refType, Long refId) {
-        if (ObjectUtils.isEmpty(refType)) {
-            throw new BusinessException(ConditionConstants.ValidationCode.not_blank_ref_type);
-        }
-        if (ObjectUtils.isEmpty(refId)) {
-            throw new BusinessException(ConditionConstants.ValidationCode.not_blank_ref_id);
-        }
-    }
-
-    private void validateOne(RuleLineTierDTO dto) {
-        if (dto == null) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_row);
-        }
-
-        if (ObjectUtils.isEmpty(dto.getConditionType())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type);
-        }
-
-        if (dto.getFromValue() == null) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value);
-        }
-
-        if (dto.getToValue() != null
-                && dto.getToValue().compareTo(dto.getFromValue()) < 0) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value);
-        }
-
-        if (ObjectUtils.isEmpty(dto.getActionType())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_type);
-        }
-
-        if (ObjectUtils.isEmpty(dto.getActionValue())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value);
-        }
-    }
-
-    public void validateRows(
-            List<RuleLineTierDTO> DTOs,
-            Long itemRowIndex,
-            ImportErrors errors
+    @Transactional
+    public void rebuild(
+            RequestContext context,
+            String refType,
+            Long refId,
+            BaseRuleLine line,
+            List<RuleLineTierDTO> DTOs
     ) {
+        repo.deleteByCompanyIdAndRefTypeAndRefId(
+                context.getCompanyId(),
+                normalizeRefType(refType),
+                refId
+        );
+
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
 
-        List<RuleLineTier> entities = new ArrayList<>();
+        List<RuleLineTier> entities = DTOs.stream()
+                .map(RuleLineTierDTO::toEntity)
+                .peek(e -> {
+                    e.setRefType(normalizeRefType(refType));
+                    e.setRefId(refId);
+                    normalizeByLine(e, line);
+                })
+                .toList();
 
-        for (int i = 0; i < DTOs.size(); i++) {
-            RuleLineTierDTO dto = DTOs.get(i);
-            long transactionRowIndex = buildTransactionRowIndex(itemRowIndex, i + 1);
+        validate(entities);
+        validateNoOverlap(entities);
 
-            if (dto == null) {
-                /*errors.addTransaction(
-                        transactionRowIndex,
-                        "transactionConditions",
-                        "Điều kiện bậc thang không được để trống"
-                );*/
-                continue;
-            }
-
-            if (ObjectUtils.isEmpty(dto.getConditionType())) {
-                errors.addTransaction(
-                        transactionRowIndex,
-                        "conditionType",
-                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type
-                );
-            }
-
-            if (dto.getFromValue() == null) {
-                errors.addTransaction(
-                        transactionRowIndex,
-                        "fromValue",
-                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value
-                );
-            }
-
-            if (dto.getToValue() != null
-                    && dto.getFromValue() != null
-                    && dto.getToValue().compareTo(dto.getFromValue()) < 0) {
-                errors.addTransaction(
-                        transactionRowIndex,
-                        "toValue",
-                        ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value
-                );
-            }
-
-            if (dto.getActionValue() == null) {
-                errors.addTransaction(
-                        transactionRowIndex,
-                        "actionValue",
-                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value
-                );
-            }
-
-            if (ObjectUtils.isEmpty(dto.getActionType())) {
-                errors.addTransaction(
-                        transactionRowIndex,
-                        "actionType",
-                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_type
-                );
-            }
-
-            entities.add(dto.toEntity());
-        }
-
-        validateNoOverlap(itemRowIndex, entities, errors);
+        repo.saveAll(
+                entities.stream()
+                        .map(e -> RuleLineTier.ofCreate(context, e))
+                        .toList()
+        );
     }
 
     public List<RuleLineTier> buildEntitiesNoValidate(
             RequestContext context,
             String refType,
             Long refId,
+            BaseRuleLine line,
             List<RuleLineTierDTO> DTOs
     ) {
         if (ObjectUtils.isEmpty(DTOs)) {
@@ -221,8 +173,9 @@ public class RuleLineTierService {
         return DTOs.stream()
                 .map(RuleLineTierDTO::toEntity)
                 .peek(e -> {
-                    e.setRefType(refType);
+                    e.setRefType(normalizeRefType(refType));
                     e.setRefId(refId);
+                    normalizeByLine(e, line);
                 })
                 .map(e -> RuleLineTier.ofCreate(context, e))
                 .toList();
@@ -232,78 +185,14 @@ public class RuleLineTierService {
     public List<RuleLineTier> saveAllBuilt(
             List<RuleLineTier> entities
     ) {
-        if (entities == null || entities.isEmpty()) {
+        if (ObjectUtils.isEmpty(entities)) {
             return List.of();
         }
 
-        return repo.saveAll(entities);
-    }
-
-    private void validateNoOverlap(
-            Long itemRowIndex,
-            List<RuleLineTier> conditions,
-            ImportErrors errors
-    ) {
-        Map<String, List<RuleLineTier>> byType =
-                conditions.stream()
-                        .filter(e -> ObjectUtils.isNotEmpty(e.getConditionType()))
-                        .filter(e -> e.getFromValue() != null)
-                        .collect(Collectors.groupingBy(RuleLineTier::getConditionType));
-
-        for (Map.Entry<String, List<RuleLineTier>> entry : byType.entrySet()) {
-            List<RuleLineTier> sorted = entry.getValue().stream()
-                    .sorted(Comparator.comparing(RuleLineTier::getFromValue))
-                    .toList();
-
-            for (int i = 1; i < sorted.size(); i++) {
-                RuleLineTier previous = sorted.get(i - 1);
-                RuleLineTier current = sorted.get(i);
-
-                if (previous.getToValue() == null
-                        || current.getFromValue().compareTo(previous.getToValue()) <= 0) {
-                    errors.addTransaction(
-                            itemRowIndex,
-                            "transactionConditions",
-                            "Khoảng điều kiện bậc thang bị giao nhau: " + entry.getKey()
-                    );
-                    break;
-                }
-            }
-        }
-    }
-
-    private long buildTransactionRowIndex(Long itemRowIndex, int transactionIndex) {
-        return itemRowIndex * 1000 + transactionIndex;
-    }
-
-    @Transactional
-    public void rebuild(
-            RequestContext context,
-            String refType,
-            Long refId,
-            List<RuleLineTierDTO> DTOs
-    ) {
-        repo.deleteByCompanyIdAndRefTypeAndRefId(context.getCompanyId(), refType, refId);
-
-        if (ObjectUtils.isEmpty(DTOs)) {
-            return;
-        }
-
-        List<RuleLineTier> entities = DTOs.stream()
-                .map(RuleLineTierDTO::toEntity)
-                .peek(e -> {
-                    e.setRefType(refType);
-                    e.setRefId(refId);
-                })
-                .toList();
-
         validate(entities);
+        validateNoOverlap(entities);
 
-        repo.saveAll(
-                entities.stream()
-                        .map(e -> RuleLineTier.ofCreate(context, e))
-                        .toList()
-        );
+        return repo.saveAll(entities);
     }
 
     @Transactional(readOnly = true)
@@ -313,7 +202,10 @@ public class RuleLineTierService {
             Long refId
     ) {
         return repo.findByCompanyIdAndRefTypeAndRefIdAndStatusOrderByPriorityDescFromValueDesc(
-                        context.getCompanyId(), refType, refId, RuleConstants.ACTIVE
+                        context.getCompanyId(),
+                        normalizeRefType(refType),
+                        refId,
+                        ConditionConstants.ACTIVE
                 )
                 .stream()
                 .map(RuleLineTierDTO::of)
@@ -330,14 +222,14 @@ public class RuleLineTierService {
             return Map.of();
         }
 
-        try (Stream<RuleLineTier> stream = repo
-                .findByCompanyIdAndRefTypeAndRefIdInAndStatusOrderByRefIdAscPriorityDescFromValueDesc(
-                        context.getCompanyId(),
-                        refType,
-                        refIds,
-                        RuleConstants.ACTIVE
-                )
-        ) {
+        try (Stream<RuleLineTier> stream =
+                     repo.findByCompanyIdAndRefTypeAndRefIdInAndStatusOrderByRefIdAscPriorityDescFromValueDesc(
+                             context.getCompanyId(),
+                             normalizeRefType(refType),
+                             refIds,
+                             ConditionConstants.ACTIVE
+                     )) {
+
             return stream
                     .map(RuleLineTierDTO::of)
                     .collect(Collectors.groupingBy(
@@ -348,35 +240,192 @@ public class RuleLineTierService {
         }
     }
 
+    public void validateRows(
+            List<RuleLineTierDTO> dtos,
+            Long lineRowIndex,
+            ImportErrors errors
+    ) {
+        if (ObjectUtils.isEmpty(dtos)) {
+            return;
+        }
+
+        List<RuleLineTier> entities = new ArrayList<>();
+
+        for (int i = 0; i < dtos.size(); i++) {
+            RuleLineTierDTO dto = dtos.get(i);
+            long rowIndex = buildTransactionRowIndex(lineRowIndex, i + 1);
+
+            if (dto == null) {
+                continue;
+            }
+
+            RuleLineTier entity = dto.toEntity();
+            normalize(entity);
+            entities.add(entity);
+
+            validateRow(entity, rowIndex, errors);
+        }
+
+        validateNoOverlap(lineRowIndex, entities, errors);
+    }
+
+    private void validateRow(
+            RuleLineTier entity,
+            Long rowIndex,
+            ImportErrors errors
+    ) {
+        if (ObjectUtils.isEmpty(entity.getConditionType())) {
+            errors.addTransaction(
+                    rowIndex,
+                    "conditionType",
+                    ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type
+            );
+        }
+
+        if (entity.getFromValue() == null) {
+            errors.addTransaction(
+                    rowIndex,
+                    "fromValue",
+                    ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value
+            );
+        }
+
+        if (entity.getToValue() != null
+                && entity.getFromValue() != null
+                && entity.getToValue().compareTo(entity.getFromValue()) < 0) {
+            errors.addTransaction(
+                    rowIndex,
+                    "toValue",
+                    ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value
+            );
+        }
+
+        if (ObjectUtils.isEmpty(entity.getActionType())) {
+            errors.addTransaction(
+                    rowIndex,
+                    "actionType",
+                    ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_type
+            );
+        }
+
+        if (entity.getActionValue() == null) {
+            errors.addTransaction(
+                    rowIndex,
+                    "actionValue",
+                    ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value
+            );
+        }
+
+        if (entity.getActionValue() != null
+                && entity.getActionValue().compareTo(BigDecimal.ZERO) < 0) {
+            errors.addTransaction(
+                    rowIndex,
+                    "actionValue",
+                    ConditionConstants.ValidationCode.rule_line_tier_invalid_action_value_gte_zero
+            );
+        }
+
+        if (ConditionConstants.PERCENT.equals(entity.getActionType())
+                && entity.getActionValue() != null
+                && entity.getActionValue().compareTo(BigDecimal.valueOf(100)) > 0) {
+            errors.addTransaction(
+                    rowIndex,
+                    "actionValue",
+                    ConditionConstants.ValidationCode.rule_line_tier_invalid_action_value_percent_must_lte_100
+            );
+        }
+    }
+
+    private void validateRef(
+            String refType,
+            Long refId
+    ) {
+        if (ObjectUtils.isEmpty(refType)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_blank_ref_type);
+        }
+
+        if (ObjectUtils.isEmpty(refId)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_blank_ref_id);
+        }
+    }
+
+    private void validateOne(RuleLineTier entity) {
+        validate(List.of(entity));
+    }
+
     private void validate(List<RuleLineTier> entities) {
+        if (ObjectUtils.isEmpty(entities)) {
+            return;
+        }
+
         for (RuleLineTier item : entities) {
             if (ObjectUtils.isEmpty(item.getConditionType())) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type);
+                throw new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_condition_type
+                );
+            }
+
+            if (!List.of(ConditionConstants.QUANTITY, ConditionConstants.AMOUNT)
+                    .contains(item.getConditionType())) {
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_condition_type);
             }
 
             if (item.getFromValue() == null) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value);
+                throw new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_from_value
+                );
             }
 
-            if (item.getToValue() != null && item.getToValue().compareTo(item.getFromValue()) < 0) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value);
+            if (item.getToValue() != null
+                    && item.getToValue().compareTo(item.getFromValue()) < 0) {
+                throw new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_equals_to_value_greater_from_value
+                );
+            }
+
+            if (ObjectUtils.isEmpty(item.getActionType())) {
+                throw new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_type
+                );
+            }
+
+            if (!List.of(
+                    ConditionConstants.PERCENT,
+                    ConditionConstants.AMOUNT,
+                    ConditionConstants.FIX_PRICE,
+                    ConditionConstants.FIX_PRICE_VALUE,
+                    ConditionConstants.PRICE_LIST
+            ).contains(item.getActionType())) {
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_action_type);
             }
 
             if (item.getActionValue() == null) {
-                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value);
+                throw new BusinessException(
+                        ConditionConstants.ValidationCode.rule_line_tier_not_blank_action_value
+                );
+            }
+
+            if (item.getActionValue().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_action_value_gte_zero);
+            }
+
+            if (ConditionConstants.PERCENT.equals(item.getActionType())
+                    && item.getActionValue().compareTo(BigDecimal.valueOf(100)) > 0) {
+                throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_action_value_percent_must_lte_100);
             }
         }
-
-        validateNoOverlap(entities);
     }
 
     private void validateNoOverlap(List<RuleLineTier> entities) {
         Map<String, List<RuleLineTier>> byType =
                 entities.stream()
+                        .filter(e -> ObjectUtils.isNotEmpty(e.getConditionType()))
+                        .filter(e -> e.getFromValue() != null)
                         .collect(Collectors.groupingBy(RuleLineTier::getConditionType));
 
-        for (List<RuleLineTier> group : byType.values()) {
-            List<RuleLineTier> sorted = group.stream()
+        for (Map.Entry<String, List<RuleLineTier>> entry : byType.entrySet()) {
+            List<RuleLineTier> sorted = entry.getValue()
+                    .stream()
                     .sorted(Comparator.comparing(RuleLineTier::getFromValue))
                     .toList();
 
@@ -384,15 +433,117 @@ public class RuleLineTierService {
                 RuleLineTier previous = sorted.get(i - 1);
                 RuleLineTier current = sorted.get(i);
 
-                if (previous.getToValue() == null) {
-                    throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_range_value_overlap);
-                }
-
-                if (current.getFromValue().compareTo(previous.getToValue()) <= 0) {
-                    throw new BusinessException(ConditionConstants.ValidationCode.rule_line_tier_invalid_range_value_overlap);
+                if (previous.getToValue() == null
+                        || current.getFromValue().compareTo(previous.getToValue()) <= 0) {
+                    throw new BusinessException(
+                            ConditionConstants.ValidationCode.rule_line_tier_invalid_range_value_overlap
+                    );
                 }
             }
         }
+    }
+
+    private void validateNoOverlap(
+            Long lineRowIndex,
+            List<RuleLineTier> entities,
+            ImportErrors errors
+    ) {
+        Map<String, List<RuleLineTier>> byType =
+                entities.stream()
+                        .filter(e -> ObjectUtils.isNotEmpty(e.getConditionType()))
+                        .filter(e -> e.getFromValue() != null)
+                        .collect(Collectors.groupingBy(RuleLineTier::getConditionType));
+
+        for (Map.Entry<String, List<RuleLineTier>> entry : byType.entrySet()) {
+            List<RuleLineTier> sorted = entry.getValue()
+                    .stream()
+                    .sorted(Comparator.comparing(RuleLineTier::getFromValue))
+                    .toList();
+
+            for (int i = 1; i < sorted.size(); i++) {
+                RuleLineTier previous = sorted.get(i - 1);
+                RuleLineTier current = sorted.get(i);
+
+                if (previous.getToValue() == null
+                        || current.getFromValue().compareTo(previous.getToValue()) <= 0) {
+                    errors.addTransaction(
+                            lineRowIndex,
+                            "transactionConditions",
+                            "Khoảng điều kiện bậc thang bị giao nhau: " + entry.getKey()
+                    );
+                    break;
+                }
+            }
+        }
+    }
+
+    private void normalizeByLine(
+            RuleLineTier tier,
+            BaseRuleLine line
+    ) {
+        normalize(tier);
+
+        String lineConditionType = normalizeConditionType(line.getTransactionConditionType());
+
+        if (ObjectUtils.isEmpty(tier.getConditionType())) {
+            tier.setConditionType(lineConditionType);
+        }
+
+        if (!lineConditionType.equals(tier.getConditionType())) {
+            throw new BusinessException(
+                    ConditionConstants.ValidationCode.rule_line_tier_invalid_must_match_line_transaction_condition_type
+            );
+        }
+
+        if (ObjectUtils.isEmpty(tier.getActionType())) {
+            if (line instanceof PriceRuleLine priceLine) {
+                tier.setActionType(normalizeActionType(priceLine.getPriceType()));
+            } else if (line instanceof DiscountRuleLine discountLine) {
+                tier.setActionType(normalizeActionType(discountLine.getDiscountType()));
+            }
+        }
+
+        tier.setPriority(tier.getPriority() == null ? 0 : tier.getPriority());
+    }
+
+    private void normalize(RuleLineTier tier) {
+        if (tier == null) {
+            return;
+        }
+
+        tier.setRefType(normalizeRefType(tier.getRefType()));
+        tier.setConditionType(normalizeConditionType(tier.getConditionType()));
+        tier.setActionType(normalizeActionType(tier.getActionType()));
+        tier.setPriority(tier.getPriority() == null ? 0 : tier.getPriority());
+
+        if (tier.getConfigs() == null) {
+            tier.setConfigs(new HashMap<>());
+        }
+    }
+
+    private String normalizeRefType(String value) {
+        return ObjectUtils.isEmpty(value)
+                ? null
+                : value.trim().toUpperCase();
+    }
+
+    private String normalizeActionType(String value) {
+        return ObjectUtils.isEmpty(value)
+                ? null
+                : value.trim().toUpperCase();
+    }
+
+    private String normalizeConditionType(String value) {
+        return ObjectUtils.isEmpty(value)
+                ? ConditionConstants.QUANTITY
+                : value.trim().toLowerCase();
+    }
+
+    private long buildTransactionRowIndex(
+            Long lineRowIndex,
+            int transactionIndex
+    ) {
+        return lineRowIndex * 1000 + transactionIndex;
     }
 
 }

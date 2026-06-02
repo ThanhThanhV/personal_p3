@@ -4,7 +4,7 @@ import com.xdp.condition.sdk.repository.BusinessRuleConditionRepo;
 import com.xdp.condition.sdk.repository.DiscountRuleRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
 import com.xdp.condition.sdk.utils.MapConditionUtils;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -94,11 +94,11 @@ public class RuleConditionUniqueValidator {
             String refType,
             Long id
     ) {
-        if (RuleConstants.REF_PRICE_RULE.equals(refType)) {
+        if (ConditionConstants.REF_PRICE_RULE.equals(refType)) {
             return priceRuleRepo.findFamilyIds(cid, id);
         }
 
-        if (RuleConstants.REF_DISCOUNT_RULE.equals(refType)) {
+        if (ConditionConstants.REF_DISCOUNT_RULE.equals(refType)) {
             return discountRuleRepo.findFamilyIds(cid, id);
         }
 

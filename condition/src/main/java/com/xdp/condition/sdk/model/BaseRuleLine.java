@@ -1,7 +1,7 @@
 package com.xdp.condition.sdk.model;
 
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleConstants;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -119,7 +119,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
 
     private String resolveTransactionConditionType() {
         if (ObjectUtils.isNotEmpty(this.configs)) {
-            Object type = this.configs.get(RuleConstants.TRANSACTION_CONDITION_TYPE);
+            Object type = this.configs.get(ConditionConstants.TRANSACTION_CONDITION_TYPE);
             if (type != null && !type.toString().isBlank()) {
                 return lower(type.toString());
             }
@@ -129,12 +129,12 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
             return lower(this.transactionConditionType);
         }
 
-        return RuleConstants.QUANTITY;
+        return ConditionConstants.QUANTITY;
     }
 
     private void validateTransactionConditionType() {
-        if (!RuleConstants.QUANTITY.equals(this.transactionConditionType)
-                && !RuleConstants.AMOUNT.equals(this.transactionConditionType)) {
+        if (!ConditionConstants.QUANTITY.equals(this.transactionConditionType)
+                && !ConditionConstants.AMOUNT.equals(this.transactionConditionType)) {
             throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_invalid_transaction_condition_type);
         }
     }
@@ -144,7 +144,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
             throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_not_blank_apply_type);
         }
 
-        if (RuleConstants.APPLY_TYPE_ITEM.equals(this.applyType)) {
+        if (ConditionConstants.APPLY_TYPE_ITEM.equals(this.applyType)) {
             boolean hasItem = this.itemId != null
                     || ObjectUtils.isNotEmpty(this.itemCode);
 
@@ -153,7 +153,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
             }
         }
 
-        if (RuleConstants.APPLY_TYPE_ITEM_GROUP.equals(this.applyType)
+        if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(this.applyType)
                 && ObjectUtils.isEmpty(this.itemGroupCode)) {
             throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_not_blank_item_group);
         }
