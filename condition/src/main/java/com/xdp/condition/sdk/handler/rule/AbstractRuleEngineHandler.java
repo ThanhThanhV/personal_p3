@@ -122,6 +122,7 @@ public abstract class AbstractRuleEngineHandler<
                 date
         );
 
+        // Lay duoc Rule da duoc match sau khi xu ly tim kiem cac dieu kien
         List<H> matchedRules = rules.stream()
                 .filter(rule -> matchService.matches(
                         context.getCompanyId(),
