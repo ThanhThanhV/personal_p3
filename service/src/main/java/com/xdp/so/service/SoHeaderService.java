@@ -25,7 +25,6 @@ import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoHeader;
-import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
@@ -502,45 +501,45 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
         }
 
-        // Kiem tra cau hinh quy trinh
-        String entityName = StringUtils.toEntityName(SoHeader.class);
-        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
-
-        log.info("---> SoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
-                workflowConfig.getWorkflowCode(), entityName);
-
-        boolean hasErrorWarehouse = true;
-        boolean hasErrorWorkflow = true;
-
+        // 1. Start workflow
         try {
-            // Xu ly ton kho
-            processSoTransactionWithWarehouse(context, entity, soTransactionDTOs, false);
-            hasErrorWarehouse = false;
-
             // Gui Workflow (Co the fail)
+            String entityName = StringUtils.toEntityName(SoHeader.class);
             Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
-            workflowService.startRequest(context, entity.getId(), entityName, entity.getType(), entity.getName(), variables);
-            hasErrorWorkflow = false;
+            workflowService.startRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.SO.name(),
+                    entity.getName(),
+                    variables
+            );
+        } catch (Exception ex) {
+            log.error("---> Start workflow FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
 
-            // Update status
+        // 2. Process warehouse
+        boolean warehouseProcessed = false;
+        try {
+            processSoTransactionWithWarehouse(context, entity, soTransactionDTOs, false);
+            warehouseProcessed = true;
+
             entity.setStatus(ApplicationConstants.STATUS_PENDING);
             soHeaderRepo.save(entity);
 
         } catch (Exception ex) {
-            log.error("---> SoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        } finally {
-            if (hasErrorWarehouse) {
-                // Rollback ItemWarehouse
+            log.error("---> Process warehouse/status FAILED: {}", ex.getMessage(), ex);
+
+            if (warehouseProcessed) {
                 try {
                     processSoTransactionWithWarehouse(context, entity, soTransactionDTOs, true);
-                } catch (Exception exWare) {
-                    log.error("---> Rollback Item Warehouse ---> FAILED: {}", exWare.getMessage(), exWare);
+                } catch (Exception rollbackEx) {
+                    log.error("---> Rollback warehouse FAILED: {}", rollbackEx.getMessage(), rollbackEx);
                 }
             }
-            if (hasErrorWorkflow) {
-                log.error("---> Error Start Request --->");
-            }
+
+            throw new BusinessException(ex.getMessage());
         }
 
         return entity;
