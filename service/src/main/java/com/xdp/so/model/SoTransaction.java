@@ -82,8 +82,14 @@ public class SoTransaction extends PersistableEntity<Long> {
     // Don gia
     BigDecimal unitCost;
 
+    // ID quy tac gia
+    Long priceRuleId;
+
     // Gia ban
     BigDecimal sellingPrice;
+
+    // ID quy tac chiet khau
+    Long discountRuleId;
 
     // Chiet khau %
     BigDecimal discount;
@@ -121,7 +127,9 @@ public class SoTransaction extends PersistableEntity<Long> {
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
+                .priceRuleId(dto.getPriceRuleId())
                 .sellingPrice(dto.getSellingPrice())
+                .discountRuleId(dto.getDiscountRuleId())
                 .discount(dto.getDiscount())
                 .discountedPrice(dto.getDiscountedPrice())
                 .totalAmount(dto.getTotalAmount())
@@ -148,11 +156,12 @@ public class SoTransaction extends PersistableEntity<Long> {
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
+        this.setPriceRuleId(dto.getPriceRuleId());
         this.setSellingPrice(dto.getSellingPrice());
+        this.setDiscountRuleId(dto.getDiscountRuleId());
         this.setDiscount(dto.getDiscount());
         this.setDiscountedPrice(dto.getDiscountedPrice());
         this.setTotalAmount(dto.getTotalAmount());
-        this.setDiscount(dto.getDiscount());
         this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
         this.setData(dto.getData());
