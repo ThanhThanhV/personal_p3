@@ -25,7 +25,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -263,20 +262,6 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         try {
             soHeaderService.finishRequest(RequestContext.of(cid, uid), status, request);
             return ResponseUtils.handlerSuccess();
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @GetMapping("/process-instance/{id}")
-    @ActionMapping(action = Permission.VIEW)
-    ResponseEntity<?> getByProcessInstanceId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(soHeaderService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

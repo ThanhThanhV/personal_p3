@@ -26,8 +26,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -50,18 +49,15 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (
                     (:statusWork = 0 AND soh.createBy = :uid)
                     OR (
-                        :statusWork IN (1, 2)
-                        AND EXISTS (
+                        EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND (
-                                    (:statusWork = 1 AND wt.status = 0)
-                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
-                                )
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = soh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND wt.status IN :statusTask
                         )
                     )
                  )
@@ -90,8 +86,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -135,14 +130,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     OR (soh.requester = :uid)
                     OR (soh.createBy = :uid)
                     OR (EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                            )
-                    )
+                         SELECT 1
+                         FROM WorkflowTask wt
+                         INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                         WHERE wt.rootId = soh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
+                    ))
                  )
             ORDER BY soh.createDate DESC
             """)
@@ -192,8 +187,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.requester,
                         soh.order_status,
                         soh.responsible_id,
-                        soh.process_instance_id,
-                        soh.state,
                         soh.company_id,
                         soh.create_date,
                         soh.create_by,
@@ -273,8 +266,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -294,23 +286,15 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
-                 AND (
-                    (:statusWork = 0 AND soh.createBy = :uid)
-                    OR (
-                        :statusWork IN (1, 2)
-                        AND EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND (
-                                    (:statusWork = 1 AND wt.status = 0)
-                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
-                                )
-                        )
-                    )
+                 AND EXISTS (
+                     SELECT 1
+                     FROM WorkflowTask wt
+                     INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                     WHERE wt.rootId = soh.id
+                        AND wi.involveType = 'user'
+                        AND wi.role = 'responsible'
+                        AND wi.involveId = :uid
+                        AND wt.status IN :statusTask
                  )
             ORDER BY soh.createDate DESC
             """)
@@ -336,8 +320,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -381,14 +364,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     OR (soh.requester = :uid)
                     OR (soh.createBy = :uid)
                     OR (EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = soh.processInstanceId
-                                AND wt.responsibleId = :uid
-                            )
-                    )
+                         SELECT 1
+                         FROM WorkflowTask wt
+                         INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                         WHERE wt.rootId = soh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
+                    ))
                  )
             ORDER BY soh.createDate DESC
             """)
@@ -415,40 +398,40 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             CASE
                                 WHEN EXISTS (
                                     SELECT 1
-                                    FROM {h-schema}workflow_activity wa
-                                    JOIN {h-schema}workflow_task wt
-                                      ON wt.workflow_activity_id = wa.id
-                                    WHERE wa.company_id = :cid
-                                      AND wa.workflow_process_instance_id = soh.process_instance_id
-                                      AND wt.responsible_id = :uid
-                                      AND wt.status = 0
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = soh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND wt.status = 0
                                 )
                                 THEN 1 ELSE 0
                             END
                         ) AS countPending,
-
+                    
                         SUM(
                             CASE
                                 WHEN EXISTS (
                                     SELECT 1
-                                    FROM {h-schema}workflow_activity wa
-                                    JOIN {h-schema}workflow_task wt
-                                      ON wt.workflow_activity_id = wa.id
-                                    WHERE wa.company_id = :cid
-                                      AND wa.workflow_process_instance_id = soh.process_instance_id
-                                      AND wt.responsible_id = :uid
-                                      AND wt.status IN (1, 3)
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = soh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND wt.status IN (1, 3)
                                 )
                                 THEN 1 ELSE 0
                             END
                         ) AS countApproved,
-
+                    
                         SUM(
                             CASE
                                 WHEN soh.create_by = :uid THEN 1 ELSE 0
                             END
                         ) AS countRequest
-
+                    
                     FROM {h-schema}so_header soh
                     WHERE soh.company_id = :cid
                     AND (
@@ -474,14 +457,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                        )
                        OR (soh.requester = :uid)
                        OR (soh.create_by = :uid)
-                       OR (EXISTS (
-                               SELECT 1
-                               FROM {h-schema}workflow_activity wa
-                               JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
-                               WHERE wa.company_id = :cid
-                                   AND wa.workflow_process_instance_id = soh.process_instance_id
-                                   AND wt.responsible_id = :uid
-                               )
+                       OR EXISTS (
+                            SELECT 1
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            WHERE wt.root_id = soh.id
+                                AND wi.involve_type = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involve_id = :uid
                        )
                     )
                     """,
@@ -504,8 +487,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -530,8 +512,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -550,8 +531,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -567,8 +547,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -584,8 +563,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -604,8 +582,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus,
-                soh.responsibleId, soh.processInstanceId, soh.state,
+                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -635,16 +612,5 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("ids") Set<Long> ids,
             @Param("status") Integer status
     );
-
-    @Query("""
-            SELECT soh
-            FROM SoHeader soh
-            WHERE soh.companyId = :cid
-              AND (soh.processInstanceId = :processInstanceId
-                   OR (:processInstanceId = 0L AND soh.id = :id))
-              AND (soh.id = :id
-                   OR (:id = 0 AND soh.processInstanceId = :processInstanceId))
-            """)
-    Optional<SoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
 }

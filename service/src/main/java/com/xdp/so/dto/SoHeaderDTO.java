@@ -123,9 +123,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    Long processInstanceId;
+    // Long processInstanceId;
 
-    String state;
+    // String state;
 
     Map<String, Object> data;
 
@@ -161,8 +161,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
                        String contractNo, String debtLimit, String applicablePrice, String currency,
                        String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate, Instant paymentDeadline,
                        Instant shippingDate, Instant invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
-                       BigDecimal totalAmount, String requester, String orderStatus,
-                       String responsibleId, Long processInstanceId, String state,
+                       BigDecimal totalAmount, String requester, String orderStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status, Map<String, Object> data, Map<String, Object> configs) {
         this.id = id;
@@ -192,8 +191,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.requester = requester;
         this.orderStatus = orderStatus;
         this.responsibleId = responsibleId;
-        this.processInstanceId = processInstanceId;
-        this.state = state;
+        // this.processInstanceId = processInstanceId;
+        // this.state = state;
         this.data = data;
         this.configs = configs;
 
@@ -241,8 +240,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
-        this.setProcessInstanceId(dto.getProcessInstanceId());
-        this.setState(dto.getState());
+        // this.setProcessInstanceId(dto.getProcessInstanceId());
+        // this.setState(dto.getState());
         this.setData(dto.getData());
 
         // Cap nhap Data

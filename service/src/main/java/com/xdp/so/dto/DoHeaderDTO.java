@@ -111,9 +111,9 @@ public class DoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    Long processInstanceId;
+    // Long processInstanceId;
 
-    String state;
+    // String state;
 
     @Builder.Default
     boolean syncAuto = false;
@@ -155,8 +155,8 @@ public class DoHeaderDTO extends XDPBaseDTO {
                 .requester(v.getRequester())
                 .deliveryStatus(v.getDeliveryStatus())
                 .responsibleId(v.getResponsibleId())
-                .processInstanceId(v.getProcessInstanceId())
-                .state(v.getState())
+                //.processInstanceId(v.getProcessInstanceId())
+                //.state(v.getState())
                 .companyId(v.getCompanyId())
                 .createDate(v.getCreateDate())
                 .createBy(v.getCreateBy())
@@ -171,8 +171,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
                        Long saleGroupId, Long saleOrgId, String salesStyle, String transCode, String transType,
                        Instant transDate, String transaction, String period, String customerCode, String contractNo,
                        String documentNo, Instant documentDate, String currency, String exchangeType, Instant exchangeRateEffectDate,
-                       Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus,
-                       String responsibleId, Long processInstanceId, String state,
+                       Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status) {
         this.id = id;
@@ -201,8 +200,8 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.requester = requester;
         this.deliveryStatus = deliveryStatus;
         this.responsibleId = responsibleId;
-        this.processInstanceId = processInstanceId;
-        this.state = state;
+        //this.processInstanceId = processInstanceId;
+        //this.state = state;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
