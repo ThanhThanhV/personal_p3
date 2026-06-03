@@ -134,7 +134,7 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doHeaderService.findById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(doHeaderService.getById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

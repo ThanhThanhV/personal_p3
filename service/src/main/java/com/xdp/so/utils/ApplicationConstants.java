@@ -21,6 +21,18 @@ public class ApplicationConstants extends Constants {
     public static final Integer ENTITY_ACTIVE = 1;
     public static final Integer ENTITY_INACTIVE = 0;
 
+    @Getter
+    public enum Application {
+        MD_SERVICE("md-service"),
+        SCM_SO_SERVICE("scm-so-service");
+
+        private final String value;
+
+        Application(String value) {
+            this.value = value;
+        }
+    }
+
     public enum PriceConditionMappingType {
         condition, itemPrice, loyaltyGroup
     }

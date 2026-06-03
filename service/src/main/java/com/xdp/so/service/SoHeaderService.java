@@ -150,8 +150,17 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     @Override
     @Transactional(readOnly = true)
     public SoHeaderDTO getById(RequestContext context, Long id) {
-        return soHeaderRepo.getById(context.getCompanyId(), id)
+        SoHeaderDTO dto = soHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, id));
+
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.so_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.SO.name());
+        workflowConfig.put("refId", dto.getId());
+        dto.setWorkflowConfig(workflowConfig);
+
+        return dto;
     }
 
     @Override
