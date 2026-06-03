@@ -65,8 +65,14 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Đơn giá", example = "150000")
     BigDecimal unitCost;
 
+    @Schema(description = "ID quy tắc giá", example = "21031997")
+    Long priceRuleId;
+
     @Schema(description = "Giá bán", example = "180000")
     BigDecimal sellingPrice;
+
+    @Schema(description = "ID quy tắc chiết khấu", example = "21031997")
+    Long discountRuleId;
 
     @Schema(description = "Chiết khấu (%)", example = "10")
     BigDecimal discount;
@@ -128,7 +134,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .unit(p.getUnit())
                 .quantity(p.getQuantity())
                 .unitCost(p.getUnitCost())
+                .priceRuleId(p.getPriceRuleId())
                 .sellingPrice(p.getSellingPrice())
+                .discountRuleId(p.getDiscountRuleId())
                 .discount(p.getDiscount())
                 .discountedPrice(p.getDiscountedPrice())
                 .totalAmountDiscount(p.getTotalAmountDiscount())
@@ -170,7 +178,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long itemId, String itemCode, String itemName,
                             Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost,
-                            BigDecimal sellingPrice, BigDecimal discount, BigDecimal discountedPrice,
+                            Long priceRuleId, BigDecimal sellingPrice, Long discountRuleId, BigDecimal discount, BigDecimal discountedPrice,
                             BigDecimal totalAmount, BigDecimal totalAmountDiscount, String description, Map<String, Object> data,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -186,7 +194,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
+        this.priceRuleId = priceRuleId;
         this.sellingPrice = sellingPrice;
+        this.discountRuleId = discountRuleId;
         this.discount = discount;
         this.discountedPrice = discountedPrice;
         this.totalAmount = totalAmount;
@@ -215,7 +225,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
+                .priceRuleId(dto.getPriceRuleId())
                 .sellingPrice(dto.getSellingPrice())
+                .discountRuleId(dto.getDiscountRuleId())
                 .discount(dto.getDiscount())
                 .discountedPrice(dto.getDiscountedPrice())
                 .totalAmount(dto.getTotalAmount())
@@ -243,7 +255,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
+        this.setPriceRuleId(dto.getPriceRuleId());
         this.setSellingPrice(dto.getSellingPrice());
+        this.setDiscountRuleId(dto.getDiscountRuleId());
         this.setDiscount(dto.getDiscount());
         this.setDiscountedPrice(dto.getDiscountedPrice());
         this.setTotalAmount(dto.getTotalAmount());

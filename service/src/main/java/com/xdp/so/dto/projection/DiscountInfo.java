@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 
 public interface DiscountInfo {
 
+    Long getDiscountRuleId();
+
     BigDecimal getDiscount();
 
     BigDecimal getDiscountedPrice();
