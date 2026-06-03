@@ -18,7 +18,6 @@ buildscript {
     dependencies {
         classpath "org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}"
         classpath "io.spring.gradle:dependency-management-plugin:${springDependenciesManagementVersion}"
-        classpath "gradle.plugin.com.avast.gradle:gradle-docker-compose-plugin:${dockerComposePluginVersion}"
     }
 
 }
@@ -68,7 +67,6 @@ subprojects {
     dependencyManagement {
         imports { mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}" }
         imports { mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}" }
-        imports { mavenBom "org.keycloak.bom:keycloak-adapter-bom:${keycloakVersion}" }
         imports { mavenBom "com.xdp:core-bom:${coreVersion}" }
 
         dependencies {
@@ -98,10 +96,6 @@ subprojects {
         compileOnly {
             extendsFrom annotationProcessor
         }
-        // compile.exclude module: 'spring-boot-starter-tomcat'
-        // compile.exclude group: 'org.apache.tomcat'
-        // compile.exclude(group: 'org.springframework.boot',module: 'spring-boot-starter-logging')
-        // runtime.exclude(group: 'org.springframework.boot',module: 'spring-boot-starter-logging')
     }
 
     repositories {
