@@ -80,7 +80,6 @@ public class ApplicationConstants extends Constants {
         CREATE, MERGE, SPLIT, TRANSFER, CLOSE, ADJUSTMENT
     }
 
-
     /**
      * common - quy tắc sinh mã chung
      * per_object - quy tắc cho từng đối tượng
@@ -362,6 +361,10 @@ public class ApplicationConstants extends Constants {
         public Long v() {
             return this.value;
         }
+    }
+
+    public enum WorkflowRootType {
+        SO, DO
     }
 
     @Getter

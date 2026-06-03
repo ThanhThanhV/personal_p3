@@ -607,67 +607,103 @@ public class DoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
         }
 
-        // Kiem tra cau hinh quy trinh
-        String entityName = StringUtils.toEntityName(DoHeader.class);
-        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
-
-        log.info("---> DoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
-                workflowConfig.getWorkflowCode(), entityName);
-
-        boolean hasErrorRefUsage = true;
-        boolean hasErrorWarehouse = true;
-        boolean hasErrorWorkflow = true;
-
+        // 1. Start Workflow
         try {
-            // SAVE RefUsage (commit ngay ---> Vi dung connection jdbc)
-            handleRefUsage(
-                    context, entity.getTransType(), entity.getCode(), entity.getId(),
-                    BaseRefUsageService.ActionType.SAVE, false
-            );
-            hasErrorRefUsage = false;
-
-            // Xu ly ton kho
-            processDoTransactionWithWarehouse(context, entity, transactionDTOs, false);
-            hasErrorWarehouse = false;
-
             // Gui Workflow (Co the fail)
-            Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
-            workflowService.startRequest(context, entity.getId(), entityName, entity.getType(), entity.getName(), variables);
-            hasErrorWorkflow = false;
+            String entityName = StringUtils.toEntityName(SoHeader.class);
+            Map<String, Object> variables = MapUtils.processMapperData(
+                    JsonObject.mapFrom(entity).getMap()
+            );
 
-            // Update status
-            entity.setStatus(ApplicationConstants.STATUS_PENDING);
-            doHeaderRepo.save(entity);
-
+            workflowService.startRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.DO.name(),
+                    entity.getName(),
+                    variables
+            );
         } catch (Exception ex) {
-            log.error("---> DoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
+            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
-        } finally {
-            if (hasErrorRefUsage) {
-                // Rollback RefUsage
-                try {
-                    handleRefUsage(
-                            context, entity.getTransType(), entity.getCode(), entity.getId(),
-                            BaseRefUsageService.ActionType.CANCEL, false
-                    );
-                } catch (Exception exRef) {
-                    log.error("---> Rollback RefUsage ---> FAILED: {}", exRef.getMessage(), exRef);
-                }
-            }
-            if (hasErrorWarehouse) {
-                // Rollback Warehouse
-                try {
-                    processDoTransactionWithWarehouse(context, entity, transactionDTOs, true);
-                } catch (Exception exWare) {
-                    log.error("---> Rollback Item Warehouse ---> FAILED: {}", exWare.getMessage(), exWare);
-                }
-            }
-            if (hasErrorWorkflow) {
-                log.error("---> Error Start Request --->");
-            }
+        }
+
+        // 2. Save RefUsage
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    BaseRefUsageService.ActionType.SAVE,
+                    false
+            );
+        } catch (Exception ex) {
+            log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Process Warehouse
+        try {
+            processDoTransactionWithWarehouse(
+                    context,
+                    entity,
+                    transactionDTOs,
+                    false
+            );
+        } catch (Exception ex) {
+            rollbackRefUsage(context, entity);
+
+            log.error("---> Process Item Warehouse FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. Update Status
+        try {
+            entity.setStatus(ApplicationConstants.STATUS_PENDING);
+            entity = doHeaderRepo.save(entity);
+        } catch (Exception ex) {
+            rollbackWarehouse(context, entity, transactionDTOs);
+            rollbackRefUsage(context, entity);
+
+            log.error("---> Update Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
         }
 
         return entity;
+    }
+
+    private void rollbackRefUsage(RequestContext context, DoHeader entity) {
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    BaseRefUsageService.ActionType.CANCEL,
+                    false
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback RefUsage FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    @Transactional
+    public void rollbackWarehouse(
+            RequestContext context,
+            DoHeader entity,
+            List<DoTransactionDTO> transactionDTOs
+    ) {
+        try {
+            processDoTransactionWithWarehouse(
+                    context,
+                    entity,
+                    transactionDTOs,
+                    true
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback Item Warehouse FAILED: {}", ex.getMessage(), ex);
+        }
     }
 
     @Transactional
