@@ -192,8 +192,17 @@ public class DoHeaderService
     @Override
     @Transactional(readOnly = true)
     public DoHeaderDTO getById(RequestContext context, Long id) {
-        return doHeaderRepo.getById(context.getCompanyId(), id)
+        DoHeaderDTO dto = doHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeaderDTO.class, id));
+
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.do_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.DO.name());
+        workflowConfig.put("refId", dto.getId());
+        dto.setWorkflowConfig(workflowConfig);
+
+        return dto;
     }
 
     @Override

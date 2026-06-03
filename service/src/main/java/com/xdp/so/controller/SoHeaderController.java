@@ -186,7 +186,7 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soHeaderService.findById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(soHeaderService.getById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

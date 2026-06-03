@@ -107,11 +107,11 @@ public abstract class BaseRule extends PersistableEntity<Long> {
 
     protected void normalizeEffectiveDate() {
         if (this.fromDate != null) {
-            this.fromDate = DateUtils.toStartOfDay(this.fromDate);
+            this.fromDate = DateUtils.normalizeFromDate(this.fromDate);
         }
 
         if (this.toDate != null) {
-            this.toDate = DateUtils.toEndOfDay(this.toDate);
+            this.toDate = DateUtils.normalizeToDate(this.toDate);
         }
 
         if (this.fromDate != null

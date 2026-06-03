@@ -131,6 +131,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     Map<String, Object> configs;
 
+    Map<String, Object> workflowConfig;
+
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
