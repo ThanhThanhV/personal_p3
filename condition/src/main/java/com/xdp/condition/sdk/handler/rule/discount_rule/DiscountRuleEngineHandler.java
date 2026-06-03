@@ -218,6 +218,7 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
             return BigDecimal.ZERO;
         }
 
+        // Giam gia khong duoc phep vuot qua so tien goc, neu vuot qua la bi sai
         return result.min(safeBaseAmount);
     }
 
