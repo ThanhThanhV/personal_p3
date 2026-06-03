@@ -1,7 +1,10 @@
 package com.xdp.condition.sdk.model;
 
+import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.DateUtils;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.Column;
@@ -73,11 +76,15 @@ public abstract class BaseRule extends PersistableEntity<Long> {
         this.setUpdateBy(context.getRequester());
         this.setCreateDate(now);
         this.setModifiedDate(now);
+
+        normalizeEffectiveDate();
     }
 
     public void initUpdate(RequestContext context) {
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
+
+        normalizeEffectiveDate();
     }
 
     public void applyUpdate(RequestContext context, BaseRule request) {
@@ -97,5 +104,22 @@ public abstract class BaseRule extends PersistableEntity<Long> {
 
         initUpdate(context);
     }
+
+    protected void normalizeEffectiveDate() {
+        if (this.fromDate != null) {
+            this.fromDate = DateUtils.toStartOfDay(this.fromDate);
+        }
+
+        if (this.toDate != null) {
+            this.toDate = DateUtils.toEndOfDay(this.toDate);
+        }
+
+        if (this.fromDate != null
+                && this.toDate != null
+                && this.toDate.isBefore(this.fromDate)) {
+            throw new BusinessException(ConditionConstants.ValidationCode.invalid_to_date_must_after_or_equal_from_date);
+        }
+    }
+
 
 }
