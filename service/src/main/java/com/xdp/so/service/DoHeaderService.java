@@ -14,6 +14,7 @@ import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
@@ -72,7 +73,7 @@ public class DoHeaderService
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
-    final WorkflowService<DoHeader> workflowService;
+    final WorkflowService workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
@@ -630,22 +631,13 @@ public class DoHeaderService
             hasErrorWarehouse = false;
 
             // Gui Workflow (Co the fail)
-            DoHeader result = workflowService.startRequest(
-                    entity,
-                    context.getCompanyId(),
-                    context.getRequester(),
-                    entityName,
-                    null,
-                    workflowConfig.getWorkflowCode(),
-                    entity.getName(),
-                    context.getLocale()
-            );
+            Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
+            workflowService.startRequest(context, entity.getId(), entityName, entity.getType(), entity.getName(), variables);
             hasErrorWorkflow = false;
 
             // Update status
-            result.setStatus(ApplicationConstants.STATUS_PENDING);
-            doHeaderRepo.save(result);
-            entity = result;
+            entity.setStatus(ApplicationConstants.STATUS_PENDING);
+            doHeaderRepo.save(entity);
 
         } catch (Exception ex) {
             log.error("---> DoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
@@ -705,18 +697,21 @@ public class DoHeaderService
             handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), ActionType.CANCEL, false);
 
             // Workflow cancel
-            DoHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
-            result.setStatus(processStatus);
-            doHeaderRepo.save(result);
+            String entityName = StringUtils.toEntityName(SoHeader.class);
+            workflowService.cancelRequest(context, entity.getId(), entityName, entity.getType());
+
+            // Cap nhap du lieu
+            entity.setStatus(processStatus);
+            doHeaderRepo.save(entity);
 
             // Huy bo giu trong kho
             List<DoTransactionDTO> DTOs = doTransactionRepo.getByHeaderId(context.getCompanyId(), rootId).toList();
             if (ObjectUtils.isNotEmpty(DTOs)) {
                 // Xu ly ton kho
-                processDoTransactionWithWarehouse(context, result, DTOs, true);
+                processDoTransactionWithWarehouse(context, entity, DTOs, true);
             }
 
-            return result;
+            return entity;
         } catch (Exception e) {
             log.error("---> DoHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
@@ -725,23 +720,19 @@ public class DoHeaderService
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
+        // String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
+        // Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
-        ValidateUtils.validateInput(rootId, processInstanceId);
+        ValidateUtils.validateInput(rootId);
 
-        DoHeader entity = doHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+        DoHeader entity = doHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeader.class, rootId));
 
         Integer previousStatus = entity.getStatus();
 
         try {
             entity.setStatus(status);
-            if (ObjectUtils.isNotEmpty(state)) {
-                entity.setState(state);
-            }
 
             if (shouldSyncInventory(entity, status)) {
                 boolean syncSuccess = syncInventoryWithLog(context, entity);
@@ -819,18 +810,6 @@ public class DoHeaderService
 
             logSyncDataService.saveLog(logSyncData);
         }
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        DoHeader entity = doHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
-                .orElseThrow(() -> new EntityNotFoundException(DoHeader.class, processId));
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", entity.getId());
-
-        return result;
     }
 
     private void validateOdoo(RequestContext context, DoHeaderDTO dto) throws Exception {

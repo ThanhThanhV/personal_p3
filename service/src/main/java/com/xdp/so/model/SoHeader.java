@@ -9,7 +9,6 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.utils.ApplicationConstants;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -41,7 +40,7 @@ import java.util.Optional;
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Don ban hang
-public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess {
+public class SoHeader extends PersistableEntity<Long> {
 
     @Id
     Long id;
@@ -158,24 +157,24 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(name = "responsible_id")
     String responsibleId;
 
-    @Column(name = "process_instance_id")
-    Long processInstanceId;
+    // @Column(name = "process_instance_id")
+    // Long processInstanceId;
 
-    @Column(name = "state")
-    String state;
+    // @Column(name = "state")
+    // String state;
 
     // String saleGroupCode;
-    ////    String saleOrgCode;
-    ////    // Diem giao hang
-    ////    String shippingPointCode;
-    ////    // Phan khu ban hang
-    ////    String divisionCode;
-    ////    // Kenh phan phoi
-    ////    String channelCode;
-    ////    // Nhom khach hang
-    ////    String customerGroupCode;
-    ////    // Vung mien
-    ////    String customerRegionCode;
+    /// /    String saleOrgCode;
+    /// /    // Diem giao hang
+    /// /    String shippingPointCode;
+    /// /    // Phan khu ban hang
+    /// /    String divisionCode;
+    /// /    // Kenh phan phoi
+    /// /    String channelCode;
+    /// /    // Nhom khach hang
+    /// /    String customerGroupCode;
+    /// /    // Vung mien
+    /// /    String customerRegionCode;
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
@@ -220,8 +219,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .orderStatus(dto.getOrderStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                .processInstanceId(dto.getProcessInstanceId())
-                .state(dto.getState())
+                //.processInstanceId(dto.getProcessInstanceId())
+                //.state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -263,8 +262,8 @@ public class SoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
-        this.setProcessInstanceId(dto.getProcessInstanceId());
-        this.setState(dto.getState());
+        // this.setProcessInstanceId(dto.getProcessInstanceId());
+        // this.setState(dto.getState());
         this.setData(dto.getData());
 
         // Cap nhap Data

@@ -11,6 +11,7 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
@@ -23,7 +24,6 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
-import com.xdp.so.intergration.InventoryProcess;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.WorkflowConfig;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -36,6 +36,7 @@ import com.xdp.so.utils.ApplicationConstants.ValidationCode;
 import com.xdp.so.utils.StringUtils;
 import com.xdp.so.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -65,12 +66,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
-    final WorkflowService<SoHeader> workflowService;
+    final WorkflowService workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
-    final InventoryProcess inventoryProcess;
+    // final InventoryProcess inventoryProcess;
     final TransactionProcessor transactionProcessor;
 
     final ItemClient itemClient;
@@ -517,16 +518,13 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             hasErrorWarehouse = false;
 
             // Gui Workflow (Co the fail)
-            SoHeader result = workflowService.startRequest(
-                    entity, context.getCompanyId(), context.getRequester(), entityName, null,
-                    workflowConfig.getWorkflowCode(), entity.getName(), context.getLocale()
-            );
+            Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
+            workflowService.startRequest(context, entity.getId(), entityName, entity.getType(), entity.getName(), variables);
             hasErrorWorkflow = false;
 
             // Update status
-            result.setStatus(ApplicationConstants.STATUS_PENDING);
-            soHeaderRepo.save(result);
-            entity = result;
+            entity.setStatus(ApplicationConstants.STATUS_PENDING);
+            soHeaderRepo.save(entity);
 
         } catch (Exception ex) {
             log.error("---> SoHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
@@ -556,62 +554,49 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Validate trang thai
         ValidateUtils.validateStatusCancel(processStatus);
 
-        SoHeader rootEntity = soHeaderRepo
+        SoHeader entity = soHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
 
-        if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            rootEntity.setStatus(processStatus);
-            soHeaderRepo.save(rootEntity);
-            return rootEntity;
+        if (Objects.equals(entity.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            entity.setStatus(processStatus);
+            soHeaderRepo.save(entity);
+            return entity;
         }
 
-        SoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
-        result.setStatus(processStatus);
-        soHeaderRepo.save(result);
+        String entityName = StringUtils.toEntityName(SoHeader.class);
+        workflowService.cancelRequest(context, entity.getId(), entityName, entity.getType());
+
+        // Cap nhap du lieu
+        entity.setStatus(processStatus);
+        soHeaderRepo.save(entity);
 
         // Giao dich
         List<SoTransactionDTO> DTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), rootId).toList();
         if (ObjectUtils.isNotEmpty(DTOs)) {
             // Xu ly ton kho
-            processSoTransactionWithWarehouse(context, rootEntity, DTOs, true);
+            processSoTransactionWithWarehouse(context, entity, DTOs, true);
         }
 
-        return result;
+        return entity;
     }
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
+        // String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
+        // Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
-        if (Objects.equals(rootId, 0L) && Objects.equals(processInstanceId, 0L)) {
+        if (Objects.equals(rootId, 0L)) {
             throw new BusinessException(ValidationCode.request_invalid);
         }
 
-        SoHeader rootEntity = soHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+        SoHeader entity = soHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
 
-        rootEntity.setStatus(status);
-        if (ObjectUtils.isEmpty(state)) {
-            rootEntity.setState(state);
-        }
-
-        soHeaderRepo.save(rootEntity);
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        SoHeader entity = soHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
-                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, processId));
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", entity.getId());
-
-        return result;
+        entity.setStatus(status);
+        soHeaderRepo.save(entity);
     }
 
     private void validate(SoHeaderDTO dto) {

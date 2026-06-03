@@ -35,7 +35,7 @@ public interface DoHeaderProjection extends BaseInfo {
     String getDeliveryStatus();
 
     String getResponsibleId();
-    Long getProcessInstanceId();
-    String getState();
+    // Long getProcessInstanceId();
+    // String getState();
 
 }

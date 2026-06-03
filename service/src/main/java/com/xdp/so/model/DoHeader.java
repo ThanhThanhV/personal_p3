@@ -8,7 +8,6 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.ODOO;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -41,7 +40,7 @@ import java.util.Optional;
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Phieu xuat kho ban hang (Delivery Order)
-public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess {
+public class DoHeader extends PersistableEntity<Long> {
 
     @Id
     Long id;
@@ -149,11 +148,11 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(name = "responsible_id")
     String responsibleId;
 
-    @Column(name = "process_instance_id")
-    Long processInstanceId;
+    /*@Column(name = "process_instance_id")
+    Long processInstanceId;*/
 
-    @Column(name = "state")
-    String state;
+    /*@Column(name = "state")
+    String state;*/
 
     public static DoHeader create(RequestContext context, DoHeaderDTO dto) {
         String transType = dto.getTransType().toUpperCase();
@@ -184,8 +183,8 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .deliveryStatus(dto.getDeliveryStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                .processInstanceId(dto.getProcessInstanceId())
-                .state(dto.getState())
+                //.processInstanceId(dto.getProcessInstanceId())
+                //.state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -224,8 +223,8 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .deliveryStatus(dto.getDeliveryStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                .processInstanceId(dto.getProcessInstanceId())
-                .state(dto.getState())
+                //.processInstanceId(dto.getProcessInstanceId())
+                //.state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -261,8 +260,8 @@ public class DoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setDeliveryStatus(dto.getDeliveryStatus());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
-        this.setProcessInstanceId(dto.getProcessInstanceId());
-        this.setState(dto.getState());
+        //this.setProcessInstanceId(dto.getProcessInstanceId());
+        //this.setState(dto.getState());
 
         // Audit
         this.setModifiedDate(now);

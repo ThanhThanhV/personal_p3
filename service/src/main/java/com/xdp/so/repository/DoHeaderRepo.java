@@ -48,8 +48,6 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.requester                   AS requester,
                 doh.delivery_status             AS deliveryStatus,
                 doh.responsible_id              AS responsibleId,
-                doh.process_instance_id         AS processInstanceId,
-                doh.state                       AS state,
                 doh.company_id                  AS companyId,
                 doh.create_date                 AS createDate,
                 doh.create_by                   AS createBy,
@@ -134,14 +132,15 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     )
                     OR doh.create_by = :uid
                     OR doh.requester = :uid
-                    OR EXISTS (
-                        SELECT 1
-                        FROM {h-schema}workflow_activity wa
-                        JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
-                        WHERE wa.company_id = :cid
-                          AND wa.workflow_process_instance_id = doh.process_instance_id
-                          AND wt.responsible_id = :uid
-                    )
+                    OR (EXISTS (
+                         SELECT 1
+                         FROM {h-schema}workflow_task wt
+                         INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                         WHERE wt.root_id = doh.id
+                            AND wi.involve_type = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involve_id = :uid
+                    ))
               )
             ORDER BY doh.create_date DESC
             """,
@@ -169,8 +168,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -199,18 +197,15 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND (
                     (:statusWork = 0 AND doh.createBy = :uid)
                     OR (
-                        :statusWork IN (1, 2)
-                        AND EXISTS (
+                        EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = doh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND (
-                                    (:statusWork = 1 AND wt.status = 0)
-                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
-                                )
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = doh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND wt.status IN :statusTask
                         )
                     )
                  )
@@ -239,8 +234,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                     doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                     doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                    doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                    doh.responsibleId, doh.processInstanceId, doh.state,
+                    doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
                     doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                     doh.updateBy, doh.version, doh.status
                 )
@@ -303,8 +297,6 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.requester                   AS requester,
                 doh.delivery_status             AS deliveryStatus,
                 doh.responsible_id              AS responsibleId,
-                doh.process_instance_id         AS processInstanceId,
-                doh.state                       AS state,
                 doh.company_id                  AS companyId,
                 doh.create_date                 AS createDate,
                 doh.create_by                   AS createBy,
@@ -389,14 +381,15 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     )
                     OR doh.create_by = :uid
                     OR doh.requester = :uid
-                    OR EXISTS (
+                    OR (EXISTS (
                         SELECT 1
-                        FROM {h-schema}workflow_activity wa
-                        JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
-                        WHERE wa.company_id = :cid
-                          AND wa.workflow_process_instance_id = doh.process_instance_id
-                          AND wt.responsible_id = :uid
-                    )
+                        FROM {h-schema}workflow_task wt
+                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                        WHERE wt.root_id = doh.id
+                            AND wi.involve_type = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involve_id = :uid
+                    ))
               )
             ORDER BY doh.create_date DESC
             """,
@@ -423,8 +416,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -453,18 +445,15 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND (
                     (:statusWork = 0 AND doh.createBy = :uid)
                     OR (
-                        :statusWork IN (1, 2)
-                        AND EXISTS (
+                        EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = doh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND (
-                                    (:statusWork = 1 AND wt.status = 0)
-                                    OR (:statusWork = 2 AND wt.status IN (1, 3))
-                                )
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = doh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND wt.status IN :statusTask
                         )
                     )
                  )
@@ -492,8 +481,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -513,96 +501,44 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             @Param("status") Integer status
     );
 
-    /*@Query("""
-            SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
-                doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
-                doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                doh.responsibleId, doh.processInstanceId, doh.state,
-                doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
-                doh.updateBy, doh.version, doh.status
-            )
-            FROM DoHeader doh
-            WHERE doh.companyId = :cid
-                 AND (
-                        LOWER(CONCAT(
-                                COALESCE(doh.code, ''),
-                                COALESCE(doh.name, ''),
-                                COALESCE(doh.customerCode, ''),
-                                COALESCE(doh.documentNo, ''))
-                            )
-                        LIKE CONCAT('%', LOWER(:keyword), '%')
-                        OR :keyword = '#'
-                      )
-                 AND ('#' IN :transCodes OR doh.transCode IN :transCodes)
-                 AND ('#' IN :customerCodes OR doh.customerCode IN :customerCodes)
-                 AND (doh.createDate >= COALESCE(:fromDate, doh.createDate))
-                 AND (doh.createDate <= COALESCE(:toDate, doh.createDate))
-                 AND (-1 IN :statuses OR doh.status IN :statuses)
-                 AND (
-                    doh.createBy = :uid
-                    OR doh.requester = :uid
-                    OR EXISTS (
-                        SELECT 1
-                        FROM DoTransaction dot
-                        WHERE dot.companyId = :cid
-                            AND dot.headerId = doh.id
-                            AND EXISTS (
-                                SELECT 1
-                                FROM SoHeader soh
-                                WHERE soh.companyId = :cid
-                                  AND soh.code = dot.refHeaderCode
-                            )
-                      )
-                 )
-            ORDER BY doh.createDate DESC
-            """)
-    Stream<DoHeaderDTO> getListHasSO(
-            @Param("cid") Long cid,
-            @Param("uid") String uid,
-            @Param("keyword") String keyword,
-            @Param("transCodes") Set<String> transCodes,
-            @Param("customerCodes") Set<String> customerCodes,
-            @Param("fromDate") Instant fromDate,
-            @Param("toDate") Instant toDate,
-            @Param("statuses") Set<Integer> statuses
-    );*/
-
     @Query(value = """
             SELECT
                 COUNT(doh.id) AS countAll,
-
+            
                 SUM(
-                    CASE WHEN EXISTS (
-                        SELECT 1
-                        FROM {h-schema}workflow_activity wa
-                        JOIN {h-schema}workflow_task wt
-                          ON wt.workflow_activity_id = wa.id
-                        WHERE wa.company_id = :cid
-                          AND wa.workflow_process_instance_id = doh.process_instance_id
-                          AND wt.responsible_id = :uid
-                          AND wt.status = 0
-                    ) THEN 1 ELSE 0 END
+                    CASE 
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            WHERE wt.root_id = doh.id
+                                AND wi.involve_type = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involve_id = :uid
+                                AND wt.status = 0
+                        )
+                    THEN 1 ELSE 0 END
                 ) AS countPending,
-
+            
                 SUM(
-                    CASE WHEN EXISTS (
-                        SELECT 1
-                        FROM {h-schema}workflow_activity wa
-                        JOIN {h-schema}workflow_task wt
-                          ON wt.workflow_activity_id = wa.id
-                        WHERE wa.company_id = :cid
-                          AND wa.workflow_process_instance_id = doh.process_instance_id
-                          AND wt.responsible_id = :uid
-                          AND wt.status IN (1, 3)
-                    ) THEN 1 ELSE 0 END
+                    CASE 
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            WHERE wt.root_id = doh.id
+                                AND wi.involve_type = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involve_id = :uid
+                                AND wt.status IN (1, 3)
+                        )
+                    THEN 1 ELSE 0 END
                 ) AS countApproved,
-
+            
                 SUM(
                     CASE WHEN doh.create_by = :uid THEN 1 ELSE 0 END
                 ) AS countRequest
-
+            
             FROM {h-schema}do_header doh
             WHERE doh.company_id = :cid
               AND (
@@ -663,12 +599,12 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR doh.requester = :uid
                     OR EXISTS (
                         SELECT 1
-                        FROM {h-schema}workflow_activity wa
-                        JOIN {h-schema}workflow_task wt
-                          ON wt.workflow_activity_id = wa.id
-                        WHERE wa.company_id = :cid
-                          AND wa.workflow_process_instance_id = doh.process_instance_id
-                          AND wt.responsible_id = :uid
+                        FROM {h-schema}workflow_task wt
+                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                        WHERE wt.root_id = doh.id
+                            AND wi.involve_type = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involve_id = :uid
                     )
               )
             """,
@@ -684,8 +620,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -700,8 +635,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -716,8 +650,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus,
-                doh.responsibleId, doh.processInstanceId, doh.state,
+                doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -739,17 +672,6 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     Optional<DoHeader> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<DoHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
-
-    @Query("""
-            SELECT dh
-            FROM DoHeader dh
-            WHERE dh.companyId = :cid
-              AND (dh.processInstanceId = :processInstanceId
-                   OR (:processInstanceId = 0L AND dh.id = :id))
-              AND (dh.id = :id
-                   OR (:id = 0 AND dh.processInstanceId = :processInstanceId))
-            """)
-    Optional<DoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
     boolean existsAllByCompanyIdAndRefCode(Long cid, String refCode);
 
