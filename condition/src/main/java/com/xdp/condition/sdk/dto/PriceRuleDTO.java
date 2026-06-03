@@ -1,6 +1,7 @@
 package com.xdp.condition.sdk.dto;
 
 import com.xdp.condition.sdk.model.PriceRule;
+import com.xdp.condition.sdk.utils.DateUtils;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -33,8 +34,8 @@ public class PriceRuleDTO extends BaseRuleDTO {
                 .path(getPath())
                 .code(getCode())
                 .name(getName())
-                .fromDate(getFromDate())
-                .toDate(getToDate())
+                .fromDate(DateUtils.normalizeFromDate(getFromDate()))
+                .toDate(DateUtils.normalizeToDate(getToDate()))
                 .priority(getPriority())
                 .inheritMode(getInheritMode())
                 .description(getDescription())
