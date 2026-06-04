@@ -32,10 +32,10 @@ import java.util.List;
                         name = "discount_rule_line_idx_item_group",
                         columnList = "companyId, itemGroupCode, status"
                 ),
-                /*@Index(
+                @Index(
                         name = "discount_rule_line_idx_item_price",
                         columnList = "companyId, itemPriceId, status"
-                ),*/
+                ),
                 @Index(
                         name = "discount_rule_line_idx_apply",
                         columnList = "companyId, applyType, status"
@@ -76,7 +76,7 @@ public class DiscountRuleLine extends BaseRuleLine {
                 .itemId(request.getItemId())
                 .itemCode(request.getItemCode())
                 .itemGroupCode(request.getItemGroupCode())
-                //.itemPriceId(request.getItemPriceId())
+                .itemPriceId(request.getItemPriceId())
                 .transactionConditionType(request.getTransactionConditionType())
                 .discountType(request.getDiscountType())
                 .discountValue(request.getDiscountValue())

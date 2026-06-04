@@ -72,7 +72,6 @@ public class DoHeaderService
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
-    final WorkflowConfigService workflowConfigService;
     final WorkflowService workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;

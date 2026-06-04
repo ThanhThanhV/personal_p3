@@ -34,6 +34,7 @@ public class DiscountRuleLineService {
     final DiscountRuleRepo discountRuleRepo;
     final DiscountRuleLineRepo discountRuleLineRepo;
     final RuleLineTierService transactionConditionService;
+    final ItemPriceLookupService itemPriceLookupService;
 
     @Transactional(readOnly = true)
     public Page<DiscountRuleLineDTO> search(
@@ -79,6 +80,7 @@ public class DiscountRuleLineService {
         validateRuleExists(context, dto.getDiscountRuleId());
 
         DiscountRuleLine entity = DiscountRuleLine.ofCreate(context, dto.toEntity());
+        itemPriceLookupService.updateItem(context, entity);
         entity = discountRuleLineRepo.save(entity);
 
         transactionConditionService.rebuild(
@@ -100,6 +102,7 @@ public class DiscountRuleLineService {
         dto.setDiscountRuleId(entity.getDiscountRuleId());
 
         entity.ofUpdate(context, dto.toEntity());
+        itemPriceLookupService.updateItem(context, entity);
         entity = discountRuleLineRepo.save(entity);
 
         transactionConditionService.rebuild(

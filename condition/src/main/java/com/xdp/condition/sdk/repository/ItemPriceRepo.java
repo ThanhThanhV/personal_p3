@@ -13,11 +13,18 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @Repository
 public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
 
     Optional<ItemPrice> findByCompanyIdAndId(Long cid, Long id);
+
+    Stream<ItemPrice> findByCompanyIdAndIdInAndStatus(
+            Long companyId,
+            Collection<Long> ids,
+            Integer status
+    );
 
     @Query("""
             SELECT EXISTS (

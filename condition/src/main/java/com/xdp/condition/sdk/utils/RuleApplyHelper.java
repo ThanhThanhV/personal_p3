@@ -19,18 +19,23 @@ public class RuleApplyHelper {
 
     public boolean matchTarget(
             String applyType,
+            Long lineItemPriceId,
             Long lineItemId,
             String lineItemCode,
-            String lineItemGroup,
+            String lineItemGroupCode,
             RuleApplyItemRequest itemRequest
     ) {
         if (ConditionConstants.APPLY_TYPE_ITEM.equals(applyType)) {
+            if (lineItemPriceId != null && itemRequest.getItemPriceId() != null) {
+                return Objects.equals(lineItemPriceId, itemRequest.getItemPriceId());
+            }
+
             return Objects.equals(lineItemId, itemRequest.getItemId())
-                    || Objects.equals(lineItemCode, itemRequest.getItemCode());
+                    || TextUtils.equalsIgnoreCase(lineItemCode, itemRequest.getItemCode());
         }
 
         if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) {
-            return Objects.equals(lineItemGroup, itemRequest.getItemGroupCode());
+            return TextUtils.equalsIgnoreCase(lineItemGroupCode, itemRequest.getItemGroupCode());
         }
 
         return ConditionConstants.APPLY_TYPE_ALL.equals(applyType);
