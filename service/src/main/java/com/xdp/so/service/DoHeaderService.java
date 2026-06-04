@@ -612,7 +612,7 @@ public class DoHeaderService
         // 1. Start Workflow
         try {
             // Gui Workflow (Co the fail)
-            String entityName = StringUtils.toEntityName(SoHeader.class);
+            String entityName = StringUtils.toEntityName(DoHeader.class);
             Map<String, Object> variables = MapUtils.processMapperData(
                     JsonObject.mapFrom(entity).getMap()
             );
@@ -735,8 +735,8 @@ public class DoHeaderService
             handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), ActionType.CANCEL, false);
 
             // Workflow cancel
-            String entityName = StringUtils.toEntityName(SoHeader.class);
-            workflowService.cancelRequest(context, entity.getId(), entityName, entity.getType());
+            String entityName = StringUtils.toEntityName(DoHeader.class);
+            workflowService.cancelRequest(context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.DO.name());
 
             // Cap nhap du lieu
             entity.setStatus(processStatus);
