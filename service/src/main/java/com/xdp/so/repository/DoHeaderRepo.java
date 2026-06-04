@@ -195,19 +195,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND ('#' IN :creators OR doh.createBy IN :creators)
                  AND (-1 IN :statuses OR doh.status IN :statuses)
                  AND (
-                    (:statusWork = 0 AND doh.createBy = :uid)
-                    OR (
-                        EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = doh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
-                                AND wt.status IN :statusTask
-                        )
-                    )
+                  	:statusWork = -1
+                  	OR (:statusWork = 0 AND doh.createBy = :uid)
+                  	OR (
+                  		EXISTS (
+                  			SELECT 1
+                  			FROM WorkflowTask wt
+                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                  			WHERE wt.rootId = doh.id
+                  				AND wi.involveType = 'user'
+                  				AND wi.role = 'responsible'
+                  				AND wi.involveId = :uid
+                  				AND wt.status IN :statusTask
+                  		 )
+                  	 )
                  )
             ORDER BY doh.createDate DESC
             """)
@@ -443,19 +444,20 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND ('#' IN :creators OR doh.createBy IN :creators)
                  AND (-1 IN :statuses OR doh.status IN :statuses)
                  AND (
-                    (:statusWork = 0 AND doh.createBy = :uid)
-                    OR (
-                        EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = doh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
-                                AND wt.status IN :statusTask
-                        )
-                    )
+                  	:statusWork = -1
+                  	OR (:statusWork = 0 AND doh.createBy = :uid)
+                  	OR (
+                  		EXISTS (
+                  			SELECT 1
+                  			FROM WorkflowTask wt
+                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                  			WHERE wt.rootId = doh.id
+                  				AND wi.involveType = 'user'
+                  				AND wi.role = 'responsible'
+                  				AND wi.involveId = :uid
+                  				AND wt.status IN :statusTask
+                  		 )
+                  	 )
                  )
             ORDER BY doh.createDate DESC
             """)
