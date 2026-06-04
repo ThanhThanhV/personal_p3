@@ -23,7 +23,7 @@ public interface BusinessRuleConditionIndexRepo extends JpaRepository<BusinessRu
             WHERE i.company_id = :cid
               AND i.ref_type = :refType
               AND i.status = 1
-              AND i.field_key IN (:fieldKeys)
+              AND i.source_code IN (:sourceCodes)
               AND (
                     i.value_text IS NULL
                     OR i.value_text IN (:fieldValues)
@@ -34,7 +34,7 @@ public interface BusinessRuleConditionIndexRepo extends JpaRepository<BusinessRu
     List<RuleCandidateProjection> findCandidatesByTextFields(
             @Param("cid") Long cid,
             @Param("refType") String refType,
-            @Param("fieldKeys") Collection<String> fieldKeys,
+            @Param("sourceCodes") Collection<String> sourceCodes,
             @Param("fieldValues") Collection<String> fieldValues
     );
 
