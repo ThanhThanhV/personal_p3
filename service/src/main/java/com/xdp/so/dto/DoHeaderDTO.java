@@ -3,6 +3,7 @@ package com.xdp.so.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import com.xdp.so.dto.projection.DoHeaderProjection;
+import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.Column;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -111,10 +112,6 @@ public class DoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    // Long processInstanceId;
-
-    // String state;
-
     @Builder.Default
     boolean syncAuto = false;
 
@@ -124,6 +121,13 @@ public class DoHeaderDTO extends XDPBaseDTO {
     Map<String, Object> workflowConfig;
 
     List<DoTransactionDTO> transactions;
+
+    public void buildConfigWorkflow() {
+        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.do_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.DO.name());
+        workflowConfig.put("refId", getId());
+    }
 
     public static DoHeaderDTO toDTO(DoHeaderProjection v) {
         if (ObjectUtils.isEmpty(v)) {
@@ -157,8 +161,6 @@ public class DoHeaderDTO extends XDPBaseDTO {
                 .requester(v.getRequester())
                 .deliveryStatus(v.getDeliveryStatus())
                 .responsibleId(v.getResponsibleId())
-                //.processInstanceId(v.getProcessInstanceId())
-                //.state(v.getState())
                 .companyId(v.getCompanyId())
                 .createDate(v.getCreateDate())
                 .createBy(v.getCreateBy())
@@ -202,8 +204,6 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.requester = requester;
         this.deliveryStatus = deliveryStatus;
         this.responsibleId = responsibleId;
-        //this.processInstanceId = processInstanceId;
-        //this.state = state;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);

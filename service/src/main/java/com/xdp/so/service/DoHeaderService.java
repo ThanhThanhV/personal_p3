@@ -194,14 +194,7 @@ public class DoHeaderService
     public DoHeaderDTO getById(RequestContext context, Long id) {
         DoHeaderDTO dto = doHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeaderDTO.class, id));
-
-        Map<String, Object> workflowConfig = new HashMap<>();
-        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
-        workflowConfig.put("refEntity", ApplicationConstants.Entity.do_header.getValue());
-        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.DO.name());
-        workflowConfig.put("refId", dto.getId());
-        dto.setWorkflowConfig(workflowConfig);
-
+        dto.buildConfigWorkflow();
         return dto;
     }
 
@@ -765,9 +758,7 @@ public class DoHeaderService
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        // String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        // Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
         ValidateUtils.validateInput(rootId);
 

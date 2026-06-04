@@ -1,6 +1,5 @@
 package com.xdp.scm_so.sdk.dto;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -106,9 +105,5 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     // Nguoi phu trach
     String responsibleId;
-
-    Long processInstanceId;
-
-    String state;
 
 }

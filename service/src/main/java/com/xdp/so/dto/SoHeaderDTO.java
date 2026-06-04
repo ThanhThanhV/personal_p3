@@ -123,10 +123,6 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    // Long processInstanceId;
-
-    // String state;
-
     Map<String, Object> data;
 
     Map<String, Object> configs;
@@ -135,6 +131,13 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
+
+    public void buildConfigWorkflow() {
+        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.so_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.SO.name());
+        workflowConfig.put("refId", getId());
+    }
 
     public Map<String, Object> getConfigs() {
         if (ObjectUtils.isEmpty(configs)) {
@@ -193,8 +196,6 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.requester = requester;
         this.orderStatus = orderStatus;
         this.responsibleId = responsibleId;
-        // this.processInstanceId = processInstanceId;
-        // this.state = state;
         this.data = data;
         this.configs = configs;
 
@@ -242,8 +243,6 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
-        // this.setProcessInstanceId(dto.getProcessInstanceId());
-        // this.setState(dto.getState());
         this.setData(dto.getData());
 
         // Cap nhap Data

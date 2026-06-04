@@ -157,12 +157,6 @@ public class SoHeader extends PersistableEntity<Long> {
     @Column(name = "responsible_id")
     String responsibleId;
 
-    // @Column(name = "process_instance_id")
-    // Long processInstanceId;
-
-    // @Column(name = "state")
-    // String state;
-
     // String saleGroupCode;
     /// /    String saleOrgCode;
     /// /    // Diem giao hang
@@ -219,8 +213,6 @@ public class SoHeader extends PersistableEntity<Long> {
                 .orderStatus(dto.getOrderStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                //.processInstanceId(dto.getProcessInstanceId())
-                //.state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -262,8 +254,6 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
-        // this.setProcessInstanceId(dto.getProcessInstanceId());
-        // this.setState(dto.getState());
         this.setData(dto.getData());
 
         // Cap nhap Data

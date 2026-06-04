@@ -41,7 +41,5 @@ public interface SoHeaderProjection extends BaseInfo {
     String getOrderStatus();
 
     Long getResponsibleId();
-    // String getProcessInstanceId();
-    // String getState();
 
 }

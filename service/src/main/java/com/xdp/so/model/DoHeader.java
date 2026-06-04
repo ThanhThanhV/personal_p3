@@ -148,12 +148,6 @@ public class DoHeader extends PersistableEntity<Long> {
     @Column(name = "responsible_id")
     String responsibleId;
 
-    /*@Column(name = "process_instance_id")
-    Long processInstanceId;*/
-
-    /*@Column(name = "state")
-    String state;*/
-
     public static DoHeader create(RequestContext context, DoHeaderDTO dto) {
         String transType = dto.getTransType().toUpperCase();
         String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
@@ -183,8 +177,6 @@ public class DoHeader extends PersistableEntity<Long> {
                 .deliveryStatus(dto.getDeliveryStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                //.processInstanceId(dto.getProcessInstanceId())
-                //.state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -223,8 +215,6 @@ public class DoHeader extends PersistableEntity<Long> {
                 .deliveryStatus(dto.getDeliveryStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                //.processInstanceId(dto.getProcessInstanceId())
-                //.state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -260,8 +250,6 @@ public class DoHeader extends PersistableEntity<Long> {
         this.setDeliveryStatus(dto.getDeliveryStatus());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
-        //this.setProcessInstanceId(dto.getProcessInstanceId());
-        //this.setState(dto.getState());
 
         // Audit
         this.setModifiedDate(now);
