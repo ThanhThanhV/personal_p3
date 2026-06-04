@@ -11,6 +11,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.Map;
 
+@Deprecated
 @Setter
 @Getter
 @SuperBuilder

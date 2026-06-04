@@ -152,14 +152,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     public SoHeaderDTO getById(RequestContext context, Long id) {
         SoHeaderDTO dto = soHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, id));
-
-        Map<String, Object> workflowConfig = new HashMap<>();
-        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
-        workflowConfig.put("refEntity", ApplicationConstants.Entity.so_header.getValue());
-        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.SO.name());
-        workflowConfig.put("refId", dto.getId());
-        dto.setWorkflowConfig(workflowConfig);
-
+        dto.buildConfigWorkflow();
         return dto;
     }
 
@@ -591,9 +584,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        // String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        // Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
         if (Objects.equals(rootId, 0L)) {
             throw new BusinessException(ValidationCode.request_invalid);
