@@ -6,6 +6,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.utils.ApplicationConstants;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -127,12 +128,17 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     Map<String, Object> configs;
 
-    Map<String, Object> workflowConfig;
+    @Schema(description = "Workflow Config")
+    @Builder.Default
+    Map<String, Object> workflowConfig = new HashMap<>();
 
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
     public void buildConfigWorkflow() {
+        if (workflowConfig == null) {
+            workflowConfig = new HashMap<>();
+        }
         workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
         workflowConfig.put("refEntity", ApplicationConstants.Entity.so_header.getValue());
         workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.SO.name());

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import com.xdp.so.dto.projection.DoHeaderProjection;
 import com.xdp.so.utils.ApplicationConstants;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -12,6 +13,7 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -118,11 +120,16 @@ public class DoHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     boolean odoo = false;
 
-    Map<String, Object> workflowConfig;
+    @Schema(description = "Workflow Config")
+    @Builder.Default
+    Map<String, Object> workflowConfig = new HashMap<>();
 
     List<DoTransactionDTO> transactions;
 
     public void buildConfigWorkflow() {
+        if (workflowConfig == null) {
+            workflowConfig = new HashMap<>();
+        }
         workflowConfig.put("refApp", ApplicationConstants.Application.SCM_SO_SERVICE.getValue());
         workflowConfig.put("refEntity", ApplicationConstants.Entity.do_header.getValue());
         workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.DO.name());
