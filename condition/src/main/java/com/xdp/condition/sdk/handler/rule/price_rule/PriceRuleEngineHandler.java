@@ -155,6 +155,10 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
 
             item.setItemPrice(itemPrice);
 
+            if (item.getItemPriceId() == null) {
+                item.setItemPriceId(itemPrice.getItemPriceId());
+            }
+
             if (item.getAmount() == null) {
                 BigDecimal basePrice = helper.nvl(itemPrice.getPrice());
                 BigDecimal quantity = helper.quantity(item);

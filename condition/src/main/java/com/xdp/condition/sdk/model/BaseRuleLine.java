@@ -48,7 +48,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
     String itemGroupCode;
 
     // Thong tin cua gia nguyen tac
-    // Long itemPriceId;
+    Long itemPriceId;
 
     /**
      * quantity / amount
@@ -95,7 +95,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
         this.itemId = entity.getItemId();
         this.itemCode = entity.getItemCode();
         this.itemGroupCode = entity.getItemGroupCode();
-        // this.itemPriceId = entity.getItemPriceId();
+        this.itemPriceId = entity.getItemPriceId();
 
         this.transactionConditionType = entity.getTransactionConditionType();
         this.priority = entity.getPriority();

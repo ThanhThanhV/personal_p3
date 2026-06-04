@@ -2,9 +2,15 @@ package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.request.RuleApplyItemRequest;
 import com.xdp.condition.sdk.dto.response.ItemPriceLookupResponse;
+import com.xdp.condition.sdk.model.BaseRuleLine;
 import com.xdp.condition.sdk.model.ItemPrice;
 import com.xdp.condition.sdk.repository.ItemPriceRepo;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.TextUtils;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -14,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,6 +29,30 @@ import java.util.stream.Collectors;
 public class ItemPriceLookupService {
 
     ItemPriceRepo itemPriceRepo;
+    ItemClient itemClient;
+
+    public void updateItem(
+            RequestContext context,
+            BaseRuleLine line
+    ) {
+        if (line == null || line.getItemPriceId() == null) {
+            return;
+        }
+
+        ItemPrice itemPrice = itemPriceRepo.findByCompanyIdAndId(
+                        context.getCompanyId(),
+                        line.getItemPriceId()
+                )
+                .orElseThrow(() -> new BusinessException("item_price_not_found"));
+
+        line.setItemId(itemPrice.getItemId());
+        line.setItemCode(itemPrice.getItemCode());
+
+        ItemDTO itemDTO = itemClient.getById(context, itemPrice.getItemId()).orElse(null);
+        if (ObjectUtils.isNotEmpty(itemDTO)) {
+            line.setItemGroupCode(itemDTO.getGoodsGroupCode());
+        }
+    }
 
     @Transactional(readOnly = true)
     public Map<String, ItemPriceLookupResponse> resolveBasePrices(
@@ -33,32 +64,53 @@ public class ItemPriceLookupService {
             return Map.of();
         }
 
-        Set<Long> itemIds = itemRequests.stream()
-                .map(RuleApplyItemRequest::getItemId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        Set<Long> itemPriceIds = new HashSet<>();
+        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
+        Set<String> currencies = new HashSet<>();
+
+        for (RuleApplyItemRequest item : itemRequests) {
+            if (item.getItemPriceId() != null) {
+                itemPriceIds.add(item.getItemPriceId());
+            } else {
+                if (item.getItemId() != null) {
+                    itemIds.add(item.getItemId());
+                }
+
+                if (ObjectUtils.isNotEmpty(item.getItemCode())) {
+                    itemCodes.add(item.getItemCode());
+                }
+
+                if (ObjectUtils.isNotEmpty(item.getCurrency())) {
+                    currencies.add(item.getCurrency());
+                }
+            }
+        }
 
         if (itemIds.isEmpty()) {
             itemIds = Set.of(-1L);
         }
 
-        Set<String> itemCodes = itemRequests.stream()
-                .map(RuleApplyItemRequest::getItemCode)
-                .filter(ObjectUtils::isNotEmpty)
-                .collect(Collectors.toSet());
-
         if (itemCodes.isEmpty()) {
             itemCodes = Set.of("#");
         }
 
-        Set<String> currencies = itemRequests.stream()
-                .map(RuleApplyItemRequest::getCurrency)
-                .filter(ObjectUtils::isNotEmpty)
-                .collect(Collectors.toSet());
-
         if (currencies.isEmpty()) {
             currencies = Set.of("#");
         }
+
+        Map<Long, ItemPrice> priceById = ObjectUtils.isEmpty(itemPriceIds)
+                ? Map.of()
+                : itemPriceRepo.findByCompanyIdAndIdInAndStatus(
+                        companyId,
+                        itemPriceIds,
+                        ConditionConstants.ACTIVE
+                )
+                .collect(Collectors.toMap(
+                        ItemPrice::getId,
+                        Function.identity(),
+                        (a, b) -> a
+                ));
 
         List<ItemPrice> prices = itemPriceRepo.findActivePrices(
                 companyId,
@@ -77,6 +129,12 @@ public class ItemPriceLookupService {
 
             if (itemRequest.getOriginalPrice() != null) {
                 lookup = ItemPriceLookupResponse.originalPrice(itemRequest);
+            } else if (itemRequest.getItemPriceId() != null) {
+                ItemPrice itemPrice = priceById.get(itemRequest.getItemPriceId());
+
+                lookup = itemPrice == null
+                        ? ItemPriceLookupResponse.notFound(itemRequest)
+                        : ItemPriceLookupResponse.of(itemPrice);
             } else {
                 lookup = prices.stream()
                         .filter(price -> matchItemPrice(price, itemRequest))

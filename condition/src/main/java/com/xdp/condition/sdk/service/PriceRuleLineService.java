@@ -34,6 +34,7 @@ public class PriceRuleLineService {
     final PriceRuleRepo priceRuleRepo;
     final PriceRuleLineRepo priceRuleLineRepo;
     final RuleLineTierService ruleLineTierService;
+    final ItemPriceLookupService itemPriceLookupService;
 
     @Transactional(readOnly = true)
     public Page<PriceRuleLineDTO> search(
@@ -79,6 +80,7 @@ public class PriceRuleLineService {
         validateRuleExists(context, dto.getPriceRuleId());
 
         PriceRuleLine entity = PriceRuleLine.ofCreate(context, dto.toEntity());
+        itemPriceLookupService.updateItem(context, entity);
         entity = priceRuleLineRepo.save(entity);
 
         ruleLineTierService.rebuild(
@@ -100,6 +102,7 @@ public class PriceRuleLineService {
         dto.setPriceRuleId(entity.getPriceRuleId());
 
         entity.ofUpdate(context, dto.toEntity());
+        itemPriceLookupService.updateItem(context, entity);
         entity = priceRuleLineRepo.save(entity);
 
         ruleLineTierService.rebuild(

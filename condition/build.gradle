@@ -11,6 +11,7 @@ dependencies {
     implementation "com.xdp:ns-permission"
     implementation "com.xdp:ns-utils"
     implementation "com.xdp:user-share"
+    implementation "com.xdp:scm-inv-sdk"
     // Lib Business
     //
     implementation project(":sdk")

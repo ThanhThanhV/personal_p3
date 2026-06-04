@@ -259,6 +259,7 @@ public abstract class AbstractRuleEngineHandler<
     protected boolean matchRuleLine(L line, RuleApplyItemRequest itemRequest) {
         return helper.matchTarget(
                 line.getApplyType(),
+                line.getItemPriceId(),
                 line.getItemId(),
                 line.getItemCode(),
                 line.getItemGroupCode(),
