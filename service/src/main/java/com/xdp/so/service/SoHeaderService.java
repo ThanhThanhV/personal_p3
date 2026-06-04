@@ -503,10 +503,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
         }
 
+        // Gui Workflow (Co the fail)
+        String entityName = StringUtils.toEntityName(SoHeader.class);
+
+        boolean workflowStarted;
+        boolean warehouseProcessed = false;
+
         // 1. Start workflow
         try {
-            // Gui Workflow (Co the fail)
-            String entityName = StringUtils.toEntityName(SoHeader.class);
             Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
             workflowService.startRequest(
                     context,
@@ -516,13 +520,13 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     entity.getName(),
                     variables
             );
+            workflowStarted = true;
         } catch (Exception ex) {
             log.error("---> Start workflow FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         }
 
         // 2. Process warehouse
-        boolean warehouseProcessed = false;
         try {
             processSoTransactionWithWarehouse(context, entity, soTransactionDTOs, false);
             warehouseProcessed = true;
@@ -531,20 +535,54 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             soHeaderRepo.save(entity);
 
         } catch (Exception ex) {
-            log.error("---> Process warehouse/status FAILED: {}", ex.getMessage(), ex);
+            rollbackWarehouse(context, entity, soTransactionDTOs, warehouseProcessed);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
 
-            if (warehouseProcessed) {
-                try {
-                    processSoTransactionWithWarehouse(context, entity, soTransactionDTOs, true);
-                } catch (Exception rollbackEx) {
-                    log.error("---> Rollback warehouse FAILED: {}", rollbackEx.getMessage(), rollbackEx);
-                }
-            }
-
+            log.error("---> Process Warehouse/Update Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         }
 
         return entity;
+    }
+
+    @Transactional
+    public void rollbackWarehouse(
+            RequestContext context,
+            SoHeader entity,
+            List<SoTransactionDTO> transactionDTOs,
+            boolean warehouseProcessed
+    ) {
+        if (!warehouseProcessed) {
+            return;
+        }
+
+        try {
+            processSoTransactionWithWarehouse(context, entity, transactionDTOs, true);
+        } catch (Exception rollbackEx) {
+            log.error("---> Rollback warehouse FAILED: {}", rollbackEx.getMessage(), rollbackEx);
+        }
+    }
+
+    private void rollbackWorkflow(
+            RequestContext context,
+            SoHeader entity,
+            String entityName,
+            boolean workflowStarted
+    ) {
+        if (!workflowStarted) {
+            return;
+        }
+
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.SO.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback Workflow FAILED: {}", ex.getMessage(), ex);
+        }
     }
 
     @Transactional
