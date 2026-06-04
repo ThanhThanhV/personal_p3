@@ -47,19 +47,20 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
-                    (:statusWork = 0 AND soh.createBy = :uid)
-                    OR (
-                        EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = soh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
-                                AND wt.status IN :statusTask
-                        )
-                    )
+                  	:statusWork = -1
+                  	OR (:statusWork = 0 AND soh.createBy = :uid)
+                  	OR (
+                  		EXISTS (
+                  			SELECT 1
+                  			FROM WorkflowTask wt
+                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                  			WHERE wt.rootId = soh.id
+                  				AND wi.involveType = 'user'
+                  				AND wi.role = 'responsible'
+                  				AND wi.involveId = :uid
+                  				AND wt.status IN :statusTask
+                  		 )
+                  	 )
                  )
             ORDER BY soh.createDate DESC
             """)
@@ -286,15 +287,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
-                 AND EXISTS (
-                     SELECT 1
-                     FROM WorkflowTask wt
-                     INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                     WHERE wt.rootId = soh.id
-                        AND wi.involveType = 'user'
-                        AND wi.role = 'responsible'
-                        AND wi.involveId = :uid
-                        AND wt.status IN :statusTask
+                 AND (
+                  	:statusWork = -1
+                  	OR (:statusWork = 0 AND soh.createBy = :uid)
+                  	OR (
+                  		EXISTS (
+                  			SELECT 1
+                  			FROM WorkflowTask wt
+                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                  			WHERE wt.rootId = soh.id
+                  				AND wi.involveType = 'user'
+                  				AND wi.role = 'responsible'
+                  				AND wi.involveId = :uid
+                  				AND wt.status IN :statusTask
+                  		 )
+                  	 )
                  )
             ORDER BY soh.createDate DESC
             """)
