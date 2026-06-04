@@ -59,19 +59,19 @@ public class BusinessRuleMatchService {
             BusinessRuleCondition condition,
             Map<String, Object> fields
     ) {
-        if (condition == null || ObjectUtils.isEmpty(condition.getFieldKey())) {
+        if (condition == null || ObjectUtils.isEmpty(condition.getSourceCode())) {
             return false;
         }
 
-        String rawFieldKey = condition.getFieldKey();
-        String fieldKey = TextUtils.fieldKey(rawFieldKey);
+        String rawFieldCode = condition.getSourceCode();
+        String fieldCode = TextUtils.fieldKey(rawFieldCode);
 
-        if (ObjectUtils.isEmpty(fieldKey)) {
+        if (ObjectUtils.isEmpty(fieldCode)) {
             return false;
         }
 
         // Lay ra duoc gia tri goc
-        Object rawValue = getFieldValue(fields, rawFieldKey, fieldKey);
+        Object rawValue = getFieldValue(fields, rawFieldCode, fieldCode);
 
         // Convert sang Array
         List<String> requestValues = toValues(rawValue);
@@ -128,22 +128,22 @@ public class BusinessRuleMatchService {
 
     private Object getFieldValue(
             Map<String, Object> fields,
-            String rawFieldKey,
-            String normalizedFieldKey
+            String rawFieldCode,
+            String normalizedFieldCode
     ) {
         if (fields == null || fields.isEmpty()) {
             return null;
         }
 
-        if (fields.containsKey(normalizedFieldKey)) {
-            return fields.get(normalizedFieldKey);
+        if (fields.containsKey(normalizedFieldCode)) {
+            return fields.get(normalizedFieldCode);
         }
 
-        if (fields.containsKey(rawFieldKey)) {
-            return fields.get(rawFieldKey);
+        if (fields.containsKey(rawFieldCode)) {
+            return fields.get(rawFieldCode);
         }
 
-        String hashKey = "#" + normalizedFieldKey;
+        String hashKey = "#" + normalizedFieldCode;
         if (fields.containsKey(hashKey)) {
             return fields.get(hashKey);
         }

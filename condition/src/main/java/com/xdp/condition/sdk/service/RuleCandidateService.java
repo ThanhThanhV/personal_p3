@@ -28,7 +28,7 @@ public class RuleCandidateService {
             return List.of();
         }
 
-        Set<String> sourceCodes = fields.keySet()
+        Set<String> fieldCodes = fields.keySet()
                 .stream()
                 .filter(Objects::nonNull)
                 .map(TextUtils::startsWithKey)
@@ -41,14 +41,14 @@ public class RuleCandidateService {
                 .map(String::valueOf)
                 .collect(Collectors.toSet());
 
-        if (sourceCodes.isEmpty() || fieldValues.isEmpty()) {
+        if (fieldCodes.isEmpty() || fieldValues.isEmpty()) {
             return List.of();
         }
 
         return indexRepo.findCandidatesByTextFields(
                         companyId,
                         refType,
-                        sourceCodes,
+                        fieldCodes,
                         fieldValues
                 )
                 .stream()
