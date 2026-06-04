@@ -1,6 +1,8 @@
 package com.xdp.so.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import com.xdp.so.dto.projection.DoHeaderProjection;
 import com.xdp.so.utils.ApplicationConstants;
@@ -214,6 +216,52 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public void init(RequestContext context) {
+        Instant now = context.getRequestTime();
+
+        this.setId(SnowflakeId.getInstance().nextId());
+
+        // Audit
+        this.setCreateDate(now);
+        this.setCreateBy(context.getRequester());
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
+        this.setStatus(ApplicationConstants.STATUS_NEW);
+        this.setNew(true);
+    }
+
+    public void update(RequestContext context, DoHeaderDTO dto) {
+        Instant now = context.getRequestTime();
+        String transType = dto.getTransType().toUpperCase();
+        String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
+
+        this.setCode(dto.getCode());
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setSalesStyle(dto.getSalesStyle());
+        this.setTransCode(dto.getTransCode());
+        this.setTransType(transType);
+        this.setTransDate(dto.getTransDate());
+        this.setTransaction(transaction);
+        this.setPeriod(dto.getPeriod());
+        this.setCustomerCode(dto.getCustomerCode());
+        this.setContractNo(dto.getContractNo());
+        this.setDocumentNo(dto.getDocumentNo());
+        this.setCurrency(dto.getCurrency());
+        this.setExchangeType(dto.getExchangeType());
+        this.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setTotalAmount(dto.getTotalAmount());
+        this.setRequester(dto.getRequester());
+        this.setDeliveryStatus(dto.getDeliveryStatus());
+        this.setDescription(dto.getDescription());
+        this.setResponsibleId(dto.getResponsibleId());
+
+        // Audit
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
     }
 
 }

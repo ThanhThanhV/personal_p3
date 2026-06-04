@@ -13,14 +13,18 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.TaskCountResponse;
+import com.xdp.so.dto.request.DoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
+import com.xdp.so.dto.response.DoResponse;
 import com.xdp.so.dto.search.DoHeaderSearch;
+import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.intergration.InventoryProcess;
 import com.xdp.so.intergration.MasterDataService;
 import com.xdp.so.model.*;
@@ -83,6 +87,7 @@ public class DoHeaderService
     final SiteClient siteClient;
     final WarehouseClient warehouseClient;
 
+    final TransactionProcessor transactionProcessor;
     final InventoryProcess inventoryProcess;
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
@@ -522,6 +527,70 @@ public class DoHeaderService
     }
 
     @Transactional
+    public DoResponse createV2(RequestContext context, DoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        DoHeaderDTO dto = request.getHeader();
+        dto.init(context);
+        dto.setCode(generateCode(context, dto));
+
+        validate(dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
+                context,
+                ApplicationConstants.BusinessType.SO.getValue(),
+                dto,
+                request.getItem()
+        );
+
+        return buildInfoResponse(dto, infoMessages);
+    }
+
+    @Transactional
+    public DoResponse updateV2(RequestContext context, Long id, DoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        DoHeaderDTO exists = getById(context, id);
+        DoHeaderDTO dto = request.getHeader();
+
+        validate(dto, exists);
+        exists.update(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
+                context,
+                ApplicationConstants.BusinessType.SO.getValue(),
+                exists,
+                request.getItem()
+        );
+
+        return buildInfoResponse(exists, infoMessages);
+    }
+
+    private DoResponse buildInfoResponse(
+            DoHeaderDTO dto,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        DoResponse doResponse = new DoResponse();
+
+        InfoResponse infoResponse = InfoResponse.builder().build();
+
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            infoResponse.setError(true);
+            infoResponse.setInfoMessages(infoMessages);
+        } else {
+            doResponse.setHeader(dto);
+        }
+
+        doResponse.setItem(infoResponse);
+
+        return doResponse;
+    }
+
+    @Transactional
     public DoHeader changeStatus(RequestContext context, Long id, Integer status) {
         DoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
@@ -946,6 +1015,16 @@ public class DoHeaderService
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_change_code);
+            }
+        }
+    }
+
+    private void validate(DoHeaderDTO dto, DoHeaderDTO exits) {
+        validateRequired(dto.getTransCode(), dto.getTransDate(), dto.getPeriod(), dto.getCurrency(), dto.getExchangeRate());
+
+        if (ObjectUtils.isNotEmpty(exits)) {
+            if (!Objects.equals(dto.getCode(), exits.getCode())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_change_code);
             }
         }
