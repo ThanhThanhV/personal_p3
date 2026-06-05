@@ -196,11 +196,13 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 ? tier.getActionValue()
                 : ruleLine.getPriceValue();
 
-        BigDecimal finalPrice = calculatePrice(
+        BigDecimal priceAmount = calculatePrice(
                 basePrice,
                 priceType,
                 priceValue
         );
+
+        BigDecimal finalPrice = basePrice.subtract(priceAmount);
 
         String priceSource = priceFound
                 ? ConditionConstants.PRICE_SOURCE_PRICE_RULE
@@ -214,6 +216,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .itemPriceId(itemPrice == null ? null : itemPrice.getItemPriceId())
                 .itemPrice(itemPrice)
                 .basePrice(basePrice)
+                .priceAmount(priceAmount)
                 .finalPrice(finalPrice)
                 .priceFound(priceFound)
                 .priceSource(priceSource)

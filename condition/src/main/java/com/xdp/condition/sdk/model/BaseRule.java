@@ -14,8 +14,10 @@ import jakarta.persistence.MappedSuperclass;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @MappedSuperclass
@@ -121,5 +123,32 @@ public abstract class BaseRule extends PersistableEntity<Long> {
         }
     }
 
+    public void validateParentDateContainsChildren(
+            List<? extends BaseRule> children
+    ) {
+        if (ObjectUtils.isEmpty(children)) {
+            return;
+        }
+
+        for (BaseRule child : children) {
+
+            if (this.fromDate != null
+                    && child.getFromDate() != null
+                    && child.getFromDate().isBefore(this.fromDate)) {
+                throw new BusinessException(ConditionConstants.ValidationCode.invalid_parent_from_date_must_lte_child_from_date);
+            }
+
+            if (this.toDate != null) {
+
+                if (child.getToDate() == null) {
+                    throw new BusinessException(ConditionConstants.ValidationCode.invalid_child_to_date_must_not_be_null_when_parent_has_to_date);
+                }
+
+                if (child.getToDate().isAfter(this.toDate)) {
+                    throw new BusinessException(ConditionConstants.ValidationCode.invalid_parent_to_date_must_gte_child_to_date);
+                }
+            }
+        }
+    }
 
 }

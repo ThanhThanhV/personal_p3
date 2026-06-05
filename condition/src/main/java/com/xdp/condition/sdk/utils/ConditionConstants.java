@@ -178,6 +178,9 @@ public class ConditionConstants extends Constants {
         invalid_to_date_must_after_or_equal_from_date("1700", "common.validate.invalid.to_date_must_after_or_equal_from_date", "common.validate.invalid.to_date_must_after_or_equal_from_date"),
         invalid_child_from_date_must_inside_parent_date("1701", "common.validate.invalid.child_from_date_must_inside_parent_date", "common.validate.invalid.child_from_date_must_inside_parent_date"),
         invalid_child_to_date_must_inside_parent_date("1702", "common.validate.invalid.child_to_date_must_inside_parent_date", "common.validate.invalid.child_to_date_must_inside_parent_date"),
+        invalid_parent_from_date_must_lte_child_from_date("1703", "common.validate.invalid.parent_from_date_must_lte_child_from_date", "common.validate.invalid.parent_from_date_must_lte_child_from_date"),
+        invalid_child_to_date_must_not_be_null_when_parent_has_to_date("1704", "common.validate.invalid.child_to_date_must_not_be_null_when_parent_has_to_date", "common.validate.invalid.child_to_date_must_not_be_null_when_parent_has_to_date"),
+        invalid_parent_to_date_must_gte_child_to_date("1705", "common.validate.invalid.parent_to_date_must_gte_child_to_date", "common.validate.invalid.parent_to_date_must_gte_child_to_date"),
         // Workflow
         workflow_config_not_found("1800", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
         workflow_config_not_blank_code("1801", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),

@@ -44,8 +44,8 @@ public class BusinessRuleMatchService {
             // Tim va lay duoc ra danh sach Dieu kien cua nghiep vu, bao gom cac config va cac cau hinh value
             List<BusinessRuleCondition> conditions = stream.toList();
 
-            if (conditions.isEmpty()) {
-                return true;
+            if (ObjectUtils.isEmpty(conditions)) {
+                return false;
             }
 
             // Xu ly lay dieu kien va match dieu kien dung tu fields dong

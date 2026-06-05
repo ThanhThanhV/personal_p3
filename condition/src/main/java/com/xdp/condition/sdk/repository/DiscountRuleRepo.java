@@ -241,4 +241,22 @@ public interface DiscountRuleRepo extends JpaRepository<DiscountRule, Long> {
             @Param("documentDate") Instant documentDate
     );
 
+    @Query(value = """
+            SELECT *
+            FROM {h-schema}discount_rule r
+            WHERE r.company_id = :companyId
+              AND r.status = 1
+              AND r.id <> :id
+              AND r.path <@ (
+                  SELECT p.path
+                  FROM h-schema}discount_rule d
+                  WHERE d.company_id = :companyId
+                    AND d.id = :id
+              )
+            """, nativeQuery = true)
+    List<DiscountRule> findActiveDescendants(
+            @Param("companyId") Long companyId,
+            @Param("id") Long id
+    );
+
 }
