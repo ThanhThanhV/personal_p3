@@ -151,6 +151,8 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
                 discountValue
         );
 
+        BigDecimal finalAmount = baseAmount.subtract(discountAmount);
+
         return DiscountRuleApplyResponse.builder()
                 .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
@@ -158,7 +160,8 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
                 .quantity(helper.quantity(itemRequest))
                 .baseAmount(baseAmount)
                 .discountAmount(discountAmount)
-                .finalAmount(baseAmount.subtract(discountAmount))
+                .finalAmount(finalAmount)
+                .totalAmount(finalAmount.multiply(helper.quantity(itemRequest)))
                 .discountRuleId(rule.getId())
                 .discountRuleCode(rule.getCode())
                 .discountRuleName(rule.getName())
