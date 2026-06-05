@@ -1,11 +1,16 @@
 package com.xdp.so.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
+
+import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -19,5 +24,24 @@ public class BaseResponse<H extends XDPBaseDTO, B extends InfoResponse> {
     H header;
 
     B item;
+
+    @SuppressWarnings("unchecked")
+    public <R extends BaseResponse<H, B>> R buildInfoResponse(
+            H dto,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        InfoResponse infoResponse = InfoResponse.builder()
+                .error(ObjectUtils.isNotEmpty(infoMessages))
+                .infoMessages(infoMessages)
+                .build();
+
+        if (!infoResponse.isError()) {
+            this.header = dto;
+        }
+
+        this.item = (B) infoResponse;
+
+        return (R) this;
+    }
 
 }

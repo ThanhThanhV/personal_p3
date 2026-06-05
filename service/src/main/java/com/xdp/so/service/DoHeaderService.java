@@ -13,7 +13,6 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
-import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoHeaderDTO;
@@ -545,7 +544,7 @@ public class DoHeaderService
                 request.getItem()
         );
 
-        return buildInfoResponse(dto, infoMessages);
+        return new DoResponse().buildInfoResponse(dto, infoMessages);
     }
 
     @Transactional
@@ -567,27 +566,7 @@ public class DoHeaderService
                 request.getItem()
         );
 
-        return buildInfoResponse(exists, infoMessages);
-    }
-
-    private DoResponse buildInfoResponse(
-            DoHeaderDTO dto,
-            Map<Long, List<InfoMessageDTO>> infoMessages
-    ) {
-        DoResponse doResponse = new DoResponse();
-
-        InfoResponse infoResponse = InfoResponse.builder().build();
-
-        if (ObjectUtils.isNotEmpty(infoMessages)) {
-            infoResponse.setError(true);
-            infoResponse.setInfoMessages(infoMessages);
-        } else {
-            doResponse.setHeader(dto);
-        }
-
-        doResponse.setItem(infoResponse);
-
-        return doResponse;
+        return new DoResponse().buildInfoResponse(exists, infoMessages);
     }
 
     @Transactional
@@ -607,20 +586,6 @@ public class DoHeaderService
     public Stream<DoHeader> getByIds(RequestContext context, Set<Long> ids) {
         return doHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
     }
-
-    /*@Transactional
-    public void calculateTotalAmount(RequestContext context, DoHeader header, Set<Long> ignoreTransactionIds) {
-        if (ObjectUtils.isEmpty(header)) {
-            return;
-        }
-
-        Object[] result = doTransactionRepo.getTotalAndDiscount(context.getCompanyId(), header.getCode(), ignoreTransactionIds);
-        BigDecimal totalAmount = (BigDecimal) result[0];
-
-        header.setTotalAmount(totalAmount);
-
-        doHeaderRepo.save(header);
-    }*/
 
     @Transactional
     public void processDoTransactionWithWarehouse(
