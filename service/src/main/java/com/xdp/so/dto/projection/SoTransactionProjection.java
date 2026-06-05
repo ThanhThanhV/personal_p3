@@ -4,9 +4,17 @@ import java.math.BigDecimal;
 
 public interface SoTransactionProjection extends BaseTransactionInfo, DiscountInfo {
 
+    String getTaxCode();
+
+    BigDecimal getTaxRate();
+
     Long getPriceRuleId();
 
     BigDecimal getSellingPrice();
+
+    BigDecimal getTotalAmountBeforeTax();
+
+    BigDecimal getTotalAmountAfterTax();
 
 }
 

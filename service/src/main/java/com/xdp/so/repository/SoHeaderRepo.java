@@ -7,9 +7,11 @@ import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.model.SoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -26,7 +28,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -42,15 +44,16 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
                   	:statusWork = -1
                   	OR (:statusWork = 0 AND soh.createBy = :uid)
                   	OR (
-                  		EXISTS (
+                        :statusWork IN (1, 2)
+                  		AND EXISTS (
                   			SELECT 1
                   			FROM WorkflowTask wt
                   			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
@@ -58,8 +61,11 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                   				AND wi.involveType = 'user'
                   				AND wi.role = 'responsible'
                   				AND wi.involveId = :uid
-                  				AND wt.status IN :statusWork
-                  		 )
+                  				AND (
+                                    (:statusWork = 1 AND wt.status IN (0, 1))
+                                    OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                )
+                  		)
                   	 )
                  )
             ORDER BY soh.createDate DESC
@@ -87,7 +93,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -103,8 +109,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
@@ -182,8 +188,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.payment_deadline,
                         soh.shipping_date,
                         soh.invoice_cancel_date,
-                        soh.total_order_amount,
-                        soh.total_discount_value,
+                        soh.total_amount_before_tax,
+                        soh.total_amount_after_tax,
                         soh.total_amount,
                         soh.requester,
                         soh.order_status,
@@ -267,7 +273,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -283,25 +289,29 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
-                  	:statusWork = -1
-                  	OR (:statusWork = 0 AND soh.createBy = :uid)
-                  	OR (
-                  		EXISTS (
-                  			SELECT 1
-                  			FROM WorkflowTask wt
-                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                  			WHERE wt.rootId = soh.id
-                  				AND wi.involveType = 'user'
-                  				AND wi.role = 'responsible'
-                  				AND wi.involveId = :uid
-                  				AND wt.status IN :statusWork
-                  		 )
-                  	 )
+                    :statusWork = -1
+                    OR (:statusWork = 0 AND soh.createBy = :uid)
+                    OR (
+                        :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = soh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND (
+                                    (:statusWork = 1 AND wt.status IN (0, 1))
+                                    OR (:statusWork = 2 AND wt.status IN (2, 3))
+                              )
+                        )
+                    )
                  )
             ORDER BY soh.createDate DESC
             """)
@@ -327,7 +337,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -343,8 +353,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmount >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmount <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
@@ -411,7 +421,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                         AND wi.involve_type = 'user'
                                         AND wi.role = 'responsible'
                                         AND wi.involve_id = :uid
-                                        AND wt.status = 0
+                                        AND wt.status IN (0, 1)
                                 )
                                 THEN 1 ELSE 0
                             END
@@ -427,7 +437,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                         AND wi.involve_type = 'user'
                                         AND wi.role = 'responsible'
                                         AND wi.involve_id = :uid
-                                        AND wt.status IN (1, 3)
+                                        AND wt.status IN (2, 3)
                                 )
                                 THEN 1 ELSE 0
                             END
@@ -494,7 +504,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -519,7 +529,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -538,7 +548,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -554,7 +564,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -570,7 +580,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -589,7 +599,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
                 soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
-                soh.totalOrderAmount, soh.totalDiscountValue, soh.totalAmount, soh.requester, soh.orderStatus, soh.responsibleId,
+                soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
                 soh.updateBy, soh.version, soh.status, soh.data, soh.configs
             )
@@ -619,5 +629,47 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("ids") Set<Long> ids,
             @Param("status") Integer status
     );
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            WITH transaction_summary AS (
+                SELECT
+                    header_id,
+                    COALESCE(SUM(total_amount_before_tax), 0) AS sum_total_amount
+                FROM {h-schema}so_transaction
+                WHERE company_id = :cid
+                  AND header_id IN (:headerIds)
+                GROUP BY header_id
+            )
+            UPDATE {h-schema}so_header h
+            SET total_amount_before_tax = t.sum_total_amount
+            FROM transaction_summary t
+            WHERE h.company_id = :cid
+              AND h.id = t.header_id
+            """, nativeQuery = true)
+    void updateTotalAmountBeforeTax(@Param("cid") Long cid,
+                                    @Param("headerIds") Set<Long> headerIds);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            WITH transaction_summary AS (
+                SELECT
+                    header_id,
+                    COALESCE(SUM(total_amount_after_tax), 0) AS sum_total_amount
+                FROM {h-schema}so_transaction
+                WHERE company_id = :cid
+                  AND header_id IN (:headerIds)
+                GROUP BY header_id
+            )
+            UPDATE {h-schema}so_header h
+            SET total_amount_after_tax = t.sum_total_amount
+            FROM transaction_summary t
+            WHERE h.company_id = :cid
+              AND h.id = t.header_id
+            """, nativeQuery = true)
+    void updateTotalAmountAfterTax(@Param("cid") Long cid,
+                                   @Param("headerIds") Set<Long> headerIds);
 
 }

@@ -59,6 +59,11 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
                     ApplicationConstants.ValidationCode.so_transaction_not_blank_selling_price);
         }
 
+        if (ObjectUtils.isEmpty(record.getDiscountPrice())) {
+            handleInfoMessages(showError, infoMessages, record.getCheckId(), "discountPrice",
+                    ApplicationConstants.ValidationCode.so_transaction_not_blank_discount_price);
+        }
+
         ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",

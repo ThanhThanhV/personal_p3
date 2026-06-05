@@ -33,9 +33,8 @@ public interface SoHeaderProjection extends BaseInfo {
     Instant getShippingDate();
     Instant getInvoiceCancelDate();
 
-    BigDecimal getTotalOrderAmount();
-    BigDecimal getTotalDiscountValue();
-    BigDecimal getTotalAmount();
+    BigDecimal getTotalAmountBeforeTax();
+    BigDecimal getTotalAmountAfterTax();
 
     String getRequester();
     String getOrderStatus();

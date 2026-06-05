@@ -4,13 +4,13 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.response.RefTransactionResponse;
 import com.xdp.so.handler.transaction.BaseTransactionHandler;
 import com.xdp.so.handler.transaction.BusinessHandler;
+import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.repository.custom.SoHeaderCustomRepo;
 import com.xdp.so.repository.custom.SoTransactionCustomRepo;
@@ -35,6 +35,7 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, SoTransactionDTO> {
 
+    final SoHeaderRepo soHeaderRepo;
     final SoHeaderCustomRepo soHeaderCustomRepo;
     final SoTransactionRepo soTransactionRepo;
     final SoTransactionCustomRepo soTransactionCustomRepo;
@@ -44,10 +45,11 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
     }
 
     protected SoTransactionHandler(
-            SoHeaderCustomRepo soHeaderCustomRepo,
+            SoHeaderRepo soHeaderRepo, SoHeaderCustomRepo soHeaderCustomRepo,
             SoTransactionRepo soTransactionRepo,
             SoTransactionCustomRepo soTransactionCustomRepo
     ) {
+        this.soHeaderRepo = soHeaderRepo;
         this.soHeaderCustomRepo = soHeaderCustomRepo;
         this.soTransactionRepo = soTransactionRepo;
         this.soTransactionCustomRepo = soTransactionCustomRepo;
@@ -103,13 +105,18 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            soHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            // TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
+            // soHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            soHeaderCustomRepo.processSaveAll(connection, context, List.of(soHeaderDTO));
+            // soHeaderCustomRepo.processSaveAll(connection, context, List.of(soHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
+
+            // Cap nhap tien truoc thue
+            soHeaderRepo.updateTotalAmountBeforeTax(context.getCompanyId(), Set.of(soHeaderDTO.getId()));
+            // Cap nhap tien sau thue
+            soHeaderRepo.updateTotalAmountAfterTax(context.getCompanyId(), Set.of(soHeaderDTO.getId()));
 
             connection.commit();
         } catch (Exception e) {

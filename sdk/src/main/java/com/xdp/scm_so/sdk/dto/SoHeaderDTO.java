@@ -87,14 +87,11 @@ public class SoHeaderDTO extends XDPBaseDTO {
     )*/
     Instant invoiceCancelDate;
 
-    // Tong tien don ban hang (Tong cac giao dich chi tiet)
-    BigDecimal totalOrderAmount;
+    // Tong tien truoc thue
+    BigDecimal totalAmountBeforeTax;
 
-    // Tong gia tri giam gia (Tong cac giao dich chi tiet)
-    BigDecimal totalDiscountValue;
-
-    // Tong tien = totalOrderAmount - totalDiscountValue
-    BigDecimal totalAmount;
+    // Tong tien sau thue
+    BigDecimal totalAmountAfterTax;
 
     // Nguoi yeu cau
     String requester;

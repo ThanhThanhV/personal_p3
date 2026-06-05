@@ -64,7 +64,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final SoTransactionRepo soTransactionRepo;
 
     final SupportService supportService;
-    final WorkflowConfigService workflowConfigService;
     final WorkflowService workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
