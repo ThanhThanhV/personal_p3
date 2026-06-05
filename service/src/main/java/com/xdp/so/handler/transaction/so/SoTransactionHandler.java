@@ -113,11 +113,6 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
 
-            // Cap nhap tien truoc thue
-            soHeaderRepo.updateTotalAmountBeforeTax(context.getCompanyId(), Set.of(soHeaderDTO.getId()));
-            // Cap nhap tien sau thue
-            soHeaderRepo.updateTotalAmountAfterTax(context.getCompanyId(), Set.of(soHeaderDTO.getId()));
-
             connection.commit();
         } catch (Exception e) {
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
@@ -125,6 +120,11 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
         } finally {
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
+
+        // Cap nhap tien truoc thue
+        soHeaderRepo.updateTotalAmountBeforeTax(context.getCompanyId(), Set.of(soHeaderDTO.getId()));
+        // Cap nhap tien sau thue
+        soHeaderRepo.updateTotalAmountAfterTax(context.getCompanyId(), Set.of(soHeaderDTO.getId()));
     }
 
     /**
