@@ -37,6 +37,9 @@ public class DiscountRuleApplyResponse extends BaseRuleApplyResponse {
     @Schema(description = "Số tiền sau chiết khấu", example = "950000")
     BigDecimal finalAmount;
 
+    @Schema(description = "Tổng số tiền sau chiết khấu", example = "950000 * 20")
+    BigDecimal totalAmount;
+
     @Schema(description = "Id rule chiết khấu", example = "644506459016704")
     Long discountRuleId;
 

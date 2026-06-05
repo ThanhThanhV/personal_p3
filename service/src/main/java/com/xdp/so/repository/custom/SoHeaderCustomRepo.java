@@ -36,13 +36,13 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(36, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(35, "?") + ")";
         sql.append("INSERT INTO {db_schema}.so_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, name, type, sale_group_id, sale_org_id, sales_style, trans_code, trans_type, \n");
         sql.append("transaction, customer_code, contract_no, debt_limit, applicable_price, currency, exchange_type, \n");
         sql.append("exchange_rate_effect_date, exchange_rate, payment_deadline, shipping_date, invoice_cancel_date, \n");
-        sql.append("total_order_amount, total_discount_value, total_amount, requester, order_status, description, data, configs) \n");
+        sql.append("total_amount_before_tax, total_amount_after_tax, requester, order_status, description, data, configs) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -56,7 +56,7 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
                 name = ?, type = ?, sale_group_id = ?, sale_org_id = ?, sales_style = ?, trans_code = ?, trans_type = ?, \s
                 transaction = ?, customer_code = ?, contract_no = ?, debt_limit = ?, applicable_price = ?, currency = ?, \s
                 exchange_type = ?, exchange_rate_effect_date = ?, exchange_rate = ?, payment_deadline = ?, shipping_date = ?, \s
-                invoice_cancel_date = ?, total_order_amount = ?, total_discount_value = ?, total_amount = ?, requester = ?, \s
+                invoice_cancel_date = ?, total_amount_before_tax = ?, total_amount_after_tax = ?, requester = ?, \s
                 order_status = ?, description = ?, data = ?, configs = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
@@ -77,7 +77,7 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
 
     public void updateAmount(Connection connection, RequestContext context, SoHeaderDTO record) {
         updateFields(connection, context, record,
-                Map.of("total_amount", record.getTotalAmount()));
+                Map.of("total_amount_before_tax", record.getTotalAmountBeforeTax()));
     }
 
     public void updateStatus(Connection connection, RequestContext context, SoHeaderDTO record) {
@@ -142,14 +142,13 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
         preparedStatement.setObject(26, DateUtils.toTimestamp(dto.getPaymentDeadline()));
         preparedStatement.setObject(27, DateUtils.toTimestamp(dto.getShippingDate()));
         preparedStatement.setObject(28, DateUtils.toTimestamp(dto.getInvoiceCancelDate()));
-        preparedStatement.setObject(29, dto.getTotalOrderAmount());
-        preparedStatement.setObject(30, dto.getTotalDiscountValue());
-        preparedStatement.setObject(31, dto.getTotalAmount());
-        preparedStatement.setObject(32, dto.getRequester());
-        preparedStatement.setObject(33, dto.getOrderStatus());
-        preparedStatement.setObject(34, dto.getDescription());
-        setJson(preparedStatement, 35, dto.getData());
-        setJson(preparedStatement, 36, dto.getConfigs());
+        preparedStatement.setObject(29, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(30, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(31, dto.getRequester());
+        preparedStatement.setObject(32, dto.getOrderStatus());
+        preparedStatement.setObject(33, dto.getDescription());
+        setJson(preparedStatement, 34, dto.getData());
+        setJson(preparedStatement, 35, dto.getConfigs());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, SoHeaderDTO dto) throws SQLException {
@@ -178,16 +177,15 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
         preparedStatement.setObject(21, DateUtils.toTimestamp(dto.getPaymentDeadline()));
         preparedStatement.setObject(22, DateUtils.toTimestamp(dto.getShippingDate()));
         preparedStatement.setObject(23, DateUtils.toTimestamp(dto.getInvoiceCancelDate()));
-        preparedStatement.setObject(24, dto.getTotalOrderAmount());
-        preparedStatement.setObject(25, dto.getTotalDiscountValue());
-        preparedStatement.setObject(26, dto.getTotalAmount());
-        preparedStatement.setObject(27, dto.getRequester());
-        preparedStatement.setObject(28, dto.getOrderStatus());
-        preparedStatement.setObject(29, dto.getDescription());
-        setJson(preparedStatement, 30, dto.getData());
-        setJson(preparedStatement, 31, dto.getConfigs());
-        preparedStatement.setObject(32, context.getCompanyId());
-        preparedStatement.setObject(33, dto.getId());
+        preparedStatement.setObject(24, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(25, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(26, dto.getRequester());
+        preparedStatement.setObject(27, dto.getOrderStatus());
+        preparedStatement.setObject(28, dto.getDescription());
+        setJson(preparedStatement, 29, dto.getData());
+        setJson(preparedStatement, 30, dto.getConfigs());
+        preparedStatement.setObject(31, context.getCompanyId());
+        preparedStatement.setObject(32, dto.getId());
     }
 
 }

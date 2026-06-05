@@ -75,6 +75,12 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false, length = 15)
     String unit;
 
+    // Loai thue
+    String taxCode;
+
+    // Ty gia thue
+    BigDecimal taxRate;
+
     // So luong
     @Column(nullable = false)
     Double quantity;
@@ -91,17 +97,26 @@ public class SoTransaction extends PersistableEntity<Long> {
     // ID quy tac chiet khau
     Long discountRuleId;
 
-    // Chiet khau %
-    BigDecimal discount;
+    // Gia tri chiet khau %
+    BigDecimal discountValue;
 
-    // Gia chiet khau
-    BigDecimal discountedPrice;
+    // Gia tri da duoc chiet khau
+    BigDecimal discountAmount;
+
+    // Gia sau cung = Gia ban (sellingPrice) - Gia tri da duoc chiet khau (discountAmount)
+    BigDecimal discountPrice;
+
+    // Tong tien truoc thue = Gia sau cung (discountPrice) * So luong (quantity)
+    BigDecimal totalAmountBeforeTax;
+
+    // Tong tien sau thue = Tong tien truoc thue (totalAmountBeforeTax) * (Ty gia) taxRate
+    BigDecimal totalAmountAfterTax;
 
     // Tong tien = unitCost * quantity
-    BigDecimal totalAmount;
+    // BigDecimal totalAmount;
 
     // Thanh tien = totalAmount - discount
-    BigDecimal totalAmountDiscount;
+    // BigDecimal totalAmountDiscount;
 
     @Column(columnDefinition = "text")
     String description;
@@ -125,15 +140,20 @@ public class SoTransaction extends PersistableEntity<Long> {
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
+                .taxCode(dto.getTaxCode())
+                .taxRate(dto.getTaxRate())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
                 .priceRuleId(dto.getPriceRuleId())
                 .sellingPrice(dto.getSellingPrice())
                 .discountRuleId(dto.getDiscountRuleId())
-                .discount(dto.getDiscount())
-                .discountedPrice(dto.getDiscountedPrice())
-                .totalAmount(dto.getTotalAmount())
-                .totalAmountDiscount(dto.getTotalAmountDiscount())
+                .discountValue(dto.getDiscountValue())
+                .discountAmount(dto.getDiscountAmount())
+                .discountPrice(dto.getDiscountPrice())
+                .totalAmountBeforeTax(dto.getTotalAmountBeforeTax())
+                .totalAmountAfterTax(dto.getTotalAmountAfterTax())
+                //.totalAmount(dto.getTotalAmount())
+                //.totalAmountDiscount(dto.getTotalAmountDiscount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createDate(now)
@@ -154,15 +174,20 @@ public class SoTransaction extends PersistableEntity<Long> {
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setUnit(dto.getUnit());
+        this.setTaxCode(dto.getTaxCode());
+        this.setTaxRate(dto.getTaxRate());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
         this.setPriceRuleId(dto.getPriceRuleId());
         this.setSellingPrice(dto.getSellingPrice());
         this.setDiscountRuleId(dto.getDiscountRuleId());
-        this.setDiscount(dto.getDiscount());
-        this.setDiscountedPrice(dto.getDiscountedPrice());
-        this.setTotalAmount(dto.getTotalAmount());
-        this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
+        this.setDiscountValue(dto.getDiscountValue());
+        this.setDiscountAmount(dto.getDiscountAmount());
+        this.setDiscountPrice(dto.getDiscountPrice());
+        this.setTotalAmountBeforeTax(dto.getTotalAmountBeforeTax());
+        this.setTotalAmountAfterTax(dto.getTotalAmountAfterTax());
+        //this.setTotalAmount(dto.getTotalAmount());
+        //this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
         this.setData(dto.getData());
         // Audit

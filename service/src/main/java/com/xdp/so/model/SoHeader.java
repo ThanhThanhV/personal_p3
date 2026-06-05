@@ -135,14 +135,11 @@ public class SoHeader extends PersistableEntity<Long> {
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant invoiceCancelDate;
 
-    // Tong tien don ban hang (Tong cac giao dich chi tiet)
-    BigDecimal totalOrderAmount;
+    // Tong tien truoc thue
+    BigDecimal totalAmountBeforeTax;
 
-    // Tong gia tri giam gia (Tong cac giao dich chi tiet)
-    BigDecimal totalDiscountValue;
-
-    // Tong tien = totalOrderAmount - totalDiscountValue
-    BigDecimal totalAmount;
+    // Tong tien sau thue
+    BigDecimal totalAmountAfterTax;
 
     // Nguoi yeu cau
     String requester;
@@ -156,19 +153,6 @@ public class SoHeader extends PersistableEntity<Long> {
     // Nguoi phu trach
     @Column(name = "responsible_id")
     String responsibleId;
-
-    // String saleGroupCode;
-    /// /    String saleOrgCode;
-    /// /    // Diem giao hang
-    /// /    String shippingPointCode;
-    /// /    // Phan khu ban hang
-    /// /    String divisionCode;
-    /// /    // Kenh phan phoi
-    /// /    String channelCode;
-    /// /    // Nhom khach hang
-    /// /    String customerGroupCode;
-    /// /    // Vung mien
-    /// /    String customerRegionCode;
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
@@ -206,9 +190,8 @@ public class SoHeader extends PersistableEntity<Long> {
                 .paymentDeadline(dto.getPaymentDeadline())
                 .shippingDate(dto.getShippingDate())
                 .invoiceCancelDate(dto.getInvoiceCancelDate())
-                .totalOrderAmount(dto.getTotalOrderAmount())
-                .totalDiscountValue(dto.getTotalDiscountValue())
-                .totalAmount(dto.getTotalAmount())
+                .totalAmountBeforeTax(dto.getTotalAmountBeforeTax())
+                .totalAmountAfterTax(dto.getTotalAmountAfterTax())
                 .requester(dto.getRequester())
                 .orderStatus(dto.getOrderStatus())
                 .description(dto.getDescription())

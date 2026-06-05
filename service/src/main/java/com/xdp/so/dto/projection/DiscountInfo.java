@@ -6,11 +6,13 @@ public interface DiscountInfo {
 
     Long getDiscountRuleId();
 
-    BigDecimal getDiscount();
+    BigDecimal getDiscountValue();
 
-    BigDecimal getDiscountedPrice();
+    BigDecimal getDiscountAmount();
 
-    BigDecimal getTotalAmountDiscount();
+    BigDecimal getDiscountPrice();
+
+    // BigDecimal getTotalAmountDiscount();
 
 }
 

@@ -104,14 +104,11 @@ public class SoHeaderDTO extends XDPBaseDTO {
     )
     Instant invoiceCancelDate;
 
-    // Tong tien don ban hang (Tong cac giao dich chi tiet)
-    BigDecimal totalOrderAmount;
+    // Tong tien truoc thue
+    BigDecimal totalAmountBeforeTax;
 
-    // Tong gia tri giam gia (Tong cac giao dich chi tiet)
-    BigDecimal totalDiscountValue;
-
-    // Tong tien = totalOrderAmount - totalDiscountValue
-    BigDecimal totalAmount;
+    // Tong tien sau thue
+    BigDecimal totalAmountAfterTax;
 
     // Nguoi yeu cau
     String requester;
@@ -171,8 +168,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
                        String salesStyle, String transCode, String transType, String transaction, String customerCode,
                        String contractNo, String debtLimit, String applicablePrice, String currency,
                        String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate, Instant paymentDeadline,
-                       Instant shippingDate, Instant invoiceCancelDate, BigDecimal totalOrderAmount, BigDecimal totalDiscountValue,
-                       BigDecimal totalAmount, String requester, String orderStatus, String responsibleId,
+                       Instant shippingDate, Instant invoiceCancelDate,
+                       BigDecimal totalAmountBeforeTax, BigDecimal totalAmountAfterTax,
+                       String requester, String orderStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status, Map<String, Object> data, Map<String, Object> configs) {
         this.id = id;
@@ -196,9 +194,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.paymentDeadline = paymentDeadline;
         this.shippingDate = shippingDate;
         this.invoiceCancelDate = invoiceCancelDate;
-        this.totalOrderAmount = totalOrderAmount;
-        this.totalDiscountValue = totalDiscountValue;
-        this.totalAmount = totalAmount;
+        this.totalAmountBeforeTax = totalAmountBeforeTax;
+        this.totalAmountAfterTax = totalAmountAfterTax;
         this.requester = requester;
         this.orderStatus = orderStatus;
         this.responsibleId = responsibleId;

@@ -21,8 +21,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -139,17 +140,20 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         sot.warehouse_id AS warehouseId,
                     
                         sot.unit AS unit,
+                        sot.tax_code AS taxCode,
+                        sot.tax_rate AS taxRate,
                         sot.quantity AS quantity,
                         sot.unit_cost AS unitCost,
                     
                         sot.price_rule_id AS priceRuleId,
                         sot.selling_price AS sellingPrice,
                         sot.discount_rule_id AS discountRuleId,
-                        sot.discount AS discount,
-                        sot.discounted_price AS discountedPrice,
-                        sot.total_amount AS totalAmount,
-                        sot.total_amount_discount AS totalAmountDiscount,
-                                            
+                        sot.discount_value AS discountValue,
+                        sot.discount_amount AS discountAmount,
+                        sot.discount_price AS discountPrice,
+                        sot.total_amount_before_tax AS totalAmountBeforeTax,
+                        sot.total_amount_after_tax AS totalAmountAfterTax,
+                                      
                         sot.description AS description,
                     
                         sot.company_id AS companyId,
@@ -221,8 +225,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -247,8 +252,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -261,8 +267,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -322,11 +329,11 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     Stream<SoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    boolean existsByCompanyIdAndHeaderId(Long cid, Long headerId);
+    // boolean existsByCompanyIdAndHeaderId(Long cid, Long headerId);
 
-    void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+    // void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    @Query("""
+    /*@Query("""
             SELECT sot
             FROM SoTransaction sot
             WHERE sot.companyId = :cid
@@ -337,13 +344,14 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
-    );
+    );*/
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -359,8 +367,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -378,8 +387,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -398,11 +408,12 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("status") Integer status
     );
 
-    @Query("""
+    /*@Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
@@ -417,13 +428,14 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("headerIds") Set<Long> headerIds,
             @Param("ignoreIds") Set<Long> ignoreIds,
             @Param("status") Integer status
-    );
+    );*/
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
-                sot.unit, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice, sot.discountRuleId, sot.discount, sot.discountedPrice,
-                sot.totalAmount, sot.totalAmountDiscount, sot.description, sot.data,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot

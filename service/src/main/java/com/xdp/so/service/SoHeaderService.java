@@ -64,7 +64,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final SoTransactionRepo soTransactionRepo;
 
     final SupportService supportService;
-    final WorkflowConfigService workflowConfigService;
     final WorkflowService workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -669,7 +668,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
-    private void validateAndBindTransactionType(RequestContext context, SoHeaderDTO dto) {
+    /*private void validateAndBindTransactionType(RequestContext context, SoHeaderDTO dto) {
         TransactionTypeDTO typeDTO = transactionTypeSharedService.getByCode(
                 context.getCompanyId(),
                 context.getRequester(),
@@ -686,14 +685,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
 
         dto.setTransType(type);
-    }
+    }*/
 
-    private void validateHasTransaction(RequestContext context, Long headerId) {
+    /*private void validateHasTransaction(RequestContext context, Long headerId) {
         boolean exists = soTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), headerId).findAny().isPresent();
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.so_header_not_blank_transaction);
         }
-    }
+    }*/
 
     public String generateCode(RequestContext context, SoHeaderDTO dto) {
         return supportService.generateCode(context, ApplicationConstants.EntityType.so_header);

@@ -195,20 +195,24 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND ('#' IN :creators OR doh.createBy IN :creators)
                  AND (-1 IN :statuses OR doh.status IN :statuses)
                  AND (
-                  	:statusWork = -1
-                  	OR (:statusWork = 0 AND doh.createBy = :uid)
-                  	OR (
-                  		EXISTS (
-                  			SELECT 1
-                  			FROM WorkflowTask wt
-                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                  			WHERE wt.rootId = doh.id
-                  				AND wi.involveType = 'user'
-                  				AND wi.role = 'responsible'
-                  				AND wi.involveId = :uid
-                  				AND wt.status IN :statusWork
-                  		 )
-                  	 )
+                    :statusWork = -1
+                    OR (:statusWork = 0 AND doh.createBy = :uid)
+                    OR (
+                      :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = doh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND (
+                                  (:statusWork = 1 AND wt.status IN (0, 1))
+                                  OR (:statusWork = 2 AND wt.status IN (2, 3))
+                              )
+                        )
+                    )
                  )
             ORDER BY doh.createDate DESC
             """)
@@ -444,20 +448,24 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                  AND ('#' IN :creators OR doh.createBy IN :creators)
                  AND (-1 IN :statuses OR doh.status IN :statuses)
                  AND (
-                  	:statusWork = -1
-                  	OR (:statusWork = 0 AND doh.createBy = :uid)
-                  	OR (
-                  		EXISTS (
-                  			SELECT 1
-                  			FROM WorkflowTask wt
-                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                  			WHERE wt.rootId = doh.id
-                  				AND wi.involveType = 'user'
-                  				AND wi.role = 'responsible'
-                  				AND wi.involveId = :uid
-                  				AND wt.status IN :statusWork
-                  		 )
-                  	 )
+                    :statusWork = -1
+                    OR (:statusWork = 0 AND doh.createBy = :uid)
+                    OR (
+                      :statusWork IN (1, 2)
+                        AND EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = doh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND (
+                                  (:statusWork = 1 AND wt.status IN (0, 1))
+                                  OR (:statusWork = 2 AND wt.status IN (2, 3))
+                              )
+                        )
+                    )
                  )
             ORDER BY doh.createDate DESC
             """)
@@ -517,7 +525,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                 AND wi.involve_type = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involve_id = :uid
-                                AND wt.status = 0
+                                AND wt.status IN (0, 1)
                         )
                     THEN 1 ELSE 0 END
                 ) AS countPending,
@@ -532,7 +540,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                 AND wi.involve_type = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involve_id = :uid
-                                AND wt.status IN (1, 3)
+                                AND wt.status IN (2, 3)
                         )
                     THEN 1 ELSE 0 END
                 ) AS countApproved,

@@ -34,12 +34,13 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(28, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(31, "?") + ")";
         sql.append("INSERT INTO {db_schema}.so_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, item_id, item_code, item_name, site_id, warehouse_id, \n");
-        sql.append("unit, quantity, unit_cost, price_rule_id, selling_price, discount_rule_id, discount, discounted_price, \n");
-        sql.append("total_amount, total_amount_discount, description, data) \n");
+        sql.append("unit, tax_code, tax_rate, quantity, unit_cost, price_rule_id, selling_price, discount_rule_id, \n");
+        sql.append("discount_value, discount_amount, discount_price, total_amount_before_tax, total_amount_after_tax, \n");
+        sql.append("description, data) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -51,8 +52,9 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
                 UPDATE {db_schema}.so_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, unit = ?, quantity = ?, \s
-                unit_cost = ?, price_rule_id = ?, selling_price = ?, discount_rule_id = ?, discount = ?, discounted_price = ?, \s
-                total_amount = ?, total_amount_discount = ?, description = ?, data = ? \s
+                tax_code = ?, tax_rate = ?, unit_cost = ?, price_rule_id = ?, selling_price = ?, discount_rule_id = ?, \s
+                discount_value = ?, discount_amount = ?, discount_price = ?, total_amount_before_tax = ?, total_amount_after_tax, \s
+                description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -117,17 +119,20 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(15, dto.getSiteId());
         preparedStatement.setObject(16, dto.getWarehouseId());
         preparedStatement.setObject(17, dto.getUnit());
-        preparedStatement.setObject(18, dto.getQuantity());
-        preparedStatement.setObject(19, dto.getUnitCost());
-        preparedStatement.setObject(20, dto.getPriceRuleId());
-        preparedStatement.setObject(21, dto.getSellingPrice());
-        preparedStatement.setObject(22, dto.getDiscountRuleId());
-        preparedStatement.setObject(23, dto.getDiscount());
-        preparedStatement.setObject(24, dto.getDiscountedPrice());
-        preparedStatement.setObject(25, dto.getTotalAmount());
-        preparedStatement.setObject(26, dto.getTotalAmountDiscount());
-        preparedStatement.setObject(27, dto.getDescription());
-        setJson(preparedStatement, 28, dto.getData());
+        preparedStatement.setObject(18, dto.getTaxCode());
+        preparedStatement.setObject(19, dto.getTaxRate());
+        preparedStatement.setObject(20, dto.getQuantity());
+        preparedStatement.setObject(21, dto.getUnitCost());
+        preparedStatement.setObject(22, dto.getPriceRuleId());
+        preparedStatement.setObject(23, dto.getSellingPrice());
+        preparedStatement.setObject(24, dto.getDiscountRuleId());
+        preparedStatement.setObject(25, dto.getDiscountValue());
+        preparedStatement.setObject(26, dto.getDiscountAmount());
+        preparedStatement.setObject(27, dto.getDiscountPrice());
+        preparedStatement.setObject(28, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(29, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(30, dto.getDescription());
+        setJson(preparedStatement, 31, dto.getData());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, SoTransactionDTO dto) throws SQLException {
@@ -143,19 +148,22 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(8, dto.getSiteId());
         preparedStatement.setObject(9, dto.getWarehouseId());
         preparedStatement.setObject(10, dto.getUnit());
-        preparedStatement.setObject(11, dto.getQuantity());
-        preparedStatement.setObject(12, dto.getUnitCost());
-        preparedStatement.setObject(13, dto.getPriceRuleId());
-        preparedStatement.setObject(14, dto.getSellingPrice());
-        preparedStatement.setObject(15, dto.getDiscountRuleId());
-        preparedStatement.setObject(16, dto.getDiscount());
-        preparedStatement.setObject(17, dto.getDiscountedPrice());
-        preparedStatement.setObject(18, dto.getTotalAmount());
-        preparedStatement.setObject(19, dto.getTotalAmountDiscount());
-        preparedStatement.setObject(20, dto.getDescription());
-        setJson(preparedStatement, 21, dto.getData());
-        preparedStatement.setObject(22, context.getCompanyId());
-        preparedStatement.setObject(23, dto.getId());
+        preparedStatement.setObject(11, dto.getTaxCode());
+        preparedStatement.setObject(12, dto.getTaxRate());
+        preparedStatement.setObject(13, dto.getQuantity());
+        preparedStatement.setObject(14, dto.getUnitCost());
+        preparedStatement.setObject(15, dto.getPriceRuleId());
+        preparedStatement.setObject(16, dto.getSellingPrice());
+        preparedStatement.setObject(17, dto.getDiscountRuleId());
+        preparedStatement.setObject(18, dto.getDiscountValue());
+        preparedStatement.setObject(19, dto.getDiscountAmount());
+        preparedStatement.setObject(20, dto.getDiscountPrice());
+        preparedStatement.setObject(21, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(22, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(23, dto.getDescription());
+        setJson(preparedStatement, 24, dto.getData());
+        preparedStatement.setObject(25, context.getCompanyId());
+        preparedStatement.setObject(26, dto.getId());
     }
 
 }
