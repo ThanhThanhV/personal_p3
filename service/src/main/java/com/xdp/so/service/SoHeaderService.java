@@ -4,13 +4,10 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.md.sdk.dto.TransactionTypeDTO;
-import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.*;
-import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
@@ -68,11 +65,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
-    final TransactionTypeSharedService transactionTypeSharedService;
-    // final InventoryProcess inventoryProcess;
-    final TransactionProcessor transactionProcessor;
 
     final ItemClient itemClient;
+
+    private TransactionProcessor getTransactionProcessor() {
+        return StaticContextAccessor.getBean(TransactionProcessor.class);
+    }
 
     private DoTransactionService getDoTransactionService() {
         return StaticContextAccessor.getBean(DoTransactionService.class);
@@ -383,14 +381,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         validate(dto);
 
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
                 ApplicationConstants.BusinessType.SO.getValue(),
                 dto,
                 request.getItem()
         );
 
-        return buildInfoResponse(dto, infoMessages);
+        return new SoResponse().buildInfoResponse(dto, infoMessages);
     }
 
     @Transactional
@@ -405,34 +403,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         validate(dto, exists);
         exists.update(context, dto);
 
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
                 ApplicationConstants.BusinessType.SO.getValue(),
                 exists,
                 request.getItem()
         );
 
-        return buildInfoResponse(exists, infoMessages);
-    }
-
-    private SoResponse buildInfoResponse(
-            SoHeaderDTO dto,
-            Map<Long, List<InfoMessageDTO>> infoMessages
-    ) {
-        SoResponse soResponse = new SoResponse();
-
-        InfoResponse infoResponse = InfoResponse.builder().build();
-
-        if (ObjectUtils.isNotEmpty(infoMessages)) {
-            infoResponse.setError(true);
-            infoResponse.setInfoMessages(infoMessages);
-        } else {
-            soResponse.setHeader(dto);
-        }
-
-        soResponse.setItem(infoResponse);
-
-        return soResponse;
+        return new SoResponse().buildInfoResponse(exists, infoMessages);
     }
 
     @Transactional

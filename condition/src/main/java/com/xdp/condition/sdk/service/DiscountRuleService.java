@@ -217,25 +217,30 @@ public class DiscountRuleService {
         }
     }
 
-    private void validateRule(RequestContext context, DiscountRule request, DiscountRule oldEntity) {
-        ruleTimeValidator.validateRange(request.getFromDate(), request.getToDate());
+    private void validateRule(RequestContext context, DiscountRule newEntity, DiscountRule oldEntity) {
+        // Cap nhap se xu ly Date
+        if (ObjectUtils.isNotEmpty(oldEntity)) {
+            validateChildren(context, newEntity);
+        }
 
-        if (request.getParentId() != null) {
+        ruleTimeValidator.validateRange(newEntity.getFromDate(), newEntity.getToDate());
+
+        if (newEntity.getParentId() != null) {
             DiscountRule parent = discountRuleRepo.findByCompanyIdAndId(
                             context.getCompanyId(),
-                            request.getParentId()
+                            newEntity.getParentId()
                     )
                     .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.discount_rule_not_found_parent));
 
-            ruleTimeValidator.validateInsideParent(request, parent);
+            ruleTimeValidator.validateInsideParent(newEntity, parent);
         }
 
         boolean overlap = discountRuleRepo.existsOverlap(
                 context.getCompanyId(),
-                request.getParentId(),
-                request.getCode(),
-                request.getFromDate(),
-                request.getToDate(),
+                newEntity.getParentId(),
+                newEntity.getCode(),
+                newEntity.getFromDate(),
+                newEntity.getToDate(),
                 oldEntity == null ? null : oldEntity.getId()
         );
 
@@ -243,6 +248,19 @@ public class DiscountRuleService {
             throw new BusinessException(ConditionConstants.ValidationCode.discount_rule_invalid_time_overlap);
         }
     }
+
+    private void validateChildren(
+            RequestContext context,
+            DiscountRule entity
+    ) {
+        List<DiscountRule> children = discountRuleRepo.findActiveDescendants(
+                context.getCompanyId(),
+                entity.getId()
+        );
+
+        entity.validateParentDateContainsChildren(children);
+    }
+
 
     private void prepareTreeFields(RequestContext context, DiscountRule entity) {
         if (entity.getParentId() == null) {

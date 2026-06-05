@@ -243,4 +243,22 @@ public interface PriceRuleRepo extends JpaRepository<PriceRule, Long> {
             @Param("documentDate") Instant documentDate
     );
 
+    @Query(value = """
+            SELECT *
+            FROM {h-schema}price_rule r
+            WHERE r.company_id = :companyId
+              AND r.status = 1
+              AND r.id <> :id
+              AND r.path <@ (
+                  SELECT p.path
+                  FROM h-schema}price_rule p
+                  WHERE p.company_id = :companyId
+                    AND p.id = :id
+              )
+            """, nativeQuery = true)
+    List<PriceRule> findActiveDescendants(
+            @Param("companyId") Long companyId,
+            @Param("id") Long id
+    );
+
 }

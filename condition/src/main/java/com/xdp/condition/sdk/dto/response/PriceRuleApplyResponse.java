@@ -22,7 +22,10 @@ public class PriceRuleApplyResponse extends BaseRuleApplyResponse {
     @Schema(description = "Giá gốc", example = "150000")
     BigDecimal basePrice;
 
-    @Schema(description = "Giá sau áp bảng giá", example = "140000")
+    @Schema(description = "Số tiền được áp dụng", example = "50000")
+    BigDecimal priceAmount;
+
+    @Schema(description = "Giá sau áp bảng giá", example = "100000")
     BigDecimal finalPrice;
 
     @Schema(description = "Id bảng giá", example = "1001")

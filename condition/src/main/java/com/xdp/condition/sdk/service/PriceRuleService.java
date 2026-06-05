@@ -217,39 +217,56 @@ public class PriceRuleService {
         }
     }
 
-    private void validateRule(RequestContext context, PriceRule request, PriceRule oldEntity) {
-        if (ObjectUtils.isEmpty(request.getCode())) {
+    private void validateRule(RequestContext context, PriceRule newEntity, PriceRule oldEntity) {
+        if (ObjectUtils.isEmpty(newEntity.getCode())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_rule_not_blank_code);
         }
 
-        if (ObjectUtils.isEmpty(request.getName())) {
+        if (ObjectUtils.isEmpty(newEntity.getName())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_rule_not_blank_name);
         }
 
-        ruleTimeValidator.validateRange(request.getFromDate(), request.getToDate());
+        // Cap nhap se xu ly Date
+        if (ObjectUtils.isNotEmpty(oldEntity)) {
+            validateChildren(context, newEntity);
+        }
 
-        if (request.getParentId() != null) {
+        ruleTimeValidator.validateRange(newEntity.getFromDate(), newEntity.getToDate());
+
+        if (newEntity.getParentId() != null) {
             PriceRule parent = priceRuleRepo.findByCompanyIdAndId(
                             context.getCompanyId(),
-                            request.getParentId()
+                            newEntity.getParentId()
                     )
                     .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.price_rule_not_found_parent));
 
-            ruleTimeValidator.validateInsideParent(request, parent);
+            ruleTimeValidator.validateInsideParent(newEntity, parent);
         }
 
         boolean overlap = priceRuleRepo.existsOverlap(
                 context.getCompanyId(),
-                request.getParentId(),
-                request.getCode(),
-                request.getFromDate(),
-                request.getToDate(),
+                newEntity.getParentId(),
+                newEntity.getCode(),
+                newEntity.getFromDate(),
+                newEntity.getToDate(),
                 oldEntity == null ? null : oldEntity.getId()
         );
 
         if (overlap) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_rule_invalid_time_overlap);
         }
+    }
+
+    private void validateChildren(
+            RequestContext context,
+            PriceRule entity
+    ) {
+        List<PriceRule> children = priceRuleRepo.findActiveDescendants(
+                context.getCompanyId(),
+                entity.getId()
+        );
+
+        entity.validateParentDateContainsChildren(children);
     }
 
     private void prepareTreeFields(RequestContext context, PriceRule entity) {
