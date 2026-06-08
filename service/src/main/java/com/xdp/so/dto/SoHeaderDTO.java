@@ -54,6 +54,13 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant documentDate;
+
     // So hop dong
     String contractNo;
 
@@ -150,13 +157,15 @@ public class SoHeaderDTO extends XDPBaseDTO {
         return configs;
     }
 
-    public SoHeaderDTO(Long id, String code, String name, String transaction, String customerCode,
-                       String contractNo, String currency, Instant shippingDate, String requester, Integer status) {
+    public SoHeaderDTO(Long id, String code, String name, String type, String transaction, String customerCode,
+                       Instant documentDate, String contractNo, String currency, Instant shippingDate, String requester, Integer status) {
         this.id = id;
         this.code = code;
         this.name = name;
+        this.type = type;
         this.transaction = transaction;
         this.customerCode = customerCode;
+        this.documentDate = documentDate;
         this.contractNo = contractNo;
         this.currency = currency;
         this.shippingDate = shippingDate;
@@ -166,7 +175,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
                        String salesStyle, String transCode, String transType, String transaction, String customerCode,
-                       String contractNo, String debtLimit, String applicablePrice, String currency,
+                       Instant documentDate, String contractNo, String debtLimit, String applicablePrice, String currency,
                        String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate, Instant paymentDeadline,
                        Instant shippingDate, Instant invoiceCancelDate,
                        BigDecimal totalAmountBeforeTax, BigDecimal totalAmountAfterTax,
@@ -184,6 +193,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.transType = transType;
         this.transaction = transaction;
         this.customerCode = customerCode;
+        this.documentDate = documentDate;
         this.contractNo = contractNo;
         this.debtLimit = debtLimit;
         this.applicablePrice = applicablePrice;
@@ -232,6 +242,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setTransType(transType);
         this.setTransaction(transaction);
         this.setCustomerCode(dto.getCustomerCode());
+        this.setDocumentDate(dto.getDocumentDate());
         this.setContractNo(dto.getContractNo());
         this.setDebtLimit(dto.getDebtLimit());
         this.setApplicablePrice(dto.getApplicablePrice());

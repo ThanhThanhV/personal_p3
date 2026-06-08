@@ -26,7 +26,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -91,7 +91,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -178,6 +178,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.trans_type,
                         soh.transaction,
                         soh.customer_code,
+                        soh.document_date,
                         soh.contract_no,
                         soh.debt_limit,
                         soh.applicable_price,
@@ -271,7 +272,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -335,7 +336,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -502,7 +503,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -527,7 +528,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -546,7 +547,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -562,7 +563,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -578,7 +579,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -597,7 +598,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
                 soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
                 soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
-                soh.customerCode, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+                soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
@@ -616,8 +617,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoHeaderDTO(
-                soh.id, soh.code, soh.name, soh.transaction, soh.customerCode,
-                soh.contractNo, soh.currency, soh.shippingDate, soh.requester, soh.status
+                soh.id, soh.code, soh.name, soh.type, soh.transaction, soh.customerCode,
+                soh.documentDate, soh.contractNo, soh.currency, soh.shippingDate, soh.requester, soh.status
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
