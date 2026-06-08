@@ -76,6 +76,8 @@ public class SoHeader extends PersistableEntity<Long> {
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
+    Instant documentDate;
+
     // So hop dong
     @Column(length = 30)
     String contractNo;
@@ -180,6 +182,7 @@ public class SoHeader extends PersistableEntity<Long> {
                 // .transType(transType)
                 // .transaction(transaction)
                 .customerCode(dto.getCustomerCode())
+                .documentDate(dto.getDocumentDate())
                 .contractNo(dto.getContractNo())
                 .debtLimit(dto.getDebtLimit())
                 .applicablePrice(dto.getApplicablePrice())
@@ -223,6 +226,7 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setTransType(transType);
         this.setTransaction(transaction);
         this.setCustomerCode(dto.getCustomerCode());
+        this.setDocumentDate(dto.getDocumentDate());
         this.setContractNo(dto.getContractNo());
         this.setDebtLimit(dto.getDebtLimit());
         this.setApplicablePrice(dto.getApplicablePrice());
