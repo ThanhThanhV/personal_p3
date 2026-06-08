@@ -73,4 +73,20 @@ public interface BusinessRuleConditionRepo extends JpaRepository<BusinessRuleCon
             @Param("refIds") Collection<Long> refIds
     );
 
+    @Query("""
+            SELECT c
+            FROM BusinessRuleCondition c
+            WHERE c.companyId = :companyId
+              AND c.refType = :refType
+              AND c.refId IN :refIds
+              AND c.status = 1
+              AND c.itemType = 'condition'
+            ORDER BY c.refId ASC, c.depth ASC, c.id ASC
+            """)
+    List<BusinessRuleCondition> findActiveConditionsByRefs(
+            @Param("companyId") Long companyId,
+            @Param("refType") String refType,
+            @Param("refIds") Collection<Long> refIds
+    );
+
 }
