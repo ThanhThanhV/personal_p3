@@ -132,7 +132,7 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
         preparedStatement.setObject(16, dto.getTransType());
         preparedStatement.setObject(17, dto.getTransaction());
         preparedStatement.setObject(18, dto.getCustomerCode());
-        preparedStatement.setObject(19, dto.getDocumentDate());
+        preparedStatement.setObject(19, DateUtils.toTimestamp(dto.getDocumentDate()));
         preparedStatement.setObject(20, dto.getContractNo());
         preparedStatement.setObject(21, dto.getDebtLimit());
         preparedStatement.setObject(22, dto.getApplicablePrice());
@@ -168,7 +168,7 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
         preparedStatement.setObject(11, dto.getTransType());
         preparedStatement.setObject(12, dto.getTransaction());
         preparedStatement.setObject(13, dto.getCustomerCode());
-        preparedStatement.setObject(15, dto.getDocumentDate());
+        preparedStatement.setObject(15, DateUtils.toTimestamp(dto.getDocumentDate()));
         preparedStatement.setObject(16, dto.getContractNo());
         preparedStatement.setObject(17, dto.getDebtLimit());
         preparedStatement.setObject(18, dto.getApplicablePrice());
