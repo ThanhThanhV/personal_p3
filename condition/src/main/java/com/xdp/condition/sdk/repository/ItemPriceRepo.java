@@ -176,7 +176,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
               )
               AND (:currency = '#' OR i.currency = :currency)
             """)
-    List<ItemPriceDTO> getForPromotionRule(
+    List<ItemPriceDTO> getItemPrices(
             @Param("cid") Long cid,
             @Param("type") String type,
             @Param("fromDate") Instant fromDate,
@@ -189,10 +189,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             FROM ItemPrice p
             WHERE p.companyId = :cid
               AND p.status = 1
-              AND (
-                    (-1 IN :itemIds OR p.itemId IN :itemIds)
-                    OR ('#' IN :itemCodes OR p.itemCode IN :itemCodes)
-                  )
+              AND ('#' IN :itemCodes OR p.itemCode IN :itemCodes)
               AND ('#' IN :currencies OR p.currency IN :currencies)
               AND (
                     p.type = 'fix'
@@ -213,7 +210,6 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             """)
     List<ItemPrice> findActivePrices(
             @Param("cid") Long cid,
-            @Param("itemIds") Collection<Long> itemIds,
             @Param("itemCodes") Collection<String> itemCodes,
             @Param("currencies") Collection<String> currencies,
             @Param("documentDate") Instant documentDate

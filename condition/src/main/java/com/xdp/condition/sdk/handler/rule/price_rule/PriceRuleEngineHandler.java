@@ -1,11 +1,9 @@
 package com.xdp.condition.sdk.handler.rule.price_rule;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.condition.sdk.dto.RuleLineTierDTO;
 import com.xdp.condition.sdk.dto.request.PriceRuleApplyItemsRequest;
 import com.xdp.condition.sdk.dto.request.PriceRuleMatchRequest;
 import com.xdp.condition.sdk.dto.request.RuleApplyItemRequest;
-import com.xdp.condition.sdk.dto.response.DiscountRuleApplyResponse;
 import com.xdp.condition.sdk.dto.response.ItemPriceLookupResponse;
 import com.xdp.condition.sdk.dto.response.PriceRuleApplyResponse;
 import com.xdp.condition.sdk.dto.response.RuleMatchResponse;
@@ -14,12 +12,9 @@ import com.xdp.condition.sdk.model.PriceRule;
 import com.xdp.condition.sdk.model.PriceRuleLine;
 import com.xdp.condition.sdk.repository.PriceRuleLineRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
-import com.xdp.condition.sdk.service.BusinessRuleMatchService;
 import com.xdp.condition.sdk.service.ItemPriceLookupService;
-import com.xdp.condition.sdk.service.RuleCandidateService;
-import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleApplyHelper;
+import com.xdp.condition.sdk.utils.TextUtils;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -31,6 +26,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Component
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -279,11 +275,17 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
     ) {
         ItemPriceLookupResponse itemPrice = itemRequest.getItemPrice();
 
-        BigDecimal basePrice = itemPrice == null
-                ? BigDecimal.ZERO
-                : helper.nvl(itemPrice.getPrice());
+        boolean validItemPrice = itemPrice != null
+                && (
+                Objects.equals(itemRequest.getItemId(), itemPrice.getItemId())
+                        || TextUtils.equalsIgnoreCase(itemRequest.getItemCode(), itemPrice.getItemCode())
+        );
 
-        boolean priceFound = itemPrice != null
+        BigDecimal basePrice = validItemPrice
+                ? helper.nvl(itemPrice.getPrice())
+                : BigDecimal.ZERO;
+
+        boolean priceFound = validItemPrice
                 && Boolean.TRUE.equals(itemPrice.getPriceFound());
 
         String priceSource = priceFound
@@ -295,8 +297,8 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .itemCode(itemRequest.getItemCode())
                 .itemGroupCode(itemRequest.getItemGroupCode())
                 .quantity(helper.quantity(itemRequest))
-                .itemPriceId(itemPrice == null ? null : itemPrice.getItemPriceId())
-                .itemPrice(itemPrice)
+                .itemPriceId(validItemPrice ? itemPrice.getItemPriceId() : null)
+                .itemPrice(validItemPrice ? itemPrice : null)
                 .basePrice(basePrice)
                 .priceAmount(BigDecimal.ZERO)
                 .finalPrice(basePrice)
@@ -307,7 +309,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .priceRuleName(null)
                 .priceRuleLineId(null)
                 .priceType(ConditionConstants.PRICE_LIST)
-                .priceValue(basePrice)
+                .priceValue(BigDecimal.ZERO)
                 .resetRule(true)
                 .build();
     }

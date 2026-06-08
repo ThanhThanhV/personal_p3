@@ -25,10 +25,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Collection;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -57,6 +55,10 @@ public class ItemPriceService {
         Instant now = context.getRequestTime();
 
         valid(context, request, null);
+
+        // Gan lai ID item
+        // processItem(context, request);
+
         request.setCompanyId(context.getCompanyId());
         request.setId(SnowflakeId.getInstance().nextId());
         request.setCreateDate(now);
@@ -72,6 +74,10 @@ public class ItemPriceService {
         ItemPrice itemPrice = findById(context, id);
         if (!itemPrice.getStatus().equals(ApplicationConstants.STATUS_NEW))
             throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);
+
+        // Gan lai ID item
+        // processItem(context, request);
+
         itemPrice.setCurrency(request.getCurrency());
         itemPrice.setPrice(request.getPrice());
         itemPrice.setType(request.getType());
@@ -93,6 +99,14 @@ public class ItemPriceService {
         String type = MapUtils.getString(request, "type", "#");
         String currency = MapUtils.getString(request, "currency", "#");
         return repo.search(context.getCompanyId(), itemIds, type, currency, pageable);
+    }
+
+    private void processItem(RequestContext context, ItemPrice entity) {
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByCodes(context, Set.of(entity.getItemCode()));
+        if (ObjectUtils.isNotEmpty(itemDTOs)) {
+            ItemDTO itemDTO = itemDTOs.getFirst();
+            entity.setItemId(itemDTO.getId());
+        }
     }
 
     private void valid(RequestContext context, ItemPrice itemPrice, Long id) {
@@ -150,7 +164,7 @@ public class ItemPriceService {
         String type = MapUtils.getString(request, "type", "#");
         String currency = MapUtils.getString(request, "currency", "#");
         PromotionRuleDTO promotionRule = promotionRuleService.getById(context, promotionRuleId);
-        List<ItemPriceDTO> itemPriceDTO = repo.getForPromotionRule(context.getCompanyId(), type, promotionRule.getFromDate(), promotionRule.getToDate(), currency);
+        List<ItemPriceDTO> itemPriceDTO = repo.getItemPrices(context.getCompanyId(), type, promotionRule.getFromDate(), promotionRule.getToDate(), currency);
         itemPriceDTO.forEach(item -> {
             if (mapCodeNameItem.get(item.getItemCode()) != null)
                 item.setItemName(mapCodeNameItem.get(item.getItemCode()));
@@ -162,12 +176,13 @@ public class ItemPriceService {
             RequestContext context,
             Map<String, Object> request
     ) {
-        Map<String, String> mapCodeNameItem = sharedItemAPI
+        Map<String, ItemDTO> mapItemByCode = sharedItemAPI
                 .getByBase(context, Map.of("status", -1))
                 .stream()
+                .filter(i -> i.getCode() != null)
                 .collect(Collectors.toMap(
                         ItemDTO::getCode,
-                        i -> i.getName() != null ? i.getName() : i.getCode(),
+                        Function.identity(),
                         (a, b) -> a
                 ));
 
@@ -176,7 +191,7 @@ public class ItemPriceService {
         String type = MapUtils.getString(request, "type", "#");
         String currency = MapUtils.getString(request, "currency", "#");
 
-        List<ItemPriceDTO> itemPrices = repo.getForPromotionRule(
+        List<ItemPriceDTO> itemPrices = repo.getItemPrices(
                 context.getCompanyId(),
                 type,
                 dateRange.fromDate(),
@@ -184,11 +199,17 @@ public class ItemPriceService {
                 currency
         );
 
-        itemPrices.forEach(item -> {
-            String itemName = mapCodeNameItem.get(item.getItemCode());
-            if (itemName != null) {
-                item.setItemName(itemName);
+        itemPrices.forEach(itemPrice -> {
+            ItemDTO item = mapItemByCode.get(itemPrice.getItemCode());
+            if (ObjectUtils.isEmpty(item)) {
+                return;
             }
+
+            if (!Objects.equals(itemPrice.getItemId(), item.getId())) {
+                itemPrice.setItemId(item.getId());
+            }
+
+            itemPrice.setItemName(item.getName() != null ? item.getName() : item.getCode());
         });
 
         return itemPrices;

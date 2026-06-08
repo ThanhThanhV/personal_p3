@@ -65,7 +65,7 @@ public class ItemPriceLookupService {
         }
 
         Set<Long> itemPriceIds = new HashSet<>();
-        Set<Long> itemIds = new HashSet<>();
+        // Set<Long> itemIds = new HashSet<>();
         Set<String> itemCodes = new HashSet<>();
         Set<String> currencies = new HashSet<>();
 
@@ -73,9 +73,9 @@ public class ItemPriceLookupService {
             if (item.getItemPriceId() != null) {
                 itemPriceIds.add(item.getItemPriceId());
             } else {
-                if (item.getItemId() != null) {
+                /*if (item.getItemId() != null) {
                     itemIds.add(item.getItemId());
-                }
+                }*/
 
                 if (ObjectUtils.isNotEmpty(item.getItemCode())) {
                     itemCodes.add(item.getItemCode());
@@ -87,9 +87,9 @@ public class ItemPriceLookupService {
             }
         }
 
-        if (itemIds.isEmpty()) {
+        /*if (itemIds.isEmpty()) {
             itemIds = Set.of(-1L);
-        }
+        }*/
 
         if (itemCodes.isEmpty()) {
             itemCodes = Set.of("#");
@@ -114,7 +114,6 @@ public class ItemPriceLookupService {
 
         List<ItemPrice> prices = itemPriceRepo.findActivePrices(
                 companyId,
-                itemIds,
                 itemCodes,
                 currencies,
                 documentDate
