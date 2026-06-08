@@ -77,6 +77,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
         this.setModifiedDate(now);
 
         normalize();
+        normalizeTarget();
     }
 
     public void initUpdate(RequestContext context) {
@@ -84,6 +85,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
         this.setModifiedDate(context.getRequestTime());
 
         normalize();
+        normalizeTarget();
     }
 
     protected void applyUpdate(
@@ -131,6 +133,33 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
         }
 
         return normalizeConditionType(conditionType);
+    }
+
+    protected void normalizeTarget() {
+        this.applyType = TextUtils.upper(this.applyType);
+
+        if (ConditionConstants.APPLY_TYPE_ALL.equals(this.applyType)) {
+            this.itemPriceId = null;
+            this.itemId = null;
+            this.itemCode = null;
+            this.itemGroupCode = null;
+            return;
+        }
+
+        if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(this.applyType)) {
+            this.itemPriceId = null;
+            this.itemId = null;
+            this.itemCode = null;
+            this.itemGroupCode = TextUtils.upper(this.itemGroupCode);
+            return;
+        }
+
+        if (ConditionConstants.APPLY_TYPE_ITEM.equals(this.applyType)) {
+            this.itemCode = TextUtils.upper(this.itemCode);
+            return;
+        }
+
+        throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_invalid_apply_type);
     }
 
     private String normalizeConditionType(
