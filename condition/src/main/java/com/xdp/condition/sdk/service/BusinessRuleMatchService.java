@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -27,32 +26,19 @@ public class BusinessRuleMatchService {
 
     @Transactional(readOnly = true)
     public boolean matches(
-            Long companyId,
-            String refType,
-            Long refId,
+            List<BusinessRuleCondition> conditions,
             Map<String, Object> fields
     ) {
         Map<String, Object> safeFields = fields == null ? Map.of() : fields;
 
-        try (Stream<BusinessRuleCondition> stream =
-                     conditionRepo.findActiveConditions(
-                             companyId,
-                             refType,
-                             refId
-                     )) {
-
-            // Tim va lay duoc ra danh sach Dieu kien cua nghiep vu, bao gom cac config va cac cau hinh value
-            List<BusinessRuleCondition> conditions = stream.toList();
-
-            if (ObjectUtils.isEmpty(conditions)) {
-                return false;
-            }
-
-            // Xu ly lay dieu kien va match dieu kien dung tu fields dong
-            return conditions
-                    .stream()
-                    .allMatch(condition -> matchCondition(condition, safeFields));
+        if (ObjectUtils.isEmpty(conditions)) {
+            return false;
         }
+
+        // Xu ly lay dieu kien va match dieu kien dung tu fields dong
+        return conditions
+                .stream()
+                .anyMatch(condition -> matchCondition(condition, safeFields));
     }
 
     private boolean matchCondition(

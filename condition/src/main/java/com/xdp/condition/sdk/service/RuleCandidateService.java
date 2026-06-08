@@ -31,7 +31,7 @@ public class RuleCandidateService {
         Set<String> fieldCodes = fields.keySet()
                 .stream()
                 .filter(Objects::nonNull)
-                .map(TextUtils::startsWithKey)
+                .map(TextUtils::fieldKey)
                 .collect(Collectors.toSet());
 
         Set<String> fieldValues = fields.values()

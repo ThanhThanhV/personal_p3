@@ -1,6 +1,5 @@
 package com.xdp.condition.sdk.handler.rule.discount_rule;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.condition.sdk.dto.RuleLineTierDTO;
 import com.xdp.condition.sdk.dto.request.DiscountRuleApplyItemsRequest;
 import com.xdp.condition.sdk.dto.request.DiscountRuleMatchRequest;
@@ -12,15 +11,12 @@ import com.xdp.condition.sdk.model.DiscountRule;
 import com.xdp.condition.sdk.model.DiscountRuleLine;
 import com.xdp.condition.sdk.repository.DiscountRuleLineRepo;
 import com.xdp.condition.sdk.repository.DiscountRuleRepo;
-import com.xdp.condition.sdk.service.BusinessRuleMatchService;
-import com.xdp.condition.sdk.service.RuleCandidateService;
-import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleApplyHelper;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -39,10 +35,13 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
         DiscountRuleApplyResponse
         > {
 
-    final DiscountRuleRepo discountRuleRepo;
-    final DiscountRuleLineRepo discountRuleLineRepo;
+    @Autowired
+    DiscountRuleRepo discountRuleRepo;
 
-    public DiscountRuleEngineHandler(
+    @Autowired
+    DiscountRuleLineRepo discountRuleLineRepo;
+
+    /*public DiscountRuleEngineHandler(
             ObjectMapper objectMapper,
             RuleCandidateService candidateService,
             BusinessRuleMatchService matchService,
@@ -54,7 +53,7 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
         super(objectMapper, candidateService, matchService, ruleLineTierService, helper);
         this.discountRuleRepo = discountRuleRepo;
         this.discountRuleLineRepo = discountRuleLineRepo;
-    }
+    }*/
 
     @Override
     public ConditionConstants.RuleEngineType getType() {
@@ -171,7 +170,7 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
                 .build();
     }
 
-    @Override
+    /*@Override
     protected DiscountRuleApplyResponse buildDefaultResult(
             RequestContext context,
             Instant date,
@@ -187,6 +186,28 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
                 .baseAmount(baseAmount)
                 .discountAmount(BigDecimal.ZERO)
                 .finalAmount(baseAmount)
+                .build();
+    }*/
+
+    @Override
+    protected DiscountRuleApplyResponse buildDefaultResult(
+            RequestContext context,
+            Instant date,
+            RuleApplyItemRequest itemRequest
+    ) {
+        BigDecimal baseAmount = helper.nvl(itemRequest.getAmount());
+
+        return DiscountRuleApplyResponse.builder()
+                .itemId(itemRequest.getItemId())
+                .itemCode(itemRequest.getItemCode())
+                .itemGroupCode(itemRequest.getItemGroupCode())
+                .quantity(helper.quantity(itemRequest))
+                .baseAmount(baseAmount)
+                .discountAmount(BigDecimal.ZERO)
+                .finalAmount(baseAmount)
+                .discountType(null)
+                .discountValue(BigDecimal.ZERO)
+                .resetRule(true)
                 .build();
     }
 
