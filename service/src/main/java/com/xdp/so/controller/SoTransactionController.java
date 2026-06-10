@@ -74,7 +74,7 @@ public class SoTransactionController {
         }
     }
 
-    @PostMapping("/by-header/{soHeaderId}")
+    /*@PostMapping("/by-header/{soHeaderId}")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -87,9 +87,9 @@ public class SoTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
-    @PutMapping("/{id}")
+    /*@PutMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -102,7 +102,7 @@ public class SoTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @DeleteMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.DELETE)

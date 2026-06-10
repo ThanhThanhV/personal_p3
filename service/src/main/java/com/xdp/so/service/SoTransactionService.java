@@ -112,22 +112,22 @@ public class SoTransactionService {
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public SoTransaction create(RequestContext context, Long soHeaderId, SoTransactionDTO dto) {
         validate(null, dto);
         SoHeader soHeader = soHeaderService.findById(context, soHeaderId);
         SoTransaction entity = SoTransaction.create(context, soHeader, dto);
         return soTransactionRepo.save(entity);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public SoTransaction update(RequestContext context, Long id, SoTransactionDTO dto) {
         SoTransaction entity = getById(context, id);
         validate(entity, dto);
         soHeaderService.getById(context, entity.getHeaderId());
         entity.update(context, dto);
         return soTransactionRepo.save(entity);
-    }
+    }*/
 
     @Transactional
     public void delete(RequestContext context, Long id) {
