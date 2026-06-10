@@ -125,7 +125,7 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     Map<String, Object> data;
 
-    public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
+    /*public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
@@ -163,9 +163,9 @@ public class SoTransaction extends PersistableEntity<Long> {
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .data(dto.getData())
                 .build();
-    }
+    }*/
 
-    public void update(RequestContext context, SoTransactionDTO dto) {
+    /*public void update(RequestContext context, SoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
@@ -193,6 +193,6 @@ public class SoTransaction extends PersistableEntity<Long> {
         // Audit
         this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
-    }
+    }*/
 
 }
