@@ -539,7 +539,7 @@ public class DoHeaderService
 
         Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
                 context,
-                ApplicationConstants.BusinessType.SO.getValue(),
+                ApplicationConstants.BusinessType.DO.getValue(),
                 dto,
                 request.getItem()
         );
@@ -561,7 +561,7 @@ public class DoHeaderService
 
         Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(
                 context,
-                ApplicationConstants.BusinessType.SO.getValue(),
+                ApplicationConstants.BusinessType.DO.getValue(),
                 exists,
                 request.getItem()
         );
