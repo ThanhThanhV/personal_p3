@@ -164,9 +164,11 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     }
 
     @Transactional(readOnly = true)
-    public List<DoTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
+    public List<DoTransactionProjection> getByHeaderId(RequestContext context, Long headerId) {
         try (Stream<DoTransactionProjection> stream = doTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
-            return stream.map(DoTransactionDTO::toDTO).toList();
+            List<DoTransactionProjection> result = stream.toList();
+            processBindDataProjection(context, result, false);
+            return result;
         }
     }
 
@@ -426,6 +428,93 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
         });
+    }
+
+    private void processBindDataProjection(
+            RequestContext context,
+            List<DoTransactionProjection> list,
+            boolean hasRef
+    ) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+
+        Set<Long> itemIds = new HashSet<>();
+        Map<String, InfoExchangeDTO> exchangeRequestMap = new HashMap<>();
+
+        for (DoTransactionProjection dto : list) {
+            if (hasRef) {
+                dto.setRefHeaderCode(dto.getHeaderCode());
+                dto.setRefCode(dto.getCode());
+                dto.setRefId(dto.getId());
+            }
+
+            Long itemId = dto.getItemId();
+
+            if (itemId != null) {
+                itemIds.add(itemId);
+            }
+
+            if (dto.getSiteId() != null
+                    && dto.getWarehouseId() != null
+                    && itemId != null) {
+
+                String key = StringUtils.buildMultiKey(
+                        dto.getSiteId(),
+                        dto.getWarehouseId(),
+                        itemId
+                );
+
+                exchangeRequestMap.putIfAbsent(
+                        key,
+                        InfoExchangeDTO.builder()
+                                .siteId(dto.getSiteId())
+                                .warehouseId(dto.getWarehouseId())
+                                .itemId(itemId)
+                                .build()
+                );
+            }
+        }
+
+        Map<Long, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemIds)
+                ? itemClient.getMapByIds(context, itemIds)
+                : Collections.emptyMap();
+
+        List<InfoExchangeDTO> infoExchangeDTOs = ObjectUtils.isNotEmpty(exchangeRequestMap)
+                ? sharedItemWarehouseAPI.getInfoExchanges(
+                context,
+                new ArrayList<>(exchangeRequestMap.values())
+        )
+                : Collections.emptyList();
+
+        Map<String, List<InfoExchangeDTO>> infoExchangeMap = infoExchangeDTOs.stream()
+                .collect(Collectors.groupingBy(x ->
+                        StringUtils.buildMultiKey(
+                                x.getSiteId(),
+                                x.getWarehouseId(),
+                                x.getItemId()
+                        )
+                ));
+
+        for (DoTransactionProjection dto : list) {
+            ItemDTO itemDTO = itemDTOMap.get(dto.getItemId());
+
+            if (itemDTO != null) {
+                dto.setItemCode(itemDTO.getCode());
+                dto.setItemName(itemDTO.getName());
+                dto.setItemAccountId(itemDTO.getAccountId());
+            }
+
+            String key = StringUtils.buildMultiKey(
+                    dto.getSiteId(),
+                    dto.getWarehouseId(),
+                    dto.getItemId()
+            );
+
+            dto.setInfoExchanges(
+                    infoExchangeMap.getOrDefault(key, Collections.emptyList())
+            );
+        }
     }
 
 }
