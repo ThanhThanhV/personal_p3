@@ -405,6 +405,16 @@ public class ConditionConstants extends Constants {
         so_type_code_required("3045", "so_type_code_required", "so_type_code_required"),
         so_type_name_required("3046", "so_type_name_required", "so_type_name_required"),
 
+        // PriceConditionType validation codes (ERR-PRICE-006-xx)
+        price_condition_type_code_required("ERR-PRICE-006-01", "price_condition_type_code_required", "price_condition_type_code_required"),
+        price_condition_type_code_exists("ERR-PRICE-006-02", "price_condition_type_code_exists", "price_condition_type_code_exists"),
+        price_condition_type_name_required("ERR-PRICE-006-03", "price_condition_type_name_required", "price_condition_type_name_required"),
+        price_condition_type_app_type_invalid("ERR-PRICE-006-04", "price_condition_type_app_type_invalid", "price_condition_type_app_type_invalid"),
+        price_condition_type_in_use("ERR-PRICE-006-05", "price_condition_type_in_use", "price_condition_type_in_use"),
+        price_condition_type_side_required("ERR-PRICE-006-06", "price_condition_type_side_required", "price_condition_type_side_required"),
+        price_condition_type_calc_type_required("ERR-PRICE-006-07", "price_condition_type_calc_type_required", "price_condition_type_calc_type_required"),
+        price_condition_type_operator_required("ERR-PRICE-006-08", "price_condition_type_operator_required", "price_condition_type_operator_required"),
+        price_condition_type_valid_to_before_valid_from("ERR-PRICE-006-09", "price_condition_type_valid_to_before_valid_from", "price_condition_type_valid_to_before_valid_from"),
 
         ;
 
