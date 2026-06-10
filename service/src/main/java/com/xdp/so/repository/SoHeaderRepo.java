@@ -204,38 +204,46 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.status
                     FROM {h-schema}so_header soh
                     WHERE soh.company_id = :cid
-                      AND (
+                        AND (
                             LOWER(
                                 COALESCE(soh.code, '') ||
                                 COALESCE(soh.name, '') ||
                                 COALESCE(soh.trans_type, '')
                             ) LIKE CONCAT('%', LOWER(:keyword), '%')
                             OR :keyword = '#'
-                      )
-                      AND (:customerCode = '#' OR soh.customer_code = :customerCode)
-                      AND soh.status = 1
-                      AND EXISTS (
+                        )
+                        AND (:customerCode = '#' OR soh.customer_code = :customerCode)
+                        AND soh.status = 1
+                        AND EXISTS (
                             SELECT 1
                             FROM {h-schema}so_transaction sot
-                            LEFT JOIN (
-                                SELECT
-                                    ru.source_trans_id AS sid,
-                                    SUM(ru.quantity) AS total_qty
-                                FROM {h-schema}ref_usage ru
-                                WHERE ru.source_type = 'SO'
-                                  AND ru.target_type = 'DO'
-                                GROUP BY ru.source_trans_id
-                            ) so_usage_sum
-                                ON so_usage_sum.sid = sot.id
                             WHERE sot.company_id = :cid
-                              AND sot.header_id = soh.id
-                              AND (:siteId = -1 OR sot.site_id = :siteId)
-                              AND (
+                                AND sot.header_id = soh.id
+                                AND (:siteId = -1 OR sot.site_id = :siteId)
+                                AND (
                                     :remainingStock = false
-                                    OR (sot.quantity - COALESCE(so_usage_sum.total_qty, 0) > 0)
-                              )
-                      )
-                      AND EXISTS (
+                                    OR (
+                                        COALESCE(sot.quantity, 0)
+                    
+                                        - COALESCE((
+                                            SELECT SUM(dot.quantity)
+                                            FROM {h-schema}do_transaction dot
+                                            JOIN {h-schema}do_header doh ON doh.id = dot.header_id
+                                            WHERE doh.status = 5
+                                                AND dot.ref_id = sot.id
+                                        ), 0)
+                    
+                                        - COALESCE((
+                                            SELECT SUM(ru.quantity)
+                                            FROM {h-schema}ref_usage ru
+                                            WHERE ru.source_type = 'SO'
+                                                AND ru.target_type = 'DO'
+                                                AND ru.source_trans_id = sot.id
+                                        ), 0)
+                                    ) > 0
+                                )
+                        )
+                        AND EXISTS (
                             SELECT 1
                             FROM {h-schema}involve i
                             JOIN {h-schema}so_group sg ON sg.id = i.entity_id

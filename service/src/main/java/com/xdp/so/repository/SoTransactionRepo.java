@@ -50,7 +50,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             value = """
                     WITH 
                     /* === 1) Lấy danh sách SO liên quan === */
-                    base_so AS MATERIALIZED (
+                    base_so AS (
                         SELECT id
                         FROM {h-schema}so_transaction sot
                         WHERE sot.company_id = :cid
@@ -62,7 +62,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     ),
                     
                     /* === 2) Tổng quantity của SO === */
-                    po_total AS MATERIALIZED (
+                    po_total AS (
                         SELECT 
                             sot.id AS ref_id,
                             SUM(sot.quantity) AS total_quantity
@@ -72,7 +72,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     ),
                     
                     /* === 3) Tổng draft DO status=5 theo ref SO === */
-                    draft_total AS MATERIALIZED (
+                    draft_total AS (
                         SELECT 
                             dot.ref_id AS ref_id,
                             SUM(dot.quantity) AS total_draft
@@ -85,7 +85,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     ),
                     
                     /* === 4) Draft thuộc GR khác === */
-                    draft_other AS MATERIALIZED (
+                    draft_other AS (
                         SELECT 
                             dot.ref_id AS ref_id,
                             SUM(dot.quantity) AS other_draft
@@ -99,7 +99,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     ),
                     
                     /* === 5) Tổng usage SO → DO === */
-                    used_total AS MATERIALIZED (
+                    used_total AS (
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
@@ -111,7 +111,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     ),
                     
                     /* === 6) Usage thuộc DO khác === */
-                    used_other AS MATERIALIZED (
+                    used_other AS (
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
