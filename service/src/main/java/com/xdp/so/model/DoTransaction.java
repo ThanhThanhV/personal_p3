@@ -90,6 +90,16 @@ public class DoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Double quantity;
 
+    // So luong da dung tai thoi diem
+    @Column(name = "used_qty_at_time")
+    @Builder.Default
+    BigDecimal usedQtyAtTime = BigDecimal.ZERO;
+
+    // So luong con lai tai thoi diem
+    @Column(name = "remain_qty_at_time")
+    @Builder.Default
+    BigDecimal remainQtyAtTime = BigDecimal.ZERO;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -122,7 +132,7 @@ public class DoTransaction extends PersistableEntity<Long> {
         return quantity.multiply(unitCost);
     }
 
-    private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
+    /*private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
         Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         return DoTransaction.builder()
@@ -153,21 +163,21 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
-    }
+    }*/
 
-    public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
+    /*public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
         DoTransaction base = baseBuild(context, dto);
         base.setHeaderId(dto.getHeaderId());
         base.setHeaderCode(dto.getHeaderCode());
         return base;
-    }
+    }*/
 
-    public static DoTransaction create(RequestContext context, DoHeader header, DoTransactionDTO dto) {
+    /*public static DoTransaction create(RequestContext context, DoHeader header, DoTransactionDTO dto) {
         DoTransaction base = baseBuild(context, dto);
         base.setHeaderId(header.getId());
         base.setHeaderCode(header.getCode());
         return base;
-    }
+    }*/
 
     public static DoTransaction createByOdoo(RequestContext context, DoHeader header, DoTransactionDTO transaction) {
         Instant now = context.getRequestTime();
@@ -202,7 +212,7 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .build();
     }
 
-    public void update(RequestContext context, DoTransactionDTO dto) {
+    /*public void update(RequestContext context, DoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
@@ -217,13 +227,13 @@ public class DoTransaction extends PersistableEntity<Long> {
         this.setAmountBeforeTax(dto.getAmountBeforeTax());
         this.setAmountAfterTax(dto.getAmountAfterTax());
         this.setDiscount(dto.getDiscount());
-        this.setTotalAmount(BigDecimal.valueOf(dto.getQuantity() * dto.getUnitCost().doubleValue()));
+        this.setTotalAmount(BigDecimal.valueOf(dto.getQuantity()).multiply(dto.getUnitCost()));
         this.setTotalTaxAmount(dto.getTotalTaxAmount());
         this.setDescription(dto.getDescription());
 
         // Audit
         this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
-    }
+    }*/
 
 }

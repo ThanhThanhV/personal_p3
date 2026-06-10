@@ -642,6 +642,11 @@ public class DoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
         }
 
+        Set<String> refHeaderCodes = transactionDTOs.stream()
+                .map(DoTransactionDTO::getRefHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
         // Gui Workflow (Co the fail)
         String entityName = StringUtils.toEntityName(DoHeader.class);
 
@@ -713,6 +718,29 @@ public class DoHeaderService
             rollbackWorkflow(context, entity, entityName, workflowStarted);
 
             log.error("---> Update Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5. Update Remain
+        try {
+            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
+                int countUpdateRemain = doTransactionRepo.updateUsedRemainQtyAtTime(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                );
+
+                log.warn(
+                        "---> DoHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
+                        countUpdateRemain,
+                        String.join(", ", refHeaderCodes)
+                );
+            }
+        } catch (Exception ex) {
+            rollbackWarehouse(context, entity, transactionDTOs, warehouseProcessed);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         }
 

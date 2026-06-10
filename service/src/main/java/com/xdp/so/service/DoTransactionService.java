@@ -106,7 +106,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
         validate(context, null, dto);
 
@@ -115,15 +115,15 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
         DoTransaction entity = DoTransaction.create(context, doHeader, dto);
         return doTransactionRepo.save(entity);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public DoTransaction update(RequestContext context, Long id, DoTransactionDTO dto) {
         DoTransaction entity = getById(context, id);
         validate(context, entity, dto);
         entity.update(context, dto);
         return doTransactionRepo.save(entity);
-    }
+    }*/
 
     @Transactional
     public void delete(RequestContext context, Long id) {

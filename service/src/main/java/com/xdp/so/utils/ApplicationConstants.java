@@ -6,7 +6,15 @@ import com.xdp.lib.utils.Constants;
 import lombok.Getter;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.math.BigDecimal;
+
 public class ApplicationConstants extends Constants {
+
+    public static final String EPSILON_VALUE = "0.000001";
+
+    public static final double EPSILON = Double.parseDouble(EPSILON_VALUE);
+
+    public static final BigDecimal EPSILON_BD = new BigDecimal(EPSILON_VALUE);
 
     // Status Workflow
     public static final Integer STATUS_APPROVED = 1;
