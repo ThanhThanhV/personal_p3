@@ -405,6 +405,13 @@ public class ConditionConstants extends Constants {
         so_type_code_required("3045", "so_type_code_required", "so_type_code_required"),
         so_type_name_required("3046", "so_type_name_required", "so_type_name_required"),
 
+        // Price Policy
+        price_policy_not_found("7000", "price_policy.validate.not_found", "price_policy.validate.not_found"),
+        price_policy_code_blank("7001", "price_policy.validate.not_blank.code", "price_policy.validate.not_blank.code"),
+        price_policy_name_blank("7002", "price_policy.validate.not_blank.name", "price_policy.validate.not_blank.name"),
+        price_policy_source_blank("7003", "price_policy.validate.not_blank.source_code", "price_policy.validate.not_blank.source_code"),
+        price_policy_code_existed("7005", "price_policy.validate.exists.code", "price_policy.validate.exists.code"),
+        price_policy_invalid_state("7006", "price_policy.validate.invalid.state", "price_policy.validate.invalid.state"),
         // PriceConditionType validation codes (ERR-PRICE-006-xx)
         price_condition_type_code_required("ERR-PRICE-006-01", "price_condition_type_code_required", "price_condition_type_code_required"),
         price_condition_type_code_exists("ERR-PRICE-006-02", "price_condition_type_code_exists", "price_condition_type_code_exists"),
