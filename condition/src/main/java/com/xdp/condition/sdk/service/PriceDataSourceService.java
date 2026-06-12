@@ -49,11 +49,31 @@ public class PriceDataSourceService {
         return source;
     }
 
+    @Transactional
     public PriceDataSource update(RequestContext context, Long id, PriceDataSourceDTO dto) {
         valid(context, id, dto);
         PriceDataSource entity = findById(context, id);
         entity.update(context, dto);
-        return repo.save(entity);
+        PriceDataSource saved = repo.save(entity);
+        if (!ObjectUtils.isEmpty(dto.getFields())) {
+            for (PriceDataSourceFieldDTO fieldDTO : dto.getFields()) {
+                fieldDTO.setPriceDataSourceId(id);
+                if (fieldDTO.getId() != null) {
+                    fieldRepo.findById(fieldDTO.getId()).ifPresent(field -> {
+                        field.update(context, fieldDTO);
+                        fieldRepo.save(field);
+                    });
+                } else {
+                    fieldRepo.findByPriceDataSourceIdAndFieldKey(id, fieldDTO.getFieldKey())
+                            .ifPresentOrElse(
+                                    field -> { field.update(context, fieldDTO); fieldRepo.save(field); },
+                                    () -> fieldRepo.save(PriceDataSourceField.of(context, fieldDTO))
+                            );
+                }
+            }
+        }
+        saved.setFields(fieldRepo.findByPriceDataSourceId(id));
+        return saved;
     }
 
     public PriceDataSource findByIdWithFields(RequestContext context, Long id) {
