@@ -19,6 +19,7 @@ public interface SoHeaderProjection extends BaseInfo {
     String getTransaction();
 
     String getCustomerCode();
+    Instant getDocumentDate();
     String getContractNo();
 
     String getDebtLimit();

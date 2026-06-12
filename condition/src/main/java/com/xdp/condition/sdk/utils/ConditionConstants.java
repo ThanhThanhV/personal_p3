@@ -282,6 +282,7 @@ public class ConditionConstants extends Constants {
         base_rule_line_not_blank_item("12001", "base_rule_line.validate.not_blank.item", "base_rule_line.validate.not_blank.item"),
         base_rule_line_not_blank_item_group("12002", "base_rule_line.validate.not_blank.item_group", "base_rule_line.validate.not_blank.item_group"),
         base_rule_line_invalid_transaction_condition_type("12100", "base_rule_line.validate.invalid.transaction_condition_type", "base_rule_line.validate.invalid.transaction_condition_type"),
+        base_rule_line_invalid_apply_type("12101", "base_rule_line.validate.invalid.apply_type", "base_rule_line.validate.invalid.apply_type"),
         // Rule Line Tier
         rule_line_tier_not_found("13000", "rule_line_tier.validate.not_found", "rule_line_tier.validate.not_found"),
         rule_line_tier_not_blank_row("13100", "rule_line_tier.validate.not_blank.row", "rule_line_tier.validate.not_blank.row"),

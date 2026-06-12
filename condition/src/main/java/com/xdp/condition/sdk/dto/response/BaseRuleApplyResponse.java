@@ -28,4 +28,8 @@ public class BaseRuleApplyResponse {
     @Schema(description = "Số lượng", example = "20")
     BigDecimal quantity;
 
+    @Schema(description = "Reset lại Rule để cho FE xóa đi khi Hàng hóa không match được")
+    @Builder.Default
+    Boolean resetRule = false;
+
 }

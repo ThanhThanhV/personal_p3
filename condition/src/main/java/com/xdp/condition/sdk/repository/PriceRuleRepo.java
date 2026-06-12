@@ -251,7 +251,7 @@ public interface PriceRuleRepo extends JpaRepository<PriceRule, Long> {
               AND r.id <> :id
               AND r.path <@ (
                   SELECT p.path
-                  FROM h-schema}price_rule p
+                  FROM {h-schema}price_rule p
                   WHERE p.company_id = :companyId
                     AND p.id = :id
               )

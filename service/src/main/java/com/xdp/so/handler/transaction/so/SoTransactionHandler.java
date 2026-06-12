@@ -107,8 +107,8 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
             // Tinh tong
             // TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             // soHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
-            // Luu PrHeader
-            // soHeaderCustomRepo.processSaveAll(connection, context, List.of(soHeaderDTO));
+            // Luu SoHeader
+            soHeaderCustomRepo.processSaveAll(connection, context, List.of(soHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);

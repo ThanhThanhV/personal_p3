@@ -106,7 +106,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
         validate(context, null, dto);
 
@@ -115,15 +115,15 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
         DoTransaction entity = DoTransaction.create(context, doHeader, dto);
         return doTransactionRepo.save(entity);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public DoTransaction update(RequestContext context, Long id, DoTransactionDTO dto) {
         DoTransaction entity = getById(context, id);
         validate(context, entity, dto);
         entity.update(context, dto);
         return doTransactionRepo.save(entity);
-    }
+    }*/
 
     @Transactional
     public void delete(RequestContext context, Long id) {
@@ -166,7 +166,9 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         try (Stream<DoTransactionProjection> stream = doTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
-            return stream.map(DoTransactionDTO::toDTO).toList();
+            List<DoTransactionDTO> result = stream.map(DoTransactionDTO::toDTO).toList();
+            processBindData(context, result, false);
+            return result;
         }
     }
 
@@ -384,48 +386,91 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         return list;
     }
 
-    private void processBindData(RequestContext context, List<DoTransactionDTO> list, boolean hasRef) {
+    private void processBindData(
+            RequestContext context,
+            List<DoTransactionDTO> list,
+            boolean hasRef
+    ) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
 
-        List<Long> itemIds = new ArrayList<>();
-        List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
-        list.forEach(dto -> {
+        Set<Long> itemIds = new HashSet<>();
+        Map<String, InfoExchangeDTO> exchangeRequestMap = new HashMap<>();
+
+        for (DoTransactionDTO dto : list) {
             if (hasRef) {
-                // Bind du lieu cho FE do phai tu gan lai
                 dto.setRefHeaderCode(dto.getHeaderCode());
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
-            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
-                itemIds.add(dto.getItemId());
+
+            Long itemId = dto.getItemId();
+
+            if (itemId != null) {
+                itemIds.add(itemId);
             }
 
-            InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
-                    .siteId(dto.getSiteId())
-                    .warehouseId(dto.getWarehouseId())
-                    .itemId(dto.getItemId())
-                    .build();
-            exchangeDTOs.add(infoExchangeDTO);
-        });
+            if (dto.getSiteId() != null
+                    && dto.getWarehouseId() != null
+                    && itemId != null) {
 
-        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, new HashSet<>(itemIds));
-        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
-        Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
-                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
-                : new HashMap<>();
+                String key = StringUtils.buildMultiKey(
+                        dto.getSiteId(),
+                        dto.getWarehouseId(),
+                        itemId
+                );
 
-        list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
-            dto.setItemAccountId(itemDTO.getAccountId());
+                exchangeRequestMap.putIfAbsent(
+                        key,
+                        InfoExchangeDTO.builder()
+                                .siteId(dto.getSiteId())
+                                .warehouseId(dto.getWarehouseId())
+                                .itemId(itemId)
+                                .build()
+                );
+            }
+        }
 
-            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
-            List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
-            dto.setInfoExchanges(infoExchanges);
-        });
+        Map<Long, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemIds)
+                ? itemClient.getMapByIds(context, itemIds)
+                : Collections.emptyMap();
+
+        List<InfoExchangeDTO> infoExchangeDTOs = ObjectUtils.isNotEmpty(exchangeRequestMap)
+                ? sharedItemWarehouseAPI.getInfoExchanges(
+                context,
+                new ArrayList<>(exchangeRequestMap.values())
+        )
+                : Collections.emptyList();
+
+        Map<String, List<InfoExchangeDTO>> infoExchangeMap = infoExchangeDTOs.stream()
+                .collect(Collectors.groupingBy(x ->
+                        StringUtils.buildMultiKey(
+                                x.getSiteId(),
+                                x.getWarehouseId(),
+                                x.getItemId()
+                        )
+                ));
+
+        for (DoTransactionDTO dto : list) {
+            ItemDTO itemDTO = itemDTOMap.get(dto.getItemId());
+
+            if (itemDTO != null) {
+                dto.setItemCode(itemDTO.getCode());
+                dto.setItemName(itemDTO.getName());
+                dto.setItemAccountId(itemDTO.getAccountId());
+            }
+
+            String key = StringUtils.buildMultiKey(
+                    dto.getSiteId(),
+                    dto.getWarehouseId(),
+                    dto.getItemId()
+            );
+
+            dto.setInfoExchanges(
+                    infoExchangeMap.getOrDefault(key, Collections.emptyList())
+            );
+        }
     }
 
 }

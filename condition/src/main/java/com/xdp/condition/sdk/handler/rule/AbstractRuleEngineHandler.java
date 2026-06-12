@@ -8,6 +8,8 @@ import com.xdp.condition.sdk.dto.request.BaseRuleMatchRequest;
 import com.xdp.condition.sdk.dto.request.RuleApplyItemRequest;
 import com.xdp.condition.sdk.model.BaseRule;
 import com.xdp.condition.sdk.model.BaseRuleLine;
+import com.xdp.condition.sdk.model.BusinessRuleCondition;
+import com.xdp.condition.sdk.repository.BusinessRuleConditionRepo;
 import com.xdp.condition.sdk.service.BusinessRuleMatchService;
 import com.xdp.condition.sdk.service.RuleCandidateService;
 import com.xdp.condition.sdk.service.RuleLineTierService;
@@ -16,6 +18,7 @@ import com.xdp.condition.sdk.utils.RuleApplyHelper;
 import com.xdp.lib.dto.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -33,11 +36,23 @@ public abstract class AbstractRuleEngineHandler<
         APPLY_RES
         > implements RuleEngineHandler {
 
-    protected final ObjectMapper objectMapper;
-    protected final RuleCandidateService candidateService;
-    protected final BusinessRuleMatchService matchService;
-    protected final RuleLineTierService ruleLineTierService;
-    protected final RuleApplyHelper helper;
+    @Autowired
+    protected ObjectMapper objectMapper;
+
+    @Autowired
+    protected BusinessRuleConditionRepo businessRuleConditionRepo;
+
+    @Autowired
+    protected RuleCandidateService candidateService;
+
+    @Autowired
+    protected BusinessRuleMatchService matchService;
+
+    @Autowired
+    protected RuleLineTierService ruleLineTierService;
+
+    @Autowired
+    protected RuleApplyHelper helper;
 
     protected abstract Class<MATCH_REQ> matchRequestClass();
 
@@ -122,12 +137,26 @@ public abstract class AbstractRuleEngineHandler<
                 date
         );
 
-        // Lay duoc Rule da duoc match sau khi xu ly tim kiem cac dieu kien
+        Set<Long> ruleIds = rules.stream()
+                .map(BaseRule::getId)
+                .collect(Collectors.toSet());
+
+        Map<Long, List<BusinessRuleCondition>> conditionMap =
+                businessRuleConditionRepo.findActiveConditionsByRefs(
+                                context.getCompanyId(),
+                                ruleRefType(),
+                                ruleIds
+                        )
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                BusinessRuleCondition::getRefId,
+                                LinkedHashMap::new,
+                                Collectors.toList()
+                        ));
+
         List<H> matchedRules = rules.stream()
                 .filter(rule -> matchService.matches(
-                        context.getCompanyId(),
-                        ruleRefType(),
-                        rule.getId(),
+                        conditionMap.getOrDefault(rule.getId(), List.of()),
                         fields
                 ))
                 .sorted(ruleComparator())

@@ -73,6 +73,14 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
+    // So luong da dung tai thoi diem
+    @Builder.Default
+    BigDecimal usedQtyAtTime = BigDecimal.ZERO;
+
+    // So luong con lai tai thoi diem
+    @Builder.Default
+    BigDecimal remainQtyAtTime = BigDecimal.ZERO;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -141,6 +149,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(p.getWarehouseId())
                 .unit(p.getUnit())
                 .quantity(p.getQuantity())
+                .usedQtyAtTime(p.getUsedQtyAtTime())
+                .remainQtyAtTime(p.getRemainQtyAtTime())
                 .unitCost(p.getUnitCost())
                 .taxCode(p.getTaxCode())
                 .amountBeforeTax(p.getAmountBeforeTax())
@@ -164,7 +174,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double quantity, BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
+                            Double quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime,
+                            BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
                             BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -182,6 +193,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
+        this.usedQtyAtTime = usedQtyAtTime;
+        this.remainQtyAtTime = remainQtyAtTime;
         this.unitCost = unitCost;
         this.taxCode = taxCode;
         this.amountBeforeTax = amountBeforeTax;
@@ -214,6 +227,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
+                .usedQtyAtTime(dto.getUsedQtyAtTime())
+                .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .taxCode(dto.getTaxCode())
                 .amountBeforeTax(dto.getAmountBeforeTax())
@@ -241,6 +256,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.setWarehouseId(dto.getWarehouseId());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
+        this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
+        this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setTaxCode(dto.getTaxCode());
         this.setAmountBeforeTax(dto.getAmountBeforeTax());

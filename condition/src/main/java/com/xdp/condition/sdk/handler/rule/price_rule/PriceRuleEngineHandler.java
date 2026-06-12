@@ -1,6 +1,5 @@
 package com.xdp.condition.sdk.handler.rule.price_rule;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.condition.sdk.dto.RuleLineTierDTO;
 import com.xdp.condition.sdk.dto.request.PriceRuleApplyItemsRequest;
 import com.xdp.condition.sdk.dto.request.PriceRuleMatchRequest;
@@ -13,15 +12,13 @@ import com.xdp.condition.sdk.model.PriceRule;
 import com.xdp.condition.sdk.model.PriceRuleLine;
 import com.xdp.condition.sdk.repository.PriceRuleLineRepo;
 import com.xdp.condition.sdk.repository.PriceRuleRepo;
-import com.xdp.condition.sdk.service.BusinessRuleMatchService;
 import com.xdp.condition.sdk.service.ItemPriceLookupService;
-import com.xdp.condition.sdk.service.RuleCandidateService;
-import com.xdp.condition.sdk.service.RuleLineTierService;
 import com.xdp.condition.sdk.utils.ConditionConstants;
-import com.xdp.condition.sdk.utils.RuleApplyHelper;
+import com.xdp.condition.sdk.utils.TextUtils;
 import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -29,6 +26,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Component
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -41,11 +39,16 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
         PriceRuleApplyResponse
         > {
 
-    private final PriceRuleRepo priceRuleRepo;
-    private final PriceRuleLineRepo priceRuleLineRepo;
-    private final ItemPriceLookupService itemPriceLookupService;
+    @Autowired
+    PriceRuleRepo priceRuleRepo;
 
-    public PriceRuleEngineHandler(
+    @Autowired
+    PriceRuleLineRepo priceRuleLineRepo;
+
+    @Autowired
+    ItemPriceLookupService itemPriceLookupService;
+
+    /*public PriceRuleEngineHandler(
             ObjectMapper objectMapper,
             RuleCandidateService candidateService,
             BusinessRuleMatchService matchService,
@@ -59,7 +62,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
         this.priceRuleRepo = priceRuleRepo;
         this.priceRuleLineRepo = priceRuleLineRepo;
         this.itemPriceLookupService = itemPriceLookupService;
-    }
+    }*/
 
     @Override
     public ConditionConstants.RuleEngineType getType() {
@@ -229,7 +232,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .build();
     }
 
-    @Override
+    /*@Override
     protected PriceRuleApplyResponse buildDefaultResult(
             RequestContext context,
             Instant date,
@@ -261,6 +264,53 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 .priceSource(priceSource)
                 .priceType(ConditionConstants.PRICE_LIST)
                 .priceValue(basePrice)
+                .build();
+    }*/
+
+    @Override
+    protected PriceRuleApplyResponse buildDefaultResult(
+            RequestContext context,
+            Instant date,
+            RuleApplyItemRequest itemRequest
+    ) {
+        ItemPriceLookupResponse itemPrice = itemRequest.getItemPrice();
+
+        boolean validItemPrice = itemPrice != null
+                && (
+                Objects.equals(itemRequest.getItemId(), itemPrice.getItemId())
+                        || TextUtils.equalsIgnoreCase(itemRequest.getItemCode(), itemPrice.getItemCode())
+        );
+
+        BigDecimal basePrice = validItemPrice
+                ? helper.nvl(itemPrice.getPrice())
+                : BigDecimal.ZERO;
+
+        boolean priceFound = validItemPrice
+                && Boolean.TRUE.equals(itemPrice.getPriceFound());
+
+        String priceSource = priceFound
+                ? ConditionConstants.PRICE_SOURCE_ITEM_PRICE
+                : ConditionConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
+
+        return PriceRuleApplyResponse.builder()
+                .itemId(itemRequest.getItemId())
+                .itemCode(itemRequest.getItemCode())
+                .itemGroupCode(itemRequest.getItemGroupCode())
+                .quantity(helper.quantity(itemRequest))
+                .itemPriceId(validItemPrice ? itemPrice.getItemPriceId() : null)
+                .itemPrice(validItemPrice ? itemPrice : null)
+                .basePrice(basePrice)
+                .priceAmount(BigDecimal.ZERO)
+                .finalPrice(basePrice)
+                .priceFound(priceFound)
+                .priceSource(priceSource)
+                .priceRuleId(null)
+                .priceRuleCode(null)
+                .priceRuleName(null)
+                .priceRuleLineId(null)
+                .priceType(ConditionConstants.PRICE_LIST)
+                .priceValue(BigDecimal.ZERO)
+                .resetRule(true)
                 .build();
     }
 
