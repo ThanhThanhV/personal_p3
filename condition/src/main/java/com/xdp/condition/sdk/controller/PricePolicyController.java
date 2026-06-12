@@ -1,7 +1,9 @@
 package com.xdp.condition.sdk.controller;
 
 import com.xdp.condition.sdk.dto.PricePolicyDTO;
+import com.xdp.condition.sdk.dto.PricePolicyRuleDTO;
 import com.xdp.condition.sdk.dto.search.PricePolicySearch;
+import com.xdp.condition.sdk.service.PricePolicyRuleService;
 import com.xdp.condition.sdk.service.PricePolicyService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -19,6 +21,9 @@ public class PricePolicyController {
 
     @Autowired
     private PricePolicyService service;
+
+    @Autowired
+    private PricePolicyRuleService ruleService;
 
     @GetMapping("/get/{id}")
     @ActionMapping(action = Permission.VIEW)
@@ -147,6 +152,39 @@ public class PricePolicyController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getConditions(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Rule (Tab 3)
+    // -------------------------------------------------------------------------
+
+    @GetMapping("/{id}/rule")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getRule(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(ruleService.getRule(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/{id}/rule")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE})
+    public ResponseEntity<?> saveRule(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id,
+            @RequestBody PricePolicyRuleDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(ruleService.saveRule(RequestContext.of(cid, uid), id, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

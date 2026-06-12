@@ -412,6 +412,14 @@ public class ConditionConstants extends Constants {
         price_policy_source_blank("7003", "price_policy.validate.not_blank.source_code", "price_policy.validate.not_blank.source_code"),
         price_policy_code_existed("7005", "price_policy.validate.exists.code", "price_policy.validate.exists.code"),
         price_policy_invalid_state("7006", "price_policy.validate.invalid.state", "price_policy.validate.invalid.state"),
+
+        // Price Policy Rule
+        price_policy_rule_not_found("7010", "price_policy_rule.validate.not_found", "price_policy_rule.validate.not_found"),
+        price_policy_rule_method_blank("7011", "price_policy_rule.validate.not_blank.method", "price_policy_rule.validate.not_blank.method"),
+        price_policy_rule_base_field_required("7012", "price_policy_rule.validate.required.base_field", "price_policy_rule.validate.required.base_field"),
+        price_policy_rule_fixed_price_required("7013", "price_policy_rule.validate.required.fixed_price", "price_policy_rule.validate.required.fixed_price"),
+        price_policy_rule_price_range_invalid("7014", "price_policy_rule.validate.invalid.price_range", "price_policy_rule.validate.invalid.price_range"),
+
         // PriceConditionType validation codes (ERR-PRICE-006-xx)
         price_condition_type_code_required("ERR-PRICE-006-01", "price_condition_type_code_required", "price_condition_type_code_required"),
         price_condition_type_code_exists("ERR-PRICE-006-02", "price_condition_type_code_exists", "price_condition_type_code_exists"),
