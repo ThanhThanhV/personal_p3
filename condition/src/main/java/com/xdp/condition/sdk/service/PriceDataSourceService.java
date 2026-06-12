@@ -38,19 +38,12 @@ public class PriceDataSourceService {
         return repo.save(entity);
     }
 
-    public PriceDataSource deactivate(RequestContext context, Long id) {
-        PriceDataSource entity = findById(context, id);
-        entity.setStatus(ConditionConstants.ENTITY_INACTIVE);
-        entity.setUpdateBy(context.getRequester());
-        return repo.save(entity);
-    }
-
     public List<PriceDataSource> getList(RequestContext context, Map<String, Object> request) {
-        Integer status = MapConditionUtils.getInteger(request, "status", -1);
-        if (status != null && status != -1) {
+        Integer status = MapConditionUtils.getInteger(request, "status", null);
+        if (status != null) {
             return repo.findByCompanyIdAndStatus(context.getCompanyId(), status);
         }
-        return repo.findByCompanyIdAndStatus(context.getCompanyId(), ConditionConstants.ENTITY_ACTIVE);
+        return repo.findByCompanyId(context.getCompanyId());
     }
 
     private void valid(RequestContext context, Long id, PriceDataSourceDTO dto) {

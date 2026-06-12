@@ -16,5 +16,7 @@ public interface PriceDataSourceRepo extends JpaRepository<PriceDataSource, Long
 
     boolean existsByCompanyIdAndSourceCodeAndIdNot(Long companyId, String sourceCode, Long id);
 
+    List<PriceDataSource> findByCompanyId(Long companyId);
+
     List<PriceDataSource> findByCompanyIdAndStatus(Long companyId, Integer status);
 }

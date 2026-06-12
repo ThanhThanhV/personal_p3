@@ -38,13 +38,6 @@ public class PriceDataSourceFieldService {
         return repo.save(entity);
     }
 
-    public PriceDataSourceField deactivate(RequestContext context, Long id) {
-        PriceDataSourceField entity = findById(context, id);
-        entity.setStatus(ConditionConstants.ENTITY_INACTIVE);
-        entity.setUpdateBy(context.getRequester());
-        return repo.save(entity);
-    }
-
     public List<PriceDataSourceField> getList(RequestContext context, Map<String, Object> request) {
         Long priceDataSourceId = MapConditionUtils.getLong(request, "priceDataSourceId", null);
         Integer status = MapConditionUtils.getInteger(request, "status", -1);

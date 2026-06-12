@@ -2,6 +2,8 @@ package com.xdp.condition.sdk.repository;
 
 import com.xdp.condition.sdk.model.PriceDataSourceField;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
