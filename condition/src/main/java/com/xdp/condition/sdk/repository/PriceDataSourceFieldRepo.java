@@ -19,4 +19,6 @@ public interface PriceDataSourceFieldRepo extends JpaRepository<PriceDataSourceF
     List<PriceDataSourceField> findByPriceDataSourceId(Long priceDataSourceId);
 
     List<PriceDataSourceField> findByPriceDataSourceIdAndStatus(Long priceDataSourceId, Integer status);
+
+    Optional<PriceDataSourceField> findByPriceDataSourceIdAndFieldKey(Long priceDataSourceId, String fieldKey);
 }
