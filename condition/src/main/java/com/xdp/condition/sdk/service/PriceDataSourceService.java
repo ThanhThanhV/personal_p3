@@ -1,17 +1,22 @@
 package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.PriceDataSourceDTO;
+import com.xdp.condition.sdk.dto.PriceDataSourceFieldDTO;
 import com.xdp.condition.sdk.model.PriceDataSource;
+import com.xdp.condition.sdk.model.PriceDataSourceField;
+import com.xdp.condition.sdk.repository.PriceDataSourceFieldRepo;
 import com.xdp.condition.sdk.repository.PriceDataSourceRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.MapConditionUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -21,14 +26,27 @@ public class PriceDataSourceService {
     @Autowired
     private PriceDataSourceRepo repo;
 
+    @Autowired
+    private PriceDataSourceFieldRepo fieldRepo;
+
     public PriceDataSource findById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PriceDataSource.class, id));
     }
 
+    @Transactional
     public PriceDataSource create(RequestContext context, PriceDataSourceDTO dto) {
         valid(context, -1L, dto);
-        return repo.save(PriceDataSource.of(context, dto));
+        PriceDataSource source = repo.save(PriceDataSource.of(context, dto));
+        List<PriceDataSourceField> fields = new ArrayList<>();
+        if (!ObjectUtils.isEmpty(dto.getFields())) {
+            for (PriceDataSourceFieldDTO fieldDTO : dto.getFields()) {
+                fieldDTO.setPriceDataSourceId(source.getId());
+                fields.add(fieldRepo.save(PriceDataSourceField.of(context, fieldDTO)));
+            }
+        }
+        source.setFields(fields);
+        return source;
     }
 
     public PriceDataSource update(RequestContext context, Long id, PriceDataSourceDTO dto) {
@@ -38,12 +56,19 @@ public class PriceDataSourceService {
         return repo.save(entity);
     }
 
+    public PriceDataSource findByIdWithFields(RequestContext context, Long id) {
+        PriceDataSource source = findById(context, id);
+        source.setFields(fieldRepo.findByPriceDataSourceId(id));
+        return source;
+    }
+
     public List<PriceDataSource> getList(RequestContext context, Map<String, Object> request) {
         Integer status = MapConditionUtils.getInteger(request, "status", null);
-        if (status != null) {
-            return repo.findByCompanyIdAndStatus(context.getCompanyId(), status);
-        }
-        return repo.findByCompanyId(context.getCompanyId());
+        List<PriceDataSource> list = status != null
+                ? repo.findByCompanyIdAndStatus(context.getCompanyId(), status)
+                : repo.findByCompanyId(context.getCompanyId());
+        list.forEach(source -> source.setFields(fieldRepo.findByPriceDataSourceId(source.getId())));
+        return list;
     }
 
     private void valid(RequestContext context, Long id, PriceDataSourceDTO dto) {

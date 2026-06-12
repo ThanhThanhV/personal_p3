@@ -5,12 +5,14 @@ import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity
@@ -23,26 +25,30 @@ import java.time.Instant;
 @Table(name = "price_data_source")
 public class PriceDataSource extends PersistableEntity<Long> {
 
-    @Schema(description = "ID nguồn dữ liệu giá", example = "123456789")
+    @Schema(description = "ID nguồn dữ liệu giá")
     @Id
     private Long id;
 
-    @Schema(description = "Mã nguồn dữ liệu", example = "PRICE_SRC_001")
+    @Schema(description = "Mã nguồn dữ liệu")
     private String sourceCode;
 
-    @Schema(description = "Tên nguồn dữ liệu", example = "Bảng giá nhà cung cấp A")
+    @Schema(description = "Tên nguồn dữ liệu")
     private String sourceName;
 
-    @Schema(description = "Cấu hình nguồn dữ liệu (JSON)", example = "{\"url\": \"https://example.com/api\", \"method\": \"GET\"}")
+    @Schema(description = "Cấu hình nguồn dữ liệu (JSON)")
     @Column(columnDefinition = "text")
     private String config;
 
-    @Schema(description = "Trạng thái (1: hoạt động, 0: ngừng hoạt động)", example = "1")
+    @Schema(description = "Trạng thái (1: hoạt động, 0: ngừng hoạt động)")
     private Integer status;
 
-    @Schema(description = "Ghi chú", example = "Nguồn dữ liệu giá từ nhà cung cấp A")
+    @Schema(description = "Ghi chú")
     @Column(columnDefinition = "text")
     private String note;
+
+    @Transient
+    @Schema(description = "Danh sách trường dữ liệu")
+    private List<PriceDataSourceField> fields;
 
     public static PriceDataSource of(RequestContext context, PriceDataSourceDTO dto) {
         Instant now = context.getRequestTime();

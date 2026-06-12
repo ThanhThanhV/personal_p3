@@ -61,13 +61,7 @@ public class PriceDataSourceController {
             @PathVariable Long id
     ) {
         try {
-            RequestContext context = RequestContext.of(cid, uid);
-            Map<String, Object> fieldRequest = new HashMap<>();
-            fieldRequest.put("priceDataSourceId", id);
-            Map<String, Object> result = new HashMap<>();
-            result.put("source", service.findById(context, id));
-            result.put("fields", fieldService.getList(context, fieldRequest));
-            return ResponseUtils.handlerSuccess(result);
+            return ResponseUtils.handlerSuccess(service.findByIdWithFields(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
