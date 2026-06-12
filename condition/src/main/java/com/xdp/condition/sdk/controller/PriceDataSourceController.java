@@ -61,7 +61,13 @@ public class PriceDataSourceController {
             @PathVariable Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.findById(RequestContext.of(cid, uid), id));
+            RequestContext context = RequestContext.of(cid, uid);
+            Map<String, Object> fieldRequest = new HashMap<>();
+            fieldRequest.put("priceDataSourceId", id);
+            Map<String, Object> result = new HashMap<>();
+            result.put("source", service.findById(context, id));
+            result.put("fields", fieldService.getList(context, fieldRequest));
+            return ResponseUtils.handlerSuccess(result);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -78,38 +84,6 @@ public class PriceDataSourceController {
             Map<String, Object> request = new HashMap<>();
             request.put("status", status);
             return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), request));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @GetMapping("/{id}/field")
-    @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> getFields(
-            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @PathVariable Long id,
-            @RequestParam(required = false) Integer status
-    ) {
-        try {
-            Map<String, Object> request = new HashMap<>();
-            request.put("priceDataSourceId", id);
-            request.put("status", status);
-            return ResponseUtils.handlerSuccess(fieldService.getList(RequestContext.of(cid, uid), request));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @PatchMapping("/{id}/deactivate")
-    @ActionMapping(action = Permission.UPDATE)
-    public ResponseEntity<?> deactivate(
-            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @PathVariable Long id
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(service.deactivate(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
