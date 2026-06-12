@@ -19,13 +19,4 @@ public interface PriceDataSourceFieldRepo extends JpaRepository<PriceDataSourceF
     List<PriceDataSourceField> findByPriceDataSourceId(Long priceDataSourceId);
 
     List<PriceDataSourceField> findByPriceDataSourceIdAndStatus(Long priceDataSourceId, Integer status);
-
-    @Query("SELECT f FROM PriceDataSourceField f WHERE f.priceDataSourceId = :priceDataSourceId " +
-           "AND (:field IS NULL OR LOWER(f.fieldKey) LIKE LOWER(CONCAT('%', :field, '%')) OR LOWER(f.fieldName) LIKE LOWER(CONCAT('%', :field, '%'))) " +
-           "AND (:role IS NULL OR f.role = :role) " +
-           "AND (:type IS NULL OR f.type = :type)")
-    List<PriceDataSourceField> search(@Param("priceDataSourceId") Long priceDataSourceId,
-                                      @Param("field") String field,
-                                      @Param("role") String role,
-                                      @Param("type") String type);
 }
