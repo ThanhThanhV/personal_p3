@@ -66,6 +66,7 @@ public class PriceDataSource extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PriceDataSourceDTO dto) {
+        this.setSourceCode(dto.getSourceCode());
         this.setSourceName(dto.getSourceName());
         this.setConfig(dto.getConfig());
         this.setDescription(dto.getDescription());

@@ -90,8 +90,8 @@ public class PriceDataSourceService {
                 ? repo.findByCompanyIdAndStatus(context.getCompanyId(), status)
                 : repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId());
         return list.stream()
-                .filter(s -> sourceCode == null || (s.getSourceCode() != null && s.getSourceCode().toLowerCase().contains(sourceCode.toLowerCase())))
-                .filter(s -> sourceName == null || (s.getSourceName() != null && s.getSourceName().toLowerCase().contains(sourceName.toLowerCase())))
+                .filter(s -> sourceCode == null || (s.getSourceCode() != null || s.getSourceCode().toLowerCase().contains(sourceCode.toLowerCase())))
+                .filter(s -> sourceName == null || (s.getSourceName() != null || s.getSourceName().toLowerCase().contains(sourceName.toLowerCase())))
                 .peek(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)))
                 .toList();
     }
