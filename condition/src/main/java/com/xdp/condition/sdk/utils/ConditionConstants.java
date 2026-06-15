@@ -91,6 +91,82 @@ public class ConditionConstants extends Constants {
         condition, group
     }
 
+    // -------------------------------------------------------------------------
+    // Formula Library
+    // -------------------------------------------------------------------------
+
+    /** Trạng thái vòng đời của một công thức (pricing_formula.formula_status). */
+    public enum FormulaStatus {
+        /** Nháp — đang soạn thảo, chưa sẵn sàng sử dụng. */
+        DRAFT,
+        /** Đang hoạt động — có thể được tham chiếu bởi policy/rule. */
+        ACTIVE,
+        /** Tạm ngưng — không cho tham chiếu mới nhưng chưa xóa. */
+        INACTIVE,
+        /** Đã lưu trữ — không còn sử dụng. */
+        ARCHIVED
+    }
+
+    /** Loại biến trong formula (pricing_formula_variable.variable_type). */
+    public enum VariableType {
+        /** Field từ nguồn dữ liệu chính của policy (source_code cố định = "POLICY_SOURCE"). */
+        MAIN_SOURCE_FIELD,
+        /** Field lấy từ một nguồn dữ liệu ngoài (tham chiếu price_data_source). */
+        DATA_SOURCE,
+        /** Tham số đầu vào tại runtime — do người dùng hoặc hệ thống cung cấp. */
+        PARAMETER,
+        /** Hằng số — giá trị cố định lưu trong default_value. */
+        CONSTANT
+    }
+
+    /** Chiến lược xử lý khi không tìm thấy giá trị của biến (missing_strategy). */
+    public enum MissingStrategy {
+        /** Báo lỗi, dừng tính toán. */
+        ERROR,
+        /** Dùng giá trị mặc định (default_value). */
+        DEFAULT,
+        /** Bỏ qua biến này, tiếp tục tính toán. */
+        SKIP
+    }
+
+    /** Trạng thái vòng đời của một version công thức (pricing_formula_version.status). */
+    public enum FormulaVersionStatus {
+        /** Nháp — đang soạn thảo expression, chưa kích hoạt. */
+        DRAFT,
+        /** Đang hiệu lực — version duy nhất ACTIVE trong cùng formula. */
+        ACTIVE,
+        /** Đã lưu trữ — bị thay thế khi một version mới được activate. */
+        ARCHIVED
+    }
+
+    /** Loại đối tượng được ghi trong audit log (pricing_formula_history.object_type). */
+    public enum FormulaHistoryObjectType {
+        /** Thay đổi trên nhóm công thức. */
+        FORMULA_GROUP,
+        /** Thay đổi trên header của công thức. */
+        FORMULA,
+        /** Thay đổi trên danh sách biến của công thức. */
+        VARIABLE,
+        /** Thay đổi trên một version cụ thể. */
+        VERSION
+    }
+
+    /** Hành động được ghi trong audit log (pricing_formula_history.action). */
+    public enum FormulaHistoryAction {
+        /** Tạo mới đối tượng. */
+        CREATE,
+        /** Cập nhật thông tin đối tượng. */
+        UPDATE,
+        /** Lưu lại toàn bộ danh sách biến (replace-all). */
+        UPDATE_VARIABLES,
+        /** Kích hoạt version: DRAFT → ACTIVE. */
+        ACTIVATE,
+        /** Lưu trữ version khi có version mới được activate. */
+        ARCHIVE,
+        /** Tạo bản sao DRAFT từ version hiện tại. */
+        CLONE
+    }
+
     @Getter
     public enum ValidationCode implements BusinessState {
         // Common Data
