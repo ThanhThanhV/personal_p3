@@ -40,7 +40,7 @@ public class PricePolicyRuleDTO extends XDPBaseDTO {
     /** Phiên bản công thức — chỉ dùng với FORMULA. */
     private String formulaVersion;
 
-    /** Kiểu làm tròn: NONE | FLOOR | CEIL | ROUND. */
+    /** Kiểu làm tròn: NONE | NEAREST | UP | DOWN | CEILING | FLOOR. */
     private String roundingType;
 
     /** Bước làm tròn. Chỉ dùng khi roundingType != NONE. */

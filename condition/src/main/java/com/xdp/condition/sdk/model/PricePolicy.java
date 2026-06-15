@@ -77,6 +77,18 @@ public class PricePolicy extends PersistableEntity<Long> {
     private String currency;
 
     /**
+     * Chế độ ghi item_price khi Approve & Publish.
+     * Các giá trị hợp lệ:
+     * <ul>
+     *   <li>{@code EXPIRE_AND_INSERT}  — Hết hạn giá cũ, chèn giá mới</li>
+     *   <li>{@code SKIP_EXISTING}      — Bỏ qua nếu đã tồn tại giá</li>
+     *   <li>{@code OVERRIDE_EXISTING}  — Ghi đè giá hiện tại</li>
+     *   <li>{@code ERROR_IF_EXISTS}    — Báo lỗi nếu đã tồn tại</li>
+     * </ul>
+     */
+    private String publishMode;
+
+    /**
      * Mô tả chi tiết mục đích và phạm vi áp dụng của chính sách.
      * Lưu dạng text không giới hạn độ dài.
      */
@@ -125,6 +137,7 @@ public class PricePolicy extends PersistableEntity<Long> {
                 .policyGroup(dto.getPolicyGroup())
                 .sourceCode(dto.getSourceCode())
                 .currency(dto.getCurrency())
+                .publishMode(dto.getPublishMode())
                 .description(dto.getDescription())
                 .fromDate(dto.getFromDate())
                 .toDate(dto.getToDate())
@@ -146,9 +159,10 @@ public class PricePolicy extends PersistableEntity<Long> {
         this.name        = dto.getName();
         this.priority    = dto.getPriority();
         this.policyGroup = dto.getPolicyGroup();
-        this.sourceCode  = dto.getSourceCode();
-        this.currency    = dto.getCurrency();
-        this.description = dto.getDescription();
+        this.sourceCode   = dto.getSourceCode();
+        this.currency     = dto.getCurrency();
+        this.publishMode  = dto.getPublishMode();
+        this.description  = dto.getDescription();
         this.fromDate    = dto.getFromDate();
         this.toDate      = dto.getToDate();
         this.setStatus(dto.getStatus());
