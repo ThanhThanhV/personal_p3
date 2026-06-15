@@ -22,4 +22,5 @@ public class PriceDataSourceFieldDTO extends XDPBaseDTO {
     private Boolean isFormula;
     private Boolean isJoin;
     private Integer priority;
+    private Boolean isRequired;
 }

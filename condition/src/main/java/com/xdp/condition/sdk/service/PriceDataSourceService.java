@@ -72,13 +72,13 @@ public class PriceDataSourceService {
                 }
             }
         }
-        saved.setFields(fieldRepo.findByPriceDataSourceId(id));
+        saved.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(id,ConditionConstants.ACTIVE));
         return saved;
     }
 
     public PriceDataSource findByIdWithFields(RequestContext context, Long id) {
         PriceDataSource source = findById(context, id);
-        source.setFields(fieldRepo.findByPriceDataSourceId(id));
+        source.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(id,ConditionConstants.ACTIVE));
         return source;
     }
 
@@ -86,8 +86,8 @@ public class PriceDataSourceService {
         Integer status = MapConditionUtils.getInteger(request, "status", null);
         List<PriceDataSource> list = status != null
                 ? repo.findByCompanyIdAndStatus(context.getCompanyId(), status)
-                : repo.findByCompanyId(context.getCompanyId());
-        list.forEach(source -> source.setFields(fieldRepo.findByPriceDataSourceId(source.getId())));
+                : repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId());
+        list.forEach(source -> source.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(source.getId(), ConditionConstants.ACTIVE)));
         return list;
     }
 

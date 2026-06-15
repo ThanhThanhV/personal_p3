@@ -20,6 +20,6 @@ public class PriceDataSourceDTO {
     private String sourceName;
     private String config;
     private Integer status;
-    private String note;
+    private String description;
     private List<PriceDataSourceFieldDTO> fields;
 }

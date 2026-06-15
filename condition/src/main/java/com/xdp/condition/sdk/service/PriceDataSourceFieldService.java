@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -35,6 +36,15 @@ public class PriceDataSourceFieldService {
         valid(dto);
         PriceDataSourceField entity = findById(context, id);
         entity.update(context, dto);
+        return repo.save(entity);
+    }
+
+    //Once a field is deactivated, its status cannot be restored via the standard `update` API.
+    public PriceDataSourceField deactivate(RequestContext context, Long id) {
+        PriceDataSourceField entity = findById(context, id);
+        entity.setStatus(ConditionConstants.ENTITY_INACTIVE);
+        entity.setUpdateBy(context.getRequester());
+        entity.setModifiedDate(Instant.now());
         return repo.save(entity);
     }
 

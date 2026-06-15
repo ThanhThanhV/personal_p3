@@ -7,6 +7,9 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +19,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("price-data-source")
+@Tag(name = "PriceDataSourceController", description = "Price Data Source Controller")
 public class PriceDataSourceController {
 
     @Autowired
@@ -24,12 +28,13 @@ public class PriceDataSourceController {
     @Autowired
     private PriceDataSourceFieldService fieldService;
 
+    @Operation(summary = "Tạo nguồn dữ liệu giá")
     @PostMapping
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> create(
-            @RequestHeader(name = "cid") Long cid,
-            @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestBody PriceDataSourceDTO request
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Create") @RequestBody PriceDataSourceDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.create(RequestContext.of(cid, uid), request));
@@ -38,13 +43,14 @@ public class PriceDataSourceController {
         }
     }
 
+    @Operation(summary = "Cập nhật nguồn dữ liệu giá")
     @PutMapping("/{id}")
     @ActionMapping(action = Permission.UPDATE)
     public ResponseEntity<?> update(
-            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @PathVariable Long id,
-            @RequestBody PriceDataSourceDTO request
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id,
+            @Parameter(description = "Payload Update") @RequestBody PriceDataSourceDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.update(RequestContext.of(cid, uid), id, request));
@@ -53,12 +59,13 @@ public class PriceDataSourceController {
         }
     }
 
+    @Operation(summary = "Lấy chi tiết nguồn dữ liệu giá")
     @GetMapping("/{id}")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getById(
-            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @PathVariable Long id
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.findByIdWithFields(RequestContext.of(cid, uid), id));
@@ -67,15 +74,16 @@ public class PriceDataSourceController {
         }
     }
 
+    @Operation(summary = "Lấy danh sách trường của nguồn dữ liệu giá")
     @GetMapping("/{id}/field")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getFields(
-            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @PathVariable Long id,
-            @RequestParam(required = false) Boolean isBase,
-            @RequestParam(required = false) Boolean isFormula,
-            @RequestParam(required = false) String type
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id,
+            @Parameter(description = "Lọc trường cơ sở") @RequestParam(required = false) Boolean isBase,
+            @Parameter(description = "Lọc trường công thức") @RequestParam(required = false) Boolean isFormula,
+            @Parameter(description = "Loại trường") @RequestParam(required = false) String type
     ) {
         try {
             RequestContext context = RequestContext.of(cid, uid);
@@ -90,12 +98,13 @@ public class PriceDataSourceController {
         }
     }
 
+    @Operation(summary = "Danh sách nguồn dữ liệu giá")
     @GetMapping
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getList(
-            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestParam(required = false) Integer status
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(required = false) Integer status
     ) {
         try {
             Map<String, Object> request = new HashMap<>();

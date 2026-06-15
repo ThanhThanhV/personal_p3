@@ -53,6 +53,9 @@ public class PriceDataSourceField extends PersistableEntity<Long> {
     @Schema(description = "Thứ tự ưu tiên")
     private Integer priority;
 
+    @Schema(description = "Trường bắt buộc nhập")
+    private Boolean isRequired;
+
     public static PriceDataSourceField of(RequestContext context, PriceDataSourceFieldDTO dto) {
         Instant now = context.getRequestTime();
         return PriceDataSourceField.builder()
@@ -69,6 +72,7 @@ public class PriceDataSourceField extends PersistableEntity<Long> {
                 .createDate(now).modifiedDate(now)
                 .createBy(context.getRequester()).updateBy(context.getRequester())
                 .priority(dto.getPriority())
+                .isRequired(dto.getIsRequired())
                 .build();
     }
 
@@ -79,6 +83,7 @@ public class PriceDataSourceField extends PersistableEntity<Long> {
         this.setIsBase(dto.getIsBase());
         this.setIsFormula(dto.getIsFormula());
         this.setIsJoin(dto.getIsJoin());
+        this.setIsRequired(dto.getIsRequired());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
     }
