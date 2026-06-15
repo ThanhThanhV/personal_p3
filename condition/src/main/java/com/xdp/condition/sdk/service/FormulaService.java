@@ -115,6 +115,10 @@ public class FormulaService {
         historyUtils.write(context, formulaId, objectCode, objectType, action, detail);
     }
 
+    void saveEntity(PricingFormula formula) {
+        repo.save(formula);
+    }
+
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------

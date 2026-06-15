@@ -493,6 +493,10 @@ public class ConditionConstants extends Constants {
         formula_variable_value_field_not_found("6004", "formula_variable.validate.not_found.value_field", "formula_variable.validate.not_found.value_field"),
         formula_variable_value_field_not_formula("6005", "formula_variable.validate.invalid.value_field_not_formula", "formula_variable.validate.invalid.value_field_not_formula"),
 
+        // Formula Version
+        formula_version_not_found("6010", "formula_version.validate.not_found", "formula_version.validate.not_found"),
+        formula_version_must_be_draft("6011", "formula_version.validate.must_be_draft", "formula_version.validate.must_be_draft"),
+
         // Price Policy
         price_policy_not_found("7000", "price_policy.validate.not_found", "price_policy.validate.not_found"),
         price_policy_code_blank("7001", "price_policy.validate.not_blank.code", "price_policy.validate.not_blank.code"),

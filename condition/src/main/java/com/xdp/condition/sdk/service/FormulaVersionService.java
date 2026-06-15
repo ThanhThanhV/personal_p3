@@ -1,0 +1,177 @@
+package com.xdp.condition.sdk.service;
+
+import com.xdp.condition.sdk.dto.PricingFormulaVersionDTO;
+import com.xdp.condition.sdk.model.PricingFormula;
+import com.xdp.condition.sdk.model.PricingFormulaVersion;
+import com.xdp.condition.sdk.repository.FormulaVersionRepo;
+import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.FormulaHistoryUtils;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.SnowflakeId;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class FormulaVersionService {
+
+    @Autowired
+    private FormulaVersionRepo repo;
+
+    @Autowired
+    private FormulaService formulaService;
+
+    @Autowired
+    private FormulaHistoryUtils historyUtils;
+
+    @Transactional(readOnly = true)
+    public List<PricingFormulaVersionDTO> list(RequestContext context, String formulaCode) {
+        formulaService.findEntityByCode(context, formulaCode);
+        return repo.findAllByCompanyIdAndFormulaCodeOrderByCreateDateAsc(context.getCompanyId(), formulaCode)
+                   .stream()
+                   .map(PricingFormulaVersionDTO::fromEntity)
+                   .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PricingFormulaVersionDTO getById(RequestContext context, String formulaCode, Long versionId) {
+        PricingFormulaVersion entity = findVersion(context, versionId, formulaCode);
+        return PricingFormulaVersionDTO.fromEntity(entity);
+    }
+
+    @Transactional
+    public PricingFormulaVersionDTO create(RequestContext context, String formulaCode, PricingFormulaVersionDTO dto) {
+        PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        long count = repo.countByCompanyIdAndFormulaCode(context.getCompanyId(), formulaCode);
+        String versionCode = "v" + (count + 1);
+
+        PricingFormulaVersion entity = PricingFormulaVersion.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .companyId(context.getCompanyId())
+                .formulaCode(formulaCode)
+                .versionCode(versionCode)
+                .publishStatus(ConditionConstants.FormulaVersionStatus.DRAFT.name())
+                .effectiveFrom(dto.getEffectiveFrom())
+                .effectiveTo(dto.getEffectiveTo())
+                .expression(dto.getExpression())
+                .status(1)
+                .createBy(context.getRequester())
+                .build();
+        repo.save(entity);
+
+        historyUtils.write(context,
+                formula.getId(),
+                versionCode,
+                ConditionConstants.FormulaHistoryObjectType.VERSION,
+                ConditionConstants.FormulaHistoryAction.CREATE,
+                "Tạo phiên bản: " + versionCode);
+        return PricingFormulaVersionDTO.fromEntity(entity);
+    }
+
+    @Transactional
+    public PricingFormulaVersionDTO update(RequestContext context, String formulaCode, Long versionId,
+                                           PricingFormulaVersionDTO dto) {
+        PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        PricingFormulaVersion entity = findVersion(context, versionId, formulaCode);
+
+        if (!ConditionConstants.FormulaVersionStatus.DRAFT.name().equals(entity.getPublishStatus())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_must_be_draft);
+        }
+
+        entity.setEffectiveFrom(dto.getEffectiveFrom());
+        entity.setEffectiveTo(dto.getEffectiveTo());
+        entity.setExpression(dto.getExpression());
+        entity.setUpdateBy(context.getRequester());
+        repo.save(entity);
+
+        historyUtils.write(context,
+                formula.getId(),
+                entity.getVersionCode(),
+                ConditionConstants.FormulaHistoryObjectType.VERSION,
+                ConditionConstants.FormulaHistoryAction.UPDATE,
+                "Cập nhật phiên bản: " + entity.getVersionCode());
+        return PricingFormulaVersionDTO.fromEntity(entity);
+    }
+
+    @Transactional
+    public PricingFormulaVersionDTO activateVersion(RequestContext context, String formulaCode, Long versionId) {
+        PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        PricingFormulaVersion target = findVersion(context, versionId, formulaCode);
+
+        // Archive current ACTIVE version if exists
+        repo.findByCompanyIdAndFormulaCodeAndPublishStatus(
+                context.getCompanyId(), formulaCode, ConditionConstants.FormulaVersionStatus.ACTIVE.name())
+            .ifPresent(current -> {
+                current.setPublishStatus(ConditionConstants.FormulaVersionStatus.ARCHIVED.name());
+                current.setUpdateBy(context.getRequester());
+                repo.save(current);
+                historyUtils.write(context,
+                        formula.getId(),
+                        current.getVersionCode(),
+                        ConditionConstants.FormulaHistoryObjectType.VERSION,
+                        ConditionConstants.FormulaHistoryAction.ARCHIVE,
+                        "Lưu trữ phiên bản: " + current.getVersionCode());
+            });
+
+        target.setPublishStatus(ConditionConstants.FormulaVersionStatus.ACTIVE.name());
+        target.setUpdateBy(context.getRequester());
+        repo.save(target);
+
+        formula.setCurrentActiveVersion(target.getVersionCode());
+        formula.setUpdateBy(context.getRequester());
+        formulaService.saveEntity(formula);
+
+        historyUtils.write(context,
+                formula.getId(),
+                target.getVersionCode(),
+                ConditionConstants.FormulaHistoryObjectType.VERSION,
+                ConditionConstants.FormulaHistoryAction.ACTIVATE,
+                "Kích hoạt phiên bản: " + target.getVersionCode());
+        return PricingFormulaVersionDTO.fromEntity(target);
+    }
+
+    @Transactional
+    public PricingFormulaVersionDTO cloneVersion(RequestContext context, String formulaCode, Long versionId) {
+        PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        PricingFormulaVersion source = findVersion(context, versionId, formulaCode);
+
+        long count = repo.countByCompanyIdAndFormulaCode(context.getCompanyId(), formulaCode);
+        String versionCode = "v" + (count + 1);
+
+        PricingFormulaVersion clone = PricingFormulaVersion.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .companyId(context.getCompanyId())
+                .formulaCode(formulaCode)
+                .versionCode(versionCode)
+                .publishStatus(ConditionConstants.FormulaVersionStatus.DRAFT.name())
+                .effectiveFrom(source.getEffectiveFrom())
+                .effectiveTo(source.getEffectiveTo())
+                .expression(source.getExpression())
+                .status(1)
+                .createBy(context.getRequester())
+                .build();
+        repo.save(clone);
+
+        historyUtils.write(context,
+                formula.getId(),
+                versionCode,
+                ConditionConstants.FormulaHistoryObjectType.VERSION,
+                ConditionConstants.FormulaHistoryAction.CLONE,
+                "Sao chép từ " + source.getVersionCode() + " → " + versionCode);
+        return PricingFormulaVersionDTO.fromEntity(clone);
+    }
+
+    // -------------------------------------------------------------------------
+
+    private PricingFormulaVersion findVersion(RequestContext context, Long versionId, String formulaCode) {
+        PricingFormulaVersion entity = repo.findByCompanyIdAndId(context.getCompanyId(), versionId)
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.formula_version_not_found));
+        if (!formulaCode.equals(entity.getFormulaCode())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_not_found);
+        }
+        return entity;
+    }
+}

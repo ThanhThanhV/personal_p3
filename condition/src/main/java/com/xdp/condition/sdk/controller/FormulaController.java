@@ -2,8 +2,10 @@ package com.xdp.condition.sdk.controller;
 
 import com.xdp.condition.sdk.dto.PricingFormulaDTO;
 import com.xdp.condition.sdk.dto.PricingFormulaVariableDTO;
+import com.xdp.condition.sdk.dto.PricingFormulaVersionDTO;
 import com.xdp.condition.sdk.service.FormulaService;
 import com.xdp.condition.sdk.service.FormulaVariableService;
+import com.xdp.condition.sdk.service.FormulaVersionService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -24,6 +26,9 @@ public class FormulaController {
 
     @Autowired
     private FormulaVariableService variableService;
+
+    @Autowired
+    private FormulaVersionService versionService;
 
     @PostMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -157,6 +162,100 @@ public class FormulaController {
         try {
             variableService.delete(RequestContext.of(cid, uid), formulaCode, varId);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // =========================================================================
+    // Version endpoints
+    // =========================================================================
+
+    @GetMapping("/{formulaCode}/versions")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> listVersions(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(versionService.list(RequestContext.of(cid, uid), formulaCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/{formulaCode}/versions/{versionId}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getVersion(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @PathVariable Long versionId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(versionService.getById(RequestContext.of(cid, uid), formulaCode, versionId));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/{formulaCode}/versions/create")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> createVersion(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @RequestBody PricingFormulaVersionDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(versionService.create(RequestContext.of(cid, uid), formulaCode, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/{formulaCode}/versions/{versionId}")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> updateVersion(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @PathVariable Long versionId,
+            @RequestBody PricingFormulaVersionDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(versionService.update(RequestContext.of(cid, uid), formulaCode, versionId, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/{formulaCode}/versions/{versionId}/activate")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> activateVersion(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @PathVariable Long versionId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(versionService.activateVersion(RequestContext.of(cid, uid), formulaCode, versionId));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/{formulaCode}/versions/{versionId}/clone")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> cloneVersion(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @PathVariable Long versionId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(versionService.cloneVersion(RequestContext.of(cid, uid), formulaCode, versionId));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
