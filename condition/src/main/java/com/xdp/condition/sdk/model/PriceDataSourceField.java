@@ -53,6 +53,7 @@ public class PriceDataSourceField extends PersistableEntity<Long> {
     @Schema(description = "Thứ tự ưu tiên")
     private Integer priority;
 
+    @Schema(description = "Trường bắt buộc nhập")
     private Boolean isRequired;
 
     public static PriceDataSourceField of(RequestContext context, PriceDataSourceFieldDTO dto) {
@@ -72,7 +73,6 @@ public class PriceDataSourceField extends PersistableEntity<Long> {
                 .createBy(context.getRequester()).updateBy(context.getRequester())
                 .priority(dto.getPriority())
                 .isRequired(dto.getIsRequired())
-
                 .build();
     }
 
