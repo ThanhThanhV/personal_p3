@@ -1,5 +1,6 @@
 package com.xdp.condition.sdk.model;
 
+import com.xdp.lib.models.PersistableEntity;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
@@ -9,7 +10,7 @@ import java.time.LocalDate;
 
 /**
  * Một phiên bản cụ thể của formula, chứa expression toán học.
- * Vòng đời: DRAFT → ACTIVE → ARCHIVED (khi có version mới được activate).
+ * Vòng đời: DRAFT → ACTIVE → ARCHIVED (khi version mới được activate).
  * Chỉ có duy nhất 1 version ACTIVE tại mỗi thời điểm trong cùng formula.
  */
 @Entity
@@ -17,30 +18,30 @@ import java.time.LocalDate;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-@EqualsAndHashCode
+@EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Table(
         name = "pricing_formula_version",
         indexes = {
-                @Index(name = "idx_pfver_formula", columnList = "formulaId"),
-                @Index(name = "idx_pfver_formula_code", columnList = "formulaId, versionCode", unique = true)
+                @Index(name = "idx_pfver_formula_code", columnList = "companyId, formulaCode"),
+                @Index(name = "idx_pfver_formula_version_uk", columnList = "companyId, formulaCode, versionCode", unique = true)
         }
 )
-public class PricingFormulaVersion {
+public class PricingFormulaVersion extends PersistableEntity<Long> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long formulaId;
+    private String formulaCode;
 
-    private Long companyId;
-
-    /** Auto-generate: v1, v2, ... — unique trong formula. */
+    /** Auto-generate: v1, v2, ... — unique trong cùng formulaCode. */
     private String versionCode;
 
-    /** DRAFT | ACTIVE | ARCHIVED */
-    private String status;
+    /**
+     * Trạng thái vòng đời của version: DRAFT | ACTIVE | ARCHIVED.
+     * Tách biệt với {@code status} từ PersistableEntity (soft-delete 0/1).
+     */
+    private String publishStatus;
 
     private LocalDate effectiveFrom;
 
@@ -49,12 +50,4 @@ public class PricingFormulaVersion {
     /** Biểu thức tính giá, lưu dạng text thô. Ví dụ: {cost_price}+{transport_fee}*1.1 */
     @Column(columnDefinition = "text")
     private String expression;
-
-    private String createBy;
-
-    private java.time.Instant createDate;
-
-    private String updateBy;
-
-    private java.time.Instant modifiedDate;
 }

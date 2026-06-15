@@ -11,7 +11,7 @@ import lombok.*;
 public class PricingFormulaVariableDTO {
 
     private Long id;
-    private Long formulaId;
+    private String formulaCode;
     private String variableCode;
     /** @see com.xdp.condition.sdk.utils.ConditionConstants.VariableType */
     private String variableType;
@@ -25,7 +25,7 @@ public class PricingFormulaVariableDTO {
     public static PricingFormulaVariableDTO fromEntity(PricingFormulaVariable entity) {
         return PricingFormulaVariableDTO.builder()
                 .id(entity.getId())
-                .formulaId(entity.getFormulaId())
+                .formulaCode(entity.getFormulaCode())
                 .variableCode(entity.getVariableCode())
                 .variableType(entity.getVariableType())
                 .sourceCode(entity.getSourceCode())

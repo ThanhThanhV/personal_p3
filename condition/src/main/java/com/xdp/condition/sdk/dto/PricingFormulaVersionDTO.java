@@ -14,13 +14,15 @@ import java.time.LocalDate;
 public class PricingFormulaVersionDTO {
 
     private Long id;
-    private Long formulaId;
+    private String formulaCode;
     private String versionCode;
-    /** @see com.xdp.condition.sdk.utils.ConditionConstants.FormulaVersionStatus */
-    private String status;
+    /**
+     * Trạng thái vòng đời: DRAFT | ACTIVE | ARCHIVED.
+     * @see com.xdp.condition.sdk.utils.ConditionConstants.FormulaVersionStatus
+     */
+    private String publishStatus;
     private LocalDate effectiveFrom;
     private LocalDate effectiveTo;
-    /** Expression lưu text thô. */
     private String expression;
     private String createBy;
     private Instant createDate;
@@ -30,9 +32,9 @@ public class PricingFormulaVersionDTO {
     public static PricingFormulaVersionDTO fromEntity(PricingFormulaVersion entity) {
         return PricingFormulaVersionDTO.builder()
                 .id(entity.getId())
-                .formulaId(entity.getFormulaId())
+                .formulaCode(entity.getFormulaCode())
                 .versionCode(entity.getVersionCode())
-                .status(entity.getStatus())
+                .publishStatus(entity.getPublishStatus())
                 .effectiveFrom(entity.getEffectiveFrom())
                 .effectiveTo(entity.getEffectiveTo())
                 .expression(entity.getExpression())
