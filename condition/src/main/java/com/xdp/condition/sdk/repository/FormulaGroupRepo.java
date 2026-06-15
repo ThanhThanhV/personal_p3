@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -43,4 +44,6 @@ public interface FormulaGroupRepo extends JpaRepository<PricingFormulaGroup, Lon
     Boolean existsCode(@Param("cid")  Long cid,
                        @Param("code") String code,
                        @Param("id")   Long id);
+
+    List<PricingFormulaGroup> findByCompanyIdAndGroupCodeIn(Long companyId, List<String> groupCodes);
 }

@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -55,4 +56,24 @@ public interface FormulaRepo extends JpaRepository<PricingFormula, Long> {
             """, nativeQuery = true)
     int countUsedByPolicy(@Param("cid")         Long cid,
                           @Param("formulaCode") String formulaCode);
+
+    @Query(value = """
+            SELECT f.* FROM {h-schema}pricing_formula f
+            WHERE f.company_id = :cid
+              AND f.status != 0
+              AND (
+                :keyword = '#'
+                OR LOWER(UNACCENT(COALESCE(f.formula_code, '') || '.' || COALESCE(f.formula_name, '')))
+                   LIKE LOWER(UNACCENT(:keyword))
+                OR f.group_code IN (
+                  SELECT g.group_code FROM {h-schema}pricing_formula_group g
+                  WHERE g.company_id = :cid
+                    AND LOWER(UNACCENT(COALESCE(g.group_code, '') || '.' || COALESCE(g.group_name, '')))
+                        LIKE LOWER(UNACCENT(:keyword))
+                )
+              )
+            ORDER BY f.group_code, f.create_date DESC
+            """, nativeQuery = true)
+    List<PricingFormula> searchForTree(@Param("cid")     Long cid,
+                                       @Param("keyword") String keyword);
 }

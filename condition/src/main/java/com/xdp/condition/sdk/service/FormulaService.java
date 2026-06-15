@@ -1,8 +1,11 @@
 package com.xdp.condition.sdk.service;
 
+import com.xdp.condition.sdk.dto.FormulaTreeNodeDTO;
 import com.xdp.condition.sdk.dto.PricingFormulaDTO;
 import com.xdp.condition.sdk.model.PricingFormula;
+import com.xdp.condition.sdk.model.PricingFormulaGroup;
 import com.xdp.condition.sdk.model.PricingFormulaHistory;
+import com.xdp.condition.sdk.repository.FormulaGroupRepo;
 import com.xdp.condition.sdk.repository.FormulaHistoryRepo;
 import com.xdp.condition.sdk.repository.FormulaRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
@@ -19,14 +22,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class FormulaService {
 
     @Autowired
     private FormulaRepo repo;
+
+    @Autowired
+    private FormulaGroupRepo groupRepo;
 
     @Autowired
     private FormulaHistoryRepo historyRepo;
@@ -53,6 +61,40 @@ public class FormulaService {
                        dto.setUsedCount(repo.countUsedByPolicy(context.getCompanyId(), entity.getFormulaCode()));
                        return dto;
                    });
+    }
+
+    @Transactional(readOnly = true)
+    public List<FormulaTreeNodeDTO> searchTree(RequestContext context, String keyword) {
+        String kw = StringUtils.isBlank(keyword) ? "#" : "%" + keyword.trim().toLowerCase() + "%";
+
+        List<PricingFormula> formulas = repo.searchForTree(context.getCompanyId(), kw);
+        if (formulas.isEmpty()) return List.of();
+
+        Map<String, List<PricingFormulaDTO>> byGroup = formulas.stream()
+                .map(f -> {
+                    PricingFormulaDTO dto = PricingFormulaDTO.fromEntity(f);
+                    dto.setUsedCount(repo.countUsedByPolicy(context.getCompanyId(), f.getFormulaCode()));
+                    return dto;
+                })
+                .collect(Collectors.groupingBy(PricingFormulaDTO::getGroupCode));
+
+        List<PricingFormulaGroup> groups = groupRepo.findByCompanyIdAndGroupCodeIn(
+                context.getCompanyId(), new ArrayList<>(byGroup.keySet()));
+        Map<String, PricingFormulaGroup> groupMap = groups.stream()
+                .collect(Collectors.toMap(PricingFormulaGroup::getGroupCode, g -> g));
+
+        return byGroup.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(e -> {
+                    PricingFormulaGroup g = groupMap.get(e.getKey());
+                    return FormulaTreeNodeDTO.builder()
+                            .groupCode(e.getKey())
+                            .groupName(g != null ? g.getGroupName() : e.getKey())
+                            .status(g != null ? g.getStatus() : 1)
+                            .formulas(e.getValue())
+                            .build();
+                })
+                .toList();
     }
 
     @Transactional(readOnly = true)
