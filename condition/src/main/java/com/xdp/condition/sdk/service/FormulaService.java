@@ -6,6 +6,7 @@ import com.xdp.condition.sdk.model.PricingFormulaHistory;
 import com.xdp.condition.sdk.repository.FormulaHistoryRepo;
 import com.xdp.condition.sdk.repository.FormulaRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.FormulaHistoryUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -29,6 +30,9 @@ public class FormulaService {
 
     @Autowired
     private FormulaHistoryRepo historyRepo;
+
+    @Autowired
+    private FormulaHistoryUtils historyUtils;
 
     @Transactional(readOnly = true)
     public Page<PricingFormulaDTO> search(RequestContext context, Map<String, Object> filter, Pageable pageable) {
@@ -91,7 +95,7 @@ public class FormulaService {
     }
 
     // -------------------------------------------------------------------------
-    // Package-visible helpers (dùng bởi FormulaVersionService, v.v.)
+    // Package-visible helpers (dùng bởi FormulaVariableService, FormulaVersionService)
     // -------------------------------------------------------------------------
 
     PricingFormula findEntity(RequestContext context, Long id) {
@@ -99,23 +103,16 @@ public class FormulaService {
                 .orElseThrow(() -> new EntityNotFoundException(PricingFormula.class, id));
     }
 
+    PricingFormula findEntityByCode(RequestContext context, String formulaCode) {
+        return repo.findByCompanyIdAndFormulaCode(context.getCompanyId(), formulaCode)
+                .orElseThrow(() -> new BusinessException(ConditionConstants.ValidationCode.not_found_data));
+    }
+
     void writeHistory(RequestContext context, Long formulaId, String objectCode,
                       ConditionConstants.FormulaHistoryObjectType objectType,
                       ConditionConstants.FormulaHistoryAction action,
                       String detail) {
-        Instant now = Instant.now();
-        PricingFormulaHistory history = PricingFormulaHistory.builder()
-                .id(SnowflakeId.getInstance().nextId())
-                .companyId(context.getCompanyId())
-                .formulaId(formulaId)
-                .objectType(objectType.name())
-                .objectCode(objectCode)
-                .action(action.name())
-                .detail(detail)
-                .createBy(context.getRequester())
-                .createDate(now)
-                .build();
-        historyRepo.save(history);
+        historyUtils.write(context, formulaId, objectCode, objectType, action, detail);
     }
 
     // -------------------------------------------------------------------------

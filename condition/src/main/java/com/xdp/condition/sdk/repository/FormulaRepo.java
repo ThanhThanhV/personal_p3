@@ -15,6 +15,8 @@ public interface FormulaRepo extends JpaRepository<PricingFormula, Long> {
 
     Optional<PricingFormula> findByCompanyIdAndId(Long companyId, Long id);
 
+    Optional<PricingFormula> findByCompanyIdAndFormulaCode(Long companyId, String formulaCode);
+
     /**
      * @param keyword   chuỗi {@code %text%}, hoặc {@code #} để bỏ qua lọc keyword
      * @param groupCode mã nhóm, hoặc {@code #} để bỏ qua lọc nhóm

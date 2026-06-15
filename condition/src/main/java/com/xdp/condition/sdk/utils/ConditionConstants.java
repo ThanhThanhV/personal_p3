@@ -157,8 +157,12 @@ public class ConditionConstants extends Constants {
         CREATE,
         /** Cập nhật thông tin đối tượng. */
         UPDATE,
-        /** Lưu lại toàn bộ danh sách biến (replace-all). */
-        UPDATE_VARIABLES,
+        /** Thêm một biến mới vào thư viện biến. */
+        ADD_VARIABLE,
+        /** Sửa thông tin một biến. */
+        UPDATE_VARIABLE,
+        /** Xóa một biến khỏi thư viện biến. */
+        DELETE_VARIABLE,
         /** Kích hoạt version: DRAFT → ACTIVE. */
         ACTIVATE,
         /** Lưu trữ version khi có version mới được activate. */
@@ -480,6 +484,14 @@ public class ConditionConstants extends Constants {
         so_type_code_exits("3044", "so_type_code_exits", "so_type_code_exits"),
         so_type_code_required("3045", "so_type_code_required", "so_type_code_required"),
         so_type_name_required("3046", "so_type_name_required", "so_type_name_required"),
+
+        // Formula Variable
+        formula_variable_not_found("6000", "formula_variable.validate.not_found", "formula_variable.validate.not_found"),
+        formula_variable_code_blank("6001", "formula_variable.validate.not_blank.code", "formula_variable.validate.not_blank.code"),
+        formula_variable_code_exists("6002", "formula_variable.validate.exists.code", "formula_variable.validate.exists.code"),
+        formula_variable_source_not_found("6003", "formula_variable.validate.not_found.source", "formula_variable.validate.not_found.source"),
+        formula_variable_value_field_not_found("6004", "formula_variable.validate.not_found.value_field", "formula_variable.validate.not_found.value_field"),
+        formula_variable_value_field_not_formula("6005", "formula_variable.validate.invalid.value_field_not_formula", "formula_variable.validate.invalid.value_field_not_formula"),
 
         // Price Policy
         price_policy_not_found("7000", "price_policy.validate.not_found", "price_policy.validate.not_found"),

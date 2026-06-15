@@ -1,7 +1,9 @@
 package com.xdp.condition.sdk.controller;
 
 import com.xdp.condition.sdk.dto.PricingFormulaDTO;
+import com.xdp.condition.sdk.dto.PricingFormulaVariableDTO;
 import com.xdp.condition.sdk.service.FormulaService;
+import com.xdp.condition.sdk.service.FormulaVariableService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -19,6 +21,9 @@ public class FormulaController {
 
     @Autowired
     private FormulaService service;
+
+    @Autowired
+    private FormulaVariableService variableService;
 
     @PostMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -87,6 +92,71 @@ public class FormulaController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.update(RequestContext.of(cid, uid), id, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // =========================================================================
+    // Variable endpoints
+    // =========================================================================
+
+    @GetMapping("/{formulaCode}/variables")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> listVariables(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(variableService.list(RequestContext.of(cid, uid), formulaCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/{formulaCode}/variables/create")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> createVariable(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @RequestBody PricingFormulaVariableDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(variableService.create(RequestContext.of(cid, uid), formulaCode, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/{formulaCode}/variables/{varId}")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> updateVariable(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @PathVariable Long varId,
+            @RequestBody PricingFormulaVariableDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(variableService.update(RequestContext.of(cid, uid), formulaCode, varId, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @DeleteMapping("/{formulaCode}/variables/{varId}")
+    @ActionMapping(action = Permission.DELETE)
+    public ResponseEntity<?> deleteVariable(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @PathVariable Long varId
+    ) {
+        try {
+            variableService.delete(RequestContext.of(cid, uid), formulaCode, varId);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
