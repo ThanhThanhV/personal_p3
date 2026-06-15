@@ -1,6 +1,8 @@
 package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.PricePolicyDTO;
+import com.xdp.condition.sdk.dto.PricePolicyFullRequestDTO;
+import com.xdp.condition.sdk.dto.PricePolicyRuleDTO;
 import com.xdp.condition.sdk.dto.search.PricePolicySearch;
 import com.xdp.condition.sdk.model.PricePolicy;
 import com.xdp.condition.sdk.repository.PricePolicyRepo;
@@ -28,6 +30,9 @@ public class PricePolicyService {
 
     @Autowired
     private BusinessRuleConditionBuildService conditionBuildService;
+
+    @Autowired
+    private PricePolicyRuleService ruleService;
 
     @Transactional(readOnly = true)
     public PricePolicyDTO getById(RequestContext context, Long id) {
@@ -159,6 +164,55 @@ public class PricePolicyService {
         PricePolicy entity = findEntity(context, id);
         ensureEditable(entity);
         conditionBuildService.rebuildConditions(context, REF_TYPE, id, conditionTree);
+    }
+
+    // -------------------------------------------------------------------------
+    // Full save (Tab 1 + Tab 2 + Tab 3 trong 1 transaction)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Tạo mới toàn bộ chính sách giá (general + conditions + rule) trong 1 transaction.
+     */
+    @Transactional
+    public PricePolicyDTO createFull(RequestContext context, PricePolicyFullRequestDTO request) {
+        validate(context, -1L, request.getGeneral());
+        PricePolicy entity = PricePolicy.of(context, request.getGeneral());
+        repo.save(entity);
+        repo.flush();
+
+        if (request.getConditions() != null) {
+            conditionBuildService.rebuildConditions(context, REF_TYPE, entity.getId(), request.getConditions());
+        }
+        if (request.getRule() != null && !StringUtils.isBlank(request.getRule().getMethod())) {
+            ruleService.saveRule(context, entity.getId(), request.getRule());
+        }
+
+        PricePolicyDTO dto = PricePolicyDTO.fromEntity(entity);
+        dto.buildConfigWorkflow();
+        return dto;
+    }
+
+    /**
+     * Cập nhật toàn bộ chính sách giá DRAFT (general + conditions + rule) trong 1 transaction.
+     */
+    @Transactional
+    public PricePolicyDTO updateFull(RequestContext context, Long id, PricePolicyFullRequestDTO request) {
+        PricePolicy entity = findEntity(context, id);
+        ensureEditable(entity);
+        validate(context, id, request.getGeneral());
+        entity.update(context, request.getGeneral());
+        repo.save(entity);
+
+        if (request.getConditions() != null) {
+            conditionBuildService.rebuildConditions(context, REF_TYPE, id, request.getConditions());
+        }
+        if (request.getRule() != null && !StringUtils.isBlank(request.getRule().getMethod())) {
+            ruleService.saveRule(context, id, request.getRule());
+        }
+
+        PricePolicyDTO dto = PricePolicyDTO.fromEntity(entity);
+        dto.buildConfigWorkflow();
+        return dto;
     }
 
     // -------------------------------------------------------------------------
