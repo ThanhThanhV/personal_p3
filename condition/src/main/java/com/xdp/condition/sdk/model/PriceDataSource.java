@@ -44,7 +44,7 @@ public class PriceDataSource extends PersistableEntity<Long> {
 
     @Schema(description = "Ghi chú")
     @Column(columnDefinition = "text")
-    private String note;
+    private String description;
 
     @Transient
     @Schema(description = "Danh sách trường dữ liệu")
@@ -59,7 +59,7 @@ public class PriceDataSource extends PersistableEntity<Long> {
                 .sourceName(dto.getSourceName())
                 .config(dto.getConfig())
                 .status(dto.getStatus() != null ? dto.getStatus() : ConditionConstants.ENTITY_ACTIVE)
-                .note(dto.getNote())
+                .description(dto.getDescription())
                 .createDate(now).modifiedDate(now)
                 .createBy(context.getRequester()).updateBy(context.getRequester())
                 .build();
@@ -68,7 +68,7 @@ public class PriceDataSource extends PersistableEntity<Long> {
     public void update(RequestContext context, PriceDataSourceDTO dto) {
         this.setSourceName(dto.getSourceName());
         this.setConfig(dto.getConfig());
-        this.setNote(dto.getNote());
+        this.setDescription(dto.getDescription());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
     }

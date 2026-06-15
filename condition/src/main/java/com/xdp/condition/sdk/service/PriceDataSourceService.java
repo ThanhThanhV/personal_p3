@@ -87,7 +87,7 @@ public class PriceDataSourceService {
         List<PriceDataSource> list = status != null
                 ? repo.findByCompanyIdAndStatus(context.getCompanyId(), status)
                 : repo.findByCompanyId(context.getCompanyId());
-        list.forEach(source -> source.setFields(fieldRepo.findByPriceDataSourceId(source.getId())));
+        list.forEach(source -> source.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(source.getId(), ConditionConstants.ACTIVE)));
         return list;
     }
 

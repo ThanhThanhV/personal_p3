@@ -63,6 +63,20 @@ public class PriceDataSourceFieldController {
         }
     }
 
+    @PatchMapping("/{id}/deactivate")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> deactivate(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.deactivate(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getList(
