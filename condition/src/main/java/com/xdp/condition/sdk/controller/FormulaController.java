@@ -20,6 +20,21 @@ public class FormulaController {
     @Autowired
     private FormulaService service;
 
+    @PostMapping("/search-tree")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> searchTree(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody Map<String, Object> body
+    ) {
+        try {
+            String keyword = body != null ? (String) body.get("keyword") : null;
+            return ResponseUtils.handlerSuccess(service.searchTree(RequestContext.of(cid, uid), keyword));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/search")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> search(
