@@ -104,11 +104,15 @@ public class PriceDataSourceController {
     public ResponseEntity<?> getList(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Trạng thái") @RequestParam(required = false) Integer status
+            @Parameter(description = "Trạng thái") @RequestParam(required = false) Integer status,
+            @Parameter(description = "Tìm theo mã nguồn") @RequestParam(required = false) String sourceCode,
+            @Parameter(description = "Tìm theo tên nguồn") @RequestParam(required = false) String sourceName
     ) {
         try {
             Map<String, Object> request = new HashMap<>();
             request.put("status", status);
+            if (sourceCode != null) request.put("sourceCode", sourceCode);
+            if (sourceName != null) request.put("sourceName", sourceName);
             return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
