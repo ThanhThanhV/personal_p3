@@ -55,6 +55,9 @@ public class PriceDataSourceFieldService {
         Boolean isFormula = request.containsKey("isFormula") ? (Boolean) request.get("isFormula") : null;
         String  type      = request.containsKey("type")      ? (String)  request.get("type")      : null;
 
+        String  fieldKey  = request.containsKey("fieldKey")  ? (String) request.get("fieldKey")  : null;
+        String  fieldName = request.containsKey("fieldName") ? (String) request.get("fieldName") : null;
+
         if (priceDataSourceId == null) return List.of();
 
         // fetch all for source then filter in memory (list is small)
@@ -64,7 +67,9 @@ public class PriceDataSourceFieldService {
                 .filter(f -> isBase    == null || isBase.equals(f.getIsBase()))
                 .filter(f -> isFormula == null || isFormula.equals(f.getIsFormula()))
                 .filter(f -> type      == null || type.equals(f.getType()))
-                .filter(f -> status == null || status == -1 || status.equals(f.getStatus()))
+                .filter(f -> status    == null || status == -1 || status.equals(f.getStatus()))
+                .filter(f -> fieldKey  == null || (f.getFieldKey()  != null && f.getFieldKey().toLowerCase().contains(fieldKey.toLowerCase())))
+                .filter(f -> fieldName == null || (f.getFieldName() != null && f.getFieldName().toLowerCase().contains(fieldName.toLowerCase())))
                 .toList();
     }
 
