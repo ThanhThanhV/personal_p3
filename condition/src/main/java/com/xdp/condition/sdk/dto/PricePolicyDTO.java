@@ -38,6 +38,12 @@ public class PricePolicyDTO extends XDPBaseDTO {
     /** Đơn vị tiền tệ. Mặc định: VND. */
     private String currency;
 
+    /**
+     * Chế độ ghi item_price khi Approve & Publish.
+     * Giá trị: EXPIRE_AND_INSERT | SKIP_EXISTING | OVERRIDE_EXISTING | ERROR_IF_EXISTS.
+     */
+    private String publishMode;
+
     /** Mô tả chi tiết. */
     private String description;
 
@@ -71,6 +77,7 @@ public class PricePolicyDTO extends XDPBaseDTO {
                 .policyGroup(e.getPolicyGroup())
                 .sourceCode(e.getSourceCode())
                 .currency(e.getCurrency())
+                .publishMode(e.getPublishMode())
                 .description(e.getDescription())
                 .fromDate(e.getFromDate())
                 .toDate(e.getToDate())
