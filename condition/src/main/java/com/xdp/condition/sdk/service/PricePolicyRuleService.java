@@ -13,6 +13,7 @@ import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.utils.ApplicationConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -126,7 +127,7 @@ public class PricePolicyRuleService {
 
     private List<PriceDataSourceFieldDTO> loadBaseFields(Long dataSourceId) {
         if (dataSourceId == null) return List.of();
-        return fieldRepo.findByPriceDataSourceId(dataSourceId)
+        return fieldRepo.findByPriceDataSourceIdAndStatus(dataSourceId, ApplicationConstants.ENTITY_ACTIVE)
                 .stream()
                 .filter(f -> "DECIMAL".equals(f.getType()) && Boolean.TRUE.equals(f.getIsFormula()))
                 .map(f -> {
