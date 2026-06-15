@@ -53,7 +53,7 @@ public class PricePolicyRuleService {
                     return empty;
                 });
 
-        dto.setSourceFields(loadBaseFields(context, policy.getSourceCode()));
+        dto.setSourceFields(loadBaseFields(policy.getDataSourceId()));
         return dto;
     }
 
@@ -80,7 +80,7 @@ public class PricePolicyRuleService {
         }
 
         PricePolicyRuleDTO result = PricePolicyRuleDTO.fromEntity(saved);
-        result.setSourceFields(loadBaseFields(context, policy.getSourceCode()));
+        result.setSourceFields(loadBaseFields(policy.getDataSourceId()));
         return result;
     }
 
@@ -124,24 +124,22 @@ public class PricePolicyRuleService {
         }
     }
 
-    private List<PriceDataSourceFieldDTO> loadBaseFields(RequestContext context, String sourceCode) {
-        if (StringUtils.isBlank(sourceCode)) return List.of();
-        return sourceRepo.findByCompanyIdAndSourceCode(context.getCompanyId(), sourceCode)
-                .map(source -> fieldRepo.findByPriceDataSourceId(source.getId())
-                        .stream()
-                        .filter(f -> "DECIMAL".equals(f.getType()) && Boolean.TRUE.equals(f.getIsFormula()))
-                        .map(f -> {
-                            PriceDataSourceFieldDTO d = new PriceDataSourceFieldDTO();
-                            d.setId(f.getId());
-                            d.setFieldKey(f.getFieldKey());
-                            d.setFieldName(f.getFieldName());
-                            d.setType(f.getType());
-                            d.setRole(f.getRole());
-                            d.setIsFormula(f.getIsFormula());
-                            d.setPriority(f.getPriority());
-                            return d;
-                        })
-                        .collect(Collectors.toList()))
-                .orElse(List.of());
+    private List<PriceDataSourceFieldDTO> loadBaseFields(Long dataSourceId) {
+        if (dataSourceId == null) return List.of();
+        return fieldRepo.findByPriceDataSourceId(dataSourceId)
+                .stream()
+                .filter(f -> "DECIMAL".equals(f.getType()) && Boolean.TRUE.equals(f.getIsFormula()))
+                .map(f -> {
+                    PriceDataSourceFieldDTO d = new PriceDataSourceFieldDTO();
+                    d.setId(f.getId());
+                    d.setFieldKey(f.getFieldKey());
+                    d.setFieldName(f.getFieldName());
+                    d.setType(f.getType());
+                    d.setRole(f.getRole());
+                    d.setIsFormula(f.getIsFormula());
+                    d.setPriority(f.getPriority());
+                    return d;
+                })
+                .collect(Collectors.toList());
     }
 }

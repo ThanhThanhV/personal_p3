@@ -64,11 +64,11 @@ public class PricePolicy extends PersistableEntity<Long> {
     private String policyGroup;
 
     /**
-     * Mã nguồn dữ liệu giá (tham chiếu tới bảng price_data_source).
+     * ID nguồn dữ liệu giá (FK tới bảng price_data_source).
      * Xác định nguồn base price dùng để tính toán.
      * Bắt buộc.
      */
-    private String sourceCode;
+    private Long dataSourceId;
 
     /**
      * Đơn vị tiền tệ áp dụng.
@@ -135,7 +135,7 @@ public class PricePolicy extends PersistableEntity<Long> {
                 .name(dto.getName())
                 .priority(dto.getPriority() != null ? dto.getPriority() : 100)
                 .policyGroup(dto.getPolicyGroup())
-                .sourceCode(dto.getSourceCode())
+                .dataSourceId(dto.getDataSourceId())
                 .currency(dto.getCurrency())
                 .publishMode(dto.getPublishMode())
                 .description(dto.getDescription())
@@ -159,7 +159,7 @@ public class PricePolicy extends PersistableEntity<Long> {
         this.name        = dto.getName();
         this.priority    = dto.getPriority();
         this.policyGroup = dto.getPolicyGroup();
-        this.sourceCode   = dto.getSourceCode();
+        this.dataSourceId = dto.getDataSourceId();
         this.currency     = dto.getCurrency();
         this.publishMode  = dto.getPublishMode();
         this.description  = dto.getDescription();
