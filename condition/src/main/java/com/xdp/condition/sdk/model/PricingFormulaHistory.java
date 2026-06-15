@@ -25,7 +25,6 @@ import java.time.Instant;
 public class PricingFormulaHistory {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private Long formulaId;
