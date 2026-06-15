@@ -133,7 +133,7 @@ public class PricePolicy extends PersistableEntity<Long> {
                 .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .status(ConditionConstants.ACTIVE)
+                .status(dto.getStatus())
                 .build();
     }
 
@@ -151,6 +151,7 @@ public class PricePolicy extends PersistableEntity<Long> {
         this.description = dto.getDescription();
         this.fromDate    = dto.getFromDate();
         this.toDate      = dto.getToDate();
+        this.setStatus(dto.getStatus());
         this.setModifiedDate(Instant.now());
         this.setUpdateBy(context.getRequester());
     }

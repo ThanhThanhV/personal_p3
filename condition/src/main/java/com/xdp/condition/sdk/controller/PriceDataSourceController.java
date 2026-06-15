@@ -67,6 +67,29 @@ public class PriceDataSourceController {
         }
     }
 
+    @GetMapping("/{id}/field")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getFields(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id,
+            @RequestParam(required = false) Boolean isBase,
+            @RequestParam(required = false) Boolean isFormula,
+            @RequestParam(required = false) String type
+    ) {
+        try {
+            RequestContext context = RequestContext.of(cid, uid);
+            java.util.Map<String, Object> request = new HashMap<>();
+            request.put("priceDataSourceId", id);
+            if (isBase    != null) request.put("isBase",    isBase);
+            if (isFormula != null) request.put("isFormula", isFormula);
+            if (type      != null) request.put("type",      type);
+            return ResponseUtils.handlerSuccess(fieldService.getList(context, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getList(
