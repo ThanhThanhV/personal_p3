@@ -91,15 +91,11 @@ public class PriceDataSourceFieldController {
     public ResponseEntity<?> getList(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "ID nguồn dữ liệu giá") @RequestParam(required = false) Long priceDataSourceId,
-            @Parameter(description = "Tìm theo khóa trường") @RequestParam(required = false) String fieldKey,
-            @Parameter(description = "Tìm theo tên trường") @RequestParam(required = false) String fieldName
+            @Parameter(description = "ID nguồn dữ liệu giá") @RequestParam(required = false) Long priceDataSourceId
     ) {
         try {
             Map<String, Object> request = new HashMap<>();
             request.put("priceDataSourceId", priceDataSourceId);
-            if (fieldKey  != null) request.put("fieldKey",  fieldKey);
-            if (fieldName != null) request.put("fieldName", fieldName);
             return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);

@@ -83,7 +83,8 @@ public class PriceDataSourceController {
             @Parameter(description = "Path Variable ID") @PathVariable Long id,
             @Parameter(description = "Lọc trường cơ sở") @RequestParam(required = false) Boolean isBase,
             @Parameter(description = "Lọc trường công thức") @RequestParam(required = false) Boolean isFormula,
-            @Parameter(description = "Loại trường") @RequestParam(required = false) String type
+            @Parameter(description = "Loại trường") @RequestParam(required = false) String type,
+            @Parameter(description = "Tìm theo fieldKey hoặc fieldName nguồn") @RequestParam(required = false) String keyword
     ) {
         try {
             RequestContext context = RequestContext.of(cid, uid);
@@ -92,6 +93,7 @@ public class PriceDataSourceController {
             if (isBase    != null) request.put("isBase",    isBase);
             if (isFormula != null) request.put("isFormula", isFormula);
             if (type      != null) request.put("type",      type);
+            if (keyword != null) request.put("keyword", keyword);
             return ResponseUtils.handlerSuccess(fieldService.getList(context, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
@@ -104,15 +106,11 @@ public class PriceDataSourceController {
     public ResponseEntity<?> getList(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Trạng thái") @RequestParam(required = false) Integer status,
-            @Parameter(description = "Tìm theo mã nguồn") @RequestParam(required = false) String sourceCode,
-            @Parameter(description = "Tìm theo tên nguồn") @RequestParam(required = false) String sourceName
+            @Parameter(description = "Tìm theo sourceCode hoặc sourceName nguồn") @RequestParam(required = false) String keyword
     ) {
         try {
             Map<String, Object> request = new HashMap<>();
-            request.put("status", status);
-            if (sourceCode != null) request.put("sourceCode", sourceCode);
-            if (sourceName != null) request.put("sourceName", sourceName);
+            if (keyword != null) request.put("keyword", keyword);
             return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);

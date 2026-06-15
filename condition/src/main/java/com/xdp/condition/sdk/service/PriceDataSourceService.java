@@ -83,17 +83,12 @@ public class PriceDataSourceService {
     }
 
     public List<PriceDataSource> getList(RequestContext context, Map<String, Object> request) {
-        Integer status     = MapConditionUtils.getInteger(request, "status", null);
-        String  sourceCode = request.containsKey("sourceCode") ? (String) request.get("sourceCode") : null;
-        String  sourceName = request.containsKey("sourceName") ? (String) request.get("sourceName") : null;
-        List<PriceDataSource> list = status != null
-                ? repo.findByCompanyIdAndStatus(context.getCompanyId(), status)
-                : repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId());
-        return list.stream()
-                .filter(s -> sourceCode == null || (s.getSourceCode() != null || s.getSourceCode().toLowerCase().contains(sourceCode.toLowerCase())))
-                .filter(s -> sourceName == null || (s.getSourceName() != null || s.getSourceName().toLowerCase().contains(sourceName.toLowerCase())))
-                .peek(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)))
-                .toList();
+        String keyword = (String) request.get("keyword");
+        List<PriceDataSource> list = (keyword == null || keyword.isBlank())
+                ? repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId())
+                : repo.search(context.getCompanyId(), keyword);
+        list.forEach(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)));
+        return list;
     }
 
     private void valid(RequestContext context, Long id, PriceDataSourceDTO dto) {

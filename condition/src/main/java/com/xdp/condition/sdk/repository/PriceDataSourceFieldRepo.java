@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+
 @Repository
 public interface PriceDataSourceFieldRepo extends JpaRepository<PriceDataSourceField, Long> {
 
@@ -21,5 +22,13 @@ public interface PriceDataSourceFieldRepo extends JpaRepository<PriceDataSourceF
     List<PriceDataSourceField> findByPriceDataSourceIdAndStatus(Long priceDataSourceId, Integer status);
 
     Optional<PriceDataSourceField> findByPriceDataSourceIdAndFieldKey(Long priceDataSourceId, String fieldKey);
+
     List<PriceDataSourceField> findByCompanyIdAndPriceDataSourceIdAndIsBase(Long companyId, Long priceDataSourceId, Boolean isBase);
+
+    @Query("SELECT f FROM PriceDataSourceField f WHERE f.priceDataSourceId = :priceDataSourceId " +
+            "AND (LOWER(f.fieldKey) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "     OR LOWER(f.fieldName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+            "ORDER BY f.createDate DESC")
+    List<PriceDataSourceField> search(@Param("priceDataSourceId") Long priceDataSourceId,
+                                      @Param("keyword") String keyword);
 }
