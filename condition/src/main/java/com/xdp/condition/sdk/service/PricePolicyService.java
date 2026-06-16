@@ -236,7 +236,7 @@ public class PricePolicyService {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_code_blank);
         if (StringUtils.isBlank(dto.getName()))
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_name_blank);
-        if (StringUtils.isBlank(dto.getSourceCode()))
+        if (dto.getDataSourceId() == null)
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_source_blank);
         if (Boolean.TRUE.equals(repo.existsCode(context.getCompanyId(), dto.getCode(), currentId)))
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_code_existed);

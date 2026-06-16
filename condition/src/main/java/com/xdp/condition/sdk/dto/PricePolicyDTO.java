@@ -32,8 +32,8 @@ public class PricePolicyDTO extends XDPBaseDTO {
     /** Nhóm phân loại chính sách. Không bắt buộc. */
     private String policyGroup;
 
-    /** Mã nguồn dữ liệu giá (ref tới price_data_source). Bắt buộc. */
-    private String sourceCode;
+    /** ID nguồn dữ liệu giá (FK tới price_data_source). Bắt buộc. */
+    private Long dataSourceId;
 
     /** Đơn vị tiền tệ. Mặc định: VND. */
     private String currency;
@@ -75,7 +75,7 @@ public class PricePolicyDTO extends XDPBaseDTO {
                 .name(e.getName())
                 .priority(e.getPriority())
                 .policyGroup(e.getPolicyGroup())
-                .sourceCode(e.getSourceCode())
+                .dataSourceId(e.getDataSourceId())
                 .currency(e.getCurrency())
                 .publishMode(e.getPublishMode())
                 .description(e.getDescription())

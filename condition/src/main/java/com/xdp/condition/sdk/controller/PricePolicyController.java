@@ -4,6 +4,7 @@ import com.xdp.condition.sdk.dto.PricePolicyDTO;
 import com.xdp.condition.sdk.dto.PricePolicyFullRequestDTO;
 import com.xdp.condition.sdk.dto.PricePolicyRuleDTO;
 import com.xdp.condition.sdk.dto.search.PricePolicySearch;
+import com.xdp.condition.sdk.service.PricePolicyPreviewService;
 import com.xdp.condition.sdk.service.PricePolicyRuleService;
 import com.xdp.condition.sdk.service.PricePolicyService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -25,6 +26,9 @@ public class PricePolicyController {
 
     @Autowired
     private PricePolicyRuleService ruleService;
+
+    @Autowired
+    private PricePolicyPreviewService previewService;
 
     @GetMapping("/get/{id}")
     @ActionMapping(action = Permission.VIEW)
@@ -219,6 +223,26 @@ public class PricePolicyController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.updateFull(RequestContext.of(cid, uid), id, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Preview (Tab 4)
+    // -------------------------------------------------------------------------
+
+    @PostMapping("/{id}/preview")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> preview(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                previewService.preview(RequestContext.of(cid, uid), id)
+            );
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
