@@ -20,6 +20,10 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
 
     Optional<ItemPrice> findByCompanyIdAndId(Long cid, Long id);
 
+    Optional<ItemPrice> findFirstByCompanyIdAndItemIdAndSourcePolicyIdAndStatus(
+            Long companyId, Long itemId, Long sourcePolicyId, Integer status
+    );
+
     Stream<ItemPrice> findByCompanyIdAndIdInAndStatus(
             Long companyId,
             Collection<Long> ids,

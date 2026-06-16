@@ -87,4 +87,7 @@ public interface PricePolicyRepo extends JpaRepository<PricePolicy, Long> {
             """, nativeQuery = true)
     List<PricePolicy> findByFormulaCode(@Param("cid")         Long cid,
                                         @Param("formulaCode") String formulaCode);
+
+    @Query("SELECT COUNT(p) FROM PricePolicy p WHERE p.companyId = :cid AND p.state = 'PENDING_APPROVE' AND p.status = 1")
+    Long countPendingApprove(@Param("cid") Long cid);
 }
