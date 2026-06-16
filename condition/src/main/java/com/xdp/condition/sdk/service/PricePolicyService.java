@@ -47,6 +47,9 @@ public class PricePolicyService {
     @Autowired
     private PricePublishRunService publishRunService;
 
+    @Autowired
+    private PricePolicyActionLogService actionLogService;
+
     @Transactional(readOnly = true)
     public PricePolicyDTO getById(RequestContext context, Long id) {
         PricePolicy entity = findEntity(context, id);
@@ -97,15 +100,22 @@ public class PricePolicyService {
     @Transactional
     public PricePolicyDTO submit(RequestContext context, Long id) {
         PricePolicy entity = findEntity(context, id);
-        if (!"DRAFT".equals(entity.getState())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
-        }
-        entity.setState("PENDING_APPROVE");
-        entity.setModifiedDate(Instant.now());
-        entity.setUpdateBy(context.getRequester());
-        PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
-        dto.buildConfigWorkflow();
-        return dto;
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "SUBMIT", "PricePolicyService.submit",
+                () -> {
+                    if (!"DRAFT".equals(entity.getState())) {
+                        throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
+                    }
+                    entity.setState("PENDING_APPROVE");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
     }
 
     /**
@@ -123,15 +133,22 @@ public class PricePolicyService {
     @Transactional
     public PricePolicyDTO reject(RequestContext context, Long id) {
         PricePolicy entity = findEntity(context, id);
-        if (!"PENDING_APPROVE".equals(entity.getState())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
-        }
-        entity.setState("REJECTED");
-        entity.setModifiedDate(Instant.now());
-        entity.setUpdateBy(context.getRequester());
-        PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
-        dto.buildConfigWorkflow();
-        return dto;
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "REJECT", "PricePolicyService.reject",
+                () -> {
+                    if (!"PENDING_APPROVE".equals(entity.getState())) {
+                        throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
+                    }
+                    entity.setState("REJECTED");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
     }
 
     /**
@@ -231,36 +248,40 @@ public class PricePolicyService {
     @Transactional
     public PricePolicyDTO startRequest(RequestContext context, Long id) {
         PricePolicy entity = findEntity(context, id);
-        if (!"DRAFT".equals(entity.getState())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
-        }
-
-        Map<String, Object> variables = Map.of(
-                "id", entity.getId(),
-                "code", entity.getCode() != null ? entity.getCode() : "",
-                "name", entity.getName() != null ? entity.getName() : ""
-        );
-
-        try {
-            workflowService.startRequest(
-                    context,
-                    entity.getId(),
-                    ENTITY_NAME,
-                    ConditionConstants.WorkflowRootType.PRICE_POLICY.name(),
-                    entity.getName(),
-                    variables
-            );
-        } catch (Exception ex) {
-            log.error("---> PricePolicyService.startRequest() FAILED id={}: {}", id, ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        entity.setState("PENDING_APPROVE");
-        entity.setModifiedDate(Instant.now());
-        entity.setUpdateBy(context.getRequester());
-        PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
-        dto.buildConfigWorkflow();
-        return dto;
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "START_REQUEST", "PricePolicyService.startRequest",
+                () -> {
+                    if (!"DRAFT".equals(entity.getState())) {
+                        throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
+                    }
+                    Map<String, Object> variables = Map.of(
+                            "id", entity.getId(),
+                            "code", entity.getCode() != null ? entity.getCode() : "",
+                            "name", entity.getName() != null ? entity.getName() : ""
+                    );
+                    try {
+                        workflowService.startRequest(
+                                context,
+                                entity.getId(),
+                                ENTITY_NAME,
+                                ConditionConstants.WorkflowRootType.PRICE_POLICY.name(),
+                                entity.getName(),
+                                variables
+                        );
+                    } catch (Exception ex) {
+                        log.error("---> PricePolicyService.startRequest() FAILED id={}: {}", id, ex.getMessage(), ex);
+                        throw new BusinessException(ex.getMessage());
+                    }
+                    entity.setState("PENDING_APPROVE");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
     }
 
     /**
@@ -285,25 +306,30 @@ public class PricePolicyService {
     public PricePolicyDTO cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = request.getRootId() != null ? request.getRootId() : 0L;
         PricePolicy entity = findEntity(context, rootId);
-
-        try {
-            workflowService.cancelRequest(
-                    context,
-                    entity.getId(),
-                    ENTITY_NAME,
-                    ConditionConstants.WorkflowRootType.PRICE_POLICY.name()
-            );
-        } catch (Exception ex) {
-            log.error("---> PricePolicyService.cancelRequest() FAILED id={}: {}", rootId, ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        entity.setState("DRAFT");
-        entity.setModifiedDate(Instant.now());
-        entity.setUpdateBy(context.getRequester());
-        PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
-        dto.buildConfigWorkflow();
-        return dto;
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "CANCEL_REQUEST", "PricePolicyService.cancelRequest",
+                () -> {
+                    try {
+                        workflowService.cancelRequest(
+                                context,
+                                entity.getId(),
+                                ENTITY_NAME,
+                                ConditionConstants.WorkflowRootType.PRICE_POLICY.name()
+                        );
+                    } catch (Exception ex) {
+                        log.error("---> PricePolicyService.cancelRequest() FAILED id={}: {}", rootId, ex.getMessage(), ex);
+                        throw new BusinessException(ex.getMessage());
+                    }
+                    entity.setState("DRAFT");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
     }
 
     /**

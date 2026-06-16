@@ -42,23 +42,45 @@ public class PricePublishRunService {
     private final ItemPriceHistoryRepo    historyRepo;
     private final PricePublishRunRepo     runRepo;
     private final PricePublishRunLineRepo runLineRepo;
-    private final ConditionPayloadBuilder conditionPayloadBuilder;
-    private final EventService            eventService;
+    private final ConditionPayloadBuilder    conditionPayloadBuilder;
+    private final EventService               eventService;
+    private final PricePolicyActionLogService actionLogService;
 
     private final ObjectMapper objectMapper;
 
     @Transactional
     public PricePublishRun publish(RequestContext ctx, Long policyId) throws Exception {
+        // Load policy trước để biết state (PENDING_APPROVE vs APPROVED → actionType)
+        PricePolicy policy = policyRepo.findByCompanyIdAndId(ctx.getCompanyId(), policyId)
+                .filter(p -> Integer.valueOf(1).equals(p.getStatus()))
+                .orElseThrow(() -> new EntityNotFoundException(PricePolicy.class, policyId));
+
+        String actionType = "PENDING_APPROVE".equals(policy.getState())
+                ? "APPROVE_PUBLISH" : "RE_PUBLISH";
+
+        return actionLogService.logAction(
+                ctx, policyId, policy.getCode(),
+                actionType, "PricePublishRunService.publish",
+                () -> {
+                    try {
+                        return doPublish(ctx, policy);
+                    } catch (Exception e) {
+                        if (e instanceof RuntimeException re) throw re;
+                        throw new RuntimeException(e);
+                    }
+                },
+                true
+        ).result();
+    }
+
+    private PricePublishRun doPublish(RequestContext ctx, PricePolicy policy) throws Exception {
+        Long policyId = policy.getId();
         Long companyId = ctx.getCompanyId();
         String requester = ctx.getRequester();
         Instant now = Instant.now();
 
-        // [1] Load policy, validate PENDING_APPROVE
-        PricePolicy policy = policyRepo.findByCompanyIdAndId(companyId, policyId)
-                .filter(p -> Integer.valueOf(1).equals(p.getStatus()))
-                .orElseThrow(() -> new EntityNotFoundException(PricePolicy.class, policyId));
-
-        if (!"PENDING_APPROVE".equals(policy.getState())) {
+        // validate: chỉ PENDING_APPROVE hoặc APPROVED mới được publish
+        if (!"PENDING_APPROVE".equals(policy.getState()) && !"APPROVED".equals(policy.getState())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
         }
 
