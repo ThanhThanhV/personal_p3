@@ -52,6 +52,23 @@ public class ConditionConstants extends Constants {
     public static final String PERCENT = "PERCENT";
     public static final String TRANSACTION_CONDITION_TYPE = "transactionConditionType";
 
+    // Price policy rule methods
+    public static final String SOURCE_PRICE        = "SOURCE_PRICE";
+    public static final String SOURCE_PLUS_PERCENT = "SOURCE_PLUS_PERCENT";
+    public static final String SOURCE_PLUS_AMOUNT  = "SOURCE_PLUS_AMOUNT";
+
+    // Price policy publish modes
+    public static final String PUBLISH_MODE_EXPIRE_AND_INSERT = "EXPIRE_AND_INSERT";
+    public static final String PUBLISH_MODE_OVERRIDE_EXISTING  = "OVERRIDE_EXISTING";
+    public static final String PUBLISH_MODE_SKIP_EXISTING      = "SKIP_EXISTING";
+    public static final String PUBLISH_MODE_ERROR_IF_EXISTS    = "ERROR_IF_EXISTS";
+
+    // Preview run type
+    public static final String RUN_TYPE_PREVIEW = "PREVIEW";
+
+    // Status sentinel: match all statuses (used in list queries)
+    public static final int ALL_STATUSES = -1;
+
     @Getter
     @RequiredArgsConstructor
     public enum RuleConditionOperator {
@@ -515,6 +532,10 @@ public class ConditionConstants extends Constants {
         price_policy_rule_base_field_required("7012", "price_policy_rule.validate.required.base_field", "price_policy_rule.validate.required.base_field"),
         price_policy_rule_fixed_price_required("7013", "price_policy_rule.validate.required.fixed_price", "price_policy_rule.validate.required.fixed_price"),
         price_policy_rule_price_range_invalid("7014", "price_policy_rule.validate.invalid.price_range", "price_policy_rule.validate.invalid.price_range"),
+        price_policy_rule_markup_percent_required("7015", "price_policy_rule.validate.required.markup_percent", "price_policy_rule.validate.required.markup_percent"),
+        price_policy_rule_markup_amount_required("7016", "price_policy_rule.validate.required.markup_amount", "price_policy_rule.validate.required.markup_amount"),
+        price_policy_rule_formula_code_required("7017", "price_policy_rule.validate.required.formula_code", "price_policy_rule.validate.required.formula_code"),
+        price_policy_rule_formula_version_required("7018", "price_policy_rule.validate.required.formula_version", "price_policy_rule.validate.required.formula_version"),
 
         // PriceConditionType validation codes (ERR-PRICE-006-xx)
         price_condition_type_code_required("ERR-PRICE-006-01", "price_condition_type_code_required", "price_condition_type_code_required"),

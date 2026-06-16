@@ -77,10 +77,4 @@ public class ConditionPayloadBuilder {
         }
         return text != null ? List.of(text) : List.of();
     }
-
-    private Object toNumber(Object v) {
-        if (v instanceof Number) return v;
-        try { return Long.parseLong(v.toString()); } catch (NumberFormatException ignored) {}
-        return v;
-    }
 }

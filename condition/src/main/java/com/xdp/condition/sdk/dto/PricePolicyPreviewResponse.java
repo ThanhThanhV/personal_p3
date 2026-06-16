@@ -1,5 +1,6 @@
 package com.xdp.condition.sdk.dto;
 
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,7 +14,7 @@ import java.util.Map;
 public class PricePolicyPreviewResponse {
     private String policyCode;
     @Builder.Default
-    private String runType = "PREVIEW";
+    private String runType = ConditionConstants.RUN_TYPE_PREVIEW;
     private int totalCount;
     private int successCount;
     private int errorCount;
