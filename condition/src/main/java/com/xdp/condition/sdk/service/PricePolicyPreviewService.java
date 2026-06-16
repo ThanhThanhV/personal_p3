@@ -5,6 +5,8 @@ import com.xdp.condition.sdk.dto.PricePolicyPreviewResponse;
 import com.xdp.condition.sdk.model.PriceDataSource;
 import com.xdp.condition.sdk.model.PricePolicy;
 import com.xdp.condition.sdk.model.PricePolicyRule;
+import com.xdp.condition.sdk.model.ItemPrice;
+import com.xdp.condition.sdk.repository.ItemPriceRepo;
 import com.xdp.condition.sdk.repository.PriceDataSourceRepo;
 import com.xdp.condition.sdk.repository.PricePolicyRepo;
 import com.xdp.condition.sdk.repository.PricePolicyRuleRepo;
@@ -20,22 +22,26 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class PricePolicyPreviewService {
 
-    private static final String FIX_PRICE           = ConditionConstants.FIX_PRICE;
-    private static final String SOURCE_PRICE         = ConditionConstants.SOURCE_PRICE;
-    private static final String SOURCE_PLUS_PERCENT  = ConditionConstants.SOURCE_PLUS_PERCENT;
-    private static final String SOURCE_PLUS_AMOUNT   = ConditionConstants.SOURCE_PLUS_AMOUNT;
+    private static final String FIX_PRICE                   = ConditionConstants.FIX_PRICE;
+    private static final String SOURCE_PRICE                = ConditionConstants.SOURCE_PRICE;
+    private static final String SOURCE_PLUS_PERCENT         = ConditionConstants.SOURCE_PLUS_PERCENT;
+    private static final String SOURCE_PLUS_AMOUNT          = ConditionConstants.SOURCE_PLUS_AMOUNT;
+    private static final String PUBLISH_MODE_EXPIRE_AND_INSERT = ConditionConstants.PUBLISH_MODE_EXPIRE_AND_INSERT;
+    private static final String PUBLISH_MODE_OVERRIDE_EXISTING  = ConditionConstants.PUBLISH_MODE_OVERRIDE_EXISTING;
+    private static final String PUBLISH_MODE_SKIP_EXISTING      = ConditionConstants.PUBLISH_MODE_SKIP_EXISTING;
+    private static final String PUBLISH_MODE_ERROR_IF_EXISTS    = ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS;
 
-    private final PricePolicyRepo        policyRepo;
-    private final PricePolicyRuleRepo    ruleRepo;
-    private final PriceDataSourceRepo    dataSourceRepo;
+    private final PricePolicyRepo         policyRepo;
+    private final PricePolicyRuleRepo     ruleRepo;
+    private final PriceDataSourceRepo     dataSourceRepo;
     private final ConditionPayloadBuilder conditionPayloadBuilder;
-    private final EventService           eventService;
+    private final EventService            eventService;
+    private final ItemPriceRepo           itemPriceRepo;
 
     public PricePolicyPreviewResponse preview(RequestContext ctx, Long policyId) throws Exception {
         Long companyId = ctx.getCompanyId();
@@ -85,9 +91,12 @@ public class PricePolicyPreviewService {
         }
 
         // [6] Per-row: tính giá, dùng row.itemId làm identifier
+        String publishMode = policy.getPublishMode();
         List<PreviewLineResult> lines = new ArrayList<>();
         for (Map<String, Object> row : rows) {
-            lines.add(calculateLine(row, rule));
+            PreviewLineResult line = calculateLine(row, rule);
+            applyPublishModeWarning(line, companyId, publishMode);
+            lines.add(line);
         }
 
         return buildResponse(policy.getCode(), wrappedPayload, lines);
@@ -196,9 +205,62 @@ public class PricePolicyPreviewService {
         return value;
     }
 
+    /**
+     * Kiểm tra item đã có giá trong item_price chưa và gán warnCode/lineStatus
+     * dựa trên publishMode của policy. Không ghi DB.
+     */
+    private void applyPublishModeWarning(PreviewLineResult line, Long companyId, String publishMode) {
+        if (line.getItemId() == null || publishMode == null) return;
+        // Chỉ apply warning nếu tính giá thành công
+        if ("ERROR".equals(line.getLineStatus())) return;
+
+        Long itemId;
+        try {
+            itemId = Long.valueOf(line.getItemId());
+        } catch (NumberFormatException e) {
+            return;
+        }
+
+        // Query: item đã có bất kỳ giá nào chưa? (id=-1 → không loại trừ record nào)
+        boolean exists = itemPriceRepo.checkExistItemPriceFix(companyId, itemId, -1L);
+        if (!exists) return;
+
+        // Lấy giá hiện hành đầu tiên để hiển thị so sánh
+        BigDecimal existingPrice = itemPriceRepo.getList(companyId, List.of(itemId), "#", null)
+                .stream().findFirst().map(ItemPrice::getPrice).orElse(null);
+
+        switch (publishMode) {
+            case PUBLISH_MODE_ERROR_IF_EXISTS -> {
+                line.setLineStatus("ERROR");
+                line.setErrorCode("PRICE_EXISTS");
+                line.setErrorMessage("Giá đã tồn tại — Approve sẽ fail cho item này");
+                line.setExistingPrice(existingPrice);
+            }
+            case PUBLISH_MODE_SKIP_EXISTING -> {
+                line.setLineStatus("WARN");
+                line.setWarnCode("PRICE_EXISTS");
+                line.setWarnMessage("Giá đã tồn tại — sẽ bị bỏ qua khi Approve");
+                line.setExistingPrice(existingPrice);
+            }
+            case PUBLISH_MODE_EXPIRE_AND_INSERT -> {
+                line.setWarnCode("PRICE_WILL_EXPIRE");
+                line.setWarnMessage("Giá cũ " + existingPrice + " sẽ bị expire khi Approve");
+                line.setExistingPrice(existingPrice);
+            }
+            case PUBLISH_MODE_OVERRIDE_EXISTING -> {
+                line.setWarnCode("PRICE_WILL_OVERRIDE");
+                line.setWarnMessage("Giá cũ " + existingPrice + " sẽ bị ghi đè khi Approve");
+                line.setExistingPrice(existingPrice);
+            }
+        }
+    }
+
     private PricePolicyPreviewResponse buildResponse(String policyCode, JsonObject payload,
                                                      List<PreviewLineResult> lines) {
-        long successCount = lines.stream().filter(l -> "SUCCESS".equals(l.getLineStatus())).count();
+        // WARN vẫn tính được giá → count vào successCount
+        long successCount = lines.stream()
+                .filter(l -> "SUCCESS".equals(l.getLineStatus()) || "WARN".equals(l.getLineStatus()))
+                .count();
         return PricePolicyPreviewResponse.builder()
             .policyCode(policyCode)
             .totalCount(lines.size())
