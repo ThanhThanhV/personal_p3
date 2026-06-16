@@ -2,6 +2,8 @@ package com.xdp.condition.sdk.repository;
 
 import com.xdp.condition.sdk.model.PriceDataSource;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,5 +20,11 @@ public interface PriceDataSourceRepo extends JpaRepository<PriceDataSource, Long
 
     List<PriceDataSource> findByCompanyIdOrderByCreateDateDesc(Long companyId);
 
-    List<PriceDataSource> findByCompanyIdAndStatus(Long companyId, Integer status);
+
+    @Query("SELECT s FROM PriceDataSource s WHERE s.companyId = :companyId " +
+            "AND (LOWER(s.sourceCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "     OR LOWER(s.sourceName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+            "ORDER BY s.createDate DESC")
+    List<PriceDataSource> search(@Param("companyId") Long companyId,
+                                 @Param("keyword") String keyword);
 }

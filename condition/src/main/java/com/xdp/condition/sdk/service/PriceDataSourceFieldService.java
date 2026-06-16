@@ -49,27 +49,22 @@ public class PriceDataSourceFieldService {
     }
 
     public List<PriceDataSourceField> getList(RequestContext context, Map<String, Object> request) {
-        Long priceDataSourceId = MapConditionUtils.getLong(request, "priceDataSourceId", null);
-        Integer status    = MapConditionUtils.getInteger(request, "status", -1);
-        Boolean isBase    = request.containsKey("isBase")    ? (Boolean) request.get("isBase")    : null;
-        Boolean isFormula = request.containsKey("isFormula") ? (Boolean) request.get("isFormula") : null;
-        String  type      = request.containsKey("type")      ? (String)  request.get("type")      : null;
-
-        String  fieldKey  = request.containsKey("fieldKey")  ? (String) request.get("fieldKey")  : null;
-        String  fieldName = request.containsKey("fieldName") ? (String) request.get("fieldName") : null;
+        String  keyword          = (String)  request.get("keyword");
+        Long    priceDataSourceId = MapConditionUtils.getLong(request, "priceDataSourceId", null);
+        Boolean isBase           = request.containsKey("isBase")    ? (Boolean) request.get("isBase")    : null;
+        Boolean isFormula        = request.containsKey("isFormula") ? (Boolean) request.get("isFormula") : null;
+        String  type             = request.containsKey("type")      ? (String)  request.get("type")      : null;
 
         if (priceDataSourceId == null) return List.of();
 
-        // fetch all for source then filter in memory (list is small)
-        List<PriceDataSourceField> all = repo.findByPriceDataSourceId(priceDataSourceId);
+        List<PriceDataSourceField> all = (keyword == null || keyword.isBlank())
+                ? repo.findByPriceDataSourceId(priceDataSourceId)
+                : repo.search(priceDataSourceId, keyword);
 
         return all.stream()
                 .filter(f -> isBase    == null || isBase.equals(f.getIsBase()))
                 .filter(f -> isFormula == null || isFormula.equals(f.getIsFormula()))
                 .filter(f -> type      == null || type.equals(f.getType()))
-                .filter(f -> status    == null || status == -1 || status.equals(f.getStatus()))
-                .filter(f -> fieldKey  == null || (f.getFieldKey()  != null && f.getFieldKey().toLowerCase().contains(fieldKey.toLowerCase())))
-                .filter(f -> fieldName == null || (f.getFieldName() != null && f.getFieldName().toLowerCase().contains(fieldName.toLowerCase())))
                 .toList();
     }
 
