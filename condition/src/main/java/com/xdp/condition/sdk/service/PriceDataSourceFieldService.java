@@ -40,21 +40,21 @@ public class PriceDataSourceFieldService {
 
     public List<PriceDataSourceField> getList(RequestContext context, Map<String, Object> request) {
         Long priceDataSourceId = MapConditionUtils.getLong(request, "priceDataSourceId", null);
-        Integer status    = MapConditionUtils.getInteger(request, "status", -1);
+        Integer status    = MapConditionUtils.getInteger(request, "status", ConditionConstants.ALL_STATUSES);
         Boolean isBase    = request.containsKey("isBase")    ? (Boolean) request.get("isBase")    : null;
         Boolean isFormula = request.containsKey("isFormula") ? (Boolean) request.get("isFormula") : null;
         String  type      = request.containsKey("type")      ? (String)  request.get("type")      : null;
 
         if (priceDataSourceId == null) return List.of();
 
-        // fetch all for source then filter in memory (list is small)
-        List<PriceDataSourceField> all = repo.findByPriceDataSourceId(priceDataSourceId);
+        // fetch scoped to company + source, then filter in memory (list is small)
+        List<PriceDataSourceField> all = repo.findByCompanyIdAndPriceDataSourceId(context.getCompanyId(), priceDataSourceId);
 
         return all.stream()
                 .filter(f -> isBase    == null || isBase.equals(f.getIsBase()))
                 .filter(f -> isFormula == null || isFormula.equals(f.getIsFormula()))
                 .filter(f -> type      == null || type.equals(f.getType()))
-                .filter(f -> status == null || status == -1 || status.equals(f.getStatus()))
+                .filter(f -> status == null || status == ConditionConstants.ALL_STATUSES || status.equals(f.getStatus()))
                 .toList();
     }
 

@@ -104,21 +104,29 @@ public class PricePolicyRuleService {
         if (StringUtils.isBlank(dto.getMethod())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_method_blank);
         }
-        if (FIX_PRICE.equals(dto.getMethod())) {
-            if (dto.getFixedPrice() == null) {
-                throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_fixed_price_required);
+
+        switch (dto.getMethod()) {
+            case FIX_PRICE -> {
+                if (dto.getFixedPrice() == null)
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_fixed_price_required);
             }
-        } else if (!FORMULA.equals(dto.getMethod())) {
-            // SOURCE_PRICE, SOURCE_PLUS_PERCENT, SOURCE_PLUS_AMOUNT
-            if (StringUtils.isBlank(dto.getBaseField())) {
-                throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_base_field_required);
+            case FORMULA -> {
+                if (StringUtils.isBlank(dto.getFormulaCode()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_code_required);
+                if (StringUtils.isBlank(dto.getFormulaVersion()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_version_required);
             }
-        } else {
-            // FORMULA — baseField also required
-            if (StringUtils.isBlank(dto.getBaseField())) {
-                throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_base_field_required);
+            default -> {
+                // SOURCE_PRICE, SOURCE_PLUS_PERCENT, SOURCE_PLUS_AMOUNT
+                if (StringUtils.isBlank(dto.getBaseField()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_base_field_required);
+                if ("SOURCE_PLUS_PERCENT".equals(dto.getMethod()) && dto.getMarkupPercent() == null)
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_markup_percent_required);
+                if ("SOURCE_PLUS_AMOUNT".equals(dto.getMethod()) && dto.getMarkupAmount() == null)
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_markup_amount_required);
             }
         }
+
         if (dto.getMinPrice() != null && dto.getMaxPrice() != null
                 && dto.getMinPrice().compareTo(dto.getMaxPrice()) > 0) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_price_range_invalid);

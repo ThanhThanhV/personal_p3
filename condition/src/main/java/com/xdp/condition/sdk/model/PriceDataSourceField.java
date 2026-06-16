@@ -17,8 +17,6 @@ import java.time.Instant;
 @AllArgsConstructor
 @NoArgsConstructor
 @SuperBuilder
-@Getter
-@Setter
 @Table(name = "price_data_source_field")
 public class PriceDataSourceField extends PersistableEntity<Long> {
 
