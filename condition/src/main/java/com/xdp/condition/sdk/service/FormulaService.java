@@ -1,6 +1,7 @@
 package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.FormulaTreeNodeDTO;
+import com.xdp.condition.sdk.dto.PricePolicyDTO;
 import com.xdp.condition.sdk.dto.PricingFormulaDTO;
 import com.xdp.condition.sdk.model.PricingFormula;
 import com.xdp.condition.sdk.model.PricingFormulaGroup;
@@ -8,6 +9,7 @@ import com.xdp.condition.sdk.model.PricingFormulaHistory;
 import com.xdp.condition.sdk.repository.FormulaGroupRepo;
 import com.xdp.condition.sdk.repository.FormulaHistoryRepo;
 import com.xdp.condition.sdk.repository.FormulaRepo;
+import com.xdp.condition.sdk.repository.PricePolicyRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.FormulaHistoryUtils;
 import com.xdp.lib.dto.RequestContext;
@@ -23,8 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +42,9 @@ public class FormulaService {
 
     @Autowired
     private FormulaHistoryRepo historyRepo;
+
+    @Autowired
+    private PricePolicyRepo policyRepo;
 
     @Autowired
     private FormulaHistoryUtils historyUtils;
@@ -65,35 +72,44 @@ public class FormulaService {
 
     @Transactional(readOnly = true)
     public List<FormulaTreeNodeDTO> searchTree(RequestContext context, String keyword) {
+        Long cid = context.getCompanyId();
         String kw = StringUtils.isBlank(keyword) ? "#" : "%" + keyword.trim().toLowerCase() + "%";
 
-        List<PricingFormula> formulas = repo.searchForTree(context.getCompanyId(), kw);
-        if (formulas.isEmpty()) return List.of();
+        // Group-first: Lấy tất cả group match keyword
+        List<PricingFormulaGroup> groups = new ArrayList<>(groupRepo.searchAll(cid, kw));
+        Set<String> matchedGroupCodes = groups.stream()
+                .map(PricingFormulaGroup::getGroupCode)
+                .collect(Collectors.toSet());
+
+        // Formulas: Lấy tất cả công thức match keyword
+        List<PricingFormula> formulas = repo.searchForTree(cid, kw);
+
+        // Công thức mà group không có ở trên -> Cần lấy thêm
+        List<String> extraGroupCodes = formulas.stream()
+                .map(PricingFormula::getGroupCode)
+                .filter(gc -> gc != null && !matchedGroupCodes.contains(gc))
+                .distinct()
+                .toList();
+        if (!extraGroupCodes.isEmpty()) {
+            groups.addAll(groupRepo.findByCompanyIdAndGroupCodeIn(cid, extraGroupCodes));
+        }
 
         Map<String, List<PricingFormulaDTO>> byGroup = formulas.stream()
                 .map(f -> {
                     PricingFormulaDTO dto = PricingFormulaDTO.fromEntity(f);
-                    dto.setUsedCount(repo.countUsedByPolicy(context.getCompanyId(), f.getFormulaCode()));
+                    dto.setUsedCount(repo.countUsedByPolicy(cid, f.getFormulaCode()));
                     return dto;
                 })
                 .collect(Collectors.groupingBy(PricingFormulaDTO::getGroupCode));
 
-        List<PricingFormulaGroup> groups = groupRepo.findByCompanyIdAndGroupCodeIn(
-                context.getCompanyId(), new ArrayList<>(byGroup.keySet()));
-        Map<String, PricingFormulaGroup> groupMap = groups.stream()
-                .collect(Collectors.toMap(PricingFormulaGroup::getGroupCode, g -> g));
-
-        return byGroup.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .map(e -> {
-                    PricingFormulaGroup g = groupMap.get(e.getKey());
-                    return FormulaTreeNodeDTO.builder()
-                            .groupCode(e.getKey())
-                            .groupName(g != null ? g.getGroupName() : e.getKey())
-                            .status(g != null ? g.getStatus() : 1)
-                            .formulas(e.getValue())
-                            .build();
-                })
+        return groups.stream()
+                .sorted(Comparator.comparing(PricingFormulaGroup::getGroupCode))
+                .map(g -> FormulaTreeNodeDTO.builder()
+                        .groupCode(g.getGroupCode())
+                        .groupName(g.getGroupName())
+                        .status(g.getStatus())
+                        .formulas(byGroup.getOrDefault(g.getGroupCode(), List.of()))
+                        .build())
                 .toList();
     }
 
@@ -121,6 +137,7 @@ public class FormulaService {
     public PricingFormulaDTO update(RequestContext context, Long id, PricingFormulaDTO dto) {
         PricingFormula entity = findEntity(context, id);
         validate(context, id, dto);
+        guardDeactivation(context, entity, dto);
         entity.update(context, dto);
         repo.save(entity);
         writeHistory(context, entity.getId(), entity.getFormulaCode(),
@@ -134,6 +151,15 @@ public class FormulaService {
     public List<PricingFormulaHistory> getHistory(RequestContext context, Long id) {
         PricingFormula entity = findEntity(context, id);
         return historyRepo.findByCompanyIdAndFormulaIdOrderByCreateDateDesc(context.getCompanyId(), entity.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<PricePolicyDTO> getUsedByPolicies(RequestContext context, String formulaCode) {
+        findEntityByCode(context, formulaCode); // validate formula exists
+        return policyRepo.findByFormulaCode(context.getCompanyId(), formulaCode)
+                .stream()
+                .map(PricePolicyDTO::fromEntity)
+                .toList();
     }
 
     // -------------------------------------------------------------------------
@@ -161,9 +187,26 @@ public class FormulaService {
         repo.save(formula);
     }
 
+    void assertNotInUseByActivePolicy(RequestContext context, String formulaCode) {
+        if (policyRepo.countActivePoliciesByFormulaCode(context.getCompanyId(), formulaCode) > 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_cant_change_status_while_in_use);
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
+
+    private void guardDeactivation(RequestContext context, PricingFormula entity, PricingFormulaDTO dto) {
+        boolean currentlyActive = ConditionConstants.FormulaStatus.ACTIVE.name().equals(entity.getFormulaStatus());
+        boolean becomingInactive = !ConditionConstants.FormulaStatus.ACTIVE.name().equals(dto.getFormulaStatus());
+        if (currentlyActive && becomingInactive) {
+            int count = policyRepo.countActivePoliciesByFormulaCode(context.getCompanyId(), entity.getFormulaCode());
+            if (count > 0) {
+                throw new BusinessException(ConditionConstants.ValidationCode.formula_has_active_policies);
+            }
+        }
+    }
 
     private void validate(RequestContext context, Long currentId, PricingFormulaDTO dto) {
         if (StringUtils.isBlank(dto.getFormulaCode()))
