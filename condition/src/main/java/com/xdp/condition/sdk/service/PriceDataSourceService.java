@@ -88,7 +88,7 @@ public class PriceDataSourceService {
     public List<PriceDataSource> getList(RequestContext context, Map<String, Object> request) {
         String keyword = (String) request.get("keyword");
         List<PriceDataSource> list = (keyword == null || keyword.isBlank())
-                ? repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId())
+                ? repo.findByCompanyIdOrderByModifiedDateDesc(context.getCompanyId())
                 : repo.search(context.getCompanyId(), keyword);
         list.forEach(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)));
         return list;
@@ -103,6 +103,11 @@ public class PriceDataSourceService {
         }
         if (repo.existsByCompanyIdAndSourceCodeAndIdNot(context.getCompanyId(), dto.getSourceCode(), id)) {
             throw new BusinessException(ConditionConstants.ValidationCode.exists_code);
+        }
+        if (dto.getStatus() != null
+                && dto.getStatus() != ConditionConstants.ENTITY_ACTIVE
+                && dto.getStatus() != ConditionConstants.ENTITY_INACTIVE) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_support_status);
         }
     }
 }
