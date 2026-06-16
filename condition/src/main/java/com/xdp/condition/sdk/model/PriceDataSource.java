@@ -71,5 +71,6 @@ public class PriceDataSource extends PersistableEntity<Long> {
         this.setDescription(dto.getDescription());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
+        this.setStatus(dto.getStatus());
     }
 }

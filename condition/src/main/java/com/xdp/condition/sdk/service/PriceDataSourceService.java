@@ -88,7 +88,7 @@ public class PriceDataSourceService {
     public List<PriceDataSource> getList(RequestContext context, Map<String, Object> request) {
         String keyword = (String) request.get("keyword");
         List<PriceDataSource> list = (keyword == null || keyword.isBlank())
-                ? repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId())
+                ? repo.findByCompanyIdOrderByModifiedDateDesc(context.getCompanyId())
                 : repo.search(context.getCompanyId(), keyword);
         list.forEach(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)));
         return list;
