@@ -7,10 +7,12 @@ import com.xdp.condition.sdk.dto.search.PricePolicySearch;
 import com.xdp.condition.sdk.service.PricePolicyPreviewService;
 import com.xdp.condition.sdk.service.PricePolicyRuleService;
 import com.xdp.condition.sdk.service.PricePolicyService;
+import com.xdp.condition.sdk.service.PricePublishRunService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
+import com.xdp.scm_inv.sdk.dto.request.WorkflowRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +31,9 @@ public class PricePolicyController {
 
     @Autowired
     private PricePolicyPreviewService previewService;
+
+    @Autowired
+    private PricePublishRunService publishRunService;
 
     @GetMapping("/get/{id}")
     @ActionMapping(action = Permission.VIEW)
@@ -125,6 +130,20 @@ public class PricePolicyController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.approve(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/{id}/re-publish")
+    @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
+    public ResponseEntity<?> rePublish(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(publishRunService.publish(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -259,6 +278,87 @@ public class PricePolicyController {
         try {
             service.saveConditions(RequestContext.of(cid, uid), id, conditionTree);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Workflow (Tab 6)
+    // -------------------------------------------------------------------------
+
+    @PutMapping("/start-request/{id}")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE})
+    public ResponseEntity<?> startRequest(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestHeader(name = "Accept-Language", defaultValue = "vi") String locale,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.startRequest(RequestContext.of(cid, uid, locale), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/finish-request")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> finishRequest(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestParam Integer status,
+            @RequestBody WorkflowRequest request
+    ) {
+        try {
+            service.finishRequest(RequestContext.of(cid, uid), status, request);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/cancel-request")
+    @ActionMapping(action = {Permission.CANCEL, Permission.ADMIN})
+    public ResponseEntity<?> cancelRequest(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestParam(required = false) Integer status,
+            @RequestBody WorkflowRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancelRequest(RequestContext.of(cid, uid), status, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Approve & Publish (Tab 5)
+    // -------------------------------------------------------------------------
+
+    @PostMapping("/{id}/publish")
+    @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
+    public ResponseEntity<?> publish(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(publishRunService.publish(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/count-task")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> countTask(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.countTask(RequestContext.of(cid, uid)));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

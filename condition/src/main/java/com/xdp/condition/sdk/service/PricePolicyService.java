@@ -5,11 +5,15 @@ import com.xdp.condition.sdk.dto.PricePolicyFullRequestDTO;
 import com.xdp.condition.sdk.dto.PricePolicyRuleDTO;
 import com.xdp.condition.sdk.dto.search.PricePolicySearch;
 import com.xdp.condition.sdk.model.PricePolicy;
+import com.xdp.condition.sdk.model.PricePublishRun;
 import com.xdp.condition.sdk.repository.PricePolicyRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.scm_inv.sdk.dto.request.WorkflowRequest;
+import com.xdp.workflow.sdk.service.WorkflowService;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,11 +23,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 
+@Slf4j
 @Service
 public class PricePolicyService {
 
     private static final String REF_TYPE = "PRICE_POLICY";
+    private static final String ENTITY_NAME = "price_policy";
 
     @Autowired
     private PricePolicyRepo repo;
@@ -33,6 +40,15 @@ public class PricePolicyService {
 
     @Autowired
     private PricePolicyRuleService ruleService;
+
+    @Autowired
+    private WorkflowService workflowService;
+
+    @Autowired
+    private PricePublishRunService publishRunService;
+
+    @Autowired
+    private PricePolicyActionLogService actionLogService;
 
     @Transactional(readOnly = true)
     public PricePolicyDTO getById(RequestContext context, Long id) {
@@ -84,32 +100,31 @@ public class PricePolicyService {
     @Transactional
     public PricePolicyDTO submit(RequestContext context, Long id) {
         PricePolicy entity = findEntity(context, id);
-        if (!"DRAFT".equals(entity.getState())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
-        }
-        entity.setState("PENDING_APPROVE");
-        entity.setModifiedDate(Instant.now());
-        entity.setUpdateBy(context.getRequester());
-        PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
-        dto.buildConfigWorkflow();
-        return dto;
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "SUBMIT", "PricePolicyService.submit",
+                () -> {
+                    if (!"DRAFT".equals(entity.getState())) {
+                        throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
+                    }
+                    entity.setState("PENDING_APPROVE");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
     }
 
     /**
-     * Phê duyệt chính sách: PENDING_APPROVE → APPROVED.
+     * Phê duyệt chính sách: PENDING_APPROVE → chạy publish engine → APPROVED.
+     * Validate state, tính giá, ghi item_price, ghi history, set policy.state=APPROVED.
      */
     @Transactional
-    public PricePolicyDTO approve(RequestContext context, Long id) {
-        PricePolicy entity = findEntity(context, id);
-        if (!"PENDING_APPROVE".equals(entity.getState())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
-        }
-        entity.setState("APPROVED");
-        entity.setModifiedDate(Instant.now());
-        entity.setUpdateBy(context.getRequester());
-        PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
-        dto.buildConfigWorkflow();
-        return dto;
+    public com.xdp.condition.sdk.model.PricePublishRun approve(RequestContext context, Long id) throws Exception {
+        return publishRunService.publish(context, id);
     }
 
     /**
@@ -118,15 +133,22 @@ public class PricePolicyService {
     @Transactional
     public PricePolicyDTO reject(RequestContext context, Long id) {
         PricePolicy entity = findEntity(context, id);
-        if (!"PENDING_APPROVE".equals(entity.getState())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
-        }
-        entity.setState("REJECTED");
-        entity.setModifiedDate(Instant.now());
-        entity.setUpdateBy(context.getRequester());
-        PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
-        dto.buildConfigWorkflow();
-        return dto;
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "REJECT", "PricePolicyService.reject",
+                () -> {
+                    if (!"PENDING_APPROVE".equals(entity.getState())) {
+                        throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
+                    }
+                    entity.setState("REJECTED");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
     }
 
     /**
@@ -213,6 +235,109 @@ public class PricePolicyService {
         PricePolicyDTO dto = PricePolicyDTO.fromEntity(entity);
         dto.buildConfigWorkflow();
         return dto;
+    }
+
+    // -------------------------------------------------------------------------
+    // Workflow integration
+    // -------------------------------------------------------------------------
+
+    /**
+     * Gửi chính sách vào XDP Workflow engine: DRAFT → PENDING_APPROVE.
+     * Thay thế submit() — gọi workflowService.startRequest() thay vì tự set state.
+     */
+    @Transactional
+    public PricePolicyDTO startRequest(RequestContext context, Long id) {
+        PricePolicy entity = findEntity(context, id);
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "START_REQUEST", "PricePolicyService.startRequest",
+                () -> {
+                    if (!"DRAFT".equals(entity.getState())) {
+                        throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
+                    }
+                    Map<String, Object> variables = Map.of(
+                            "id", entity.getId(),
+                            "code", entity.getCode() != null ? entity.getCode() : "",
+                            "name", entity.getName() != null ? entity.getName() : ""
+                    );
+                    try {
+                        workflowService.startRequest(
+                                context,
+                                entity.getId(),
+                                ENTITY_NAME,
+                                ConditionConstants.WorkflowRootType.PRICE_POLICY.name(),
+                                entity.getName(),
+                                variables
+                        );
+                    } catch (Exception ex) {
+                        log.error("---> PricePolicyService.startRequest() FAILED id={}: {}", id, ex.getMessage(), ex);
+                        throw new BusinessException(ex.getMessage());
+                    }
+                    entity.setState("PENDING_APPROVE");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
+    }
+
+    /**
+     * Callback từ workflow engine sau khi approver hoàn thành task.
+     * status=1 (APPROVED) → state="APPROVED"; status=3 (REJECTED) → state="REJECTED".
+     */
+    @Transactional
+    public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        Long rootId = request.getRootId() != null ? request.getRootId() : 0L;
+        PricePolicy entity = findEntity(context, rootId);
+        String newState = Objects.equals(status, ConditionConstants.STATUS_APPROVED) ? "APPROVED" : "REJECTED";
+        entity.setState(newState);
+        entity.setModifiedDate(Instant.now());
+        entity.setUpdateBy(context.getRequester());
+        repo.save(entity);
+    }
+
+    /**
+     * Huỷ request đang PENDING_APPROVE — revert về DRAFT.
+     */
+    @Transactional
+    public PricePolicyDTO cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        Long rootId = request.getRootId() != null ? request.getRootId() : 0L;
+        PricePolicy entity = findEntity(context, rootId);
+        return actionLogService.logAction(
+                context, entity.getId(), entity.getCode(),
+                "CANCEL_REQUEST", "PricePolicyService.cancelRequest",
+                () -> {
+                    try {
+                        workflowService.cancelRequest(
+                                context,
+                                entity.getId(),
+                                ENTITY_NAME,
+                                ConditionConstants.WorkflowRootType.PRICE_POLICY.name()
+                        );
+                    } catch (Exception ex) {
+                        log.error("---> PricePolicyService.cancelRequest() FAILED id={}: {}", rootId, ex.getMessage(), ex);
+                        throw new BusinessException(ex.getMessage());
+                    }
+                    entity.setState("DRAFT");
+                    entity.setModifiedDate(Instant.now());
+                    entity.setUpdateBy(context.getRequester());
+                    PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
+                    dto.buildConfigWorkflow();
+                    return dto;
+                },
+                true
+        ).result();
+    }
+
+    /**
+     * Đếm số chính sách giá đang ở PENDING_APPROVE của company — dùng cho badge FE.
+     */
+    @Transactional(readOnly = true)
+    public Long countTask(RequestContext context) {
+        return repo.countPendingApprove(context.getCompanyId());
     }
 
     // -------------------------------------------------------------------------

@@ -36,6 +36,12 @@ public class ItemPrice extends PersistableEntity<Long> {
 
     String type; // FIX, PERIOD
 
+    Long sourcePolicyId;
+
+    String sourcePolicyCode;
+
+    String publishRunCode;
+
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
