@@ -137,6 +137,7 @@ public class FormulaService {
     public PricingFormulaDTO update(RequestContext context, Long id, PricingFormulaDTO dto) {
         PricingFormula entity = findEntity(context, id);
         validate(context, id, dto);
+        guardDeactivation(context, entity, dto);
         entity.update(context, dto);
         repo.save(entity);
         writeHistory(context, entity.getId(), entity.getFormulaCode(),
@@ -186,9 +187,26 @@ public class FormulaService {
         repo.save(formula);
     }
 
+    void assertNotInUseByActivePolicy(RequestContext context, String formulaCode) {
+        if (policyRepo.countActivePoliciesByFormulaCode(context.getCompanyId(), formulaCode) > 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_cant_change_status_while_in_use);
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
+
+    private void guardDeactivation(RequestContext context, PricingFormula entity, PricingFormulaDTO dto) {
+        boolean currentlyActive = ConditionConstants.FormulaStatus.ACTIVE.name().equals(entity.getFormulaStatus());
+        boolean becomingInactive = !ConditionConstants.FormulaStatus.ACTIVE.name().equals(dto.getFormulaStatus());
+        if (currentlyActive && becomingInactive) {
+            int count = policyRepo.countActivePoliciesByFormulaCode(context.getCompanyId(), entity.getFormulaCode());
+            if (count > 0) {
+                throw new BusinessException(ConditionConstants.ValidationCode.formula_has_active_policies);
+            }
+        }
+    }
 
     private void validate(RequestContext context, Long currentId, PricingFormulaDTO dto) {
         if (StringUtils.isBlank(dto.getFormulaCode()))

@@ -60,6 +60,21 @@ public interface PricePolicyRepo extends JpaRepository<PricePolicy, Long> {
                        @Param("id")   Long id);
 
     /**
+     * Đếm số policy đang dùng formulaCode này và còn hiệu lực (toDate IS NULL hoặc toDate >= NOW()).
+     * Dùng để chặn việc hủy kích hoạt formula khi vẫn còn policy liên kết.
+     */
+    @Query(value = """
+            SELECT COUNT(*) FROM {h-schema}price_policy p
+            JOIN {h-schema}price_policy_rule r ON r.policy_id = p.id AND r.company_id = p.company_id
+            WHERE p.company_id = :cid
+              AND r.formula_code = :formulaCode
+              AND p.status != 0
+              AND (p.to_date IS NULL OR p.to_date >= NOW())
+            """, nativeQuery = true)
+    int countActivePoliciesByFormulaCode(@Param("cid")         Long cid,
+                                         @Param("formulaCode") String formulaCode);
+
+    /**
      * Tất cả policy đang dùng một công thức giá (join với price_policy_rule).
      */
     @Query(value = """
