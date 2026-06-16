@@ -84,7 +84,7 @@ public class BusinessRuleCondition extends BaseEntity<Long> {
             Integer depth,
             Map<String, Object> condition
     ) {
-        String itemType = MapConditionUtils.getString(condition, "itemType", "group");
+        String itemType = MapConditionUtils.getString(condition, "itemType", "group").toLowerCase();
         Boolean isMultiple = MapConditionUtils.getBoolean(condition, "isMultiple", Boolean.FALSE);
         String valueType = MapConditionUtils.getString(condition, "valueType", "string");
         String id = MapConditionUtils.getString(condition, "id");
