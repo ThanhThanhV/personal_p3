@@ -57,6 +57,12 @@ public class ConditionConstants extends Constants {
     public static final String SOURCE_PLUS_PERCENT = "SOURCE_PLUS_PERCENT";
     public static final String SOURCE_PLUS_AMOUNT  = "SOURCE_PLUS_AMOUNT";
 
+    // Price policy publish modes
+    public static final String PUBLISH_MODE_EXPIRE_AND_INSERT = "EXPIRE_AND_INSERT";
+    public static final String PUBLISH_MODE_OVERRIDE_EXISTING  = "OVERRIDE_EXISTING";
+    public static final String PUBLISH_MODE_SKIP_EXISTING      = "SKIP_EXISTING";
+    public static final String PUBLISH_MODE_ERROR_IF_EXISTS    = "ERROR_IF_EXISTS";
+
     // Preview run type
     public static final String RUN_TYPE_PREVIEW = "PREVIEW";
 

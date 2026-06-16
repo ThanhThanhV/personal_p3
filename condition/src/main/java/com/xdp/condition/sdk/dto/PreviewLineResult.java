@@ -18,9 +18,13 @@ public class PreviewLineResult {
     private Map<String, Object> resolvedVariables;
     private String trace;
     private BigDecimal resultPrice;
-    private String lineStatus;      // SUCCESS | ERROR
+    private String lineStatus;      // SUCCESS | WARN | ERROR
     private String errorCode;
     private String errorMessage;
+    // publishMode warning (Preview only — không ghi DB)
+    private String warnCode;          // PRICE_EXISTS | PRICE_WILL_EXPIRE | PRICE_WILL_OVERRIDE
+    private String warnMessage;
+    private BigDecimal existingPrice; // Giá hiện hành để so sánh trên UI
     @Builder.Default
     private boolean savedToItemPrice = false;
 }
