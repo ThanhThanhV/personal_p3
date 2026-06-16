@@ -53,6 +53,9 @@ public class PriceDataSourceService {
     public PriceDataSource update(RequestContext context, Long id, PriceDataSourceDTO dto) {
         valid(context, id, dto);
         PriceDataSource entity = findById(context, id);
+        if (!entity.getSourceCode().equals(dto.getSourceCode())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_change_code);
+        }
         entity.update(context, dto);
         PriceDataSource saved = repo.save(entity);
         if (!ObjectUtils.isEmpty(dto.getFields())) {
