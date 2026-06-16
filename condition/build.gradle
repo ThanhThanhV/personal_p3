@@ -5,6 +5,7 @@ dependencies {
     // Lib Core
     implementation "com.xdp:md-sdk"
     implementation "com.xdp:notice-share"
+    implementation 'com.xdp:ns-calculator'
     implementation "com.xdp:ns-cache"
     implementation "com.xdp:ns-kafka"
     implementation "com.xdp:ns-lib"

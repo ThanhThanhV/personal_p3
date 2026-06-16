@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDate;
+import java.time.Instant;
 
 /**
  * Một phiên bản cụ thể của formula, chứa expression toán học.
@@ -43,9 +43,9 @@ public class PricingFormulaVersion extends PersistableEntity<Long> {
      */
     private String publishStatus;
 
-    private LocalDate effectiveFrom;
+    private Instant effectiveFrom;
 
-    private LocalDate effectiveTo;
+    private Instant effectiveTo;
 
     /** Biểu thức tính giá, lưu dạng text thô. Ví dụ: {cost_price}+{transport_fee}*1.1 */
     @Column(columnDefinition = "text")
