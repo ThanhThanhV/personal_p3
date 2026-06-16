@@ -70,6 +70,18 @@ public class EventService {
         return normalizeToList(data);
     }
 
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> fetchPriceData(
+            RequestContext context,
+            String sourceCode,
+            JsonObject payload
+    ) throws Exception {
+        return getByCodeAsList(context, sourceCode, payload)
+                .stream()
+                .map(item -> (Map<String, Object>) item)
+                .toList();
+    }
+
     public List<ConditionDTO> getListConditionByEvenCode(
             RequestContext context,
             String configCode
