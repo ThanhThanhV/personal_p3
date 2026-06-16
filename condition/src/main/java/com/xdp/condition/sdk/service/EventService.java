@@ -117,8 +117,6 @@ public class EventService {
 
                 // Case 3: data là object đơn
                 return List.of(map);
-
-                // Case 3: data là object đơn
             }
             default -> {
             }

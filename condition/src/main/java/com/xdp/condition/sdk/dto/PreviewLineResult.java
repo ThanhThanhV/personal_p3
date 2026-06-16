@@ -11,6 +11,7 @@ import java.util.Map;
 @Setter
 @Builder
 public class PreviewLineResult {
+    private String itemId;
     private String itemCode;
     private String itemName;
     private String method;

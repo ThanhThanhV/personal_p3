@@ -26,10 +26,10 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class PricePolicyPreviewService {
 
-    private static final String FIX_PRICE           = "FIX_PRICE";
-    private static final String SOURCE_PRICE         = "SOURCE_PRICE";
-    private static final String SOURCE_PLUS_PERCENT  = "SOURCE_PLUS_PERCENT";
-    private static final String SOURCE_PLUS_AMOUNT   = "SOURCE_PLUS_AMOUNT";
+    private static final String FIX_PRICE           = ConditionConstants.FIX_PRICE;
+    private static final String SOURCE_PRICE         = ConditionConstants.SOURCE_PRICE;
+    private static final String SOURCE_PLUS_PERCENT  = ConditionConstants.SOURCE_PLUS_PERCENT;
+    private static final String SOURCE_PLUS_AMOUNT   = ConditionConstants.SOURCE_PLUS_AMOUNT;
 
     private final PricePolicyRepo        policyRepo;
     private final PricePolicyRuleRepo    ruleRepo;
@@ -57,6 +57,16 @@ public class PricePolicyPreviewService {
 
         // [4] Build payload and wrap as { "data": flatPayload } — preserve all keys as-is
         JsonObject flatPayload = conditionPayloadBuilder.build(companyId, "PRICE_POLICY", policyId);
+        if (flatPayload.isEmpty()) {
+            return buildResponse(policy.getCode(), new JsonObject(), List.of(
+                PreviewLineResult.builder()
+                    .method(rule.getMethod())
+                    .lineStatus("ERROR")
+                    .errorCode("CONDITION_EMPTY")
+                    .errorMessage("No condition index rows found — payload would fetch all data unbounded")
+                    .build()
+            ));
+        }
         JsonObject wrappedPayload = new JsonObject().put("data", flatPayload);
 
         // [5] Fetch item list from event-builder (all methods including FIX_PRICE)
@@ -84,15 +94,17 @@ public class PricePolicyPreviewService {
     }
 
     private PreviewLineResult calculateLine(Map<String, Object> row, PricePolicyRule rule) {
-        String itemId = String.valueOf(row.get("itemId"));
-        String itemName = row.get("name") != null ? String.valueOf(row.get("name")) : null;
+        String itemId = row.get("itemId") != null ? String.valueOf(row.get("itemId")) : null;
+        String itemName = row.get("itemName") != null ? String.valueOf(row.get("itemName")) : null;
+        String itemCode = row.get("itemCode") != null ? String.valueOf(row.get("itemCode")) : null;
         String method = rule.getMethod();
 
         if (FIX_PRICE.equals(method)) {
             BigDecimal result = applyRounding(rule.getFixedPrice(), rule);
             result = clamp(result, rule);
             return PreviewLineResult.builder()
-                .itemCode(itemId)
+                    .itemId(itemId)
+                    .itemCode(itemCode)
                 .itemName(itemName)
                 .method(method)
                 .resolvedVariables(Map.of("fixedPrice", rule.getFixedPrice()))
@@ -105,7 +117,8 @@ public class PricePolicyPreviewService {
         Object baseRaw = row.get(rule.getBaseField());
         if (baseRaw == null) {
             return PreviewLineResult.builder()
-                .itemCode(itemId)
+                    .itemId(itemId)
+                    .itemCode(itemCode)
                 .itemName(itemName)
                 .method(method)
                 .lineStatus("ERROR")
@@ -125,7 +138,7 @@ public class PricePolicyPreviewService {
             }
             case SOURCE_PLUS_PERCENT -> {
                 BigDecimal pct = rule.getMarkupPercent() != null ? rule.getMarkupPercent() : BigDecimal.ZERO;
-                result = base.multiply(BigDecimal.ONE.add(pct.divide(BigDecimal.valueOf(100))));
+                result = base.multiply(BigDecimal.ONE.add(pct.divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP)));
                 trace = base + " * (1 + " + pct + "/100)";
             }
             case SOURCE_PLUS_AMOUNT -> {
@@ -135,7 +148,9 @@ public class PricePolicyPreviewService {
             }
             default -> {
                 return PreviewLineResult.builder()
-                    .itemCode(itemId)
+                        .itemId(itemId)
+                        .itemCode(itemCode)
+                        .itemName(itemName)
                     .method(method)
                     .lineStatus("ERROR")
                     .errorCode("FORMULA_INVALID")
@@ -148,7 +163,9 @@ public class PricePolicyPreviewService {
         result = clamp(result, rule);
 
         return PreviewLineResult.builder()
-            .itemCode(itemId)
+                .itemId(itemId)
+                .itemCode(itemCode)
+                .itemName(itemName)
             .method(method)
             .resolvedVariables(Map.of(rule.getBaseField(), base))
             .trace(trace)
