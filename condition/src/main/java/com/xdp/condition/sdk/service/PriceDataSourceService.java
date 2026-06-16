@@ -104,5 +104,10 @@ public class PriceDataSourceService {
         if (repo.existsByCompanyIdAndSourceCodeAndIdNot(context.getCompanyId(), dto.getSourceCode(), id)) {
             throw new BusinessException(ConditionConstants.ValidationCode.exists_code);
         }
+        if (dto.getStatus() != null
+                && dto.getStatus() != ConditionConstants.ENTITY_ACTIVE
+                && dto.getStatus() != ConditionConstants.ENTITY_INACTIVE) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_support_status);
+        }
     }
 }
