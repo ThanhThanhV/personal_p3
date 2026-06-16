@@ -99,6 +99,7 @@ public class FormulaVersionService {
     @Transactional
     public PricingFormulaVersionDTO activateVersion(RequestContext context, String formulaCode, Long versionId) {
         PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        formulaService.assertNotInUseByActivePolicy(context, formulaCode);
         PricingFormulaVersion target = findVersion(context, versionId, formulaCode);
 
         // Archive current ACTIVE version if exists

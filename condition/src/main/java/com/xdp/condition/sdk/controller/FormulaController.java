@@ -93,6 +93,20 @@ public class FormulaController {
         }
     }
 
+    @GetMapping("/{formulaCode}/used-by-policies")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getUsedByPolicies(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getUsedByPolicies(RequestContext.of(cid, uid), formulaCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/{id}/history")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getHistory(
