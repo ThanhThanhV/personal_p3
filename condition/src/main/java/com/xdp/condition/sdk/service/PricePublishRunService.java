@@ -40,6 +40,14 @@ public class PricePublishRunService {
 
     private final ObjectMapper objectMapper;
 
+    public List<PricePublishRun> getRunsByPolicy(RequestContext ctx, Long policyId) {
+        return runRepo.findByCompanyIdAndPolicyIdOrderByCreateDateDesc(ctx.getCompanyId(), policyId);
+    }
+
+    public List<PricePublishRunLine> getLinesByRunCode(RequestContext ctx, String runCode) {
+        return runLineRepo.findByCompanyIdAndRunCodeOrderByIdAsc(ctx.getCompanyId(), runCode);
+    }
+
     @Transactional
     public PricePublishRun publish(RequestContext ctx, Long policyId) throws Exception {
         // Load policy trước để biết state (PENDING_APPROVE vs APPROVED → actionType)

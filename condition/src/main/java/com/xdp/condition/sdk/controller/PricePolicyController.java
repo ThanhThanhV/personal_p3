@@ -351,6 +351,34 @@ public class PricePolicyController {
         }
     }
 
+    @GetMapping("/{id}/publish-runs")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getPublishRuns(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(publishRunService.getRunsByPolicy(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/publish-runs/{runCode}/lines")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getPublishRunLines(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String runCode
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(publishRunService.getLinesByRunCode(RequestContext.of(cid, uid), runCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/count-task")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> countTask(
