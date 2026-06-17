@@ -148,7 +148,7 @@ public class ItemPriceService {
         }
         String type = MapUtils.getString(request, "type", "#");
         Date date = MapUtils.getDate(request, "date");
-        Instant instant = date.toInstant();
+        Instant instant = date != null ? date.toInstant() : Instant.now();
 
         return repo.getList(context.getCompanyId(), itemIds, type, instant);
     }

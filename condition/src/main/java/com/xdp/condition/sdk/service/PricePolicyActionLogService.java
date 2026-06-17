@@ -2,6 +2,7 @@ package com.xdp.condition.sdk.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.condition.sdk.dto.PricePolicyActionLogRecord;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.model.PricePolicyActionLog;
 import com.xdp.condition.sdk.repository.PricePolicyActionLogRepo;
 import com.xdp.lib.dto.RequestContext;
@@ -71,7 +72,7 @@ public class PricePolicyActionLogService {
             return new PricePolicyActionLogRecord<>(result, actionLog);
 
         } catch (Exception e) {
-            actionLog.setState("ERROR");
+            actionLog.setState(ConditionConstants.LOG_STATE_ERROR);
             actionLog.setStatus(0);
             actionLog.setMessageError(e.getMessage());
             actionLog.setStackTrace(ExceptionUtils.getStackTrace(e));
@@ -91,7 +92,7 @@ public class PricePolicyActionLogService {
             actionLog.setUpdateBy(ctx.getRequester() != null ? ctx.getRequester() : "system");
 
             if (success) {
-                actionLog.setState("SUCCESS");
+                actionLog.setState(ConditionConstants.LOG_STATE_SUCCESS);
                 actionLog.setStatus(1);
             }
 

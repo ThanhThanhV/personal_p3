@@ -25,15 +25,6 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PricePublishRunService {
 
-    private static final String FIX_PRICE          = "FIX_PRICE";
-    private static final String SOURCE_PRICE        = "SOURCE_PRICE";
-    private static final String SOURCE_PLUS_PERCENT = "SOURCE_PLUS_PERCENT";
-    private static final String SOURCE_PLUS_AMOUNT  = "SOURCE_PLUS_AMOUNT";
-
-    private static final String MODE_EXPIRE_AND_INSERT = "EXPIRE_AND_INSERT";
-    private static final String MODE_SKIP_EXISTING     = "SKIP_EXISTING";
-    private static final String MODE_OVERRIDE_EXISTING = "OVERRIDE_EXISTING";
-    private static final String MODE_ERROR_IF_EXISTS   = "ERROR_IF_EXISTS";
 
     private final PricePolicyRepo         policyRepo;
     private final PricePolicyRuleRepo     ruleRepo;
@@ -45,6 +36,7 @@ public class PricePublishRunService {
     private final ConditionPayloadBuilder    conditionPayloadBuilder;
     private final EventService               eventService;
     private final PricePolicyActionLogService actionLogService;
+    private final PriceCalculationEngine     engine;
 
     private final ObjectMapper objectMapper;
 
@@ -55,8 +47,8 @@ public class PricePublishRunService {
                 .filter(p -> Integer.valueOf(1).equals(p.getStatus()))
                 .orElseThrow(() -> new EntityNotFoundException(PricePolicy.class, policyId));
 
-        String actionType = "PENDING_APPROVE".equals(policy.getState())
-                ? "APPROVE_PUBLISH" : "RE_PUBLISH";
+        String actionType = ConditionConstants.STATE_PENDING_APPROVE.equals(policy.getState())
+                ? ConditionConstants.ACTION_APPROVE_PUBLISH : ConditionConstants.ACTION_RE_PUBLISH;
 
         return actionLogService.logAction(
                 ctx, policyId, policy.getCode(),
@@ -80,7 +72,7 @@ public class PricePublishRunService {
         Instant now = Instant.now();
 
         // validate: chỉ PENDING_APPROVE hoặc APPROVED mới được publish
-        if (!"PENDING_APPROVE".equals(policy.getState()) && !"APPROVED".equals(policy.getState())) {
+        if (!ConditionConstants.STATE_PENDING_APPROVE.equals(policy.getState()) && !ConditionConstants.STATE_APPROVED.equals(policy.getState())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
         }
 
@@ -89,7 +81,7 @@ public class PricePublishRunService {
                 .findByCompanyIdAndPolicyIdAndStatus(companyId, policyId, ConditionConstants.ACTIVE)
                 .orElseThrow(() -> new EntityNotFoundException(PricePolicyRule.class, policyId));
 
-        if ("FORMULA".equals(rule.getMethod())) {
+        if ("FORMULA".equals(rule.getMethod())) { // FORMULA not supported by engine
             throw new BusinessException("FORMULA method is not supported in publish");
         }
 
@@ -103,7 +95,7 @@ public class PricePublishRunService {
         JsonObject wrappedPayload = new JsonObject().put("data", flatPayload);
 
         String runCode = "APPROVE-" + policy.getCode() + "-" + System.currentTimeMillis();
-        String publishMode = policy.getPublishMode() != null ? policy.getPublishMode() : MODE_EXPIRE_AND_INSERT;
+        String publishMode = policy.getPublishMode() != null ? policy.getPublishMode() : ConditionConstants.PUBLISH_MODE_EXPIRE_AND_INSERT;
         String currency = policy.getCurrency() != null ? policy.getCurrency() : "VND";
         String priceType = (policy.getFromDate() != null || policy.getToDate() != null) ? "period" : "fix";
 
@@ -118,7 +110,7 @@ public class PricePublishRunService {
             failedRun.setTotalCount(0);
             failedRun.setSuccessCount(0);
             failedRun.setErrorCount(0);
-            failedRun.setRunStatus("FAILED");
+            failedRun.setRunStatus(ConditionConstants.RUN_STATUS_FAILED);
             log.error("---> PricePublishRunService.publish() EVENT_API_ERROR policyId={}: {}", policyId, ex.getMessage(), ex);
             return runRepo.save(failedRun);
         }
@@ -142,7 +134,7 @@ public class PricePublishRunService {
 
             if (itemId == null || itemCode == null) {
                 lines.add(PricePublishRunLine.of(companyId, runCode, itemId, itemCode,
-                        rule.getMethod(), null, null, null, "ERROR",
+                        rule.getMethod(), null, null, null, ConditionConstants.LINE_STATUS_ERROR,
                         "JOIN_NOT_MATCH", "itemId or itemCode is null in event-builder response",
                         requester, now));
                 errorCount++;
@@ -150,23 +142,17 @@ public class PricePublishRunService {
             }
 
             // Calculate price
-            BigDecimal resultPrice;
-            String     trace;
-            Map<String, Object> resolvedVariables;
-
-            try {
-                Object[] calc = calculatePrice(row, rule);
-                resultPrice        = (BigDecimal) calc[0];
-                trace              = (String) calc[1];
-                //noinspection unchecked
-                resolvedVariables  = (Map<String, Object>) calc[2];
-            } catch (Exception ex) {
+            PriceCalculationEngine.CalculationResult calc = engine.calculate(row, rule);
+            if (!calc.isSuccess()) {
                 lines.add(PricePublishRunLine.of(companyId, runCode, itemId, itemCode,
-                        rule.getMethod(), null, null, null, "ERROR",
-                        "FIELD_NOT_FOUND", ex.getMessage(), requester, now));
+                        rule.getMethod(), null, null, null, ConditionConstants.LINE_STATUS_ERROR,
+                        calc.errorCode(), calc.errorMessage(), requester, now));
                 errorCount++;
                 continue;
             }
+            BigDecimal resultPrice      = calc.price();
+            String     trace            = calc.trace();
+            Map<String, Object> resolvedVariables = calc.resolvedVariables();
 
             String inputJsonStr = toJson(resolvedVariables);
 
@@ -184,7 +170,7 @@ public class PricePublishRunService {
                         "SKIPPED".equals(lineStatus) ? "PRICE_EXISTS" : null, null,
                         requester, now));
 
-                if ("SUCCESS".equals(lineStatus)) {
+                if (ConditionConstants.LINE_STATUS_SUCCESS.equals(lineStatus)) {
                     successCount++;
                 } else {
                     errorCount++;
@@ -192,7 +178,7 @@ public class PricePublishRunService {
             } catch (Exception ex) {
                 log.error("---> publish item={} error: {}", itemCode, ex.getMessage(), ex);
                 lines.add(PricePublishRunLine.of(companyId, runCode, itemId, itemCode,
-                        rule.getMethod(), inputJsonStr, trace, resultPrice, "ERROR",
+                        rule.getMethod(), inputJsonStr, trace, resultPrice, ConditionConstants.LINE_STATUS_ERROR,
                         null, ex.getMessage(), requester, now));
                 errorCount++;
             }
@@ -203,11 +189,11 @@ public class PricePublishRunService {
         // [8] Update run header
         String runStatus;
         if (errorCount == 0) {
-            runStatus = "SUCCESS";
+            runStatus = ConditionConstants.RUN_STATUS_SUCCESS;
         } else if (successCount > 0) {
-            runStatus = "PARTIAL_ERROR";
+            runStatus = ConditionConstants.RUN_STATUS_PARTIAL_ERROR;
         } else {
-            runStatus = "FAILED";
+            runStatus = ConditionConstants.RUN_STATUS_FAILED;
         }
 
         run.setSuccessCount(successCount);
@@ -218,8 +204,8 @@ public class PricePublishRunService {
         runRepo.save(run);
 
         // [9] Update policy state = APPROVED (nếu run không phải FAILED)
-        if (!"FAILED".equals(runStatus)) {
-            policy.setState("APPROVED");
+        if (!ConditionConstants.RUN_STATUS_FAILED.equals(runStatus)) {
+            policy.setState(ConditionConstants.STATE_APPROVED);
             policy.setModifiedDate(now);
             policy.setUpdateBy(requester);
             policyRepo.save(policy);
@@ -239,19 +225,19 @@ public class PricePublishRunService {
         boolean exists = existingOpt.isPresent();
 
         switch (publishMode) {
-            case MODE_SKIP_EXISTING -> {
-                if (exists) return "SKIPPED";
+            case ConditionConstants.PUBLISH_MODE_SKIP_EXISTING -> {
+                if (exists) return ConditionConstants.LINE_STATUS_SKIPPED;
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now, "INSERT", null);
-                return "SUCCESS";
+                return ConditionConstants.LINE_STATUS_SUCCESS;
             }
-            case MODE_ERROR_IF_EXISTS -> {
-                if (exists) return "ERROR";
+            case ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS -> {
+                if (exists) return ConditionConstants.LINE_STATUS_ERROR;
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now, "INSERT", null);
-                return "SUCCESS";
+                return ConditionConstants.LINE_STATUS_SUCCESS;
             }
-            case MODE_OVERRIDE_EXISTING -> {
+            case ConditionConstants.PUBLISH_MODE_OVERRIDE_EXISTING -> {
                 if (exists) {
                     ItemPrice existing = existingOpt.get();
                     BigDecimal oldPrice = existing.getPrice();
@@ -262,11 +248,11 @@ public class PricePublishRunService {
                     ItemPrice saved = itemPriceRepo.save(existing);
                     historyRepo.save(ItemPriceHistory.of(companyId, saved.getId(), runCode,
                             "UPDATE", oldPrice, result, requester, now));
-                    return "SUCCESS";
+                    return ConditionConstants.LINE_STATUS_SUCCESS;
                 }
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now, "INSERT", null);
-                return "SUCCESS";
+                return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             default -> { // EXPIRE_AND_INSERT
                 BigDecimal oldPrice = null;
@@ -281,7 +267,7 @@ public class PricePublishRunService {
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now,
                         exists ? "EXPIRE_AND_INSERT" : "INSERT", oldPrice);
-                return "SUCCESS";
+                return ConditionConstants.LINE_STATUS_SUCCESS;
             }
         }
     }
@@ -313,77 +299,6 @@ public class PricePublishRunService {
         ItemPrice saved = itemPriceRepo.save(ip);
         historyRepo.save(ItemPriceHistory.of(companyId, saved.getId(), runCode,
                 historyActionType, oldPrice, price, requester, now));
-    }
-
-    // ─────────────────────────────────────────────────────
-    // Price calculation
-    // ─────────────────────────────────────────────────────
-
-    /** Returns [BigDecimal resultPrice, String trace, Map<String,Object> resolvedVariables] */
-    private Object[] calculatePrice(Map<String, Object> row, PricePolicyRule rule) {
-        String method = rule.getMethod();
-
-        return switch (method) {
-            case FIX_PRICE -> {
-                BigDecimal result = applyRounding(rule.getFixedPrice(), rule);
-                result = clamp(result, rule);
-                yield new Object[]{result, "fixedPrice=" + rule.getFixedPrice(),
-                        Map.of("fixedPrice", rule.getFixedPrice())};
-            }
-            case SOURCE_PRICE -> {
-                BigDecimal base = requireBase(row, rule);
-                BigDecimal result = applyRounding(base, rule);
-                result = clamp(result, rule);
-                yield new Object[]{result, rule.getBaseField() + "=" + base,
-                        Map.of(rule.getBaseField(), base)};
-            }
-            case SOURCE_PLUS_PERCENT -> {
-                BigDecimal base = requireBase(row, rule);
-                BigDecimal pct = rule.getMarkupPercent() != null ? rule.getMarkupPercent() : BigDecimal.ZERO;
-                BigDecimal result = applyRounding(
-                        base.multiply(BigDecimal.ONE.add(pct.divide(BigDecimal.valueOf(100)))), rule);
-                result = clamp(result, rule);
-                yield new Object[]{result, base + " * (1 + " + pct + "/100)",
-                        Map.of(rule.getBaseField(), base, "markupPercent", pct)};
-            }
-            case SOURCE_PLUS_AMOUNT -> {
-                BigDecimal base = requireBase(row, rule);
-                BigDecimal amt = rule.getMarkupAmount() != null ? rule.getMarkupAmount() : BigDecimal.ZERO;
-                BigDecimal result = applyRounding(base.add(amt), rule);
-                result = clamp(result, rule);
-                yield new Object[]{result, base + " + " + amt,
-                        Map.of(rule.getBaseField(), base, "markupAmount", amt)};
-            }
-            default -> throw new IllegalArgumentException("Method '" + method + "' not supported in publish");
-        };
-    }
-
-    private BigDecimal requireBase(Map<String, Object> row, PricePolicyRule rule) {
-        Object raw = row.get(rule.getBaseField());
-        if (raw == null) throw new IllegalArgumentException(
-                "baseField '" + rule.getBaseField() + "' not found in event-builder response");
-        return new BigDecimal(raw.toString());
-    }
-
-    private BigDecimal applyRounding(BigDecimal value, PricePolicyRule rule) {
-        if (value == null) return null;
-        String type = rule.getRoundingType();
-        BigDecimal step = rule.getRoundingStep();
-        if (type == null || "NONE".equals(type) || step == null || step.compareTo(BigDecimal.ZERO) <= 0)
-            return value;
-        return switch (type) {
-            case "FLOOR" -> value.divide(step, 0, RoundingMode.FLOOR).multiply(step);
-            case "CEIL"  -> value.divide(step, 0, RoundingMode.CEILING).multiply(step);
-            case "ROUND" -> value.divide(step, 0, RoundingMode.HALF_UP).multiply(step);
-            default      -> value;
-        };
-    }
-
-    private BigDecimal clamp(BigDecimal value, PricePolicyRule rule) {
-        if (value == null) return null;
-        if (rule.getMinPrice() != null && value.compareTo(rule.getMinPrice()) < 0) return rule.getMinPrice();
-        if (rule.getMaxPrice() != null && value.compareTo(rule.getMaxPrice()) > 0) return rule.getMaxPrice();
-        return value;
     }
 
     private String toJson(Map<String, Object> map) {
