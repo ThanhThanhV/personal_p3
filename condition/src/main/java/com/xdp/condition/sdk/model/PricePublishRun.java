@@ -1,5 +1,6 @@
 package com.xdp.condition.sdk.model;
 
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.*;
@@ -59,10 +60,10 @@ public class PricePublishRun extends PersistableEntity<Long> {
                 .policyId(policyId)
                 .policyCode(policyCode)
                 .runCode(runCode)
-                .runType("APPROVE")
+                .runType(com.xdp.condition.sdk.utils.ConditionConstants.RUN_TYPE_APPROVE)
                 .publishMode(publishMode)
                 .requestPayload(requestPayload)
-                .runStatus("RUNNING")
+                .runStatus(ConditionConstants.RUN_STATUS_RUNNING)
                 .totalCount(0)
                 .successCount(0)
                 .errorCount(0)

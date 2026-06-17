@@ -102,12 +102,12 @@ public class PricePolicyService {
         PricePolicy entity = findEntity(context, id);
         return actionLogService.logAction(
                 context, entity.getId(), entity.getCode(),
-                "SUBMIT", "PricePolicyService.submit",
+                ConditionConstants.ACTION_SUBMIT, "PricePolicyService.submit",
                 () -> {
-                    if (!"DRAFT".equals(entity.getState())) {
+                    if (!ConditionConstants.STATE_DRAFT.equals(entity.getState())) {
                         throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
                     }
-                    entity.setState("PENDING_APPROVE");
+                    entity.setState(ConditionConstants.STATE_PENDING_APPROVE);
                     entity.setModifiedDate(Instant.now());
                     entity.setUpdateBy(context.getRequester());
                     PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
@@ -135,12 +135,12 @@ public class PricePolicyService {
         PricePolicy entity = findEntity(context, id);
         return actionLogService.logAction(
                 context, entity.getId(), entity.getCode(),
-                "REJECT", "PricePolicyService.reject",
+                ConditionConstants.ACTION_REJECT, "PricePolicyService.reject",
                 () -> {
-                    if (!"PENDING_APPROVE".equals(entity.getState())) {
+                    if (!ConditionConstants.STATE_PENDING_APPROVE.equals(entity.getState())) {
                         throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
                     }
-                    entity.setState("REJECTED");
+                    entity.setState(ConditionConstants.STATE_REJECTED);
                     entity.setModifiedDate(Instant.now());
                     entity.setUpdateBy(context.getRequester());
                     PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
@@ -250,9 +250,9 @@ public class PricePolicyService {
         PricePolicy entity = findEntity(context, id);
         return actionLogService.logAction(
                 context, entity.getId(), entity.getCode(),
-                "START_REQUEST", "PricePolicyService.startRequest",
+                ConditionConstants.ACTION_START_REQUEST, "PricePolicyService.startRequest",
                 () -> {
-                    if (!"DRAFT".equals(entity.getState())) {
+                    if (!ConditionConstants.STATE_DRAFT.equals(entity.getState())) {
                         throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
                     }
                     Map<String, Object> variables = Map.of(
@@ -273,7 +273,7 @@ public class PricePolicyService {
                         log.error("---> PricePolicyService.startRequest() FAILED id={}: {}", id, ex.getMessage(), ex);
                         throw new BusinessException(ex.getMessage());
                     }
-                    entity.setState("PENDING_APPROVE");
+                    entity.setState(ConditionConstants.STATE_PENDING_APPROVE);
                     entity.setModifiedDate(Instant.now());
                     entity.setUpdateBy(context.getRequester());
                     PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
@@ -292,7 +292,7 @@ public class PricePolicyService {
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = request.getRootId() != null ? request.getRootId() : 0L;
         PricePolicy entity = findEntity(context, rootId);
-        String newState = Objects.equals(status, ConditionConstants.STATUS_APPROVED) ? "APPROVED" : "REJECTED";
+        String newState = Objects.equals(status, ConditionConstants.STATUS_APPROVED) ? ConditionConstants.STATE_APPROVED : ConditionConstants.STATE_REJECTED;
         entity.setState(newState);
         entity.setModifiedDate(Instant.now());
         entity.setUpdateBy(context.getRequester());
@@ -308,7 +308,7 @@ public class PricePolicyService {
         PricePolicy entity = findEntity(context, rootId);
         return actionLogService.logAction(
                 context, entity.getId(), entity.getCode(),
-                "CANCEL_REQUEST", "PricePolicyService.cancelRequest",
+                ConditionConstants.ACTION_CANCEL_REQUEST, "PricePolicyService.cancelRequest",
                 () -> {
                     try {
                         workflowService.cancelRequest(
@@ -321,7 +321,7 @@ public class PricePolicyService {
                         log.error("---> PricePolicyService.cancelRequest() FAILED id={}: {}", rootId, ex.getMessage(), ex);
                         throw new BusinessException(ex.getMessage());
                     }
-                    entity.setState("DRAFT");
+                    entity.setState(ConditionConstants.STATE_DRAFT);
                     entity.setModifiedDate(Instant.now());
                     entity.setUpdateBy(context.getRequester());
                     PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));
@@ -351,7 +351,7 @@ public class PricePolicyService {
 
     /** Chỉ chính sách ở trạng thái DRAFT mới được chỉnh sửa hoặc xoá. */
     private void ensureEditable(PricePolicy entity) {
-        if (!"DRAFT".equals(entity.getState())) {
+        if (!ConditionConstants.STATE_DRAFT.equals(entity.getState())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
         }
     }

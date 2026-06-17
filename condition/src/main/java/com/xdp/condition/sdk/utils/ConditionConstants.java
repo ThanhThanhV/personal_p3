@@ -66,6 +66,38 @@ public class ConditionConstants extends Constants {
     // Preview run type
     public static final String RUN_TYPE_PREVIEW = "PREVIEW";
 
+    // Price Policy state machine
+    public static final String STATE_DRAFT           = "DRAFT";
+    public static final String STATE_PENDING_APPROVE = "PENDING_APPROVE";
+    public static final String STATE_APPROVED        = "APPROVED";
+    public static final String STATE_REJECTED        = "REJECTED";
+
+    // Action log actionType
+    public static final String ACTION_SUBMIT          = "SUBMIT";
+    public static final String ACTION_START_REQUEST   = "START_REQUEST";
+    public static final String ACTION_APPROVE_PUBLISH = "APPROVE_PUBLISH";
+    public static final String ACTION_RE_PUBLISH      = "RE_PUBLISH";
+    public static final String ACTION_REJECT          = "REJECT";
+    public static final String ACTION_CANCEL_REQUEST  = "CANCEL_REQUEST";
+
+    // Log / action log state
+    public static final String LOG_STATE_INIT    = "INIT";
+    public static final String LOG_STATE_SUCCESS = "SUCCESS";
+    public static final String LOG_STATE_ERROR   = "ERROR";
+
+    // Publish run type and status
+    public static final String RUN_TYPE_APPROVE         = "APPROVE";
+    public static final String RUN_STATUS_RUNNING       = "RUNNING";
+    public static final String RUN_STATUS_SUCCESS       = "SUCCESS";
+    public static final String RUN_STATUS_PARTIAL_ERROR = "PARTIAL_ERROR";
+    public static final String RUN_STATUS_FAILED        = "FAILED";
+
+    // Preview / publish line status
+    public static final String LINE_STATUS_SUCCESS = "SUCCESS";
+    public static final String LINE_STATUS_ERROR   = "ERROR";
+    public static final String LINE_STATUS_WARN    = "WARN";
+    public static final String LINE_STATUS_SKIPPED = "SKIPPED";
+
     // Status sentinel: match all statuses (used in list queries)
     public static final int ALL_STATUSES = -1;
 
