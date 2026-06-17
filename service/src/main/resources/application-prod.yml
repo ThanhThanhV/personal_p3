@@ -1,7 +1,7 @@
 APP_NAME: scm-so-service
 DB_SCHEMA: scm_so_service
 server:
-  port: 8090
+  port: 8080
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
@@ -33,7 +33,6 @@ spring:
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: ${DB_SCHEMA}
   datasource:
     driver-class-name: org.postgresql.Driver
@@ -104,25 +103,21 @@ management:
 
 logging:
   level:
-    io.eventuate: info
-    io.eventuate.tram: info
-    org.springframework.orm.jpa: trace
-    org.hibernate.SQL: debug
-    org.springframework.jdbc.core: debug
-    org.hibernate.type.descriptor.sql.BasicBinder: trace
-    org.springframework.boot.actuate: off
-    logging.level.org.springframework.boot.actuate: off
-    c.x.l.l.filter.SpringLoggingFilter: debug
+    io.eventuate: ${LOG_LEVEL:info}
+    io.eventuate.tram: ${LOG_LEVEL:info}
+    org.springframework.orm.jpa: ${LOG_LEVEL:info}
+    org.hibernate.SQL: ${LOG_LEVEL:info}
+    org.springframework.jdbc.core: ${LOG_LEVEL:info}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${LOG_LEVEL:info}
+    com.xdp: ${LOG_LEVEL:info}
 
 cache:
   expires: 5
   expireAfter: write
 
 nspace:
-  gateway-prefix: /xdp/scm-so
   publish-handler:
     topic-sync:
-      listen: 'scm-so-service-sync'
       inventory:
         so: 'scm-inv-service-sync-so'
   error:
@@ -144,7 +139,19 @@ nspace:
     expireAfter: write
   application: ${APP_NAME}
   security:
-    config: '{"policy":["routes"],"routes":{"allow":["/file/preview","/document/activity","/file/download","/attachment/upload","/openkm_file/download","/openkm_file/preview"]}}'
+    config: '{"policy":["routes"],"routes":{"allow":[
+        "/file/preview",
+        "/document/activity",
+        "/file/download",
+        "/attachment/upload",
+        "/openkm_file/download",
+        "/openkm_file/preview",
+        "/swagger-ui/**",
+        "/swagger-ui.html",
+        "/v3/api-docs/**",
+        "/v3/api-docs/swagger-config",
+        "/webjars/**"
+      ]}}'
   service:
     storage:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
@@ -154,7 +161,6 @@ nspace:
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/signature
     notice:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/notice
     config:
@@ -192,10 +198,6 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/workflow
-    task-center:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/taskcenter
     md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
@@ -225,15 +227,6 @@ nspace:
         expires: 5
         expiresAfter: write
 
-springdoc:
-  api-docs:
-    enabled: ${SPRING_DOC_ENABLE:true}
-    path: /v3/api-docs
-  swagger-ui:
-    enabled: ${SPRING_DOC_ENABLE:true}
-    path: /swagger-ui.html
-    disable-swagger-default-url: true
-
 otel:
   service:
     name: ${APP_NAME}
@@ -244,3 +237,19 @@ otel:
         enabled: false
     jaeger:
       endpoint: http://jaeger:14250
+
+springdoc:
+  api-docs:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /swagger-ui.html
+    config-url: /xdp/scm-so/v3/api-docs/swagger-config
+    url: /xdp/scm-so/v3/api-docs
+
+couchdb:
+  url: ${COUCHDB_URL:http://couchdb.be-xdp-core-v2.svc.cluster.local:5984}
+  username: ${COUCHDB_USERNAME:admin}
+  password: ${COUCHDB_PASSWORD:admin}
+  application: ${APP_NAME}
