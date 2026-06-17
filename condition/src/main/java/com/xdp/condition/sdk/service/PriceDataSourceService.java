@@ -13,6 +13,8 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
@@ -85,13 +87,13 @@ public class PriceDataSourceService {
         return source;
     }
 
-    public List<PriceDataSource> getList(RequestContext context, Map<String, Object> request) {
+    public Page<PriceDataSource> getList(RequestContext context, Map<String, Object> request, Pageable pageable) {
         String keyword = (String) request.get("keyword");
-        List<PriceDataSource> list = (keyword == null || keyword.isBlank())
-                ? repo.findByCompanyIdOrderByModifiedDateDesc(context.getCompanyId())
-                : repo.search(context.getCompanyId(), keyword);
-        list.forEach(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)));
-        return list;
+        Page<PriceDataSource> page = (keyword == null || keyword.isBlank())
+                ? repo.findByCompanyIdOrderByModifiedDateDesc(context.getCompanyId(), pageable)
+                : repo.search(context.getCompanyId(), keyword, pageable);
+        page.forEach(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)));
+        return page;
     }
 
     private void valid(RequestContext context, Long id, PriceDataSourceDTO dto) {

@@ -10,7 +10,11 @@ import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -106,12 +110,15 @@ public class PriceDataSourceController {
     public ResponseEntity<?> getList(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Tìm theo sourceCode hoặc sourceName nguồn") @RequestParam(required = false) String keyword
+            @Parameter(description = "Tìm theo sourceCode hoặc sourceName nguồn") @RequestParam(required = false) String keyword,
+            @ParameterObject
+            @PageableDefault(size = 20, sort = "modifiedDate", direction = Sort.Direction.DESC)
+            Pageable pageable
     ) {
         try {
             Map<String, Object> request = new HashMap<>();
             if (keyword != null) request.put("keyword", keyword);
-            return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), request));
+            return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), request, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
