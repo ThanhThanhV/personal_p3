@@ -1,4 +1,4 @@
-package com.xdp.condition.sdk.service.formula;
+package com.xdp.condition.sdk.dto;
 
 import com.xdp.condition.sdk.dto.RunFormulaTestResponse.FormulaError;
 import lombok.Getter;
