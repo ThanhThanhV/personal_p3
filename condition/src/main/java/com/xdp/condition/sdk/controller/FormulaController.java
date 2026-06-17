@@ -1,6 +1,8 @@
 package com.xdp.condition.sdk.controller;
 
 import com.xdp.condition.sdk.dto.PricingFormulaDTO;
+import com.xdp.condition.sdk.dto.RunFormulaTestRequest;
+import com.xdp.condition.sdk.service.FormulaRunTestService;
 import com.xdp.condition.sdk.service.FormulaService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -19,6 +21,23 @@ public class FormulaController {
 
     @Autowired
     private FormulaService service;
+
+    @Autowired
+    private FormulaRunTestService formulaRunTestService;
+
+    @PostMapping("/run-test")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> runTest(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody RunFormulaTestRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(formulaRunTestService.runTest(request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
     @PostMapping("/search-tree")
     @ActionMapping(action = Permission.VIEW)
