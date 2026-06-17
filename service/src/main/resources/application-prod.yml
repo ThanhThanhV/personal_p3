@@ -1,5 +1,6 @@
 APP_NAME: scm-so-service
 DB_SCHEMA: scm_so_service
+
 server:
   port: 8080
   compression:
@@ -11,6 +12,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  data:
+    elasticsearch:
+      repositories:
+        enabled: false
+  elasticsearch.uris: ${ES_URI:localhost}:9200
   main:
     allow-bean-definition-overriding: true
     banner-mode: off
@@ -30,9 +36,10 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: none
     properties:
       hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: ${DB_SCHEMA}
   datasource:
     driver-class-name: org.postgresql.Driver
@@ -75,7 +82,7 @@ management:
   otlp:
     metrics:
       export:
-        enabled: false
+        enabled: true
   endpoints:
     enabled-by-default: false
     web:
@@ -94,7 +101,7 @@ management:
       enabled: true
   metrics:
     tags:
-      application: bpc-service-v2
+      application: ${APP_NAME}
     distribution:
       percentiles-histogram:
         http:
@@ -116,6 +123,7 @@ cache:
   expireAfter: write
 
 nspace:
+  gateway-prefix: /xdp/scm-so
   publish-handler:
     topic-sync:
       inventory:
@@ -161,6 +169,7 @@ nspace:
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/signature
     notice:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/notice
     config:
@@ -178,6 +187,7 @@ nspace:
         expires: 5
         expiresAfter: write
     event:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/event
     event-builder:
@@ -231,17 +241,6 @@ nspace:
         expires: 5
         expiresAfter: write
 
-otel:
-  service:
-    name: ${APP_NAME}
-  exporter:
-    otlp:
-      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4317}
-      metrics:
-        enabled: false
-    jaeger:
-      endpoint: http://jaeger:14250
-
 springdoc:
   api-docs:
     enabled: ${SPRING_DOC_ENABLE:true}
@@ -249,11 +248,10 @@ springdoc:
   swagger-ui:
     enabled: ${SPRING_DOC_ENABLE:true}
     path: /swagger-ui.html
-    config-url: /xdp/scm-so/v3/api-docs/swagger-config
-    url: /xdp/scm-so/v3/api-docs
+    disable-swagger-default-url: true
 
 couchdb:
-  url: ${COUCHDB_URL:http://couchdb.be-xdp-core-v2.svc.cluster.local:5984}
+  url: ${COUCHDB_URL:http://dev-couchdb.xdp.vn}
   username: ${COUCHDB_USERNAME:admin}
   password: ${COUCHDB_PASSWORD:admin}
   application: ${APP_NAME}
