@@ -22,6 +22,80 @@ public class FormulaExpressionEngine {
     private static final Pattern VAR_PATTERN = Pattern.compile("\\{(\\w+)\\}");
     private static final Pattern FUNC_PATTERN = Pattern.compile("([A-Za-z_]\\w*)\\s*\\(");
 
+    /**
+     * Chuyển đổi các lời gọi dạng prefix AND(...)/OR(...) thành dạng infix &&/|| trước khi đưa vào calculator.
+     * Xử lý được lồng nhau (nesting) ở bất kỳ độ sâu nào. Không phân biệt hoa thường đối với từ khóa AND/OR.
+     */
+    static String preprocessLogicalFunctions(String expr) {
+        if (expr == null) return null;
+
+        StringBuilder result = new StringBuilder();
+        int i = 0;
+        int len = expr.length();
+
+        while (i < len) {
+            // Thử khớp AND( hoặc OR( tại vị trí hiện tại (không phân biệt hoa thường)
+            String operator = null;
+            int keywordLen = 0;
+
+            if (i + 4 <= len && expr.substring(i, i + 4).equalsIgnoreCase("AND(")) {
+                operator = "&&";
+                keywordLen = 4;
+            } else if (i + 3 <= len && expr.substring(i, i + 3).equalsIgnoreCase("OR(")) {
+                operator = "||";
+                keywordLen = 3;
+            }
+
+            if (operator != null) {
+                // Tìm dấu ')' đóng tương ứng, bắt đầu tính từ sau dấu '('
+                int start = i + keywordLen; // vị trí ngay sau '('
+                int depth = 1;
+                int j = start;
+                while (j < len && depth > 0) {
+                    char c = expr.charAt(j);
+                    if (c == '(') depth++;
+                    else if (c == ')') depth--;
+                    j++;
+                }
+                // j hiện đang trỏ tới ký tự ngay sau dấu ')' tương ứng
+                String inner = expr.substring(start, j - 1);
+
+                // Tách phần nội dung bên trong thành các tham số tại các dấu phẩy ở depth 0
+                List<String> args = splitAtDepthZero(inner);
+
+                // Đệ quy xử lý từng tham số
+                result.append('(');
+                for (int k = 0; k < args.size(); k++) {
+                    if (k > 0) result.append(operator);
+                    result.append('(').append(preprocessLogicalFunctions(args.get(k).trim())).append(')');
+                }
+                result.append(')');
+                i = j;
+            } else {
+                result.append(expr.charAt(i));
+                i++;
+            }
+        }
+
+        return result.toString();
+    }
+
+    private static List<String> splitAtDepthZero(String s) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '(') depth++;
+            else if (c == ')') depth--;
+            else if (c == ',' && depth == 0) {
+                parts.add(s.substring(start, i));
+                start = i + 1;
+            }
+        }
+        parts.add(s.substring(start));
+        return parts;
+    }
     public FormulaEvalResult evaluate(
             String expression,
             List<RunFormulaTestRequest.VariableSpec> variables,
@@ -38,11 +112,15 @@ public class FormulaExpressionEngine {
                     "EXPRESSION_EMPTY", "Công thức không được để trống", null)));
             return result;
         }
+        result.setExpression(trimmed);
+
+        // Bước 1b: Chuyển đổi AND(...)/OR(...) prefix → infix &&/|| trước khi xử lý tiếp
+        String preprocessed = preprocessLogicalFunctions(trimmed);
 
         // Bước 2: Trích xuất các token {varCode} — theo thứ tự xuất hiện đầu tiên, đã loại bỏ trùng lặp
         // Map varCode → {start, end} của lần xuất hiện đầu tiên để báo cáo vị trí lỗi
         Map<String, int[]> tokenPositions = new LinkedHashMap<>();
-        Matcher varMatcher = VAR_PATTERN.matcher(trimmed);
+        Matcher varMatcher = VAR_PATTERN.matcher(preprocessed);
         while (varMatcher.find()) {
             tokenPositions.putIfAbsent(varMatcher.group(1), new int[]{varMatcher.start(), varMatcher.end()});
         }
@@ -71,7 +149,8 @@ public class FormulaExpressionEngine {
 
         // Bước 4: Thu thập lỗi UNSUPPORTED_FUNCTION
         // VAR_PATTERN đã xử lý {varCode} — FUNC_PATTERN chỉ khớp với IDENTIFIER( thuần
-        Matcher funcMatcher = FUNC_PATTERN.matcher(trimmed);
+        // Chạy trên preprocessed để AND/OR đã được biến đổi thành &&/|| không bị flag nhầm
+        Matcher funcMatcher = FUNC_PATTERN.matcher(preprocessed);
         while (funcMatcher.find()) {
             String funcName = funcMatcher.group(1);
             if (!SUPPORTED_FUNCTIONS.contains(funcName.toUpperCase(Locale.ROOT))) {
@@ -95,7 +174,7 @@ public class FormulaExpressionEngine {
 
         // Bước 7: Phân giải giá trị của từng biến
         Map<String, BigDecimal> resolvedValues = new LinkedHashMap<>();
-        String normalizedExpr = trimmed;
+        String normalizedExpr = preprocessed;
 
         for (String varCode : detectedVariables) {
             BigDecimal value;

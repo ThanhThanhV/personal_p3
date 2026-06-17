@@ -15,6 +15,7 @@ import java.util.Map;
 public class FormulaEvalResult {
 
     private boolean valid;
+    private String expression;
     private String expressionNormalized;
     private List<String> detectedVariables;
     private Map<String, BigDecimal> resolvedValues;
