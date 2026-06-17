@@ -21,6 +21,10 @@ public class FormulaExpressionEngine {
 
     private static final Pattern VAR_PATTERN = Pattern.compile("\\{(\\w+)\\}");
     private static final Pattern FUNC_PATTERN = Pattern.compile("([A-Za-z_]\\w*)\\s*\\(");
+    // Bare identifier: chữ cái KHÔNG đứng sau '{' và KHÔNG đứng trước '(' — tức là không phải biến cũng không phải hàm
+    private static final Pattern BARE_IDENT_PATTERN = Pattern.compile("(?<!\\{)\\b([A-Za-z_]\\w*)\\b(?!\\s*[\\(\\}])");
+    // Hai token liền kề không có toán tử: }{  }(  )\{  số{ hoặc }số
+    private static final Pattern ADJACENT_TOKEN_PATTERN = Pattern.compile("\\}\\s*\\{|\\}\\s*\\(|\\)\\s*\\{|\\d\\s*\\{|\\}\\s*\\d");
 
     /**
      * Chuyển đổi các lời gọi dạng prefix AND(...)/OR(...) thành dạng infix &&/|| trước khi đưa vào calculator.
@@ -112,6 +116,8 @@ public class FormulaExpressionEngine {
                     "EXPRESSION_EMPTY", "Công thức không được để trống", null)));
             return result;
         }
+        // Bước 1a: Chuẩn hóa {{varCode}} → {varCode} (double braces do FE gửi nhầm)
+        trimmed = trimmed.replaceAll("\\{\\{(\\w+)\\}\\}", "{$1}");
         result.setExpression(trimmed);
 
         // Bước 1b: Chuyển đổi AND(...)/OR(...) prefix → infix &&/|| trước khi xử lý tiếp
@@ -159,6 +165,25 @@ public class FormulaExpressionEngine {
                         "Hàm '" + funcName + "' không được hỗ trợ. Các hàm hỗ trợ: SUM, AVG, ROUND, MAX, MIN, IF, AND, OR",
                         funcName, funcMatcher.start(1), funcMatcher.end(1)));
             }
+        }
+
+        // Bước 4a: Thu thập lỗi MISSING_OPERATOR — hai token liền kề không có toán tử giữa
+        Matcher adjMatcher = ADJACENT_TOKEN_PATTERN.matcher(trimmed);
+        while (adjMatcher.find()) {
+            errors.add(new FormulaError(
+                    "MISSING_OPERATOR",
+                    "Thiếu toán tử giữa các token tại vị trí " + adjMatcher.start(),
+                    adjMatcher.group().trim(), adjMatcher.start(), adjMatcher.end()));
+        }
+
+        // Bước 4b: Thu thập lỗi UNKNOWN_TOKEN — bare identifier không phải biến, không phải hàm
+        Matcher bareIdentMatcher = BARE_IDENT_PATTERN.matcher(preprocessed);
+        while (bareIdentMatcher.find()) {
+            String token = bareIdentMatcher.group(1);
+            errors.add(new FormulaError(
+                    "UNKNOWN_TOKEN",
+                    "Token '" + token + "' không hợp lệ trong biểu thức. Biến phải dùng cú pháp {" + token + "}",
+                    token, bareIdentMatcher.start(1), bareIdentMatcher.end(1)));
         }
 
         // Bước 5: Trả về tất cả lỗi tĩnh trước khi thực hiện phân giải (resolution)
