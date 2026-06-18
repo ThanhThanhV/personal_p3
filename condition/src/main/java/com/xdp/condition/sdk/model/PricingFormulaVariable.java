@@ -47,10 +47,13 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
 
     private String valueField;
 
-    /** Join keys, comma-separated. */
+    /** Join keys, comma-separated. Ví dụ: "itemId,siteId" */
     private String joinKeys;
 
-    /** ERROR | DEFAULT | SKIP */
+    /** SUM | FIRST | LATEST | MAX | MIN — dùng khi biến trả nhiều dòng. */
+    private String aggregateType;
+
+    /** ERROR | DEFAULT_ZERO | SKIP | DEFAULT_VALUE */
     private String missingStrategy;
 
     /** Dùng khi missingStrategy=DEFAULT. */
@@ -67,6 +70,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
                 .sourceCode(dto.getSourceCode())
                 .valueField(dto.getValueField())
                 .joinKeys(dto.getJoinKeys())
+                .aggregateType(dto.getAggregateType())
                 .missingStrategy(dto.getMissingStrategy())
                 .defaultValue(dto.getDefaultValue())
                 .status(1)
@@ -83,6 +87,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
         this.sourceCode = dto.getSourceCode();
         this.valueField = dto.getValueField();
         this.joinKeys = dto.getJoinKeys();
+        this.aggregateType = dto.getAggregateType();
         this.missingStrategy = dto.getMissingStrategy();
         this.defaultValue = dto.getDefaultValue();
         this.setUpdateBy(context.getRequester());
