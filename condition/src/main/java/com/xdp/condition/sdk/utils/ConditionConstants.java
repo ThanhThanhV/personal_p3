@@ -158,13 +158,9 @@ public class ConditionConstants extends Constants {
 
     /** Loại biến trong formula (pricing_formula_variable.variable_type). */
     public enum VariableType {
-        /** Field từ nguồn dữ liệu chính của policy (source_code cố định = "POLICY_SOURCE"). */
-        MAIN_SOURCE_FIELD,
         /** Field lấy từ một nguồn dữ liệu ngoài (tham chiếu price_data_source). */
         DATA_SOURCE,
-        /** Tham số đầu vào tại runtime — do người dùng hoặc hệ thống cung cấp. */
-        PARAMETER,
-        /** Hằng số — giá trị cố định lưu trong default_value. */
+        /** Hằng số — giá trị cố định lưu trong constant_value. */
         CONSTANT
     }
 
@@ -180,16 +176,6 @@ public class ConditionConstants extends Constants {
         MAX,
         /** Lấy giá trị nhỏ nhất. */
         MIN
-    }
-
-    /** Chiến lược xử lý khi không tìm thấy giá trị của biến (missing_strategy). */
-    public enum MissingStrategy {
-        /** Báo lỗi, dừng tính toán. */
-        ERROR,
-        /** Dùng giá trị mặc định (default_value). */
-        DEFAULT,
-        /** Bỏ qua biến này, tiếp tục tính toán. */
-        SKIP
     }
 
     /** Trạng thái vòng đời của một version công thức (pricing_formula_version.status). */
@@ -555,6 +541,7 @@ public class ConditionConstants extends Constants {
         formula_variable_source_not_found("6003", "formula_variable.validate.not_found.source", "formula_variable.validate.not_found.source"),
         formula_variable_value_field_not_found("6004", "formula_variable.validate.not_found.value_field", "formula_variable.validate.not_found.value_field"),
         formula_variable_value_field_not_formula("6005", "formula_variable.validate.invalid.value_field_not_formula", "formula_variable.validate.invalid.value_field_not_formula"),
+        formula_variable_constant_value_blank("6006", "formula_variable.validate.not_blank.constant_value", "formula_variable.validate.not_blank.constant_value"),
 
         // Formula Version
         formula_version_not_found("6010", "formula_version.validate.not_found", "formula_version.validate.not_found"),

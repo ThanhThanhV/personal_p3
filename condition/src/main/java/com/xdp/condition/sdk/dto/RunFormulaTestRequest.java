@@ -22,8 +22,7 @@ public class RunFormulaTestRequest {
     @NoArgsConstructor
     public static class VariableSpec {
         private String variableCode;
-        private String variableType;      // MAIN_SOURCE_FIELD | DATA_SOURCE | PARAMETER | CONSTANT
-        private String missingStrategy;   // ERROR (default khi null) | DEFAULT | SKIP
-        private String defaultValue;
+        private String variableType;      // DATA_SOURCE | CONSTANT
+        private String constantValue;     // Giá trị literal — dùng khi variableType=CONSTANT
     }
 }

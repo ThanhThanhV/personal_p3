@@ -108,9 +108,12 @@ public class FormulaVariableService {
         if (Boolean.TRUE.equals(repo.existsCode(context.getCompanyId(), formulaCode, dto.getVariableCode(), currentId))) {
             throw new BusinessException(ConditionConstants.ValidationCode.formula_variable_code_exists);
         }
-        if (ConditionConstants.VariableType.DATA_SOURCE.name().equals(dto.getVariableType())
-            || ConditionConstants.VariableType.MAIN_SOURCE_FIELD.name().equals(dto.getVariableType())) {
+        if (ConditionConstants.VariableType.DATA_SOURCE.name().equals(dto.getVariableType())) {
             validateSourceAndField(context, dto.getSourceCode(), dto.getValueField());
+        } else if (ConditionConstants.VariableType.CONSTANT.name().equals(dto.getVariableType())) {
+            if (StringUtils.isBlank(dto.getConstantValue())) {
+                throw new BusinessException(ConditionConstants.ValidationCode.formula_variable_constant_value_blank);
+            }
         }
     }
 
