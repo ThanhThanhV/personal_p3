@@ -168,6 +168,20 @@ public class ConditionConstants extends Constants {
         CONSTANT
     }
 
+    /** Cách tổng hợp khi biến DATA_SOURCE trả nhiều dòng (aggregate_type). */
+    public enum AggregateType {
+        /** Cộng tổng tất cả dòng. */
+        SUM,
+        /** Lấy dòng đầu tiên. */
+        FIRST,
+        /** Lấy dòng mới nhất. */
+        LATEST,
+        /** Lấy giá trị lớn nhất. */
+        MAX,
+        /** Lấy giá trị nhỏ nhất. */
+        MIN
+    }
+
     /** Chiến lược xử lý khi không tìm thấy giá trị của biến (missing_strategy). */
     public enum MissingStrategy {
         /** Báo lỗi, dừng tính toán. */
