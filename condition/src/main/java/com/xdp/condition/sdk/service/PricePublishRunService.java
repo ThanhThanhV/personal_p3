@@ -100,7 +100,6 @@ public class PricePublishRunService {
         String runCode = "APPROVE-" + policy.getCode() + "-" + System.currentTimeMillis();
         String publishMode = policy.getPublishMode() != null ? policy.getPublishMode() : ConditionConstants.PUBLISH_MODE_EXPIRE_AND_INSERT;
         String currency = policy.getCurrency() != null ? policy.getCurrency() : "VND";
-        String priceType = "PERIOD".equals(policy.getEffectiveType()) ? "period" : "fix";
         LocalDate approveDate = LocalDate.now();
 
         // Tính period_code của kỳ này để lưu vào policy sau publish
@@ -112,7 +111,7 @@ public class PricePublishRunService {
 
         // [2b] FORMULA: item universe đến từ inner-join các nguồn biến → bỏ qua nguồn chính của policy
         if (ConditionConstants.FORMULA.equals(rule.getMethod())) {
-            return doPublishFormula(ctx, policy, rule, runCode, publishMode, currency, priceType,
+            return doPublishFormula(ctx, policy, rule, runCode, publishMode, currency,
                     approveDate, policyPeriodCode, requester, now);
         }
 
@@ -183,7 +182,7 @@ public class PricePublishRunService {
 
             // Persist + apply publishMode (logic dùng chung với FORMULA)
             if (persistCalculatedItem(companyId, policyId, policy, rule, runCode, publishMode,
-                    currency, priceType, itemId, itemCode, itemGroupId, categoryId, brandId,
+                    currency, itemId, itemCode, itemGroupId, categoryId, brandId,
                     calc.price(), calc.trace(), calc.resolvedVariables(),
                     approveDate, requester, now, lines)) {
                 successCount++;
@@ -202,7 +201,7 @@ public class PricePublishRunService {
      * Một itemId có thể ra nhiều join-key → nhiều line (cho phép trùng).
      */
     private PricePublishRun doPublishFormula(RequestContext ctx, PricePolicy policy, PricePolicyRule rule,
-                                             String runCode, String publishMode, String currency, String priceType,
+                                             String runCode, String publishMode, String currency,
                                              LocalDate approveDate, String policyPeriodCode,
                                              String requester, Instant now) {
         Long policyId = policy.getId();
@@ -230,7 +229,7 @@ public class PricePublishRunService {
             }
             // Dimension chỉ có khi key nằm trong joinField
             if (persistCalculatedItem(companyId, policyId, policy, rule, runCode, publishMode,
-                    currency, priceType, r.itemId(), r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(),
+                    currency, r.itemId(), r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(),
                     r.price(), r.trace(), r.resolvedVariables(),
                     approveDate, requester, now, lines)) {
                 successCount++;
@@ -248,7 +247,7 @@ public class PricePublishRunService {
      * Trả về {@code true} nếu line là SUCCESS. Dùng chung bởi luồng simple-method và FORMULA.
      */
     private boolean persistCalculatedItem(Long companyId, Long policyId, PricePolicy policy, PricePolicyRule rule,
-                                          String runCode, String publishMode, String currency, String priceType,
+                                          String runCode, String publishMode, String currency,
                                           Long itemId, String itemCode, Long itemGroupId, Long categoryId, Long brandId,
                                           BigDecimal resultPrice, String trace, Map<String, Object> resolvedVariables,
                                           LocalDate approveDate, String requester, Instant now,
@@ -280,9 +279,12 @@ public class PricePublishRunService {
         String itemPeriodCode = EffectiveDateHelper.calcPeriodCode(effType, effPeriodType, effCustomFrom, effCustomTo, approveDate);
         EffectiveDateHelper.DateRange dateRange = EffectiveDateHelper.calcEffectiveDates(effType, effPeriodType, effCustomFrom, effCustomTo, approveDate);
 
+        // type của ItemPrice phải theo effectiveType đã resolve cho item (rule riêng), không phải của policy
+        String itemPriceType = "PERIOD".equals(effType) ? "period" : "fix";
+
         try {
             String lineStatus = applyPublishMode(
-                    companyId, policyId, policy, itemId, itemCode, currency, priceType,
+                    companyId, policyId, policy, itemId, itemCode, currency, itemPriceType,
                     resultPrice, runCode, publishMode, existingOpt, requester, now,
                     itemPeriodCode, dateRange);
 
@@ -365,6 +367,7 @@ public class PricePublishRunService {
                     BigDecimal oldPrice = existing.getPrice();
                     ZoneId tz2 = ZoneId.of("Asia/Ho_Chi_Minh");
                     existing.setPrice(result);
+                    existing.setType(priceType);
                     existing.setPublishRunCode(runCode);
                     existing.setPeriodCode(periodCode);
                     if (dateRange != null) {
