@@ -77,4 +77,18 @@ public class FormulaVariableController {
             return ResponseUtils.handlerException(e);
         }
     }
+
+    @GetMapping("/common-data-sources")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> commonDataSources(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.commonDataSourceFields(RequestContext.of(cid, uid), formulaCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 }

@@ -2,6 +2,7 @@ package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.PricingFormulaVariableDTO;
 import com.xdp.condition.sdk.model.PriceDataSource;
+import com.xdp.condition.sdk.model.PriceDataSourceField;
 import com.xdp.condition.sdk.model.PricingFormula;
 import com.xdp.condition.sdk.model.PricingFormulaVariable;
 import com.xdp.condition.sdk.repository.FormulaVariableRepo;
@@ -16,7 +17,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class FormulaVariableService {
@@ -43,6 +50,63 @@ public class FormulaVariableService {
                    .stream()
                    .map(PricingFormulaVariableDTO::fromEntity)
                    .toList();
+    }
+
+    /**
+     * Lấy danh sách field chung giữa các nguồn dữ liệu được tham chiếu trong formula.
+     */
+    @Transactional(readOnly = true)
+    public List<PriceDataSourceField> commonDataSourceFields(RequestContext context, String formulaCode) {
+        formulaService.findEntityByCode(context, formulaCode);
+
+        // Mã các nguồn dữ liệu được tham chiếu bởi biến DATA_SOURCE (distinct, giữ thứ tự tạo)
+        List<String> sourceCodes = repo.findAllByCompanyIdAndFormulaCodeOrderByCreateDateAsc(context.getCompanyId(), formulaCode)
+                .stream()
+                .filter(v -> ConditionConstants.VariableType.DATA_SOURCE.name().equals(v.getVariableType()))
+                .map(PricingFormulaVariable::getSourceCode)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .toList();
+
+        if (sourceCodes.isEmpty()) {
+            return List.of();
+        }
+
+        // Danh sách field (đang hoạt động) của từng nguồn
+        List<List<PriceDataSourceField>> fieldsPerSource = new ArrayList<>();
+        for (String sourceCode : sourceCodes) {
+            dataSourceRepo.findByCompanyIdAndSourceCode(context.getCompanyId(), sourceCode)
+                    .ifPresent(src -> fieldsPerSource.add(
+                            dataSourceFieldRepo.findByCompanyIdAndPriceDataSourceId(context.getCompanyId(), src.getId())
+                                    .stream()
+                                    .filter(f -> f.getStatus() == null || f.getStatus() == ConditionConstants.ACTIVE)
+                                    .toList()));
+        }
+
+        if (fieldsPerSource.isEmpty()) {
+            return List.of();
+        }
+
+        // Giao của fieldKey trên tất cả các nguồn (giữ thứ tự theo nguồn đầu tiên)
+        Set<String> commonKeys = fieldsPerSource.get(0).stream()
+                .map(PriceDataSourceField::getFieldKey)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        for (int i = 1; i < fieldsPerSource.size(); i++) {
+            Set<String> keys = fieldsPerSource.get(i).stream()
+                    .map(PriceDataSourceField::getFieldKey)
+                    .collect(Collectors.toSet());
+            commonKeys.retainAll(keys);
+        }
+
+        // Trả về field đại diện (metadata lấy từ nguồn đầu tiên), không trùng key
+        Map<String, PriceDataSourceField> repByKey = new LinkedHashMap<>();
+        for (PriceDataSourceField f : fieldsPerSource.get(0)) {
+            if (commonKeys.contains(f.getFieldKey())) {
+                repByKey.putIfAbsent(f.getFieldKey(), f);
+            }
+        }
+        return new ArrayList<>(repByKey.values());
     }
 
     @Transactional
