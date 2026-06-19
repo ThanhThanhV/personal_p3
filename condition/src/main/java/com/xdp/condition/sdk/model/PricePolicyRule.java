@@ -118,6 +118,13 @@ public class PricePolicyRule extends PersistableEntity<Long> {
     private String formulaVersion;
 
     /**
+     * Nhóm công thức — group của công thức được chọn.
+     * Chỉ dùng với method {@code FORMULA}.
+     */
+    @Schema(description = "Nhóm công thức — chỉ dùng với FORMULA")
+    private String formulaGroup;
+
+    /**
      * Kiểu làm tròn giá sau khi tính toán.
      * Các giá trị hợp lệ:
      * <ul>
@@ -195,6 +202,7 @@ public class PricePolicyRule extends PersistableEntity<Long> {
                 .fixedPrice(dto.getFixedPrice())
                 .formulaCode(dto.getFormulaCode())
                 .formulaVersion(dto.getFormulaVersion())
+                .formulaGroup(dto.getFormulaGroup())
                 .roundingType(dto.getRoundingType())
                 .roundingStep(dto.getRoundingStep())
                 .minPrice(dto.getMinPrice())
@@ -223,6 +231,7 @@ public class PricePolicyRule extends PersistableEntity<Long> {
         this.fixedPrice    = dto.getFixedPrice();
         this.formulaCode   = dto.getFormulaCode();
         this.formulaVersion = dto.getFormulaVersion();
+        this.formulaGroup  = dto.getFormulaGroup();
         this.roundingType  = dto.getRoundingType();
         this.roundingStep  = dto.getRoundingStep();
         this.minPrice      = dto.getMinPrice();

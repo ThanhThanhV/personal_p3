@@ -4,7 +4,7 @@ import com.xdp.calculator.EvaluationException;
 import com.xdp.calculator.Expression;
 import com.xdp.calculator.parser.ParseException;
 import com.xdp.condition.sdk.dto.FormulaEvalResult;
-import com.xdp.condition.sdk.dto.RunFormulaTestRequest;
+import com.xdp.condition.sdk.dto.RunFormulaTestRequest.VariableSpec;
 import com.xdp.condition.sdk.dto.RunFormulaTestResponse.FormulaError;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import org.springframework.stereotype.Component;
@@ -20,6 +20,7 @@ public class FormulaExpressionEngine {
     private static final Set<String> SUPPORTED_FUNCTIONS =
             Set.of("SUM", "AVG", "ROUND", "MAX", "MIN", "IF", "AND", "OR");
 
+    private static final Pattern DOUBLE_BRACE_PATTERN = Pattern.compile("\\{\\{(\\w+)\\}\\}");
     private static final Pattern VAR_PATTERN = Pattern.compile("\\{(\\w+)\\}");
     private static final Pattern FUNC_PATTERN = Pattern.compile("([A-Za-z_]\\w*)\\s*\\(");
     // Bare identifier: chữ cái KHÔNG đứng sau '{' và KHÔNG đứng trước '(' — tức là không phải biến cũng không phải hàm
@@ -101,49 +102,130 @@ public class FormulaExpressionEngine {
         parts.add(s.substring(start));
         return parts;
     }
+
+    /** Chuẩn hóa {{varCode}} → {varCode} (double braces do FE gửi nhầm). */
+    private static String normalizeDoubleBraces(String expr) {
+        return DOUBLE_BRACE_PATTERN.matcher(expr).replaceAll("{$1}");
+    }
+
+    /**
+     * Trích xuất danh sách biến {@code {varCode}} xuất hiện trong expression — dedupe, giữ thứ tự xuất hiện đầu tiên.
+     * Dùng bởi luồng tính FORMULA để biết biến nào thực sự được dùng (chỉ fetch dữ liệu cho các biến này).
+     */
+    public List<String> detectVariableCodes(String expression) {
+        if (expression == null) {
+            return List.of();
+        }
+        // Chuẩn hóa giống evaluate() để khớp cùng tập biến
+        return new ArrayList<>(extractTokenPositions(normalizeDoubleBraces(expression.trim())).keySet());
+    }
+
+    /**
+     * Orchestrator: chuẩn hóa → phát hiện lỗi tĩnh → phân giải biến → parse → tính toán.
+     * Mỗi bước được tách thành hàm riêng để đảm bảo Single Responsibility.
+     */
     public FormulaEvalResult evaluate(
             String expression,
-            List<RunFormulaTestRequest.VariableSpec> variables,
+            List<VariableSpec> variables,
             Map<String, BigDecimal> inputValues
     ) {
         FormulaEvalResult result = new FormulaEvalResult();
-        List<FormulaError> errors = new ArrayList<>();
 
         // Bước 1: Cắt khoảng trắng + kiểm tra rỗng
         String trimmed = (expression == null) ? "" : expression.trim();
         if (trimmed.isBlank()) {
-            result.setValid(false);
-            result.setErrors(List.of(new FormulaError(
+            return invalid(result, List.of(new FormulaError(
                     "EXPRESSION_EMPTY", "Công thức không được để trống", null)));
-            return result;
         }
-        // Bước 1a: Chuẩn hóa {{varCode}} → {varCode} (double braces do FE gửi nhầm)
-        trimmed = trimmed.replaceAll("\\{\\{(\\w+)\\}\\}", "{$1}");
-        result.setExpression(trimmed);
 
-        // Bước 1b: Chuyển đổi AND(...)/OR(...) prefix → infix &&/|| trước khi xử lý tiếp
+        // Bước 2: Chuẩn hóa {{var}}→{var} + chuyển AND/OR prefix → infix &&/||
+        trimmed = normalizeDoubleBraces(trimmed);
+        result.setExpression(trimmed);
         String preprocessed = preprocessLogicalFunctions(trimmed);
 
-        // Bước 2: Trích xuất các token {varCode} — theo thứ tự xuất hiện đầu tiên, đã loại bỏ trùng lặp
-        // Map varCode → {start, end} của lần xuất hiện đầu tiên để báo cáo vị trí lỗi
-        Map<String, int[]> tokenPositions = new LinkedHashMap<>();
-        Matcher varMatcher = VAR_PATTERN.matcher(preprocessed);
-        while (varMatcher.find()) {
-            tokenPositions.putIfAbsent(varMatcher.group(1), new int[]{varMatcher.start(), varMatcher.end()});
-        }
+        // Bước 3: Trích token biến (kèm vị trí) + bảng tra cứu spec
+        Map<String, int[]> tokenPositions = extractTokenPositions(preprocessed);
         List<String> detectedVariables = new ArrayList<>(tokenPositions.keySet());
+        Map<String, VariableSpec> specMap = buildSpecMap(variables);
 
-        // Xây dựng bảng tra cứu thông tin biến (variable spec)
-        Map<String, RunFormulaTestRequest.VariableSpec> specMap = new LinkedHashMap<>();
+        // Bước 4: Lỗi tĩnh (unknown variable / unsupported function / missing operator / unknown token)
+        List<FormulaError> staticErrors = collectStaticErrors(trimmed, preprocessed, detectedVariables, tokenPositions, specMap);
+        if (!staticErrors.isEmpty()) {
+            result.setDetectedVariables(detectedVariables);
+            return invalid(result, staticErrors);
+        }
+
+        // Bước 5: Phân giải giá trị từng biến (null inputValues = chỉ kiểm tra cú pháp)
+        boolean hasSampleValues = inputValues != null;
+        ResolutionResult resolution = resolveVariables(detectedVariables, specMap, inputValues, hasSampleValues, preprocessed);
+        if (!resolution.errors().isEmpty()) {
+            result.setDetectedVariables(detectedVariables);
+            return invalid(result, resolution.errors());
+        }
+
+        result.setDetectedVariables(detectedVariables);
+        result.setExpressionNormalized(resolution.normalizedExpr());
+
+        // Bước 6: Parse / kiểm tra cú pháp
+        FormulaError parseError = validateSyntax(resolution.normalizedExpr());
+        if (parseError != null) {
+            return invalid(result, List.of(parseError));
+        }
+
+        // Bước 7: Luồng chỉ kiểm tra cú pháp — không có giá trị mẫu
+        if (!hasSampleValues) {
+            result.setValid(true);
+            return result;
+        }
+
+        // Bước 8: Tính toán
+        computeResult(result, resolution.normalizedExpr(), resolution.resolvedValues());
+        return result;
+    }
+
+    // ─────────────────────────────────────────────────────
+    // Helpers — mỗi hàm một trách nhiệm
+    // ─────────────────────────────────────────────────────
+
+    /** Trích {varCode} → [start, end] của lần xuất hiện đầu tiên, giữ thứ tự, dedupe. */
+    private static Map<String, int[]> extractTokenPositions(String text) {
+        Map<String, int[]> positions = new LinkedHashMap<>();
+        Matcher matcher = VAR_PATTERN.matcher(text);
+        while (matcher.find()) {
+            positions.putIfAbsent(matcher.group(1), new int[]{matcher.start(), matcher.end()});
+        }
+        return positions;
+    }
+
+    /** Bảng tra cứu variableCode → spec. */
+    private static Map<String, VariableSpec> buildSpecMap(List<VariableSpec> variables) {
+        Map<String, VariableSpec> specMap = new LinkedHashMap<>();
         if (variables != null) {
-            for (RunFormulaTestRequest.VariableSpec spec : variables) {
+            for (VariableSpec spec : variables) {
                 if (spec.getVariableCode() != null) {
                     specMap.put(spec.getVariableCode(), spec);
                 }
             }
         }
+        return specMap;
+    }
 
-        // Bước 3: Thu thập lỗi UNKNOWN_VARIABLE
+    /** Gom toàn bộ lỗi tĩnh theo đúng thứ tự: unknown variable → unsupported function → missing operator → unknown token. */
+    private static List<FormulaError> collectStaticErrors(
+            String trimmed, String preprocessed, List<String> detectedVariables,
+            Map<String, int[]> tokenPositions, Map<String, VariableSpec> specMap) {
+        List<FormulaError> errors = new ArrayList<>();
+        errors.addAll(collectUnknownVariableErrors(detectedVariables, specMap, tokenPositions));
+        errors.addAll(collectUnsupportedFunctionErrors(preprocessed));
+        errors.addAll(collectMissingOperatorErrors(trimmed));
+        errors.addAll(collectUnknownTokenErrors(preprocessed));
+        return errors;
+    }
+
+    /** Biến {varCode} không có trong danh sách biến của công thức. */
+    private static List<FormulaError> collectUnknownVariableErrors(
+            List<String> detectedVariables, Map<String, VariableSpec> specMap, Map<String, int[]> tokenPositions) {
+        List<FormulaError> errors = new ArrayList<>();
         for (String varCode : detectedVariables) {
             if (!specMap.containsKey(varCode)) {
                 int[] pos = tokenPositions.get(varCode);
@@ -153,10 +235,15 @@ public class FormulaExpressionEngine {
                         varCode, pos[0], pos[1]));
             }
         }
+        return errors;
+    }
 
-        // Bước 4: Thu thập lỗi UNSUPPORTED_FUNCTION
-        // VAR_PATTERN đã xử lý {varCode} — FUNC_PATTERN chỉ khớp với IDENTIFIER( thuần
-        // Chạy trên preprocessed để AND/OR đã được biến đổi thành &&/|| không bị flag nhầm
+    /**
+     * Hàm IDENTIFIER( không nằm trong tập hỗ trợ.
+     * Chạy trên preprocessed để AND/OR đã biến đổi thành &&/|| không bị flag nhầm.
+     */
+    private static List<FormulaError> collectUnsupportedFunctionErrors(String preprocessed) {
+        List<FormulaError> errors = new ArrayList<>();
         Matcher funcMatcher = FUNC_PATTERN.matcher(preprocessed);
         while (funcMatcher.find()) {
             String funcName = funcMatcher.group(1);
@@ -167,8 +254,12 @@ public class FormulaExpressionEngine {
                         funcName, funcMatcher.start(1), funcMatcher.end(1)));
             }
         }
+        return errors;
+    }
 
-        // Bước 4a: Thu thập lỗi MISSING_OPERATOR — hai token liền kề không có toán tử giữa
+    /** Hai token liền kề không có toán tử ở giữa. */
+    private static List<FormulaError> collectMissingOperatorErrors(String trimmed) {
+        List<FormulaError> errors = new ArrayList<>();
         Matcher adjMatcher = ADJACENT_TOKEN_PATTERN.matcher(trimmed);
         while (adjMatcher.find()) {
             errors.add(new FormulaError(
@@ -176,8 +267,12 @@ public class FormulaExpressionEngine {
                     "Thiếu toán tử giữa các token tại vị trí " + adjMatcher.start(),
                     adjMatcher.group().trim(), adjMatcher.start(), adjMatcher.end()));
         }
+        return errors;
+    }
 
-        // Bước 4b: Thu thập lỗi UNKNOWN_TOKEN — bare identifier không phải biến, không phải hàm
+    /** Bare identifier không phải biến, không phải hàm. */
+    private static List<FormulaError> collectUnknownTokenErrors(String preprocessed) {
+        List<FormulaError> errors = new ArrayList<>();
         Matcher bareIdentMatcher = BARE_IDENT_PATTERN.matcher(preprocessed);
         while (bareIdentMatcher.find()) {
             String token = bareIdentMatcher.group(1);
@@ -186,90 +281,85 @@ public class FormulaExpressionEngine {
                     "Token '" + token + "' không hợp lệ trong biểu thức. Biến phải dùng cú pháp {" + token + "}",
                     token, bareIdentMatcher.start(1), bareIdentMatcher.end(1)));
         }
+        return errors;
+    }
 
-        // Bước 5: Trả về tất cả lỗi tĩnh trước khi thực hiện phân giải (resolution)
-        if (!errors.isEmpty()) {
-            result.setValid(false);
-            result.setDetectedVariables(detectedVariables);
-            result.setErrors(errors);
-            return result;
-        }
+    /** Kết quả phân giải biến: giá trị đã resolve, biểu thức đã thế giá trị, và lỗi (nếu có). */
+    private record ResolutionResult(
+            Map<String, BigDecimal> resolvedValues, String normalizedExpr, List<FormulaError> errors) {
+    }
 
-        // Bước 6: null = người dùng không gửi sampleValues (chỉ kiểm tra cú pháp); {} = có gửi nhưng không có biến nào
-        boolean hasSampleValues = inputValues != null;
-
-        // Bước 7: Phân giải giá trị của từng biến
+    /** Phân giải giá trị tất cả biến + thay token {varCode} bằng giá trị plain trong biểu thức. */
+    private static ResolutionResult resolveVariables(
+            List<String> detectedVariables, Map<String, VariableSpec> specMap,
+            Map<String, BigDecimal> inputValues, boolean hasSampleValues, String preprocessed) {
         Map<String, BigDecimal> resolvedValues = new LinkedHashMap<>();
+        List<FormulaError> errors = new ArrayList<>();
         String normalizedExpr = preprocessed;
 
         for (String varCode : detectedVariables) {
-            BigDecimal value;
-            RunFormulaTestRequest.VariableSpec spec = specMap.get(varCode);
-
-            if (ConditionConstants.VariableType.CONSTANT.name().equals(spec.getVariableType())) {
-                // Biến hằng tự resolve từ constantValue — không phụ thuộc giá trị mẫu, áp dụng cả khi chỉ kiểm tra cú pháp
-                String constantVal = spec.getConstantValue();
-                if (constantVal == null || constantVal.isBlank()) {
-                    errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
-                            "Biến hằng '{" + varCode + "}' chưa có giá trị", varCode));
-                    continue;
-                }
-                try {
-                    value = new BigDecimal(constantVal.trim());
-                } catch (NumberFormatException e) {
-                    errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
-                            "Giá trị hằng của biến '{" + varCode + "}' không hợp lệ: '" + constantVal + "'",
-                            varCode));
-                    continue;
-                }
-            } else if (!hasSampleValues) {
-                // Chế độ kiểm tra cú pháp: DATA_SOURCE dùng giá trị giữ chỗ để engine có thể parse biểu thức
-                value = BigDecimal.ONE;
-            } else if (inputValues.containsKey(varCode)) {
-                // DATA_SOURCE: dùng giá trị mẫu do người dùng cung cấp
-                value = inputValues.get(varCode);
-            } else {
-                // DATA_SOURCE: không truy vấn nguồn dữ liệu khi test → yêu cầu giá trị mẫu
-                errors.add(new FormulaError("VARIABLE_VALUE_MISSING",
-                        "Biến '{" + varCode + "}' yêu cầu nhập giá trị mẫu", varCode));
-                continue;
+            BigDecimal value = resolveVariableValue(varCode, specMap.get(varCode), inputValues, hasSampleValues, errors);
+            if (value == null) {
+                continue; // lỗi (nếu có) đã được thêm vào errors
             }
-
             resolvedValues.put(varCode, value);
-            normalizedExpr = normalizedExpr.replaceAll(
-                    Pattern.quote("{" + varCode + "}"), value.toPlainString());
+            normalizedExpr = normalizedExpr.replaceAll(Pattern.quote("{" + varCode + "}"), value.toPlainString());
         }
+        return new ResolutionResult(resolvedValues, normalizedExpr, errors);
+    }
 
-        // Bước 8: Trả về nếu có lỗi trong quá trình phân giải
-        if (!errors.isEmpty()) {
-            result.setValid(false);
-            result.setDetectedVariables(detectedVariables);
-            result.setErrors(errors);
-            return result;
+    /** Giá trị một biến: CONSTANT tự resolve; DATA_SOURCE dùng placeholder (syntax-check) hoặc giá trị mẫu. */
+    private static BigDecimal resolveVariableValue(
+            String varCode, VariableSpec spec, Map<String, BigDecimal> inputValues,
+            boolean hasSampleValues, List<FormulaError> errors) {
+        if (ConditionConstants.VariableType.CONSTANT.name().equals(spec.getVariableType())) {
+            return resolveConstantValue(varCode, spec, errors);
         }
+        if (!hasSampleValues) {
+            // Chế độ kiểm tra cú pháp: DATA_SOURCE dùng giá trị giữ chỗ để engine có thể parse biểu thức
+            return BigDecimal.ONE;
+        }
+        if (inputValues.containsKey(varCode)) {
+            // DATA_SOURCE: dùng giá trị mẫu / giá trị thực do caller cung cấp
+            return inputValues.get(varCode);
+        }
+        // DATA_SOURCE: thiếu giá trị → yêu cầu cung cấp
+        errors.add(new FormulaError("VARIABLE_VALUE_MISSING",
+                "Biến '{" + varCode + "}' yêu cầu nhập giá trị mẫu", varCode));
+        return null;
+    }
 
-        result.setDetectedVariables(detectedVariables);
-        result.setExpressionNormalized(normalizedExpr);
+    /** Resolve giá trị của biến hằng từ constantValue. */
+    private static BigDecimal resolveConstantValue(String varCode, VariableSpec spec, List<FormulaError> errors) {
+        String constantVal = spec.getConstantValue();
+        if (constantVal == null || constantVal.isBlank()) {
+            errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
+                    "Biến hằng '{" + varCode + "}' chưa có giá trị", varCode));
+            return null;
+        }
+        try {
+            return new BigDecimal(constantVal.trim());
+        } catch (NumberFormatException e) {
+            errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
+                    "Giá trị hằng của biến '{" + varCode + "}' không hợp lệ: '" + constantVal + "'", varCode));
+            return null;
+        }
+    }
 
-        // Bước 10: Parse / kiểm tra cú pháp
+    /** Validate cú pháp biểu thức đã thế giá trị; trả về lỗi nếu parse fail, null nếu hợp lệ. */
+    private static FormulaError validateSyntax(String normalizedExpr) {
         try {
             new Expression(normalizedExpr).validate();
+            return null;
         } catch (ParseException e) {
-            result.setValid(false);
-            result.setErrors(List.of(new FormulaError(
-                    "FORMULA_PARSE_ERROR",
+            return new FormulaError("FORMULA_PARSE_ERROR",
                     "Lỗi cú pháp: " + e.getMessage(),
-                    e.getTokenString(), e.getStartPosition(), e.getEndPosition())));
-            return result;
+                    e.getTokenString(), e.getStartPosition(), e.getEndPosition());
         }
+    }
 
-        // Bước 11: Luồng chỉ kiểm tra cú pháp — không có giá trị mẫu được cung cấp
-        if (!hasSampleValues) {
-            result.setValid(true);
-            return result;
-        }
-
-        // Bước 12: Tính toán (evaluate)
+    /** Tính giá trị cuối; set result/resolvedValues khi thành công, set errors khi thất bại. */
+    private static void computeResult(FormulaEvalResult result, String normalizedExpr, Map<String, BigDecimal> resolvedValues) {
         try {
             BigDecimal evalResult = new Expression(normalizedExpr).evaluate().getNumberValue();
             result.setValid(true);
@@ -278,11 +368,14 @@ public class FormulaExpressionEngine {
         } catch (EvaluationException | ParseException e) {
             result.setValid(false);
             result.setErrors(List.of(new FormulaError(
-                    "FORMULA_EVAL_ERROR",
-                    "Lỗi tính toán: " + e.getMessage(),
-                    null)));
+                    "FORMULA_EVAL_ERROR", "Lỗi tính toán: " + e.getMessage(), null)));
         }
+    }
 
+    /** Đánh dấu kết quả là invalid kèm danh sách lỗi. */
+    private static FormulaEvalResult invalid(FormulaEvalResult result, List<FormulaError> errors) {
+        result.setValid(false);
+        result.setErrors(errors);
         return result;
     }
 }
