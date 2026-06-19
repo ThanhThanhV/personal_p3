@@ -127,9 +127,9 @@ public class PricePolicyRuleService {
             }
         }
 
-//        if (StringUtils.isBlank(dto.getSourceCode())) {
-//            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
-//        }
+        if (StringUtils.isBlank(dto.getSourceCode())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
+        }
 
         if (dto.getMinPrice() != null && dto.getMaxPrice() != null
                 && dto.getMinPrice().compareTo(dto.getMaxPrice()) > 0) {
