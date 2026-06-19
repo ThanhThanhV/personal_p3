@@ -113,6 +113,8 @@ public class PricePolicyRuleService {
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_code_required);
                 if (StringUtils.isBlank(dto.getFormulaVersion()))
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_version_required);
+                if (dto.getJoinField() == null || dto.getJoinField().isEmpty())
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_join_field_required);
             }
             default -> {
                 // SOURCE_PRICE, SOURCE_PLUS_PERCENT, SOURCE_PLUS_AMOUNT
@@ -123,6 +125,10 @@ public class PricePolicyRuleService {
                 if (ConditionConstants.SOURCE_PLUS_AMOUNT.equals(dto.getMethod()) && dto.getMarkupAmount() == null)
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_markup_amount_required);
             }
+        }
+
+        if (StringUtils.isBlank(dto.getSourceCode())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
         }
 
         if (dto.getMinPrice() != null && dto.getMaxPrice() != null
