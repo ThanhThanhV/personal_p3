@@ -6,6 +6,7 @@ import com.xdp.calculator.parser.ParseException;
 import com.xdp.condition.sdk.dto.FormulaEvalResult;
 import com.xdp.condition.sdk.dto.RunFormulaTestRequest;
 import com.xdp.condition.sdk.dto.RunFormulaTestResponse.FormulaError;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -203,39 +204,35 @@ public class FormulaExpressionEngine {
 
         for (String varCode : detectedVariables) {
             BigDecimal value;
+            RunFormulaTestRequest.VariableSpec spec = specMap.get(varCode);
 
-            if (!hasSampleValues) {
-                // Chế độ kiểm tra cú pháp: dùng giá trị giữ chỗ để engine có thể parse biểu thức
-                value = BigDecimal.ONE;
-            } else if (inputValues.containsKey(varCode)) {
-                value = inputValues.get(varCode);
-            } else {
-                RunFormulaTestRequest.VariableSpec spec = specMap.get(varCode);
-                String strategy = spec.getMissingStrategy();
-
-                if ("DEFAULT".equals(strategy)) {
-                    String defaultVal = spec.getDefaultValue();
-                    if (defaultVal == null) {
-                        errors.add(new FormulaError("VARIABLE_VALUE_MISSING",
-                                "Biến '{" + varCode + "}' yêu cầu nhập giá trị mẫu", varCode));
-                        continue;
-                    }
-                    try {
-                        value = new BigDecimal(defaultVal.trim());
-                    } catch (NumberFormatException e) {
-                        errors.add(new FormulaError("INVALID_DEFAULT_VALUE",
-                                "Giá trị mặc định của biến '{" + varCode + "}' không hợp lệ: '" + defaultVal + "'",
-                                varCode));
-                        continue;
-                    }
-                } else if ("SKIP".equals(strategy)) {
-                    value = BigDecimal.ZERO;
-                } else {
-                    // ERROR hoặc null → yêu cầu phải có giá trị mẫu
-                    errors.add(new FormulaError("VARIABLE_VALUE_MISSING",
-                            "Biến '{" + varCode + "}' yêu cầu nhập giá trị mẫu", varCode));
+            if (ConditionConstants.VariableType.CONSTANT.name().equals(spec.getVariableType())) {
+                // Biến hằng tự resolve từ constantValue — không phụ thuộc giá trị mẫu, áp dụng cả khi chỉ kiểm tra cú pháp
+                String constantVal = spec.getConstantValue();
+                if (constantVal == null || constantVal.isBlank()) {
+                    errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
+                            "Biến hằng '{" + varCode + "}' chưa có giá trị", varCode));
                     continue;
                 }
+                try {
+                    value = new BigDecimal(constantVal.trim());
+                } catch (NumberFormatException e) {
+                    errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
+                            "Giá trị hằng của biến '{" + varCode + "}' không hợp lệ: '" + constantVal + "'",
+                            varCode));
+                    continue;
+                }
+            } else if (!hasSampleValues) {
+                // Chế độ kiểm tra cú pháp: DATA_SOURCE dùng giá trị giữ chỗ để engine có thể parse biểu thức
+                value = BigDecimal.ONE;
+            } else if (inputValues.containsKey(varCode)) {
+                // DATA_SOURCE: dùng giá trị mẫu do người dùng cung cấp
+                value = inputValues.get(varCode);
+            } else {
+                // DATA_SOURCE: không truy vấn nguồn dữ liệu khi test → yêu cầu giá trị mẫu
+                errors.add(new FormulaError("VARIABLE_VALUE_MISSING",
+                        "Biến '{" + varCode + "}' yêu cầu nhập giá trị mẫu", varCode));
+                continue;
             }
 
             resolvedValues.put(varCode, value);

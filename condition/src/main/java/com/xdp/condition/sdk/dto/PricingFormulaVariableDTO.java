@@ -17,12 +17,10 @@ public class PricingFormulaVariableDTO {
     private String variableType;
     private String sourceCode;
     private String valueField;
-    private String joinKeys;
     /** @see com.xdp.condition.sdk.utils.ConditionConstants.AggregateType */
     private String aggregateType;
-    /** @see com.xdp.condition.sdk.utils.ConditionConstants.MissingStrategy */
-    private String missingStrategy;
-    private String defaultValue;
+    /** Giá trị literal — dùng khi variableType=CONSTANT. */
+    private String constantValue;
 
     public static PricingFormulaVariableDTO fromEntity(PricingFormulaVariable entity) {
         return PricingFormulaVariableDTO.builder()
@@ -32,10 +30,8 @@ public class PricingFormulaVariableDTO {
                 .variableType(entity.getVariableType())
                 .sourceCode(entity.getSourceCode())
                 .valueField(entity.getValueField())
-                .joinKeys(entity.getJoinKeys())
                 .aggregateType(entity.getAggregateType())
-                .missingStrategy(entity.getMissingStrategy())
-                .defaultValue(entity.getDefaultValue())
+                .constantValue(entity.getConstantValue())
                 .build();
     }
 }
