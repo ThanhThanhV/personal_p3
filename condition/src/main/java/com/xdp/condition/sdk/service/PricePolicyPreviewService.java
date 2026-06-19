@@ -1,5 +1,6 @@
 package com.xdp.condition.sdk.service;
 
+import com.xdp.condition.sdk.dto.FormulaItemResult;
 import com.xdp.condition.sdk.dto.PreviewLineResult;
 import com.xdp.condition.sdk.dto.PricePolicyItemEffectiveDTO;
 import com.xdp.condition.sdk.dto.PricePolicyPreviewResponse;
@@ -41,6 +42,7 @@ public class PricePolicyPreviewService {
     private final ItemPriceRepo           itemPriceRepo;
     private final PriceCalculationEngine           engine;
     private final PricePolicyItemEffectiveService  itemEffectiveService;
+    private final FormulaCalculationService         formulaCalculationService;
 
     public PricePolicyPreviewResponse preview(RequestContext ctx, Long policyId) throws Exception {
         Long companyId = ctx.getCompanyId();
@@ -54,6 +56,11 @@ public class PricePolicyPreviewService {
         PricePolicyRule rule = ruleRepo
             .findByCompanyIdAndPolicyIdAndStatus(companyId, policyId, ConditionConstants.ACTIVE)
             .orElseThrow(() -> new EntityNotFoundException(PricePolicyRule.class, policyId));
+
+        // [2b] FORMULA: item đến từ inner-join các nguồn biến → bỏ qua nguồn chính của policy
+        if (ConditionConstants.FORMULA.equals(rule.getMethod())) {
+            return previewFormula(ctx, policy, rule);
+        }
 
         // [3] Load data source
         PriceDataSource dataSource = dataSourceRepo
@@ -107,6 +114,65 @@ public class PricePolicyPreviewService {
         }
 
         return buildResponse(policy.getCode(), wrappedPayload, lines);
+    }
+
+    /**
+     * Preview cho method FORMULA — không fetch nguồn chính của policy.
+     * Item được sinh từ inner-join các nguồn biến (FormulaCalculationService); mỗi item → một preview line.
+     */
+    private PricePolicyPreviewResponse previewFormula(RequestContext ctx, PricePolicy policy, PricePolicyRule rule) {
+        Long companyId = ctx.getCompanyId();
+
+        // Payload từ condition của rule — dùng cho response + guard CONDITION_EMPTY
+        JsonObject flatPayload = conditionPayloadBuilder.build(companyId, "PRICE_POLICY", policy.getId());
+        if (flatPayload.isEmpty()) {
+            return buildResponse(policy.getCode(), new JsonObject(), List.of(
+                PreviewLineResult.builder()
+                    .method(rule.getMethod())
+                    .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
+                    .errorCode("CONDITION_EMPTY")
+                    .errorMessage("No condition index rows found — payload would fetch all data unbounded")
+                    .build()
+            ));
+        }
+        JsonObject wrappedPayload = new JsonObject().put("data", flatPayload);
+
+        List<FormulaItemResult> results = formulaCalculationService.calculateAll(ctx, policy, rule);
+
+        Long policyId = policy.getId();
+        String publishMode = policy.getPublishMode();
+        LocalDate ref = LocalDate.now();
+        List<PreviewLineResult> lines = new ArrayList<>();
+        for (FormulaItemResult r : results) {
+            PreviewLineResult line = toFormulaPreviewLine(r, rule.getMethod());
+            applyPublishModeWarning(line, companyId, publishMode);
+            // Dimension chỉ có khi key nằm trong joinField; ngược lại null → resolve theo itemId + policy (giống publish)
+            if (r.isSuccess()) {
+                resolveEffectiveForLine(line, companyId, policyId, policy,
+                        r.itemId(), r.itemGroupId(), r.categoryId(), r.brandId(), ref);
+            }
+            lines.add(line);
+        }
+        return buildResponse(policy.getCode(), wrappedPayload, lines);
+    }
+
+    private PreviewLineResult toFormulaPreviewLine(FormulaItemResult r, String method) {
+        String itemId = r.itemId() != null ? String.valueOf(r.itemId()) : null;
+        if (r.isSuccess()) {
+            return PreviewLineResult.builder()
+                    .itemId(itemId).itemCode(r.itemCode()).method(method)
+                    .resolvedVariables(r.resolvedVariables())
+                    .trace(r.trace())
+                    .resultPrice(r.price())
+                    .lineStatus(ConditionConstants.LINE_STATUS_SUCCESS)
+                    .build();
+        }
+        return PreviewLineResult.builder()
+                .itemId(itemId).itemCode(r.itemCode()).method(method)
+                .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
+                .errorCode(r.errorCode())
+                .errorMessage(r.errorMessage())
+                .build();
     }
 
     private PreviewLineResult calculateLine(Map<String, Object> row, PricePolicyRule rule) {
@@ -189,11 +255,15 @@ public class PricePolicyPreviewService {
      */
     private void resolveEffectiveForLine(PreviewLineResult line, Long companyId, Long policyId,
                                          PricePolicy policy, Map<String, Object> row, LocalDate ref) {
-        Long itemId      = parseLong(row.get("itemId"));
-        Long itemGroupId = parseLong(row.get("itemGroupId"));
-        Long categoryId  = parseLong(row.get("categoryId"));
-        Long brandId     = parseLong(row.get("brandId"));
+        resolveEffectiveForLine(line, companyId, policyId, policy,
+                parseLong(row.get("itemId")), parseLong(row.get("itemGroupId")),
+                parseLong(row.get("categoryId")), parseLong(row.get("brandId")), ref);
+    }
 
+    /** Resolve hiệu lực theo dimension đã parse sẵn — dùng chung cho luồng row (simple) và FORMULA. */
+    private void resolveEffectiveForLine(PreviewLineResult line, Long companyId, Long policyId,
+                                         PricePolicy policy, Long itemId, Long itemGroupId,
+                                         Long categoryId, Long brandId, LocalDate ref) {
         PricePolicyItemEffectiveDTO effective =
                 itemEffectiveService.resolveForItem(companyId, policyId, itemId, itemGroupId, categoryId, brandId);
 

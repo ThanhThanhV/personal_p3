@@ -56,6 +56,7 @@ public class ConditionConstants extends Constants {
     public static final String SOURCE_PRICE        = "SOURCE_PRICE";
     public static final String SOURCE_PLUS_PERCENT = "SOURCE_PLUS_PERCENT";
     public static final String SOURCE_PLUS_AMOUNT  = "SOURCE_PLUS_AMOUNT";
+    public static final String FORMULA             = "FORMULA";
 
     // Price policy publish modes
     public static final String PUBLISH_MODE_EXPIRE_AND_INSERT = "EXPIRE_AND_INSERT";
@@ -572,6 +573,7 @@ public class ConditionConstants extends Constants {
         price_policy_rule_formula_version_required("7018", "price_policy_rule.validate.required.formula_version", "price_policy_rule.validate.required.formula_version"),
         price_policy_rule_source_code_required("7019", "price_policy_rule.validate.required.source_code", "price_policy_rule.validate.required.source_code"),
         price_policy_rule_join_field_required("7020", "price_policy_rule.validate.required.join_field", "price_policy_rule.validate.required.join_field"),
+        price_policy_rule_join_field_item_id_required("7021", "price_policy_rule.validate.required.join_field_item_id", "price_policy_rule.validate.required.join_field_item_id"),
 
         // PriceConditionType validation codes (ERR-PRICE-006-xx)
         price_condition_type_code_required("ERR-PRICE-006-01", "price_condition_type_code_required", "price_condition_type_code_required"),
