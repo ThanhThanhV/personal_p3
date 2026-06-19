@@ -569,6 +569,8 @@ public class ConditionConstants extends Constants {
         price_policy_rule_markup_amount_required("7016", "price_policy_rule.validate.required.markup_amount", "price_policy_rule.validate.required.markup_amount"),
         price_policy_rule_formula_code_required("7017", "price_policy_rule.validate.required.formula_code", "price_policy_rule.validate.required.formula_code"),
         price_policy_rule_formula_version_required("7018", "price_policy_rule.validate.required.formula_version", "price_policy_rule.validate.required.formula_version"),
+        price_policy_rule_source_code_required("7019", "price_policy_rule.validate.required.source_code", "price_policy_rule.validate.required.source_code"),
+        price_policy_rule_join_field_required("7020", "price_policy_rule.validate.required.join_field", "price_policy_rule.validate.required.join_field"),
 
         // PriceConditionType validation codes (ERR-PRICE-006-xx)
         price_condition_type_code_required("ERR-PRICE-006-01", "price_condition_type_code_required", "price_condition_type_code_required"),

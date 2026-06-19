@@ -55,6 +55,15 @@ public class PricePolicyRuleDTO extends XDPBaseDTO {
     /** Cấu hình mở rộng JSONB. */
     private String configJson;
 
+    /** Mã nguồn dữ liệu event-builder. Bắt buộc với mọi method. */
+    private String sourceCode;
+
+    /** Danh sách fieldKey join. Bắt buộc khi FORMULA (>= 1 phần tử). */
+    private List<String> joinField;
+
+    /** Mã nhóm công thức (ref pricing_formula_group.group_code). Optional. */
+    private String formulaGroupCode;
+
     /**
      * Danh sách base fields của nguồn dữ liệu — transient, không lưu DB.
      * Populated bởi service khi getRule(), dùng để FE render dropdown baseField.
@@ -76,6 +85,9 @@ public class PricePolicyRuleDTO extends XDPBaseDTO {
                 .minPrice(e.getMinPrice())
                 .maxPrice(e.getMaxPrice())
                 .configJson(e.getConfigJson())
+                .sourceCode(e.getSourceCode())
+                .joinField(e.getJoinField())
+                .formulaGroupCode(e.getFormulaGroupCode())
                 .build();
         dto.setAuditFields(e.getCompanyId(), e.getCreateDate(), e.getCreateBy(),
                 e.getModifiedDate(), e.getUpdateBy(), e.getVersion(), e.getStatus());
