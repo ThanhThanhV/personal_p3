@@ -18,4 +18,7 @@ public interface FormulaVersionRepo extends BaseRepo<PricingFormulaVersion, Long
 
     Optional<PricingFormulaVersion> findByCompanyIdAndFormulaCodeAndPublishStatus(
             Long companyId, String formulaCode, String publishStatus);
+
+    Optional<PricingFormulaVersion> findByCompanyIdAndFormulaCodeAndVersionCode(
+            Long companyId, String formulaCode, String versionCode);
 }
