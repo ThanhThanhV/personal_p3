@@ -107,6 +107,9 @@ public class PricePolicyRuleService {
             case ConditionConstants.FIX_PRICE -> {
                 if (dto.getFixedPrice() == null)
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_fixed_price_required);
+                // Khong thiet lap cong thuc -> sourceCode bat buoc
+                if (StringUtils.isBlank(dto.getSourceCode()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
             }
             case FORMULA -> {
                 if (StringUtils.isBlank(dto.getFormulaCode()))
@@ -115,20 +118,19 @@ public class PricePolicyRuleService {
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_version_required);
                 if (dto.getJoinField() == null || dto.getJoinField().isEmpty())
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_join_field_required);
+                // Co cong thuc -> sourceCode khong duoc dung toi, bo qua khong validate
             }
             default -> {
-                // SOURCE_PRICE, SOURCE_PLUS_PERCENT, SOURCE_PLUS_AMOUNT
+                // SOURCE_PRICE, SOURCE_PLUS_PERCENT, SOURCE_PLUS_AMOUNT — khong thiet lap cong thuc -> sourceCode bat buoc
                 if (StringUtils.isBlank(dto.getBaseField()))
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_base_field_required);
                 if (ConditionConstants.SOURCE_PLUS_PERCENT.equals(dto.getMethod()) && dto.getMarkupPercent() == null)
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_markup_percent_required);
                 if (ConditionConstants.SOURCE_PLUS_AMOUNT.equals(dto.getMethod()) && dto.getMarkupAmount() == null)
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_markup_amount_required);
+                if (StringUtils.isBlank(dto.getSourceCode()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
             }
-        }
-
-        if (StringUtils.isBlank(dto.getSourceCode())) {
-            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
         }
 
         if (dto.getMinPrice() != null && dto.getMaxPrice() != null
