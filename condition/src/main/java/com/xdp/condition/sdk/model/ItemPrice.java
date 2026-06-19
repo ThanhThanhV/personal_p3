@@ -58,4 +58,7 @@ public class ItemPrice extends PersistableEntity<Long> {
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant toDate;
 
+    @Column(name = "period_code")
+    String periodCode;
+
 }

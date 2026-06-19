@@ -6,16 +6,13 @@ import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
 
-/**
- * Chính sách giá — định nghĩa cách tính giá bán cho một tập sản phẩm/khách hàng.
- * Vòng đời: DRAFT → PENDING_APPROVE → APPROVED | REJECTED.
- */
 @Entity
 @Data
 @SuperBuilder
@@ -32,100 +29,53 @@ import java.time.Instant;
 )
 public class PricePolicy extends PersistableEntity<Long> {
 
-    /**
-     * Khoá chính — Snowflake ID, sinh tự động khi tạo mới.
-     */
     @Id
+    @Schema(description = "Snowflake ID — tự sinh khi tạo mới")
     private Long id;
 
-    /**
-     * Mã định danh duy nhất trong cùng companyId.
-     * Bất biến sau khi tạo (không thể sửa).
-     * Ví dụ: {@code PHONE_HP_COST_PLUS}
-     */
+    @Schema(description = "Mã định danh duy nhất trong cùng companyId. Bất biến sau khi tạo.")
     private String code;
 
-    /**
-     * Tên mô tả ngắn gọn, dễ đọc của chính sách.
-     * Bắt buộc, có thể sửa ở trạng thái DRAFT.
-     */
+    @Schema(description = "Tên mô tả ngắn gọn của chính sách. Bắt buộc.")
     private String name;
 
-    /**
-     * Thứ tự ưu tiên khi áp dụng nhiều chính sách đồng thời.
-     * Giá trị nhỏ hơn = ưu tiên cao hơn. Mặc định: 100.
-     */
+    @Schema(description = "Độ ưu tiên khi áp dụng nhiều chính sách đồng thời. Nhỏ hơn = ưu tiên cao hơn. Mặc định 100.")
     private Integer priority;
 
-    /**
-     * Nhóm chính sách — dùng để phân loại hoặc lọc theo nghiệp vụ.
-     * Không bắt buộc. Ví dụ: {@code PHONE}, {@code LAPTOP}.
-     */
+    @Schema(description = "Nhóm chính sách — phân loại theo nghiệp vụ. Không bắt buộc.")
     private String policyGroup;
 
-    /**
-     * ID nguồn dữ liệu giá (FK tới bảng price_data_source).
-     * Xác định nguồn base price dùng để tính toán.
-     * Bắt buộc.
-     */
+    @Schema(description = "ID nguồn dữ liệu giá (FK → price_data_source). Bắt buộc.")
     private Long dataSourceId;
 
-    /**
-     * Đơn vị tiền tệ áp dụng.
-     * Mặc định: {@code VND}. Ví dụ: {@code USD}, {@code EUR}.
-     */
+    @Schema(description = "Đơn vị tiền tệ. Mặc định: VND.")
     private String currency;
 
-    /**
-     * Chế độ ghi item_price khi Approve & Publish.
-     * Các giá trị hợp lệ:
-     * <ul>
-     *   <li>{@code EXPIRE_AND_INSERT}  — Hết hạn giá cũ, chèn giá mới</li>
-     *   <li>{@code SKIP_EXISTING}      — Bỏ qua nếu đã tồn tại giá</li>
-     *   <li>{@code OVERRIDE_EXISTING}  — Ghi đè giá hiện tại</li>
-     *   <li>{@code ERROR_IF_EXISTS}    — Báo lỗi nếu đã tồn tại</li>
-     * </ul>
-     */
+    @Schema(description = "Chế độ ghi item_price khi Approve & Publish: EXPIRE_AND_INSERT | SKIP_EXISTING | OVERRIDE_EXISTING | ERROR_IF_EXISTS")
     private String publishMode;
 
-    /**
-     * Mô tả chi tiết mục đích và phạm vi áp dụng của chính sách.
-     * Lưu dạng text không giới hạn độ dài.
-     */
     @Column(columnDefinition = "text")
+    @Schema(description = "Mô tả chi tiết mục đích và phạm vi áp dụng.")
     private String description;
 
-    /**
-     * Ngày bắt đầu hiệu lực của chính sách (timezone UTC).
-     * Null = áp dụng ngay từ khi tạo.
-     */
+    @Schema(description = "Ngày bắt đầu hiệu lực. Khi effectiveType=FIXED: ngày approve. Khi effectiveType=PERIOD+CUSTOM: ngày đầu kỳ tùy chỉnh.")
     private Instant fromDate;
 
-    /**
-     * Ngày kết thúc hiệu lực (timezone UTC).
-     * Null = không có ngày hết hạn.
-     * Phải sau hoặc bằng {@code fromDate} nếu cả hai đều có giá trị.
-     */
+    @Schema(description = "Ngày kết thúc hiệu lực. Khi FIXED: null. Khi PERIOD+CUSTOM: ngày cuối kỳ tùy chỉnh. Khi MONTHLY/QUARTERLY/YEARLY: null (tính động lúc publish).")
     private Instant toDate;
 
-    /**
-     * Trạng thái workflow của chính sách.
-     * Các giá trị hợp lệ:
-     * <ul>
-     *   <li>{@code DRAFT}           — Nháp, có thể chỉnh sửa</li>
-     *   <li>{@code PENDING_APPROVE} — Đã gửi duyệt, chờ phê duyệt</li>
-     *   <li>{@code APPROVED}        — Đã duyệt, chỉ đọc</li>
-     *   <li>{@code REJECTED}        — Bị từ chối, cần tạo lại</li>
-     * </ul>
-     * Khởi tạo mặc định: {@code DRAFT}.
-     * Tách biệt hoàn toàn với {@code status} (int) — trường soft-delete từ PersistableEntity.
-     */
+    @Schema(description = "Loại hiệu lực giá: FIXED = cố định không kỳ hạn | PERIOD = theo kỳ")
+    private String effectiveType;
+
+    @Schema(description = "Loại kỳ khi effectiveType=PERIOD: MONTHLY | QUARTERLY | YEARLY | CUSTOM")
+    private String periodType;
+
+    @Schema(description = "Mã kỳ của lần publish gần nhất. VD: MONTHLY_2026-06, YEARLY_2026. Cập nhật tự động khi publish.")
+    private String periodCode;
+
+    @Schema(description = "Trạng thái workflow: DRAFT | PENDING_APPROVE | APPROVED | REJECTED. Thay đổi qua các endpoint /submit, /approve, /reject.")
     private String state;
 
-    /**
-     * Factory method — tạo entity mới từ DTO và context của request.
-     * Tự động sinh Snowflake ID, gán state = DRAFT, status = 1 (active).
-     */
     public static PricePolicy of(RequestContext context, PricePolicyDTO dto) {
         Instant now = context.getRequestTime();
         return PricePolicy.builder()
@@ -141,6 +91,8 @@ public class PricePolicy extends PersistableEntity<Long> {
                 .description(dto.getDescription())
                 .fromDate(dto.getFromDate())
                 .toDate(dto.getToDate())
+                .effectiveType(dto.getEffectiveType())
+                .periodType(dto.getPeriodType())
                 .state("DRAFT")
                 .createDate(now)
                 .modifiedDate(now)
@@ -150,21 +102,18 @@ public class PricePolicy extends PersistableEntity<Long> {
                 .build();
     }
 
-    /**
-     * Áp dụng thay đổi từ DTO vào entity đang tồn tại.
-     * Chỉ được gọi khi {@code state == DRAFT}.
-     * {@code code} không bao giờ được cập nhật qua method này.
-     */
     public void update(RequestContext context, PricePolicyDTO dto) {
-        this.name        = dto.getName();
-        this.priority    = dto.getPriority();
-        this.policyGroup = dto.getPolicyGroup();
+        this.name         = dto.getName();
+        this.priority     = dto.getPriority();
+        this.policyGroup  = dto.getPolicyGroup();
         this.dataSourceId = dto.getDataSourceId();
         this.currency     = dto.getCurrency();
         this.publishMode  = dto.getPublishMode();
         this.description  = dto.getDescription();
-        this.fromDate    = dto.getFromDate();
-        this.toDate      = dto.getToDate();
+        this.fromDate     = dto.getFromDate();
+        this.toDate       = dto.getToDate();
+        this.effectiveType = dto.getEffectiveType();
+        this.periodType   = dto.getPeriodType();
         this.setStatus(dto.getStatus());
         this.setModifiedDate(Instant.now());
         this.setUpdateBy(context.getRequester());

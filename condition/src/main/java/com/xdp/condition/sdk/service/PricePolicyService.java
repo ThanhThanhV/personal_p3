@@ -3,6 +3,7 @@ package com.xdp.condition.sdk.service;
 import com.xdp.condition.sdk.dto.PricePolicyDTO;
 import com.xdp.condition.sdk.dto.PricePolicyFullRequestDTO;
 import com.xdp.condition.sdk.dto.PricePolicyRuleDTO;
+import com.xdp.condition.sdk.dto.PricePolicyItemEffectiveDTO;
 import com.xdp.condition.sdk.dto.search.PricePolicySearch;
 import com.xdp.condition.sdk.model.PricePolicy;
 import com.xdp.condition.sdk.model.PricePublishRun;
@@ -49,6 +50,9 @@ public class PricePolicyService {
 
     @Autowired
     private PricePolicyActionLogService actionLogService;
+
+    @Autowired
+    private PricePolicyItemEffectiveService itemEffectiveService;
 
     @Transactional(readOnly = true)
     public PricePolicyDTO getById(RequestContext context, Long id) {
@@ -208,6 +212,9 @@ public class PricePolicyService {
         if (request.getRule() != null && !StringUtils.isBlank(request.getRule().getMethod())) {
             ruleService.saveRule(context, entity.getId(), request.getRule());
         }
+        if (request.getItemEffectives() != null) {
+            itemEffectiveService.saveAll(context, entity.getId(), request.getItemEffectives());
+        }
 
         PricePolicyDTO dto = PricePolicyDTO.fromEntity(entity);
         dto.buildConfigWorkflow();
@@ -215,7 +222,7 @@ public class PricePolicyService {
     }
 
     /**
-     * Cập nhật toàn bộ chính sách giá DRAFT (general + conditions + rule) trong 1 transaction.
+     * Cập nhật toàn bộ chính sách giá DRAFT (general + conditions + rule + itemEffectives) trong 1 transaction.
      */
     @Transactional
     public PricePolicyDTO updateFull(RequestContext context, Long id, PricePolicyFullRequestDTO request) {
@@ -230,6 +237,9 @@ public class PricePolicyService {
         }
         if (request.getRule() != null && !StringUtils.isBlank(request.getRule().getMethod())) {
             ruleService.saveRule(context, id, request.getRule());
+        }
+        if (request.getItemEffectives() != null) {
+            itemEffectiveService.saveAll(context, id, request.getItemEffectives());
         }
 
         PricePolicyDTO dto = PricePolicyDTO.fromEntity(entity);
@@ -321,7 +331,7 @@ public class PricePolicyService {
                         log.error("---> PricePolicyService.cancelRequest() FAILED id={}: {}", rootId, ex.getMessage(), ex);
                         throw new BusinessException(ex.getMessage());
                     }
-                    entity.setState(ConditionConstants.STATE_DRAFT);
+                    entity.setState(ConditionConstants.STATE_CANCELED);
                     entity.setModifiedDate(Instant.now());
                     entity.setUpdateBy(context.getRequester());
                     PricePolicyDTO dto = PricePolicyDTO.fromEntity(repo.save(entity));

@@ -71,6 +71,7 @@ public class ConditionConstants extends Constants {
     public static final String STATE_PENDING_APPROVE = "PENDING_APPROVE";
     public static final String STATE_APPROVED        = "APPROVED";
     public static final String STATE_REJECTED        = "REJECTED";
+    public static final String STATE_CANCELED        = "CANCELED";
 
     // Action log actionType
     public static final String ACTION_SUBMIT          = "SUBMIT";

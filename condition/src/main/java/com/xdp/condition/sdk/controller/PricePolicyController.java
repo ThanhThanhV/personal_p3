@@ -2,8 +2,10 @@ package com.xdp.condition.sdk.controller;
 
 import com.xdp.condition.sdk.dto.PricePolicyDTO;
 import com.xdp.condition.sdk.dto.PricePolicyFullRequestDTO;
+import com.xdp.condition.sdk.dto.PricePolicyItemEffectiveDTO;
 import com.xdp.condition.sdk.dto.PricePolicyRuleDTO;
 import com.xdp.condition.sdk.dto.search.PricePolicySearch;
+import com.xdp.condition.sdk.service.PricePolicyItemEffectiveService;
 import com.xdp.condition.sdk.service.PricePolicyPreviewService;
 import com.xdp.condition.sdk.service.PricePolicyRuleService;
 import com.xdp.condition.sdk.service.PricePolicyService;
@@ -13,6 +15,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_inv.sdk.dto.request.WorkflowRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +25,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("price-policy")
+@Tag(name = "Price Policy", description = "Quản lý chính sách giá: tạo, cập nhật, phê duyệt, publish và preview")
 public class PricePolicyController {
 
     @Autowired
@@ -35,6 +40,14 @@ public class PricePolicyController {
     @Autowired
     private PricePublishRunService publishRunService;
 
+    @Autowired
+    private PricePolicyItemEffectiveService itemEffectiveService;
+
+    // =========================================================================
+    // General (Tab 1)
+    // =========================================================================
+
+    @Operation(summary = "Lấy chi tiết chính sách giá theo ID")
     @GetMapping("/get/{id}")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getById(
@@ -49,6 +62,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Tìm kiếm / phân trang danh sách chính sách giá")
     @PostMapping("/list")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> list(
@@ -63,6 +77,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Tạo mới chính sách giá (chỉ Tab 1 — thông tin chung)")
     @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> create(
@@ -77,6 +92,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Cập nhật chính sách giá (chỉ Tab 1)")
     @PutMapping("/update/{id}")
     @ActionMapping(action = Permission.UPDATE)
     public ResponseEntity<?> update(
@@ -92,6 +108,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Xóa mềm chính sách giá (status = 0)")
     @DeleteMapping("/delete/{id}")
     @ActionMapping(action = Permission.DELETE)
     public ResponseEntity<?> delete(
@@ -107,6 +124,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Gửi duyệt (legacy) — dùng start-request thay thế")
     @PutMapping("/submit/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE})
     public ResponseEntity<?> submit(
@@ -121,6 +139,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Phê duyệt (legacy) — dùng finish-request thay thế")
     @PutMapping("/approve/{id}")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     public ResponseEntity<?> approve(
@@ -135,6 +154,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Re-publish: chạy lại publish cho policy đã APPROVED")
     @PostMapping("/{id}/re-publish")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     public ResponseEntity<?> rePublish(
@@ -149,6 +169,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Từ chối phê duyệt (legacy)")
     @PutMapping("/reject/{id}")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     public ResponseEntity<?> reject(
@@ -163,10 +184,11 @@ public class PricePolicyController {
         }
     }
 
-    // -------------------------------------------------------------------------
+    // =========================================================================
     // Conditions (Tab 2)
-    // -------------------------------------------------------------------------
+    // =========================================================================
 
+    @Operation(summary = "Lấy cây điều kiện của chính sách")
     @GetMapping("/{id}/conditions")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getConditions(
@@ -181,10 +203,11 @@ public class PricePolicyController {
         }
     }
 
-    // -------------------------------------------------------------------------
+    // =========================================================================
     // Rule (Tab 3)
-    // -------------------------------------------------------------------------
+    // =========================================================================
 
+    @Operation(summary = "Lấy nguyên tắc tính giá của chính sách")
     @GetMapping("/{id}/rule")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getRule(
@@ -199,6 +222,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Lưu nguyên tắc tính giá")
     @PostMapping("/{id}/rule")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE})
     public ResponseEntity<?> saveRule(
@@ -214,10 +238,11 @@ public class PricePolicyController {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Full save (Tab 1 + Tab 2 + Tab 3 trong 1 request)
-    // -------------------------------------------------------------------------
+    // =========================================================================
+    // Full save (Tab 1 + Tab 2 + Tab 3 + Tab 4 trong 1 request)
+    // =========================================================================
 
+    @Operation(summary = "Tạo mới toàn bộ policy (Tab 1+2+3+4) trong 1 request")
     @PostMapping("/create-full")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> createFull(
@@ -232,6 +257,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Cập nhật toàn bộ policy DRAFT (Tab 1+2+3+4) trong 1 request")
     @PutMapping("/{id}/update-full")
     @ActionMapping(action = Permission.UPDATE)
     public ResponseEntity<?> updateFull(
@@ -247,10 +273,63 @@ public class PricePolicyController {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Preview (Tab 4)
-    // -------------------------------------------------------------------------
+    // =========================================================================
+    // Item Effective (Tab 4 — Hiệu lực hàng hóa)
+    // =========================================================================
 
+    @Operation(summary = "Lấy danh sách cấu hình hiệu lực hàng hóa của policy")
+    @GetMapping("/{id}/item-effectives")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> listItemEffectives(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(itemEffectiveService.list(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @Operation(summary = "Thêm hoặc cập nhật 1 dòng cấu hình hiệu lực hàng hóa")
+    @PostMapping("/{id}/item-effectives")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE})
+    public ResponseEntity<?> saveItemEffective(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id,
+            @RequestBody PricePolicyItemEffectiveDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(itemEffectiveService.save(RequestContext.of(cid, uid), id, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @Operation(summary = "Xóa mềm 1 dòng cấu hình hiệu lực hàng hóa")
+    @DeleteMapping("/{id}/item-effectives/{effectiveId}")
+    @ActionMapping(action = Permission.DELETE)
+    public ResponseEntity<?> deleteItemEffective(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id,
+            @PathVariable Long effectiveId
+    ) {
+        try {
+            itemEffectiveService.deleteOne(RequestContext.of(cid, uid), effectiveId);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // =========================================================================
+    // Preview (Tab 5)
+    // =========================================================================
+
+    @Operation(summary = "Preview giá: tính thử giá cho tất cả item theo điều kiện + nguyên tắc hiện tại")
     @PostMapping("/{id}/preview")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> preview(
@@ -267,6 +346,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Lưu cây điều kiện")
     @PostMapping("/{id}/conditions")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE})
     public ResponseEntity<?> saveConditions(
@@ -283,10 +363,11 @@ public class PricePolicyController {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Workflow (Tab 6)
-    // -------------------------------------------------------------------------
+    // =========================================================================
+    // Workflow
+    // =========================================================================
 
+    @Operation(summary = "Gửi yêu cầu phê duyệt qua XDP Workflow (DRAFT → PENDING_APPROVE)")
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE})
     public ResponseEntity<?> startRequest(
@@ -302,6 +383,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Callback từ XDP Workflow khi phê duyệt hoàn thành")
     @PostMapping("/finish-request")
     @ActionMapping(action = Permission.UPDATE)
     public ResponseEntity<?> finishRequest(
@@ -318,6 +400,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Hủy yêu cầu phê duyệt đang chờ")
     @PutMapping("/cancel-request")
     @ActionMapping(action = {Permission.CANCEL, Permission.ADMIN})
     public ResponseEntity<?> cancelRequest(
@@ -333,10 +416,11 @@ public class PricePolicyController {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Approve & Publish (Tab 5)
-    // -------------------------------------------------------------------------
+    // =========================================================================
+    // Approve & Publish
+    // =========================================================================
 
+    @Operation(summary = "Approve & Publish: tính giá và ghi vào item_price")
     @PostMapping("/{id}/publish")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     public ResponseEntity<?> publish(
@@ -351,6 +435,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Lấy danh sách publish run của policy")
     @GetMapping("/{id}/publish-runs")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getPublishRuns(
@@ -365,6 +450,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Lấy danh sách dòng kết quả của 1 publish run")
     @GetMapping("/publish-runs/{runCode}/lines")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getPublishRunLines(
@@ -379,6 +465,7 @@ public class PricePolicyController {
         }
     }
 
+    @Operation(summary = "Đếm số policy đang chờ phê duyệt (badge trên menu)")
     @GetMapping("/count-task")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> countTask(

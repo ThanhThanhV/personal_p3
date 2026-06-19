@@ -15,9 +15,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.xdp.condition.sdk.dto.PricePolicyItemEffectiveDTO;
+import com.xdp.condition.sdk.utils.EffectiveDateHelper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 
 @Slf4j
@@ -26,17 +30,18 @@ import java.util.*;
 public class PricePublishRunService {
 
 
-    private final PricePolicyRepo         policyRepo;
-    private final PricePolicyRuleRepo     ruleRepo;
-    private final PriceDataSourceRepo     dataSourceRepo;
-    private final ItemPriceRepo           itemPriceRepo;
-    private final ItemPriceHistoryRepo    historyRepo;
-    private final PricePublishRunRepo     runRepo;
-    private final PricePublishRunLineRepo runLineRepo;
-    private final ConditionPayloadBuilder    conditionPayloadBuilder;
-    private final EventService               eventService;
-    private final PricePolicyActionLogService actionLogService;
-    private final PriceCalculationEngine     engine;
+    private final PricePolicyRepo                  policyRepo;
+    private final PricePolicyRuleRepo              ruleRepo;
+    private final PriceDataSourceRepo              dataSourceRepo;
+    private final ItemPriceRepo                    itemPriceRepo;
+    private final ItemPriceHistoryRepo             historyRepo;
+    private final PricePublishRunRepo              runRepo;
+    private final PricePublishRunLineRepo          runLineRepo;
+    private final ConditionPayloadBuilder          conditionPayloadBuilder;
+    private final EventService                     eventService;
+    private final PricePolicyActionLogService      actionLogService;
+    private final PriceCalculationEngine           engine;
+    private final PricePolicyItemEffectiveService  itemEffectiveService;
 
     private final ObjectMapper objectMapper;
 
@@ -105,7 +110,15 @@ public class PricePublishRunService {
         String runCode = "APPROVE-" + policy.getCode() + "-" + System.currentTimeMillis();
         String publishMode = policy.getPublishMode() != null ? policy.getPublishMode() : ConditionConstants.PUBLISH_MODE_EXPIRE_AND_INSERT;
         String currency = policy.getCurrency() != null ? policy.getCurrency() : "VND";
-        String priceType = (policy.getFromDate() != null || policy.getToDate() != null) ? "period" : "fix";
+        String priceType = "PERIOD".equals(policy.getEffectiveType()) ? "period" : "fix";
+        LocalDate approveDate = LocalDate.now();
+
+        // Tính period_code của kỳ này để lưu vào policy sau publish
+        LocalDate policyCustomFrom = EffectiveDateHelper.toLocalDate(policy.getFromDate());
+        LocalDate policyCustomTo   = EffectiveDateHelper.toLocalDate(policy.getToDate());
+        String policyPeriodCode = EffectiveDateHelper.calcPeriodCode(
+                policy.getEffectiveType(), policy.getPeriodType(),
+                policyCustomFrom, policyCustomTo, approveDate);
 
         // [5] Fetch rows from event-builder
         List<Map<String, Object>> rows;
@@ -168,10 +181,35 @@ public class PricePublishRunService {
             Optional<ItemPrice> existingOpt = itemPriceRepo
                     .findFirstByCompanyIdAndItemIdAndSourcePolicyIdAndStatus(companyId, itemId, policyId, 1);
 
+            // Resolve effective dates per item (priority chain)
+            Long itemGroupId = parseLong(row.get("itemGroupId"));
+            Long categoryId  = parseLong(row.get("categoryId"));
+            Long brandId     = parseLong(row.get("brandId"));
+            PricePolicyItemEffectiveDTO effectiveDto =
+                    itemEffectiveService.resolveForItem(companyId, policyId, itemId, itemGroupId, categoryId, brandId);
+
+            String effType, effPeriodType;
+            LocalDate effCustomFrom, effCustomTo;
+            if (effectiveDto != null) {
+                effType       = effectiveDto.getEffectiveType();
+                effPeriodType = effectiveDto.getPeriodType();
+                effCustomFrom = effectiveDto.getCustomFrom();
+                effCustomTo   = effectiveDto.getCustomTo();
+            } else {
+                effType       = policy.getEffectiveType();
+                effPeriodType = policy.getPeriodType();
+                // CUSTOM: fromDate/toDate của policy lưu ngày đầu/cuối kỳ
+                effCustomFrom = EffectiveDateHelper.toLocalDate(policy.getFromDate());
+                effCustomTo   = EffectiveDateHelper.toLocalDate(policy.getToDate());
+            }
+            String itemPeriodCode = EffectiveDateHelper.calcPeriodCode(effType, effPeriodType, effCustomFrom, effCustomTo, approveDate);
+            EffectiveDateHelper.DateRange dateRange = EffectiveDateHelper.calcEffectiveDates(effType, effPeriodType, effCustomFrom, effCustomTo, approveDate);
+
             try {
                 String lineStatus = applyPublishMode(
                         companyId, policyId, policy, itemId, itemCode, currency, priceType,
-                        resultPrice, runCode, publishMode, existingOpt, requester, now);
+                        resultPrice, runCode, publishMode, existingOpt, requester, now,
+                        itemPeriodCode, dateRange);
 
                 lines.add(PricePublishRunLine.of(companyId, runCode, itemId, itemCode,
                         rule.getMethod(), inputJsonStr, trace, resultPrice, lineStatus,
@@ -211,9 +249,10 @@ public class PricePublishRunService {
         run.setUpdateBy(requester);
         runRepo.save(run);
 
-        // [9] Update policy state = APPROVED (nếu run không phải FAILED)
+        // [9] Update policy state = APPROVED + period_code (nếu run không phải FAILED)
         if (!ConditionConstants.RUN_STATUS_FAILED.equals(runStatus)) {
             policy.setState(ConditionConstants.STATE_APPROVED);
+            policy.setPeriodCode(policyPeriodCode);
             policy.setModifiedDate(now);
             policy.setUpdateBy(requester);
             policyRepo.save(policy);
@@ -229,28 +268,37 @@ public class PricePublishRunService {
     private String applyPublishMode(Long companyId, Long policyId, PricePolicy policy,
                                     Long itemId, String itemCode, String currency, String priceType,
                                     BigDecimal result, String runCode, String publishMode,
-                                    Optional<ItemPrice> existingOpt, String requester, Instant now) {
+                                    Optional<ItemPrice> existingOpt, String requester, Instant now,
+                                    String periodCode, EffectiveDateHelper.DateRange dateRange) {
         boolean exists = existingOpt.isPresent();
 
         switch (publishMode) {
             case ConditionConstants.PUBLISH_MODE_SKIP_EXISTING -> {
                 if (exists) return ConditionConstants.LINE_STATUS_SKIPPED;
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
-                        currency, priceType, result, runCode, requester, now, "INSERT", null);
+                        currency, priceType, result, runCode, requester, now, "INSERT", null,
+                        periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             case ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS -> {
                 if (exists) return ConditionConstants.LINE_STATUS_ERROR;
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
-                        currency, priceType, result, runCode, requester, now, "INSERT", null);
+                        currency, priceType, result, runCode, requester, now, "INSERT", null,
+                        periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             case ConditionConstants.PUBLISH_MODE_OVERRIDE_EXISTING -> {
                 if (exists) {
                     ItemPrice existing = existingOpt.get();
                     BigDecimal oldPrice = existing.getPrice();
+                    ZoneId tz2 = ZoneId.of("Asia/Ho_Chi_Minh");
                     existing.setPrice(result);
                     existing.setPublishRunCode(runCode);
+                    existing.setPeriodCode(periodCode);
+                    if (dateRange != null) {
+                        existing.setFromDate(dateRange.from() != null ? dateRange.from().atStartOfDay(tz2).toInstant() : null);
+                        existing.setToDate(dateRange.to() != null ? dateRange.to().atStartOfDay(tz2).toInstant() : null);
+                    }
                     existing.setModifiedDate(now);
                     existing.setUpdateBy(requester);
                     ItemPrice saved = itemPriceRepo.save(existing);
@@ -259,7 +307,8 @@ public class PricePublishRunService {
                     return ConditionConstants.LINE_STATUS_SUCCESS;
                 }
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
-                        currency, priceType, result, runCode, requester, now, "INSERT", null);
+                        currency, priceType, result, runCode, requester, now, "INSERT", null,
+                        periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             default -> { // EXPIRE_AND_INSERT
@@ -274,17 +323,34 @@ public class PricePublishRunService {
                 }
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now,
-                        exists ? "EXPIRE_AND_INSERT" : "INSERT", oldPrice);
+                        exists ? "EXPIRE_AND_INSERT" : "INSERT", oldPrice,
+                        periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
         }
+    }
+
+    private Long parseLong(Object val) {
+        if (val == null) return null;
+        try { return Long.parseLong(val.toString()); } catch (NumberFormatException e) { return null; }
     }
 
     private void insertItemPrice(Long companyId, Long policyId, PricePolicy policy,
                                   Long itemId, String itemCode, String currency, String priceType,
                                   BigDecimal price, String runCode,
                                   String requester, Instant now,
-                                  String historyActionType, BigDecimal oldPrice) {
+                                  String historyActionType, BigDecimal oldPrice,
+                                  String periodCode, EffectiveDateHelper.DateRange dateRange) {
+        // Khi PERIOD: fromDate/toDate lưu ngày đầu/cuối kỳ (Instant, midnight UTC+7)
+        // Khi FIXED:  fromDate = approveDate, toDate = null
+        ZoneId tz = ZoneId.of("Asia/Ho_Chi_Minh");
+        Instant effFrom = dateRange != null && dateRange.from() != null
+                ? dateRange.from().atStartOfDay(tz).toInstant()
+                : (policy.getFromDate() != null ? policy.getFromDate() : now);
+        Instant effTo = dateRange != null && dateRange.to() != null
+                ? dateRange.to().atStartOfDay(tz).toInstant()
+                : policy.getToDate();
+
         ItemPrice ip = ItemPrice.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(companyId)
@@ -293,8 +359,9 @@ public class PricePublishRunService {
                 .currency(currency)
                 .price(price)
                 .type(priceType)
-                .fromDate(policy.getFromDate() != null ? policy.getFromDate() : now)
-                .toDate(policy.getToDate())
+                .fromDate(effFrom)
+                .toDate(effTo)
+                .periodCode(periodCode)
                 .sourcePolicyId(policyId)
                 .sourcePolicyCode(policy.getCode())
                 .publishRunCode(runCode)

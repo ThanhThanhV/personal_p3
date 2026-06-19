@@ -1,7 +1,9 @@
 package com.xdp.condition.sdk.service;
 
 import com.xdp.condition.sdk.dto.PreviewLineResult;
+import com.xdp.condition.sdk.dto.PricePolicyItemEffectiveDTO;
 import com.xdp.condition.sdk.dto.PricePolicyPreviewResponse;
+import com.xdp.condition.sdk.utils.EffectiveDateHelper;
 import com.xdp.condition.sdk.model.PriceDataSource;
 import com.xdp.condition.sdk.model.PricePolicy;
 import com.xdp.condition.sdk.model.PricePolicyRule;
@@ -15,9 +17,12 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,13 +31,16 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PricePolicyPreviewService {
 
+    private static final Logger log = LoggerFactory.getLogger(PricePolicyPreviewService.class);
+
     private final PricePolicyRepo         policyRepo;
     private final PricePolicyRuleRepo     ruleRepo;
     private final PriceDataSourceRepo     dataSourceRepo;
     private final ConditionPayloadBuilder conditionPayloadBuilder;
     private final EventService            eventService;
     private final ItemPriceRepo           itemPriceRepo;
-    private final PriceCalculationEngine  engine;
+    private final PriceCalculationEngine           engine;
+    private final PricePolicyItemEffectiveService  itemEffectiveService;
 
     public PricePolicyPreviewResponse preview(RequestContext ctx, Long policyId) throws Exception {
         Long companyId = ctx.getCompanyId();
@@ -82,11 +90,19 @@ public class PricePolicyPreviewService {
         }
 
         // [6] Per-row: tính giá, dùng row.itemId làm identifier
-        String publishMode = policy.getPublishMode();
+        String    publishMode  = policy.getPublishMode();
+        boolean   isFormula    = "FORMULA".equals(rule.getMethod());
+        LocalDate ref          = LocalDate.now();
         List<PreviewLineResult> lines = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             PreviewLineResult line = calculateLine(row, rule);
             applyPublishModeWarning(line, companyId, publishMode);
+            if (isFormula) {
+                log.warn("[Preview][FORMULA] Item effective resolution skipped for itemId={} policyId={} — FORMULA not yet supported",
+                        row.get("itemId"), policyId);
+            } else {
+                resolveEffectiveForLine(line, companyId, policyId, policy, row, ref);
+            }
             lines.add(line);
         }
 
@@ -165,6 +181,55 @@ public class PricePolicyPreviewService {
                 line.setExistingPrice(existingPrice);
             }
         }
+    }
+
+    /**
+     * Xác định cấu hình hiệu lực cho từng dòng item theo priority chain và gán vào PreviewLineResult.
+     * ITEM > ITEM_GROUP > CATEGORY > BRAND > INHERIT (policy default)
+     */
+    private void resolveEffectiveForLine(PreviewLineResult line, Long companyId, Long policyId,
+                                         PricePolicy policy, Map<String, Object> row, LocalDate ref) {
+        Long itemId      = parseLong(row.get("itemId"));
+        Long itemGroupId = parseLong(row.get("itemGroupId"));
+        Long categoryId  = parseLong(row.get("categoryId"));
+        Long brandId     = parseLong(row.get("brandId"));
+
+        PricePolicyItemEffectiveDTO effective =
+                itemEffectiveService.resolveForItem(companyId, policyId, itemId, itemGroupId, categoryId, brandId);
+
+        String effectiveType;
+        String periodType;
+        LocalDate customFrom;
+        LocalDate customTo;
+        String matchedScope;
+
+        if (effective != null) {
+            effectiveType = effective.getEffectiveType();
+            periodType    = effective.getPeriodType();
+            customFrom    = effective.getCustomFrom();
+            customTo      = effective.getCustomTo();
+            matchedScope  = effective.getScope();
+        } else {
+            effectiveType = policy.getEffectiveType();
+            periodType    = policy.getPeriodType();
+            // CUSTOM: fromDate/toDate của policy lưu ngày đầu/cuối kỳ
+            customFrom    = EffectiveDateHelper.toLocalDate(policy.getFromDate());
+            customTo      = EffectiveDateHelper.toLocalDate(policy.getToDate());
+            matchedScope  = "INHERIT";
+        }
+
+        String periodCode = EffectiveDateHelper.calcPeriodCode(effectiveType, periodType, customFrom, customTo, ref);
+        EffectiveDateHelper.DateRange range = EffectiveDateHelper.calcEffectiveDates(effectiveType, periodType, customFrom, customTo, ref);
+
+        line.setMatchedScope(matchedScope);
+        line.setPeriodCode(periodCode);
+        line.setEffectiveFrom(range.from());
+        line.setEffectiveTo(range.to());
+    }
+
+    private Long parseLong(Object val) {
+        if (val == null) return null;
+        try { return Long.parseLong(val.toString()); } catch (NumberFormatException e) { return null; }
     }
 
     private PricePolicyPreviewResponse buildResponse(String policyCode, JsonObject payload,
