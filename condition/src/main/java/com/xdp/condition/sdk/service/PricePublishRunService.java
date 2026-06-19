@@ -228,9 +228,9 @@ public class PricePublishRunService {
                 errorCount++;
                 continue;
             }
-            // FORMULA không có row nguồn chính → itemGroup/category/brand = null (resolve theo itemId + policy)
+            // Dimension chỉ có khi key nằm trong joinField
             if (persistCalculatedItem(companyId, policyId, policy, rule, runCode, publishMode,
-                    currency, priceType, r.itemId(), r.itemCode(), null, null, null,
+                    currency, priceType, r.itemId(), r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(),
                     r.price(), r.trace(), r.resolvedVariables(),
                     approveDate, requester, now, lines)) {
                 successCount++;

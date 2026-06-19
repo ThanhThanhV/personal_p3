@@ -11,6 +11,9 @@ import java.util.Map;
 public record FormulaItemResult(
         Long itemId,
         String itemCode,
+        Long itemGroupId,
+        Long categoryId,
+        Long brandId,
         BigDecimal price,
         String trace,
         Map<String, Object> resolvedVariables,
@@ -26,16 +29,18 @@ public record FormulaItemResult(
         return skipped;
     }
 
-    public static FormulaItemResult success(Long itemId, String itemCode, BigDecimal price,
-                                            String trace, Map<String, Object> resolvedVariables) {
-        return new FormulaItemResult(itemId, itemCode, price, trace, resolvedVariables, false, null, null);
+    public static FormulaItemResult success(Long itemId, String itemCode,
+                                            Long itemGroupId, Long categoryId, Long brandId,
+                                            BigDecimal price, String trace, Map<String, Object> resolvedVariables) {
+        return new FormulaItemResult(itemId, itemCode, itemGroupId, categoryId, brandId,
+                price, trace, resolvedVariables, false, null, null);
     }
 
     public static FormulaItemResult error(Long itemId, String itemCode, String errorCode, String errorMessage) {
-        return new FormulaItemResult(itemId, itemCode, null, null, null, false, errorCode, errorMessage);
+        return new FormulaItemResult(itemId, itemCode, null, null, null, null, null, null, false, errorCode, errorMessage);
     }
 
     public static FormulaItemResult skipped(Long itemId, String itemCode, String reason) {
-        return new FormulaItemResult(itemId, itemCode, null, null, null, true, null, reason);
+        return new FormulaItemResult(itemId, itemCode, null, null, null, null, null, null, true, null, reason);
     }
 }

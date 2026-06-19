@@ -150,6 +150,11 @@ public class FormulaCalculationService {
             Long itemId = asLong(repRow.get("itemId"));
             String itemCode = itemCodeById.get(itemId);
 
+            // Dimension cho resolve hiệu lực — chỉ lấy khi key nằm trong joinField (giá trị mới xác định theo join-key)
+            Long itemGroupId = joinField.contains("itemGroupId") ? asLong(repRow.get("itemGroupId")) : null;
+            Long categoryId  = joinField.contains("categoryId")  ? asLong(repRow.get("categoryId"))  : null;
+            Long brandId     = joinField.contains("brandId")     ? asLong(repRow.get("brandId"))     : null;
+
             Map<String, BigDecimal> inputValues = new LinkedHashMap<>();
             for (PricingFormulaVariable v : dataSourceVars) {
                 inputValues.put(v.getVariableCode(), aggByVar.get(v.getVariableCode()).get(key));
@@ -169,8 +174,8 @@ public class FormulaCalculationService {
             if (eval.getResolvedValues() != null) {
                 resolvedVars.putAll(eval.getResolvedValues());
             }
-            results.add(FormulaItemResult.success(itemId, itemCode, price,
-                    eval.getExpressionNormalized(), resolvedVars));
+            results.add(FormulaItemResult.success(itemId, itemCode, itemGroupId, categoryId, brandId,
+                    price, eval.getExpressionNormalized(), resolvedVars));
         }
         return results;
     }

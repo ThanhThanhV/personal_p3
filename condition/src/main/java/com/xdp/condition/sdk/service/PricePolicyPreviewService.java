@@ -139,11 +139,18 @@ public class PricePolicyPreviewService {
 
         List<FormulaItemResult> results = formulaCalculationService.calculateAll(ctx, policy, rule);
 
+        Long policyId = policy.getId();
         String publishMode = policy.getPublishMode();
+        LocalDate ref = LocalDate.now();
         List<PreviewLineResult> lines = new ArrayList<>();
         for (FormulaItemResult r : results) {
             PreviewLineResult line = toFormulaPreviewLine(r, rule.getMethod());
             applyPublishModeWarning(line, companyId, publishMode);
+            // Dimension chỉ có khi key nằm trong joinField; ngược lại null → resolve theo itemId + policy (giống publish)
+            if (r.isSuccess()) {
+                resolveEffectiveForLine(line, companyId, policyId, policy,
+                        r.itemId(), r.itemGroupId(), r.categoryId(), r.brandId(), ref);
+            }
             lines.add(line);
         }
         return buildResponse(policy.getCode(), wrappedPayload, lines);
@@ -248,11 +255,15 @@ public class PricePolicyPreviewService {
      */
     private void resolveEffectiveForLine(PreviewLineResult line, Long companyId, Long policyId,
                                          PricePolicy policy, Map<String, Object> row, LocalDate ref) {
-        Long itemId      = parseLong(row.get("itemId"));
-        Long itemGroupId = parseLong(row.get("itemGroupId"));
-        Long categoryId  = parseLong(row.get("categoryId"));
-        Long brandId     = parseLong(row.get("brandId"));
+        resolveEffectiveForLine(line, companyId, policyId, policy,
+                parseLong(row.get("itemId")), parseLong(row.get("itemGroupId")),
+                parseLong(row.get("categoryId")), parseLong(row.get("brandId")), ref);
+    }
 
+    /** Resolve hiệu lực theo dimension đã parse sẵn — dùng chung cho luồng row (simple) và FORMULA. */
+    private void resolveEffectiveForLine(PreviewLineResult line, Long companyId, Long policyId,
+                                         PricePolicy policy, Long itemId, Long itemGroupId,
+                                         Long categoryId, Long brandId, LocalDate ref) {
         PricePolicyItemEffectiveDTO effective =
                 itemEffectiveService.resolveForItem(companyId, policyId, itemId, itemGroupId, categoryId, brandId);
 
