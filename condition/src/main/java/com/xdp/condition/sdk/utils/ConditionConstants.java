@@ -544,6 +544,7 @@ public class ConditionConstants extends Constants {
         formula_variable_value_field_not_found("6004", "formula_variable.validate.not_found.value_field", "formula_variable.validate.not_found.value_field"),
         formula_variable_value_field_not_formula("6005", "formula_variable.validate.invalid.value_field_not_formula", "formula_variable.validate.invalid.value_field_not_formula"),
         formula_variable_constant_value_blank("6006", "formula_variable.validate.not_blank.constant_value", "formula_variable.validate.not_blank.constant_value"),
+        formula_variable_code_invalid("6007", "formula_variable.validate.invalid.code", "formula_variable.validate.invalid.code"),
 
         // Formula Version
         formula_version_not_found("6010", "formula_version.validate.not_found", "formula_version.validate.not_found"),
