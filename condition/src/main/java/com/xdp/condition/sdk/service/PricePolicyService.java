@@ -127,7 +127,7 @@ public class PricePolicyService {
      * Validate state, tính giá, ghi item_price, ghi history, set policy.state=APPROVED.
      */
     @Transactional
-    public com.xdp.condition.sdk.model.PricePublishRun approve(RequestContext context, Long id) throws Exception {
+    public PricePublishRun approve(RequestContext context, Long id) throws Exception {
         return publishRunService.publish(context, id);
     }
 
@@ -299,7 +299,7 @@ public class PricePolicyService {
      * status=1 (APPROVED) → state="APPROVED"; status=3 (REJECTED) → state="REJECTED".
      */
     @Transactional
-    public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+    public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) throws Exception {
         Long rootId = request.getRootId() != null ? request.getRootId() : 0L;
         PricePolicy entity = findEntity(context, rootId);
         String newState = Objects.equals(status, ConditionConstants.STATUS_APPROVED) ? ConditionConstants.STATE_APPROVED : ConditionConstants.STATE_REJECTED;
@@ -307,6 +307,9 @@ public class PricePolicyService {
         entity.setModifiedDate(Instant.now());
         entity.setUpdateBy(context.getRequester());
         repo.save(entity);
+        if(Objects.equals(status, ConditionConstants.STATUS_APPROVED)){
+            publishRunService.publish(context, entity.getId());
+        }
     }
 
     /**

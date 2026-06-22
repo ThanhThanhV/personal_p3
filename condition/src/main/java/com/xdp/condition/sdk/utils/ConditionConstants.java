@@ -618,9 +618,8 @@ public class ConditionConstants extends Constants {
     }
 
     // Workflow integration
-    public static final Integer STATUS_APPROVED  = 1;
-    public static final Integer STATUS_REJECTED  = 3;
-    public static final Integer STATUS_CANCELLED = 4;
+    public static final Integer STATUS_APPROVED  = 3;
+    public static final Integer STATUS_REJECTED  = 4;
 
     public enum WorkflowRootType {
         PRICE_POLICY
