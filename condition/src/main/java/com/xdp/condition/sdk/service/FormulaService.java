@@ -215,5 +215,11 @@ public class FormulaService {
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_name);
         if (Boolean.TRUE.equals(repo.existsCode(context.getCompanyId(), dto.getFormulaCode(), currentId)))
             throw new BusinessException(ConditionConstants.ValidationCode.exists_code);
+        if (StringUtils.isNotBlank(dto.getFormulaStatus())
+                && !ConditionConstants.FormulaStatus.isValid(dto.getFormulaStatus()))
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_status_invalid);
+        if (StringUtils.isNotBlank(dto.getGroupCode())
+                && !groupRepo.existsByCompanyIdAndGroupCode(context.getCompanyId(), dto.getGroupCode()))
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_group_not_found);
     }
 }

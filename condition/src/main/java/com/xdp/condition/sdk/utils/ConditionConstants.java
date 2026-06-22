@@ -153,7 +153,11 @@ public class ConditionConstants extends Constants {
         /** Hoạt động */
         ACTIVE,
         /** Không hoạt động */
-        INACTIVE
+        INACTIVE;
+
+        public static boolean isValid(String name) {
+            return name != null && Arrays.stream(values()).anyMatch(s -> s.name().equals(name));
+        }
     }
 
     /** Loại biến trong formula (pricing_formula_variable.variable_type). */
@@ -161,7 +165,11 @@ public class ConditionConstants extends Constants {
         /** Field lấy từ một nguồn dữ liệu ngoài (tham chiếu price_data_source). */
         DATA_SOURCE,
         /** Hằng số — giá trị cố định lưu trong constant_value. */
-        CONSTANT
+        CONSTANT;
+
+        public static boolean isValid(String name) {
+            return name != null && Arrays.stream(values()).anyMatch(t -> t.name().equals(name));
+        }
     }
 
     /** Cách tổng hợp khi biến DATA_SOURCE trả nhiều dòng (aggregate_type). */
@@ -543,15 +551,20 @@ public class ConditionConstants extends Constants {
         formula_variable_value_field_not_formula("6005", "formula_variable.validate.invalid.value_field_not_formula", "formula_variable.validate.invalid.value_field_not_formula"),
         formula_variable_constant_value_blank("6006", "formula_variable.validate.not_blank.constant_value", "formula_variable.validate.not_blank.constant_value"),
         formula_variable_code_invalid("6007", "formula_variable.validate.invalid.code", "formula_variable.validate.invalid.code"),
+        formula_variable_type_invalid("6008", "formula_variable.validate.invalid.type", "formula_variable.validate.invalid.type"),
 
         // Formula Version
         formula_version_not_found("6010", "formula_version.validate.not_found", "formula_version.validate.not_found"),
         formula_version_must_be_draft("6011", "formula_version.validate.must_be_draft", "formula_version.validate.must_be_draft"),
         formula_version_must_be_active("6012", "formula_version.validate.must_be_active", "formula_version.validate.must_be_active"),
         formula_version_in_use_by_policy("6013", "formula_version.validate.in_use_by_policy", "formula_version.validate.in_use_by_policy"),
+        formula_version_expression_blank("6014", "formula_version.validate.not_blank.expression", "formula_version.validate.not_blank.expression"),
+        formula_version_effective_range_invalid("6015", "formula_version.validate.invalid.effective_range", "formula_version.validate.invalid.effective_range"),
 
         // Formula — deactivation guard
         formula_has_active_policies("6020", "formula.validate.has_active_policies", "formula.validate.has_active_policies"),
+        formula_status_invalid("6021", "formula.validate.invalid.status", "formula.validate.invalid.status"),
+        formula_group_not_found("6022", "formula.validate.not_found.group", "formula.validate.not_found.group"),
 
         // Price Policy
         price_policy_not_found("7000", "price_policy.validate.not_found", "price_policy.validate.not_found"),

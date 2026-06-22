@@ -9,6 +9,7 @@ import com.xdp.condition.sdk.utils.FormulaHistoryUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.SnowflakeId;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,7 @@ public class FormulaVersionService {
     @Transactional
     public PricingFormulaVersionDTO create(RequestContext context, String formulaCode, PricingFormulaVersionDTO dto) {
         PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        validate(dto);
         long count = repo.countByCompanyIdAndFormulaCode(context.getCompanyId(), formulaCode);
         String versionCode = "v" + (count + 1);
 
@@ -80,6 +82,7 @@ public class FormulaVersionService {
         if (!ConditionConstants.FormulaVersionStatus.DRAFT.name().equals(entity.getPublishStatus())) {
             throw new BusinessException(ConditionConstants.ValidationCode.formula_version_must_be_draft);
         }
+        validate(dto);
 
         entity.setEffectiveFrom(dto.getEffectiveFrom());
         entity.setEffectiveTo(dto.getEffectiveTo());
@@ -177,6 +180,17 @@ public class FormulaVersionService {
     }
 
     // -------------------------------------------------------------------------
+
+    /** Validate dữ liệu đầu vào của version: expression bắt buộc + khoảng hiệu lực hợp lệ. */
+    private void validate(PricingFormulaVersionDTO dto) {
+        if (StringUtils.isBlank(dto.getExpression())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_expression_blank);
+        }
+        if (dto.getEffectiveFrom() != null && dto.getEffectiveTo() != null
+                && dto.getEffectiveTo().isBefore(dto.getEffectiveFrom())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_effective_range_invalid);
+        }
+    }
 
     private PricingFormulaVersion findVersion(RequestContext context, Long versionId, String formulaCode) {
         PricingFormulaVersion entity = repo.findByCompanyIdAndId(context.getCompanyId(), versionId)
