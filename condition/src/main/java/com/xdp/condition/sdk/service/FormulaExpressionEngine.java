@@ -27,6 +27,8 @@ public class FormulaExpressionEngine {
     private static final Pattern BARE_IDENT_PATTERN = Pattern.compile("(?<!\\{)\\b([A-Za-z_]\\w*)\\b(?!\\s*[\\(\\}])");
     // Hai token liền kề không có toán tử: }{  }(  )\{  số{ hoặc }số
     private static final Pattern ADJACENT_TOKEN_PATTERN = Pattern.compile("\\}\\s*\\{|\\}\\s*\\(|\\)\\s*\\{|\\d\\s*\\{|\\}\\s*\\d");
+    // Ký tự chữ (hoặc '_') đứng liền ngay sau ký tự số — số không hợp lệ như 100fsd, 5x
+    private static final Pattern NUMBER_LETTER_PATTERN = Pattern.compile("\\d[A-Za-z_]");
 
     /**
      * Chuyển đổi các lời gọi dạng prefix AND(...)/OR(...) thành dạng infix &&/|| trước khi đưa vào calculator.
@@ -218,8 +220,27 @@ public class FormulaExpressionEngine {
         errors.addAll(collectUnknownVariableErrors(detectedVariables, specMap, tokenPositions));
         errors.addAll(collectUnsupportedFunctionErrors(preprocessed));
         errors.addAll(collectMissingOperatorErrors(trimmed));
+        errors.addAll(collectInvalidNumberErrors(trimmed));
         errors.addAll(collectUnknownTokenErrors(preprocessed));
         return errors;
+    }
+
+    private static List<FormulaError> collectInvalidNumberErrors(String trimmed) {
+        List<FormulaError> errors = new ArrayList<>();
+        String masked = maskVariableTokens(trimmed);
+        Matcher matcher = NUMBER_LETTER_PATTERN.matcher(masked);
+        while (matcher.find()) {
+            errors.add(new FormulaError(
+                    "INVALID_NUMBER",
+                    "Số không hợp lệ tại vị trí " + matcher.start() + ": không cho phép ký tự chữ liền sau ký tự số",
+                    trimmed.substring(matcher.start(), matcher.end()), matcher.start(), matcher.end()));
+        }
+        return errors;
+    }
+
+    /** Thay nội dung mỗi token {varCode} bằng khoảng trắng cùng độ dài để giữ nguyên vị trí. */
+    private static String maskVariableTokens(String text) {
+        return VAR_PATTERN.matcher(text).replaceAll(m -> " ".repeat(m.group().length()));
     }
 
     /** Biến {varCode} không có trong danh sách biến của công thức. */
