@@ -39,6 +39,9 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
     /** Unique trong phạm vi cùng formulaCode — validate ở service. */
     private String variableCode;
 
+    /** Tên hiển thị của biến. */
+    private String variableName;
+
     /** DATA_SOURCE | CONSTANT */
     private String variableType;
 
@@ -60,6 +63,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
                 .companyId(context.getCompanyId())
                 .formulaCode(formulaCode)
                 .variableCode(dto.getVariableCode())
+                .variableName(dto.getVariableName())
                 .variableType(dto.getVariableType())
                 .sourceCode(dto.getSourceCode())
                 .valueField(dto.getValueField())
@@ -75,6 +79,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
 
     public void update(RequestContext context, PricingFormulaVariableDTO dto) {
         this.variableCode = dto.getVariableCode();
+        this.variableName = dto.getVariableName();
         this.variableType = dto.getVariableType();
         this.sourceCode = dto.getSourceCode();
         this.valueField = dto.getValueField();
