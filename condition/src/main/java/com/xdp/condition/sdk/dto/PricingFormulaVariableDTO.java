@@ -13,6 +13,8 @@ public class PricingFormulaVariableDTO {
     private Long id;
     private String formulaCode;
     private String variableCode;
+    /** Tên hiển thị của biến. */
+    private String variableName;
     /** @see com.xdp.condition.sdk.utils.ConditionConstants.VariableType */
     private String variableType;
     private String sourceCode;
@@ -27,6 +29,7 @@ public class PricingFormulaVariableDTO {
                 .id(entity.getId())
                 .formulaCode(entity.getFormulaCode())
                 .variableCode(entity.getVariableCode())
+                .variableName(entity.getVariableName())
                 .variableType(entity.getVariableType())
                 .sourceCode(entity.getSourceCode())
                 .valueField(entity.getValueField())
