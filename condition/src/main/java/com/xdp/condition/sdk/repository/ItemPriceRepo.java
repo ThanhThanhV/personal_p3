@@ -87,12 +87,16 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
               AND (-1L IN :itemIds OR i.itemId IN :itemIds)
               AND (:type = '#' OR i.type = :type)
               AND (:currency = '#' OR i.currency = :currency)
+              AND (:status = -1 OR i.status = :status)
+              AND (:keyword = '#' OR i.itemCode LIKE :keyword)
             """)
     Page<ItemPrice> search(
             @Param("cid") Long cid,
             @Param("itemIds") List<Long> itemIds,
             @Param("type") String type,
             @Param("currency") String currency,
+            @Param("status") Integer status,
+            @Param("keyword") String keyword,
             Pageable pageable
     );
 
