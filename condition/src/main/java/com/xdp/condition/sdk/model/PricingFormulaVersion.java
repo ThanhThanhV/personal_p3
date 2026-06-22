@@ -10,7 +10,7 @@ import java.time.Instant;
 
 /**
  * Một phiên bản cụ thể của formula, chứa expression toán học.
- * Vòng đời: DRAFT → ACTIVE → ARCHIVED (khi version mới được activate).
+ * Vòng đời: DRAFT → ACTIVE → INACTIVE (khi version mới được activate).
  * Chỉ có duy nhất 1 version ACTIVE tại mỗi thời điểm trong cùng formula.
  */
 @Entity
@@ -38,7 +38,7 @@ public class PricingFormulaVersion extends PersistableEntity<Long> {
     private String versionCode;
 
     /**
-     * Trạng thái vòng đời của version: DRAFT | ACTIVE | ARCHIVED.
+     * Trạng thái vòng đời của version: DRAFT | ACTIVE | INACTIVE.
      * Tách biệt với {@code status} từ PersistableEntity (soft-delete 0/1).
      */
     private String publishStatus;

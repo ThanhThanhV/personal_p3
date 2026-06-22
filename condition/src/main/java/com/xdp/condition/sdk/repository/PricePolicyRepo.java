@@ -75,6 +75,23 @@ public interface PricePolicyRepo extends JpaRepository<PricePolicy, Long> {
                                          @Param("formulaCode") String formulaCode);
 
     /**
+     * Đếm số policy đang dùng đúng phiên bản formula này và còn hiệu lực.
+     * Dùng để chặn việc hủy kích hoạt (deactivate) một version khi vẫn còn policy liên kết.
+     */
+    @Query(value = """
+            SELECT COUNT(*) FROM {h-schema}price_policy p
+            JOIN {h-schema}price_policy_rule r ON r.policy_id = p.id AND r.company_id = p.company_id
+            WHERE p.company_id = :cid
+              AND r.formula_code = :formulaCode
+              AND r.formula_version = :versionCode
+              AND p.status != 0
+              AND (p.to_date IS NULL OR p.to_date >= NOW())
+            """, nativeQuery = true)
+    int countActivePoliciesByFormulaVersion(@Param("cid")         Long cid,
+                                            @Param("formulaCode") String formulaCode,
+                                            @Param("versionCode") String versionCode);
+
+    /**
      * Tất cả policy đang dùng một công thức giá (join với price_policy_rule).
      */
     @Query(value = """

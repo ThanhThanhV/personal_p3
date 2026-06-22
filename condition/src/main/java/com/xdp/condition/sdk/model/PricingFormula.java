@@ -38,7 +38,7 @@ public class PricingFormula extends PersistableEntity<Long> {
 
     private String groupCode;
 
-    /** DRAFT / ACTIVE / INACTIVE / ARCHIVED */
+    /** DRAFT / ACTIVE / INACTIVE */
     private String formulaStatus;
 
     /** version_code của version đang ACTIVE, cập nhật khi activate version. */

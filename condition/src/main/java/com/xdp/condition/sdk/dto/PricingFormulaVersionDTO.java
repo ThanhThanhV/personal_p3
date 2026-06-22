@@ -16,7 +16,7 @@ public class PricingFormulaVersionDTO {
     private String formulaCode;
     private String versionCode;
     /**
-     * Trạng thái vòng đời: DRAFT | ACTIVE | ARCHIVED.
+     * Trạng thái vòng đời: DRAFT | ACTIVE | INACTIVE.
      * @see com.xdp.condition.sdk.utils.ConditionConstants.FormulaVersionStatus
      */
     private String publishStatus;

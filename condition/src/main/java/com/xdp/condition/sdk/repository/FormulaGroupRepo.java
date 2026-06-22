@@ -47,6 +47,8 @@ public interface FormulaGroupRepo extends JpaRepository<PricingFormulaGroup, Lon
 
     List<PricingFormulaGroup> findByCompanyIdAndGroupCodeIn(Long companyId, List<String> groupCodes);
 
+    boolean existsByCompanyIdAndGroupCode(Long companyId, String groupCode);
+
     /**
      * Non-paginated group search used by the tree endpoint.
      * @param keyword {@code %text%} for substring match, or {@code #} to return all non-deleted groups

@@ -37,7 +37,7 @@ public class PricingFormulaHistory {
     /** Mã object bị thay đổi (formulaCode, versionCode, variableCode). */
     private String objectCode;
 
-    /** CREATE | UPDATE | ACTIVATE | ARCHIVED | CLONE | UPDATE_VARIABLES */
+    /** CREATE | UPDATE | ACTIVATE | ARCHIVE | CLONE | UPDATE_VARIABLES */
     private String action;
 
     @Column(columnDefinition = "text")
