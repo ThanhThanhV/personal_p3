@@ -1,7 +1,9 @@
 package com.xdp.condition.sdk.model;
 
 import com.xdp.condition.sdk.dto.PricingFormulaVariableDTO;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -31,6 +33,9 @@ import java.time.Instant;
 )
 public class PricingFormulaVariable extends PersistableEntity<Long> {
 
+    private static final java.util.regex.Pattern VARIABLE_CODE_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
+
     @Id
     private Long id;
 
@@ -56,7 +61,14 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
     /** Giá trị literal — dùng khi variableType=CONSTANT. */
     private String constantValue;
 
+    public static void validateVariableCode(String variableCode) {
+        if (variableCode == null || !VARIABLE_CODE_PATTERN.matcher(variableCode).matches()) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_variable_code_invalid);
+        }
+    }
+
     public static PricingFormulaVariable of(RequestContext context, String formulaCode, PricingFormulaVariableDTO dto) {
+        validateVariableCode(dto.getVariableCode());
         Instant now = context.getRequestTime();
         return PricingFormulaVariable.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -78,6 +90,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PricingFormulaVariableDTO dto) {
+        validateVariableCode(dto.getVariableCode());
         this.variableCode = dto.getVariableCode();
         this.variableName = dto.getVariableName();
         this.variableType = dto.getVariableType();

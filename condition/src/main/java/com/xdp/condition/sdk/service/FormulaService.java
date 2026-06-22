@@ -187,9 +187,9 @@ public class FormulaService {
         repo.save(formula);
     }
 
-    void assertNotInUseByActivePolicy(RequestContext context, String formulaCode) {
-        if (policyRepo.countActivePoliciesByFormulaCode(context.getCompanyId(), formulaCode) > 0) {
-            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_cant_change_status_while_in_use);
+    void assertVersionNotInUseByActivePolicy(RequestContext context, String formulaCode, String versionCode) {
+        if (policyRepo.countActivePoliciesByFormulaVersion(context.getCompanyId(), formulaCode, versionCode) > 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_in_use_by_policy);
         }
     }
 
@@ -215,5 +215,11 @@ public class FormulaService {
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_name);
         if (Boolean.TRUE.equals(repo.existsCode(context.getCompanyId(), dto.getFormulaCode(), currentId)))
             throw new BusinessException(ConditionConstants.ValidationCode.exists_code);
+        if (StringUtils.isNotBlank(dto.getFormulaStatus())
+                && !ConditionConstants.FormulaStatus.isValid(dto.getFormulaStatus()))
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_status_invalid);
+        if (StringUtils.isNotBlank(dto.getGroupCode())
+                && !groupRepo.existsByCompanyIdAndGroupCode(context.getCompanyId(), dto.getGroupCode()))
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_group_not_found);
     }
 }

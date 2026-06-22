@@ -92,6 +92,21 @@ public class FormulaVersionController {
         }
     }
 
+    @PostMapping("/{versionId}/deactivate")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> deactivate(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String formulaCode,
+            @PathVariable Long versionId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.deactivateVersion(RequestContext.of(cid, uid), formulaCode, versionId));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/{versionId}/clone")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> clone(
