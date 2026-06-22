@@ -98,7 +98,10 @@ public class ItemPriceService {
         }
         String type = MapUtils.getString(request, "type", "#");
         String currency = MapUtils.getString(request, "currency", "#");
-        return repo.search(context.getCompanyId(), itemIds, type, currency, pageable);
+        Integer status = MapUtils.getInteger(request, "status", -1);
+        String keyword = MapUtils.getString(request, "keyword", "#");
+        if (!keyword.equals("#")) keyword = "%" + keyword + "%";
+        return repo.search(context.getCompanyId(), itemIds, type, currency, status, keyword, pageable);
     }
 
     private void processItem(RequestContext context, ItemPrice entity) {
