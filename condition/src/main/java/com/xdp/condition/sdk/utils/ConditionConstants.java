@@ -148,14 +148,12 @@ public class ConditionConstants extends Constants {
 
     /** Trạng thái vòng đời của một công thức (pricing_formula.formula_status). */
     public enum FormulaStatus {
-        /** Nháp — đang soạn thảo, chưa sẵn sàng sử dụng. */
+        /** Nháp */
         DRAFT,
-        /** Đang hoạt động — có thể được tham chiếu bởi policy/rule. */
+        /** Hoạt động */
         ACTIVE,
-        /** Tạm ngưng — không cho tham chiếu mới nhưng chưa xóa. */
-        INACTIVE,
-        /** Đã lưu trữ — không còn sử dụng. */
-        ARCHIVED
+        /** Không hoạt động */
+        INACTIVE
     }
 
     /** Loại biến trong formula (pricing_formula_variable.variable_type). */
@@ -182,12 +180,12 @@ public class ConditionConstants extends Constants {
 
     /** Trạng thái vòng đời của một version công thức (pricing_formula_version.status). */
     public enum FormulaVersionStatus {
-        /** Nháp — đang soạn thảo expression, chưa kích hoạt. */
+        /** Nháp */
         DRAFT,
-        /** Đang hiệu lực — version duy nhất ACTIVE trong cùng formula. */
+        /** Hoạt động */
         ACTIVE,
-        /** Đã lưu trữ — bị thay thế khi một version mới được activate. */
-        ARCHIVED
+        /** Không hoạt động */
+        INACTIVE
     }
 
     /** Loại đối tượng được ghi trong audit log (pricing_formula_history.object_type). */

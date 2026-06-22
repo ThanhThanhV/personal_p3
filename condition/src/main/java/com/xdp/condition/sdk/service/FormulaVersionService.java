@@ -132,7 +132,7 @@ public class FormulaVersionService {
         // Chặn deactivate nếu vẫn còn policy còn hiệu lực dùng đúng version này.
         formulaService.assertVersionNotInUseByActivePolicy(context, formulaCode, target.getVersionCode());
 
-        target.setPublishStatus(ConditionConstants.FormulaVersionStatus.ARCHIVED.name());
+        target.setPublishStatus(ConditionConstants.FormulaVersionStatus.INACTIVE.name());
         target.setUpdateBy(context.getRequester());
         repo.save(target);
 
