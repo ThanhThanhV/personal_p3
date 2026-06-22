@@ -115,10 +115,10 @@ public class PricePublishRunService {
                     approveDate, policyPeriodCode, requester, now);
         }
 
-        // [3] Load data source
+        // [3] Load data source từ rule.sourceCode (nguồn dữ liệu tính giá)
         PriceDataSource dataSource = dataSourceRepo
-                .findByCompanyIdAndId(companyId, policy.getDataSourceId())
-                .orElseThrow(() -> new EntityNotFoundException(PriceDataSource.class, policy.getDataSourceId()));
+                .findByCompanyIdAndSourceCode(companyId, rule.getSourceCode())
+                .orElseThrow(() -> new EntityNotFoundException(PriceDataSource.class, rule.getSourceCode()));
 
         // [4] Build payload
         JsonObject flatPayload = conditionPayloadBuilder.build(companyId, "PRICE_POLICY", policyId);
