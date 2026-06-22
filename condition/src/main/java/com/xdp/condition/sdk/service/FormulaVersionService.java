@@ -99,28 +99,14 @@ public class FormulaVersionService {
     @Transactional
     public PricingFormulaVersionDTO activateVersion(RequestContext context, String formulaCode, Long versionId) {
         PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
-        formulaService.assertNotInUseByActivePolicy(context, formulaCode);
         PricingFormulaVersion target = findVersion(context, versionId, formulaCode);
 
-        // Archive current ACTIVE version if exists
-        repo.findByCompanyIdAndFormulaCodeAndPublishStatus(
-                context.getCompanyId(), formulaCode, ConditionConstants.FormulaVersionStatus.ACTIVE.name())
-            .ifPresent(current -> {
-                current.setPublishStatus(ConditionConstants.FormulaVersionStatus.ARCHIVED.name());
-                current.setUpdateBy(context.getRequester());
-                repo.save(current);
-                historyUtils.write(context,
-                        formula.getId(),
-                        current.getVersionCode(),
-                        ConditionConstants.FormulaHistoryObjectType.VERSION,
-                        ConditionConstants.FormulaHistoryAction.ARCHIVE,
-                        "Lưu trữ phiên bản: " + current.getVersionCode());
-            });
-
+        // Cho phép nhiều version cùng ACTIVE — không archive version đang ACTIVE.
         target.setPublishStatus(ConditionConstants.FormulaVersionStatus.ACTIVE.name());
         target.setUpdateBy(context.getRequester());
         repo.save(target);
 
+        // currentActiveVersion luôn trỏ tới version mới nhất được activate.
         formula.setCurrentActiveVersion(target.getVersionCode());
         formula.setUpdateBy(context.getRequester());
         formulaService.saveEntity(formula);
@@ -131,6 +117,31 @@ public class FormulaVersionService {
                 ConditionConstants.FormulaHistoryObjectType.VERSION,
                 ConditionConstants.FormulaHistoryAction.ACTIVATE,
                 "Kích hoạt phiên bản: " + target.getVersionCode());
+        return PricingFormulaVersionDTO.fromEntity(target);
+    }
+
+    @Transactional
+    public PricingFormulaVersionDTO deactivateVersion(RequestContext context, String formulaCode, Long versionId) {
+        PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        PricingFormulaVersion target = findVersion(context, versionId, formulaCode);
+
+        if (!ConditionConstants.FormulaVersionStatus.ACTIVE.name().equals(target.getPublishStatus())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_must_be_active);
+        }
+
+        // Chặn deactivate nếu vẫn còn policy còn hiệu lực dùng đúng version này.
+        formulaService.assertVersionNotInUseByActivePolicy(context, formulaCode, target.getVersionCode());
+
+        target.setPublishStatus(ConditionConstants.FormulaVersionStatus.ARCHIVED.name());
+        target.setUpdateBy(context.getRequester());
+        repo.save(target);
+
+        historyUtils.write(context,
+                formula.getId(),
+                target.getVersionCode(),
+                ConditionConstants.FormulaHistoryObjectType.VERSION,
+                ConditionConstants.FormulaHistoryAction.ARCHIVE,
+                "Lưu trữ phiên bản: " + target.getVersionCode());
         return PricingFormulaVersionDTO.fromEntity(target);
     }
 

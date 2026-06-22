@@ -187,9 +187,9 @@ public class FormulaService {
         repo.save(formula);
     }
 
-    void assertNotInUseByActivePolicy(RequestContext context, String formulaCode) {
-        if (policyRepo.countActivePoliciesByFormulaCode(context.getCompanyId(), formulaCode) > 0) {
-            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_cant_change_status_while_in_use);
+    void assertVersionNotInUseByActivePolicy(RequestContext context, String formulaCode, String versionCode) {
+        if (policyRepo.countActivePoliciesByFormulaVersion(context.getCompanyId(), formulaCode, versionCode) > 0) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_in_use_by_policy);
         }
     }
 
