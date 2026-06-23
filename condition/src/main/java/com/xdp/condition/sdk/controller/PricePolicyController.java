@@ -389,7 +389,7 @@ public class PricePolicyController {
     public ResponseEntity<?> finishRequest(
             @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @RequestParam Integer status,
+            @RequestParam(required = false) Integer status,
             @RequestBody WorkflowRequest request
     ) {
         try {

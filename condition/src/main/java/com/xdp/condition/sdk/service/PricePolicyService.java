@@ -297,17 +297,39 @@ public class PricePolicyService {
     /**
      * Callback từ workflow engine sau khi approver hoàn thành task.
      * status=1 (APPROVED) → state="APPROVED"; status=3 (REJECTED) → state="REJECTED".
+     * status null/khong xac dinh (vi du task bi remove/withdraw) → revert ve CANCELED,
+     * khong duoc suy doan thanh APPROVED/REJECTED de tranh publish gia sai.
      */
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) throws Exception {
+        log.info("---> PricePolicyService.finishRequest() START cid={}, uid={}, status={}, request={}",
+                context.getCompanyId(), context.getRequester(), status, request);
+
         Long rootId = request.getRootId() != null ? request.getRootId() : 0L;
         PricePolicy entity = findEntity(context, rootId);
-        String newState = Objects.equals(status, ConditionConstants.STATUS_APPROVED) ? ConditionConstants.STATE_APPROVED : ConditionConstants.STATE_REJECTED;
+
+        log.info("---> PricePolicyService.finishRequest() found entity id={}, code={}, currentState={}",
+                entity.getId(), entity.getCode(), entity.getState());
+
+        String newState;
+        if (Objects.equals(status, ConditionConstants.STATUS_APPROVED)) {
+            newState = ConditionConstants.STATE_APPROVED;
+        } else if (Objects.equals(status, ConditionConstants.STATUS_REJECTED)) {
+            newState = ConditionConstants.STATE_REJECTED;
+        } else {
+            log.warn("---> PricePolicyService.finishRequest() unrecognized status={} for id={} -> reverting to CANCELED", status, rootId);
+            newState = ConditionConstants.STATE_CANCELED;
+        }
+
+        log.info("---> PricePolicyService.finishRequest() id={}, status={} -> newState={}", rootId, status, newState);
+
         entity.setState(newState);
         entity.setModifiedDate(Instant.now());
         entity.setUpdateBy(context.getRequester());
         repo.save(entity);
-        if(Objects.equals(status, ConditionConstants.STATUS_APPROVED)){
+
+        if (ConditionConstants.STATE_APPROVED.equals(newState)) {
+            log.info("---> PricePolicyService.finishRequest() id={} APPROVED -> triggering publish", rootId);
             publishRunService.publish(context, entity.getId());
         }
     }
