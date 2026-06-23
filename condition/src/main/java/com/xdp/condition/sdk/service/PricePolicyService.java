@@ -30,8 +30,8 @@ import java.util.Objects;
 @Service
 public class PricePolicyService {
 
-    private static final String REF_TYPE = "PRICE_POLICY";
-    private static final String ENTITY_NAME = "price_policy";
+    private static final String REF_TYPE = ConditionConstants.WorkflowRootType.PRICE_POLICY.name();
+    private static final String ENTITY_NAME = ConditionConstants.Entity.price_policy.getValue();
 
     @Autowired
     private PricePolicyRepo repo;

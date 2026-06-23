@@ -67,7 +67,8 @@ public class ConditionConstants extends Constants {
     // Preview run type
     public static final String RUN_TYPE_PREVIEW = "PREVIEW";
 
-    // Price Policy state machine
+    // state
+    public static final String STATE_INIT           = "INIT";
     public static final String STATE_DRAFT           = "DRAFT";
     public static final String STATE_PENDING_APPROVE = "PENDING_APPROVE";
     public static final String STATE_APPROVED        = "APPROVED";
@@ -619,10 +620,45 @@ public class ConditionConstants extends Constants {
 
     // Workflow integration — khop voi platform convention (com.xdp.so.utils.ApplicationConstants)
     public static final Integer STATUS_APPROVED  = 1;
+    public static final Integer STATUS_PENDING  = 2;
     public static final Integer STATUS_REJECTED  = 3;
     public static final Integer STATUS_CANCELLED = 4;
+    public static final Integer INIT  = 5;
 
     public enum WorkflowRootType {
         PRICE_POLICY
     }
+
+    @Getter
+    public enum Application {
+        SCM_SO_SERVICE("scm-so-service");
+
+        private final String value;
+
+        Application(String value) {
+            this.value = value;
+        }
+    }
+
+
+    @Getter
+    public enum Entity {
+        price_policy("price_policy");
+
+        private final String value;
+
+        Entity(String value) {
+            this.value = value;
+        }
+
+        public static Entity fromValue(String value) {
+            for (Entity entity : Entity.values()) {
+                if (entity.getValue().equalsIgnoreCase(value)) {
+                    return entity;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Entity cho giá trị: " + value);
+        }
+    }
+
 }

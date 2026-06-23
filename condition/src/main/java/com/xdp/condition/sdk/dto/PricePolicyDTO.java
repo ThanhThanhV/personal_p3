@@ -1,6 +1,7 @@
 package com.xdp.condition.sdk.dto;
 
 import com.xdp.condition.sdk.model.PricePolicy;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -87,9 +88,9 @@ public class PricePolicyDTO extends XDPBaseDTO {
 
     public void buildConfigWorkflow() {
         if (workflowConfig == null) workflowConfig = new HashMap<>();
-        workflowConfig.put("refApp",    "scm-so-service");
-        workflowConfig.put("refEntity", "price_policy");
-        workflowConfig.put("refType",   "PRICE_POLICY");
+        workflowConfig.put("refApp",    ConditionConstants.Application.SCM_SO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ConditionConstants.Entity.price_policy.getValue());
+        workflowConfig.put("refType",   ConditionConstants.WorkflowRootType.PRICE_POLICY.name());
         workflowConfig.put("refId",     getId());
     }
 }
