@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import static java.util.stream.Collectors.groupingBy;
 
@@ -37,16 +38,19 @@ public class ConditionPayloadBuilder {
 
         Map<String, List<BusinessRuleConditionIndex>> grouped = indexes.stream()
             .filter(i -> "api".equals(i.getSourceType()) || "custom".equals(i.getSourceType()))
-            .filter(i -> "IN".equals(i.getOperator()) || "==".equals(i.getOperator()))
+            .filter(i -> Set.of("IN", "==", "!=", "NOT_IN").contains(i.getOperator()))
             .collect(groupingBy(BusinessRuleConditionIndex::getSourceCode));
 
         Map<String, Object> map = new LinkedHashMap<>();
         for (var entry : grouped.entrySet()) {
-            List<Object> values = entry.getValue().stream()
+            List<BusinessRuleConditionIndex> group = entry.getValue();
+            List<Object> values = group.stream()
                 .flatMap(i -> extractValues(i).stream())
                 .filter(Objects::nonNull)
                 .toList();
-            map.put(entry.getKey(), values.size() == 1 ? values.get(0) : values);
+            boolean isArrayOperator = group.stream()
+                .anyMatch(i -> "IN".equals(i.getOperator()) || "NOT_IN".equals(i.getOperator()) || "NOT IN".equals(i.getOperator()));
+            map.put(entry.getKey(), (isArrayOperator || values.size() > 1) ? values : values.get(0));
         }
 
         if (overrides != null) {
