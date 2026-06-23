@@ -394,8 +394,14 @@ public class PricePolicyService {
     private void validate(RequestContext context, Long currentId, PricePolicyDTO dto) {
         if (StringUtils.isBlank(dto.getCode()))
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_code_blank);
+        if (dto.getCode().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_code_too_long);
         if (StringUtils.isBlank(dto.getName()))
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_name_blank);
+        if (dto.getName().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_name_too_long);
+        if (dto.getPolicyGroup() != null && dto.getPolicyGroup().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_group_too_long);
 //        if (dto.getDataSourceId() == null)
 //            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_source_blank);
         if (Boolean.TRUE.equals(repo.existsCode(context.getCompanyId(), dto.getCode(), currentId)))

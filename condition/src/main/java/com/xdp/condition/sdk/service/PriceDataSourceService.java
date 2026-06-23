@@ -100,9 +100,13 @@ public class PriceDataSourceService {
         if (ObjectUtils.isEmpty(dto.getSourceCode())) {
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_code);
         }
+        if (dto.getSourceCode().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.price_data_source_source_code_too_long);
         if (ObjectUtils.isEmpty(dto.getSourceName())) {
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_name);
         }
+        if (dto.getSourceName().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.price_data_source_source_name_too_long);
         if (repo.existsByCompanyIdAndSourceCodeAndIdNot(context.getCompanyId(), dto.getSourceCode(), id)) {
             throw new BusinessException(ConditionConstants.ValidationCode.exists_code);
         }

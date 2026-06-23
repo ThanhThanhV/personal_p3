@@ -600,6 +600,15 @@ public class ConditionConstants extends Constants {
         price_condition_type_operator_required("ERR-PRICE-006-08", "price_condition_type_operator_required", "price_condition_type_operator_required"),
         price_condition_type_valid_to_before_valid_from("ERR-PRICE-006-09", "price_condition_type_valid_to_before_valid_from", "price_condition_type_valid_to_before_valid_from"),
 
+        // Price Data Source — length validation
+        price_data_source_source_code_too_long("ERR-PRICE-DS-001", "price_data_source.validate.too_long.source_code", "price_data_source.validate.too_long.source_code"),
+        price_data_source_source_name_too_long("ERR-PRICE-DS-002", "price_data_source.validate.too_long.source_name", "price_data_source.validate.too_long.source_name"),
+
+        // Price Policy — length validation
+        price_policy_code_too_long("ERR-PRICE-PP-001", "price_policy.validate.too_long.code", "price_policy.validate.too_long.code"),
+        price_policy_name_too_long("ERR-PRICE-PP-002", "price_policy.validate.too_long.name", "price_policy.validate.too_long.name"),
+        price_policy_group_too_long("ERR-PRICE-PP-003", "price_policy.validate.too_long.policy_group", "price_policy.validate.too_long.policy_group"),
+
         ;
 
 
