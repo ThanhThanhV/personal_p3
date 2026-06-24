@@ -20,12 +20,12 @@ public interface PriceDataSourceRepo extends JpaRepository<PriceDataSource, Long
 
     boolean existsByCompanyIdAndSourceCodeAndIdNot(Long companyId, String sourceCode, Long id);
 
-    Page<PriceDataSource> findByCompanyIdOrderByModifiedDateDesc(Long companyId, Pageable pageable);
+    Page<PriceDataSource> findByCompanyIdOrderByCreateDateDesc(Long companyId, Pageable pageable);
 
     @Query("SELECT s FROM PriceDataSource s WHERE s.companyId = :companyId " +
             "AND (LOWER(s.sourceCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
             "     OR LOWER(s.sourceName) LIKE LOWER(CONCAT('%', :keyword, '%')))" +
-            "ORDER BY s.modifiedDate DESC")
+            "ORDER BY s.createDate DESC")
     Page<PriceDataSource> search(@Param("companyId") Long companyId,
                                  @Param("keyword") String keyword,
                                  Pageable pageable);

@@ -91,7 +91,7 @@ public class PriceDataSourceService {
     public Page<PriceDataSource> getList(RequestContext context, Map<String, Object> request, Pageable pageable) {
         String keyword = (String) request.get("keyword");
         Page<PriceDataSource> page = (keyword == null || keyword.isBlank())
-                ? repo.findByCompanyIdOrderByModifiedDateDesc(context.getCompanyId(), pageable)
+                ? repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId(), pageable)
                 : repo.search(context.getCompanyId(), keyword, pageable);
         page.forEach(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)));
         return page;
