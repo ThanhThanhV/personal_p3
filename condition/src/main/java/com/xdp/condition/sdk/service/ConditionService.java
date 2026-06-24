@@ -60,6 +60,9 @@ public class ConditionService {
         condition.setModifiedDate(Instant.now());
         condition.setParentId(request.getParentId());
         condition.setDescription(request.getDescription());
+        if (request.getStatus() != null) {
+            condition.setStatus(request.getStatus());
+        }
         setPath(context, condition);
         repo.save(condition);
         if (check) {
@@ -107,6 +110,10 @@ public class ConditionService {
         ConditionType conditionType = conditionTypeRepo.findByCompanyIdAndCodeAndApplication(context.getCompanyId(), request.getConditionType(), request.getApplication()).orElseThrow(() -> new EntityNotFoundException(ConditionType.class));
         if (!conditionType.getSourceType().equals("custom"))
             throw new BusinessException(ConditionConstants.ValidationCode.condition_type_api_cant_not_create);
+        if (request.getStatus() != null
+                && request.getStatus() != ConditionConstants.ENTITY_ACTIVE
+                && request.getStatus() != ConditionConstants.ENTITY_INACTIVE)
+            throw new BusinessException(ConditionConstants.ValidationCode.not_support_status);
     }
 
     private void validCreate(RequestContext context, Long id, ConditionDTO request) {
