@@ -112,7 +112,7 @@ public class PriceDataSourceController {
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Tìm theo sourceCode hoặc sourceName nguồn") @RequestParam(required = false) String keyword,
             @ParameterObject
-            @PageableDefault(size = 20, sort = "modifiedDate", direction = Sort.Direction.DESC)
+            @PageableDefault(size = 20, sort = "createDate", direction = Sort.Direction.DESC)
             Pageable pageable
     ) {
         try {
