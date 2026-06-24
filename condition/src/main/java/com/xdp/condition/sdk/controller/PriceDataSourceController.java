@@ -104,6 +104,21 @@ public class PriceDataSourceController {
         }
     }
 
+    @Operation(summary = "Lấy tất cả nguồn dữ liệu giá không phân trang")
+    @GetMapping("/all")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getAll(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Lọc theo trạng thái: 1 = active, 0 = inactive, mặc định 1") @RequestParam(required = false) Integer status
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getAll(RequestContext.of(cid, uid), status));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @Operation(summary = "Danh sách nguồn dữ liệu giá")
     @GetMapping
     @ActionMapping(action = Permission.VIEW)
