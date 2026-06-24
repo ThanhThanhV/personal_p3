@@ -88,6 +88,15 @@ public class PriceDataSourceService {
         return source;
     }
 
+    public List<PriceDataSource> getAll(RequestContext context, Integer status) {
+        List<PriceDataSource> list = repo.findByCompanyIdAndStatusOrderByModifiedDateDesc(
+                context.getCompanyId(),
+                status != null ? status : 1
+        );
+        list.forEach(ds -> ds.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(ds.getId(), ConditionConstants.ACTIVE)));
+        return list;
+    }
+
     public Page<PriceDataSource> getList(RequestContext context, Map<String, Object> request, Pageable pageable) {
         String keyword = (String) request.get("keyword");
         Page<PriceDataSource> page = (keyword == null || keyword.isBlank())
