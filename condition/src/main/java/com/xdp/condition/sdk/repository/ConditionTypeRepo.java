@@ -58,6 +58,7 @@ public interface ConditionTypeRepo extends JpaRepository<ConditionType, Long> {
                     :tagsString = '{}'
                     OR c.tags && CAST(:tagsString AS TEXT[])
               )
+            ORDER BY c.create_date DESC
             """, nativeQuery = true)
     Page<ConditionType> search(
             @Param("cid") Long cid,
