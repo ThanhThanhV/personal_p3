@@ -67,18 +67,23 @@ public class ConditionTypeService {
     private void valid(RequestContext context, Long id, ConditionTypeDTO request) {
         if (request.getCode() == null)
             throw new BusinessException(ConditionConstants.ValidationCode.code_invalid);
+        if (request.getCode().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.condition_type_code_too_long);
         if (request.getName() == null)
             throw new BusinessException(ConditionConstants.ValidationCode.name_invalid);
-//        if (request.getOperatorSupport() == null || request.getOperatorSupport().isEmpty()) {
-//            throw new BusinessException(ConditionConstants.ValidationCode.operator_support_invalid);
-//        }
+        if (request.getName().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.condition_type_name_too_long);
         if (request.getApplication() == null)
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_application);
+        if (request.getApplication().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.condition_type_application_too_long);
         if (repo.existsCodeAndApp(context.getCompanyId(), request.getCode(), request.getApplication(), id)) {
             throw new BusinessException(ConditionConstants.ValidationCode.code_is_existed);
         }
         if (request.getFieldKey() == null)
             throw new BusinessException(ConditionConstants.ValidationCode.field_key_invalid);
+        if (request.getFieldKey().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.condition_type_field_key_too_long);
         if (repo.existsFieldKey(context.getCompanyId(), request.getFieldKey(), id)) {
             throw new BusinessException(ConditionConstants.ValidationCode.field_key_invalid);
         }

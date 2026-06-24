@@ -609,6 +609,16 @@ public class ConditionConstants extends Constants {
         price_policy_name_too_long("ERR-PRICE-PP-002", "price_policy.validate.too_long.name", "price_policy.validate.too_long.name"),
         price_policy_group_too_long("ERR-PRICE-PP-003", "price_policy.validate.too_long.policy_group", "price_policy.validate.too_long.policy_group"),
 
+        // ConditionType — length validation
+        condition_type_code_too_long("ERR-CT-001", "condition_type.validate.too_long.code", "condition_type.validate.too_long.code"),
+        condition_type_name_too_long("ERR-CT-002", "condition_type.validate.too_long.name", "condition_type.validate.too_long.name"),
+        condition_type_field_key_too_long("ERR-CT-003", "condition_type.validate.too_long.field_key", "condition_type.validate.too_long.field_key"),
+        condition_type_application_too_long("ERR-CT-004", "condition_type.validate.too_long.application", "condition_type.validate.too_long.application"),
+
+        // Condition (custom item) — length validation
+        condition_code_too_long("ERR-C-001", "condition.validate.too_long.code", "condition.validate.too_long.code"),
+        condition_name_too_long("ERR-C-002", "condition.validate.too_long.name", "condition.validate.too_long.name"),
+
         ;
 
 
