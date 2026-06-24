@@ -71,6 +71,7 @@ public class PriceDataSourceField extends PersistableEntity<Long> {
                 .createBy(context.getRequester()).updateBy(context.getRequester())
                 .priority(dto.getPriority())
                 .isRequired(dto.getIsRequired())
+                .status(ConditionConstants.ACTIVE)
                 .build();
     }
 
@@ -82,6 +83,7 @@ public class PriceDataSourceField extends PersistableEntity<Long> {
         this.setIsFormula(dto.getIsFormula());
         this.setIsJoin(dto.getIsJoin());
         this.setIsRequired(dto.getIsRequired());
+        this.setStatus(ConditionConstants.ACTIVE);
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
     }
