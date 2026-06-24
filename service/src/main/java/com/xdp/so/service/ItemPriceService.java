@@ -72,8 +72,8 @@ public class ItemPriceService {
     public ItemPrice update(RequestContext context, Long id, ItemPrice request) {
         Instant now = context.getRequestTime();
         ItemPrice itemPrice = findById(context, id);
-        if (!itemPrice.getStatus().equals(ApplicationConstants.STATUS_NEW))
-            throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);
+        //        if (!itemPrice.getStatus().equals(ApplicationConstants.STATUS_NEW))
+        //            throw new BusinessException(ApplicationConstants.ValidationCode.status_is_not_draft);
 
         // Gan lai ID item
         // processItem(context, request);
