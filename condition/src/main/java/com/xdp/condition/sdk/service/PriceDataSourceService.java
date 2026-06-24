@@ -66,6 +66,7 @@ public class PriceDataSourceService {
                 if (fieldDTO.getId() != null) {
                     fieldRepo.findById(fieldDTO.getId()).ifPresent(field -> {
                         field.update(context, fieldDTO);
+                        field.setStatus(ConditionConstants.ACTIVE);
                         fieldRepo.save(field);
                     });
                 } else {
