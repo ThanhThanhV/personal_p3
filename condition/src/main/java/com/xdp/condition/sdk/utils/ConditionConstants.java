@@ -618,6 +618,8 @@ public class ConditionConstants extends Constants {
         // Condition (custom item) — length validation
         condition_code_too_long("ERR-C-001", "condition.validate.too_long.code", "condition.validate.too_long.code"),
         condition_name_too_long("ERR-C-002", "condition.validate.too_long.name", "condition.validate.too_long.name"),
+        condition_type_api_code_not_configured("ERR-C-003", "condition_type.validate.api_code_not_configured", "condition_type.validate.api_code_not_configured"),
+        condition_type_api_call_failed("ERR-C-004", "condition_type.validate.api_call_failed", "condition_type.validate.api_call_failed"),
 
         ;
 

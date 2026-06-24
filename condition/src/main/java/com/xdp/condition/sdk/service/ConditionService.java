@@ -81,8 +81,13 @@ public class ConditionService {
         } else {
             Map<String, Object> configs = ct.getConfigs();
             String apiCode = MapConditionUtils.getString(configs, "apiCode");
-            if (apiCode == null) throw new BusinessException("apiCode-invalid");
-            return eventService.getListConditionByEvenCode(context, apiCode);
+            if (apiCode == null) throw new BusinessException(ConditionConstants.ValidationCode.condition_type_api_code_not_configured);
+            try {
+                return eventService.getListConditionByEvenCode(context, apiCode);
+            } catch (Exception e) {
+                log.error("---> ConditionService.getList() FAILED calling apiCode={}: {}", apiCode, e.getMessage(), e);
+                throw new BusinessException(ConditionConstants.ValidationCode.condition_type_api_call_failed);
+            }
         }
     }
 
