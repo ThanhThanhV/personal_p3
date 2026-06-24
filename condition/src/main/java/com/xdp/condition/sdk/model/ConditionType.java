@@ -79,6 +79,7 @@ public class ConditionType extends PersistableEntity<Long> {
         // Audit
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
+        this.setDescription(dto.getDescription());
     }
 
 }
