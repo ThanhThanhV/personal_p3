@@ -404,6 +404,8 @@ public class PricePolicyService {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_group_too_long);
 //        if (dto.getDataSourceId() == null)
 //            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_source_blank);
+        if (StringUtils.isBlank(dto.getCurrency()))
+            throw new BusinessException(ConditionConstants.ValidationCode.price_policy_currency_blank);
         if (Boolean.TRUE.equals(repo.existsCode(context.getCompanyId(), dto.getCode(), currentId)))
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_code_existed);
     }

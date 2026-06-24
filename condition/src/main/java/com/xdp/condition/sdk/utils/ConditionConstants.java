@@ -572,6 +572,7 @@ public class ConditionConstants extends Constants {
         price_policy_code_blank("7001", "price_policy.validate.not_blank.code", "price_policy.validate.not_blank.code"),
         price_policy_name_blank("7002", "price_policy.validate.not_blank.name", "price_policy.validate.not_blank.name"),
         price_policy_source_blank("7003", "price_policy.validate.not_blank.source_code", "price_policy.validate.not_blank.source_code"),
+        price_policy_currency_blank("7004", "price_policy.validate.not_blank.currency", "price_policy.validate.not_blank.currency"),
         price_policy_code_existed("7005", "price_policy.validate.exists.code", "price_policy.validate.exists.code"),
         price_policy_invalid_state("7006", "price_policy.validate.invalid.state", "price_policy.validate.invalid.state"),
 

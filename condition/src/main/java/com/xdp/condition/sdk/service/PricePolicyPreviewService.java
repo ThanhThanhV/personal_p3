@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -98,12 +99,13 @@ public class PricePolicyPreviewService {
 
         // [6] Per-row: tính giá, dùng row.itemId làm identifier
         String    publishMode  = policy.getPublishMode();
+        String    currency     = policy.getCurrency();
         boolean   isFormula    = "FORMULA".equals(rule.getMethod());
         LocalDate ref          = LocalDate.now();
         List<PreviewLineResult> lines = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             PreviewLineResult line = calculateLine(row, rule);
-            applyPublishModeWarning(line, companyId, publishMode);
+            applyPublishModeWarning(line, companyId, publishMode, currency);
             if (isFormula) {
                 log.warn("[Preview][FORMULA] Item effective resolution skipped for itemId={} policyId={} — FORMULA not yet supported",
                         row.get("itemId"), policyId);
@@ -141,11 +143,12 @@ public class PricePolicyPreviewService {
 
         Long policyId = policy.getId();
         String publishMode = policy.getPublishMode();
+        String currency = policy.getCurrency();
         LocalDate ref = LocalDate.now();
         List<PreviewLineResult> lines = new ArrayList<>();
         for (FormulaItemResult r : results) {
             PreviewLineResult line = toFormulaPreviewLine(r, rule.getMethod());
-            applyPublishModeWarning(line, companyId, publishMode);
+            applyPublishModeWarning(line, companyId, publishMode, currency);
             // Dimension chỉ có khi key nằm trong joinField; ngược lại null → resolve theo itemId + policy (giống publish)
             if (r.isSuccess()) {
                 resolveEffectiveForLine(line, companyId, policyId, policy,
@@ -203,7 +206,7 @@ public class PricePolicyPreviewService {
      * Kiểm tra item đã có giá trong item_price chưa và gán warnCode/lineStatus
      * dựa trên publishMode của policy. Không ghi DB.
      */
-    private void applyPublishModeWarning(PreviewLineResult line, Long companyId, String publishMode) {
+    private void applyPublishModeWarning(PreviewLineResult line, Long companyId, String publishMode, String currency) {
         if (line.getItemId() == null || publishMode == null) return;
         // Chỉ apply warning nếu tính giá thành công
         if (ConditionConstants.LINE_STATUS_ERROR.equals(line.getLineStatus())) return;
@@ -219,9 +222,14 @@ public class PricePolicyPreviewService {
         boolean exists = itemPriceRepo.checkExistItemPriceFix(companyId, itemId, -1L);
         if (!exists) return;
 
-        // Lấy giá hiện hành đầu tiên để hiển thị so sánh
-        BigDecimal existingPrice = itemPriceRepo.getList(companyId, List.of(itemId), "#", null)
-                .stream().findFirst().map(ItemPrice::getPrice).orElse(null);
+        // Lấy giá đang có hiệu lực theo currency của policy — period ưu tiên hơn fix
+        String effectiveCurrency = (currency != null) ? currency : "#";
+        BigDecimal existingPrice = itemPriceRepo.findActivePrices(
+                        companyId,
+                        List.of(line.getItemCode()),
+                        List.of(effectiveCurrency),
+                        Instant.now()
+                ).stream().findFirst().map(ItemPrice::getPrice).orElse(null);
 
         switch (publishMode) {
             case ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS -> {
