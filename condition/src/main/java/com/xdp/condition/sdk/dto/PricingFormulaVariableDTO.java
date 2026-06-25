@@ -26,6 +26,8 @@ public class PricingFormulaVariableDTO {
     /** Giá trị literal — dùng khi variableType=CONSTANT. */
     private BigDecimal constantValue;
 
+    private String description;
+
     public static PricingFormulaVariableDTO fromEntity(PricingFormulaVariable entity) {
         return PricingFormulaVariableDTO.builder()
                 .id(entity.getId())
@@ -37,6 +39,7 @@ public class PricingFormulaVariableDTO {
                 .valueField(entity.getValueField())
                 .aggregateType(entity.getAggregateType())
                 .constantValue(entity.getConstantValue())
+                .description(entity.getDescription())
                 .build();
     }
 }

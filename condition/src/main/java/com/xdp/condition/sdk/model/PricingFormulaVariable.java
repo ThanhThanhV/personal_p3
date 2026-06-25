@@ -62,6 +62,8 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
     /** Giá trị literal — dùng khi variableType=CONSTANT. */
     private BigDecimal constantValue;
 
+    private String description;
+
     public static void validateVariableCode(String variableCode) {
         if (variableCode == null || !VARIABLE_CODE_PATTERN.matcher(variableCode).matches()) {
             throw new BusinessException(ConditionConstants.ValidationCode.formula_variable_code_invalid);
@@ -82,6 +84,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
                 .valueField(dto.getValueField())
                 .aggregateType(dto.getAggregateType())
                 .constantValue(dto.getConstantValue())
+                .description(dto.getDescription())
                 .status(1)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
@@ -99,6 +102,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
         this.valueField = dto.getValueField();
         this.aggregateType = dto.getAggregateType();
         this.constantValue = dto.getConstantValue();
+        this.description = dto.getDescription();
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
     }
