@@ -473,7 +473,14 @@ public class PricePublishRunService {
         allFields.addAll(oldItemPriceMap.keySet());
         allFields.addAll(newItemPriceMap.keySet());
 
+        Set<String> DIFF_EXCLUDED_FIELDS = Set.of(
+                "id", "companyId", "status",
+                "createBy", "updateBy", "createDate", "modifiedDate",
+                "price", "publishRunCode"
+        );
+
         for (String field : allFields) {
+            if (DIFF_EXCLUDED_FIELDS.contains(field)) continue;
             Object oldVal = oldItemPriceMap.get(field);
             Object newVal = newItemPriceMap.get(field);
             if (!Objects.equals(oldVal, newVal)) {
