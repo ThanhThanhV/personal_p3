@@ -48,6 +48,7 @@ public class ItemPriceHistory extends PersistableEntity<Long> {
 
     public static ItemPriceHistory of(Long companyId, Long itemPriceId, String runCode,
                                       String actionType, BigDecimal oldPrice, BigDecimal newPrice,
+                                      Map<String, Object> details,
                                       String requester, Instant now) {
         return ItemPriceHistory.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -57,6 +58,7 @@ public class ItemPriceHistory extends PersistableEntity<Long> {
                 .actionType(actionType)
                 .oldPrice(oldPrice)
                 .newPrice(newPrice)
+                .details(details)
                 .createDate(now)
                 .modifiedDate(now)
                 .createBy(requester)

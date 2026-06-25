@@ -351,21 +351,22 @@ public class PricePublishRunService {
             case ConditionConstants.PUBLISH_MODE_SKIP_EXISTING -> {
                 if (exists) return ConditionConstants.LINE_STATUS_SKIPPED;
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
-                        currency, priceType, result, runCode, requester, now, "INSERT", null,
+                        currency, priceType, result, runCode, requester, now, "INSERT", (ItemPrice) null,
                         periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             case ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS -> {
                 if (exists) return ConditionConstants.LINE_STATUS_ERROR;
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
-                        currency, priceType, result, runCode, requester, now, "INSERT", null,
+                        currency, priceType, result, runCode, requester, now, "INSERT", (ItemPrice) null,
                         periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             case ConditionConstants.PUBLISH_MODE_OVERRIDE_EXISTING -> {
                 if (exists) {
                     ItemPrice existing = existingOpt.get();
-                    BigDecimal oldPrice = existing.getPrice();
+                    ItemPrice snapshot = objectMapper.convertValue(
+                            objectMapper.convertValue(existing, Map.class), ItemPrice.class);
                     ZoneId tz2 = ZoneId.of("Asia/Ho_Chi_Minh");
                     existing.setPrice(result);
                     existing.setType(priceType);
@@ -379,27 +380,26 @@ public class PricePublishRunService {
                     existing.setUpdateBy(requester);
                     ItemPrice saved = itemPriceRepo.save(existing);
                     historyRepo.save(ItemPriceHistory.of(companyId, saved.getId(), runCode,
-                            "UPDATE", oldPrice, result, requester, now));
+                            "UPDATE", snapshot.getPrice(), result, findDiff(snapshot, saved), requester, now));
                     return ConditionConstants.LINE_STATUS_SUCCESS;
                 }
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
-                        currency, priceType, result, runCode, requester, now, "INSERT", null,
+                        currency, priceType, result, runCode, requester, now, "INSERT", (ItemPrice) null,
                         periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             default -> { // EXPIRE_AND_INSERT
-                BigDecimal oldPrice = null;
+                ItemPrice expiredItem = null;
                 if (exists) {
-                    ItemPrice existing = existingOpt.get();
-                    oldPrice = existing.getPrice();
-                    existing.setStatus(0);
-                    existing.setModifiedDate(now);
-                    existing.setUpdateBy(requester);
-                    itemPriceRepo.save(existing);
+                    expiredItem = existingOpt.get();
+                    expiredItem.setStatus(0);
+                    expiredItem.setModifiedDate(now);
+                    expiredItem.setUpdateBy(requester);
+                    itemPriceRepo.save(expiredItem);
                 }
                 insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now,
-                        exists ? "EXPIRE_AND_INSERT" : "INSERT", oldPrice,
+                        exists ? "EXPIRE_AND_INSERT" : "INSERT", expiredItem,
                         periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
@@ -415,7 +415,7 @@ public class PricePublishRunService {
                                   Long itemId, String itemCode, String currency, String priceType,
                                   BigDecimal price, String runCode,
                                   String requester, Instant now,
-                                  String historyActionType, BigDecimal oldPrice,
+                                  String historyActionType, ItemPrice oldItemPrice,
                                   String periodCode, EffectiveDateHelper.DateRange dateRange) {
         // Khi PERIOD: fromDate/toDate lưu ngày đầu/cuối kỳ (Instant, midnight UTC+7)
         // Khi FIXED:  fromDate = approveDate, toDate = null
@@ -448,8 +448,9 @@ public class PricePublishRunService {
                 .status(1)
                 .build();
         ItemPrice saved = itemPriceRepo.save(ip);
+        BigDecimal oldPrice = oldItemPrice != null ? oldItemPrice.getPrice() : null;
         historyRepo.save(ItemPriceHistory.of(companyId, saved.getId(), runCode,
-                historyActionType, oldPrice, price, requester, now));
+                historyActionType, oldPrice, price, findDiff(oldItemPrice, saved), requester, now));
     }
 
     private String toJson(Map<String, Object> map) {
@@ -459,5 +460,30 @@ public class PricePublishRunService {
         } catch (JsonProcessingException e) {
             return map.toString();
         }
+    }
+
+    private Map<String, Object> findDiff (ItemPrice oldItemPrice, ItemPrice newItemPrice) {
+        if (oldItemPrice == null || newItemPrice == null) return Collections.emptyMap();
+
+        Map<String, Object> diff = new HashMap<>();
+        Map<String, Object> oldItemPriceMap = objectMapper.convertValue(oldItemPrice, Map.class);
+        Map<String, Object> newItemPriceMap = objectMapper.convertValue(newItemPrice, Map.class);
+
+        Set<String> allFields = new HashSet<>();
+        allFields.addAll(oldItemPriceMap.keySet());
+        allFields.addAll(newItemPriceMap.keySet());
+
+        for (String field : allFields) {
+            Object oldVal = oldItemPriceMap.get(field);
+            Object newVal = newItemPriceMap.get(field);
+            if (!Objects.equals(oldVal, newVal)) {
+                Map<String, Object> change = new HashMap<>();
+                change.put("oldValue", oldVal);
+                change.put("newValue", newVal);
+                diff.put(field, change);
+            }
+        }
+
+        return diff;
     }
 }
