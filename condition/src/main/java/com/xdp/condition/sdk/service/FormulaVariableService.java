@@ -178,7 +178,7 @@ public class FormulaVariableService {
         if (ConditionConstants.VariableType.DATA_SOURCE.name().equals(dto.getVariableType())) {
             validateSourceAndField(context, dto.getSourceCode(), dto.getValueField());
         } else if (ConditionConstants.VariableType.CONSTANT.name().equals(dto.getVariableType())) {
-            if (StringUtils.isBlank(dto.getConstantValue())) {
+            if (dto.getConstantValue() == null) {
                 throw new BusinessException(ConditionConstants.ValidationCode.formula_variable_constant_value_blank);
             }
         }

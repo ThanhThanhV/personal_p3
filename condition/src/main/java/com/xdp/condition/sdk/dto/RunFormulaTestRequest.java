@@ -23,6 +23,6 @@ public class RunFormulaTestRequest {
     public static class VariableSpec {
         private String variableCode;
         private String variableType;      // DATA_SOURCE | CONSTANT
-        private String constantValue;     // Giá trị literal — dùng khi variableType=CONSTANT
+        private BigDecimal constantValue;  // Giá trị literal — dùng khi variableType=CONSTANT
     }
 }

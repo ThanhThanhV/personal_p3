@@ -3,6 +3,8 @@ package com.xdp.condition.sdk.dto;
 import com.xdp.condition.sdk.model.PricingFormulaVariable;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,7 +24,7 @@ public class PricingFormulaVariableDTO {
     /** @see com.xdp.condition.sdk.utils.ConditionConstants.AggregateType */
     private String aggregateType;
     /** Giá trị literal — dùng khi variableType=CONSTANT. */
-    private String constantValue;
+    private BigDecimal constantValue;
 
     public static PricingFormulaVariableDTO fromEntity(PricingFormulaVariable entity) {
         return PricingFormulaVariableDTO.builder()
