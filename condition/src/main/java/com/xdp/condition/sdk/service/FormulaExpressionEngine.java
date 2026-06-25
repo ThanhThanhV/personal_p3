@@ -352,19 +352,13 @@ public class FormulaExpressionEngine {
 
     /** Resolve giá trị của biến hằng từ constantValue. */
     private static BigDecimal resolveConstantValue(String varCode, VariableSpec spec, List<FormulaError> errors) {
-        String constantVal = spec.getConstantValue();
-        if (constantVal == null || constantVal.isBlank()) {
+        BigDecimal constantVal = spec.getConstantValue();
+        if (constantVal == null) {
             errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
                     "Biến hằng '{" + varCode + "}' chưa có giá trị", varCode));
             return null;
         }
-        try {
-            return new BigDecimal(constantVal.trim());
-        } catch (NumberFormatException e) {
-            errors.add(new FormulaError("INVALID_CONSTANT_VALUE",
-                    "Giá trị hằng của biến '{" + varCode + "}' không hợp lệ: '" + constantVal + "'", varCode));
-            return null;
-        }
+        return constantVal;
     }
 
     /** Validate cú pháp biểu thức đã thế giá trị; trả về lỗi nếu parse fail, null nếu hợp lệ. */

@@ -11,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -59,7 +60,7 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
     private String aggregateType;
 
     /** Giá trị literal — dùng khi variableType=CONSTANT. */
-    private String constantValue;
+    private BigDecimal constantValue;
 
     public static void validateVariableCode(String variableCode) {
         if (variableCode == null || !VARIABLE_CODE_PATTERN.matcher(variableCode).matches()) {
