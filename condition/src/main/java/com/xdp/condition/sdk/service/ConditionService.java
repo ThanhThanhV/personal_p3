@@ -108,6 +108,8 @@ public class ConditionService {
         if (request.getCode().length() > 255) throw new BusinessException(ConditionConstants.ValidationCode.condition_code_too_long);
         if (request.getName() == null) throw new BusinessException(ConditionConstants.ValidationCode.name_invalid);
         if (request.getName().length() > 255) throw new BusinessException(ConditionConstants.ValidationCode.condition_name_too_long);
+        if (request.getDescription() != null && request.getDescription().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.condition_description_too_long);
         if (request.getApplication() == null)
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_application);
         if (request.getConditionType() == null)
