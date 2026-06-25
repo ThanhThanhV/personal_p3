@@ -4,6 +4,8 @@ import com.xdp.condition.sdk.dto.DiscountRuleDTO;
 import com.xdp.condition.sdk.dto.PriceRuleDTO;
 import com.xdp.condition.sdk.dto.PromotionRuleDTO;
 import com.xdp.condition.sdk.model.ItemPrice;
+import com.xdp.condition.sdk.model.ItemPriceHistory;
+import com.xdp.condition.sdk.repository.ItemPriceHistoryRepo;
 import com.xdp.condition.sdk.repository.ItemPriceRepo;
 import com.xdp.condition.sdk.service.DiscountRuleService;
 import com.xdp.condition.sdk.service.PriceRuleService;
@@ -18,6 +20,7 @@ import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.utils.ApplicationConstants;
 import org.apache.commons.lang3.ObjectUtils;
+import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -46,6 +49,9 @@ public class ItemPriceService {
 
     @Autowired
     private SharedItemAPI sharedItemAPI;
+
+    @Autowired
+    private ItemPriceHistoryRepo itemPriceHistoryRepo;
 
     public ItemPrice findById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(ItemPrice.class, id));
@@ -216,6 +222,14 @@ public class ItemPriceService {
         });
 
         return itemPrices;
+    }
+
+    public Page<ItemPriceHistory> getHistory(
+            RequestContext context,
+            Long itemPriceId,
+            Pageable pageable
+    ) {
+        return itemPriceHistoryRepo.getHistory(itemPriceId, context.getCompanyId(), pageable);
     }
 
     private RuleDateRange resolveRuleDateRange(
