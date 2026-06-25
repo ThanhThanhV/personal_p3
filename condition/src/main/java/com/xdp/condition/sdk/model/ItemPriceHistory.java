@@ -1,5 +1,6 @@
 package com.xdp.condition.sdk.model;
 
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.*;
@@ -8,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 
 @Entity
 @Data
@@ -39,6 +41,10 @@ public class ItemPriceHistory extends PersistableEntity<Long> {
 
     @Column(precision = 19, scale = 6)
     private BigDecimal newPrice;
+
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String, Object> details;
 
     public static ItemPriceHistory of(Long companyId, Long itemPriceId, String runCode,
                                       String actionType, BigDecimal oldPrice, BigDecimal newPrice,
