@@ -254,9 +254,10 @@ public class PricePublishRunService {
                                           List<PricePublishRunLine> lines) {
         String inputJsonStr = toJson(resolvedVariables);
 
-        // Query existing price for THIS policy only
+        // Query giá đang active hiện tại theo itemCode + currency (bất kỳ policy) — đồng bộ với preview
         Optional<ItemPrice> existingOpt = itemPriceRepo
-                .findFirstByCompanyIdAndItemIdAndSourcePolicyIdAndStatus(companyId, itemId, policyId, 1);
+                .findActivePrices(companyId, List.of(itemCode), List.of(currency), Instant.now())
+                .stream().findFirst();
 
         // Resolve effective dates per item (priority chain)
         PricePolicyItemEffectiveDTO effectiveDto =
