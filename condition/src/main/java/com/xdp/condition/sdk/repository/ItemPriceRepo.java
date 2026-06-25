@@ -196,6 +196,33 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             SELECT p
             FROM ItemPrice p
             WHERE p.companyId = :cid
+              AND p.itemId = :itemId
+              AND p.currency = :currency
+              AND p.status = 1
+              AND (
+                    p.type = 'fix'
+                    OR (
+                        p.type = 'period'
+                        AND p.fromDate <= :now
+                        AND (p.toDate IS NULL OR p.toDate >= :now)
+                    )
+                  )
+            ORDER BY
+                CASE WHEN p.type = 'period' THEN 1 ELSE 2 END,
+                p.fromDate DESC NULLS LAST,
+                p.id DESC
+            """)
+    Optional<ItemPrice> findActiveByItemIdAndCurrency(
+            @Param("cid") Long cid,
+            @Param("itemId") Long itemId,
+            @Param("currency") String currency,
+            @Param("now") Instant now
+    );
+
+    @Query("""
+            SELECT p
+            FROM ItemPrice p
+            WHERE p.companyId = :cid
               AND p.status = 1
               AND ('#' IN :itemCodes OR p.itemCode IN :itemCodes)
               AND ('#' IN :currencies OR p.currency IN :currencies)
