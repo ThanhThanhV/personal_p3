@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -129,7 +130,8 @@ public class FormulaService {
         writeHistory(context, entity.getId(), entity.getFormulaCode(),
                 ConditionConstants.FormulaHistoryObjectType.FORMULA,
                 ConditionConstants.FormulaHistoryAction.CREATE,
-                "Tạo công thức: " + entity.getFormulaName());
+                "Tạo công thức: " + entity.getFormulaName(),
+                FormulaHistoryUtils.diff(Map.of(), formulaFields(entity)));
         return PricingFormulaDTO.fromEntity(entity);
     }
 
@@ -138,12 +140,14 @@ public class FormulaService {
         PricingFormula entity = findEntity(context, id);
         validate(context, id, dto);
         guardDeactivation(context, entity, dto);
+        Map<String, Object> before = formulaFields(entity);
         entity.update(context, dto);
         repo.save(entity);
         writeHistory(context, entity.getId(), entity.getFormulaCode(),
                 ConditionConstants.FormulaHistoryObjectType.FORMULA,
                 ConditionConstants.FormulaHistoryAction.UPDATE,
-                "Cập nhật công thức: " + entity.getFormulaName());
+                "Cập nhật công thức: " + entity.getFormulaName(),
+                FormulaHistoryUtils.diff(before, formulaFields(entity)));
         return PricingFormulaDTO.fromEntity(entity);
     }
 
@@ -181,6 +185,24 @@ public class FormulaService {
                       ConditionConstants.FormulaHistoryAction action,
                       String detail) {
         historyUtils.write(context, formulaId, objectCode, objectType, action, detail);
+    }
+
+    void writeHistory(RequestContext context, Long formulaId, String objectCode,
+                      ConditionConstants.FormulaHistoryObjectType objectType,
+                      ConditionConstants.FormulaHistoryAction action,
+                      String detail, Map<String, Object> details) {
+        historyUtils.write(context, formulaId, objectCode, objectType, action, detail, details);
+    }
+
+    /** Snapshot các field nghiệp vụ của formula để ghi history (loại metadata + formulaCode). */
+    private static Map<String, Object> formulaFields(PricingFormula f) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("formulaName", f.getFormulaName());
+        fields.put("groupCode", f.getGroupCode());
+        fields.put("formulaStatus", f.getFormulaStatus());
+        fields.put("currentActiveVersion", f.getCurrentActiveVersion());
+        fields.put("description", f.getDescription());
+        return fields;
     }
 
     void saveEntity(PricingFormula formula) {

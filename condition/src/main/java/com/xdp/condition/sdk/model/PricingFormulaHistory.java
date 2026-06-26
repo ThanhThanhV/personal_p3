@@ -1,10 +1,12 @@
 package com.xdp.condition.sdk.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.Map;
 
 /**
  * Audit log cho mọi thay đổi liên quan đến formula, variable và version.
@@ -42,6 +44,14 @@ public class PricingFormulaHistory {
 
     @Column(columnDefinition = "text")
     private String detail;
+
+    /**
+     * Chi tiết thay đổi dạng JSON: {field: {oldValue, newValue}}.
+     * CREATE → oldValue null; DELETE → newValue null; UPDATE → chỉ field đổi.
+     */
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "text")
+    private Map<String, Object> details;
 
     private String createBy;
 

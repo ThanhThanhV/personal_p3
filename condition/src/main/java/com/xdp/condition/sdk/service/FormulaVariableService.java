@@ -120,7 +120,8 @@ public class FormulaVariableService {
                 dto.getVariableCode(),
                 ConditionConstants.FormulaHistoryObjectType.VARIABLE,
                 ConditionConstants.FormulaHistoryAction.ADD_VARIABLE,
-                "Thêm biến: " + dto.getVariableCode());
+                "Thêm biến: " + dto.getVariableCode(),
+                FormulaHistoryUtils.diff(Map.of(), variableFields(entity)));
         return PricingFormulaVariableDTO.fromEntity(entity);
     }
 
@@ -129,6 +130,7 @@ public class FormulaVariableService {
         PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
         PricingFormulaVariable entity = findVariable(context, varId, formulaCode);
         validate(context, formulaCode, varId, dto);
+        Map<String, Object> before = variableFields(entity);
         entity.update(context, dto);
         repo.save(entity);
         historyUtils.write(context,
@@ -136,7 +138,8 @@ public class FormulaVariableService {
                 entity.getVariableCode(),
                 ConditionConstants.FormulaHistoryObjectType.VARIABLE,
                 ConditionConstants.FormulaHistoryAction.UPDATE_VARIABLE,
-                "Cập nhật biến: " + entity.getVariableCode());
+                "Cập nhật biến: " + entity.getVariableCode(),
+                FormulaHistoryUtils.diff(before, variableFields(entity)));
         return PricingFormulaVariableDTO.fromEntity(entity);
     }
 
@@ -145,16 +148,31 @@ public class FormulaVariableService {
         PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
         PricingFormulaVariable entity = findVariable(context, varId, formulaCode);
         String deletedCode = entity.getVariableCode();
+        Map<String, Object> before = variableFields(entity);
         repo.delete(entity);
         historyUtils.write(context,
                 formula.getId(),
                 deletedCode,
                 ConditionConstants.FormulaHistoryObjectType.VARIABLE,
                 ConditionConstants.FormulaHistoryAction.DELETE_VARIABLE,
-                "Xóa biến: " + deletedCode);
+                "Xóa biến: " + deletedCode,
+                FormulaHistoryUtils.diff(before, Map.of()));
     }
 
     // -------------------------------------------------------------------------
+
+    /** Snapshot các field nghiệp vụ của biến để ghi history (loại metadata + objectCode). */
+    private static Map<String, Object> variableFields(PricingFormulaVariable v) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("variableName", v.getVariableName());
+        fields.put("variableType", v.getVariableType());
+        fields.put("sourceCode", v.getSourceCode());
+        fields.put("valueField", v.getValueField());
+        fields.put("aggregateType", v.getAggregateType());
+        fields.put("constantValue", v.getConstantValue());
+        fields.put("description", v.getDescription());
+        return fields;
+    }
 
     private PricingFormulaVariable findVariable(RequestContext context, Long varId, String formulaCode) {
         PricingFormulaVariable entity = repo.findByCompanyIdAndId(context.getCompanyId(), varId)
