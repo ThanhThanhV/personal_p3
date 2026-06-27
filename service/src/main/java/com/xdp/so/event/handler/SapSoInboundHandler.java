@@ -106,16 +106,15 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         if (!(itemsObj instanceof java.util.List<?> items) || items.isEmpty()) return;
 
         SoTransactionRepo repo = StaticContextAccessor.getBean(SoTransactionRepo.class);
-        jakarta.persistence.EntityManager em =
-                StaticContextAccessor.getBean(jakarta.persistence.EntityManager.class);
+        com.xdp.scm_inv.sdk.client.ItemClient itemClient =
+                StaticContextAccessor.getBean(com.xdp.scm_inv.sdk.client.ItemClient.class);
         org.springframework.transaction.PlatformTransactionManager txMgr =
                 StaticContextAccessor.getBean(org.springframework.transaction.PlatformTransactionManager.class);
         org.springframework.transaction.support.TransactionTemplate tx =
                 new org.springframework.transaction.support.TransactionTemplate(txMgr);
         java.time.Instant now = ctx.getRequestTime();
 
-        // Resolve itemId từ itemCode — query thẳng scm_inv_service.item (cùng nspace DB) thay vì
-        // ItemClient REST (URL chỉ set khi có active profile dev/qas/prod, pod default profile thì rỗng).
+        // Resolve itemId từ itemCode qua MDM cache (item_id NOT NULL trong so_transaction).
         java.util.Set<String> codes = new java.util.HashSet<>();
         for (Object it : items) {
             if (it instanceof Map<?, ?> im) {
@@ -123,16 +122,9 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
                 if (StringUtils.isNotEmpty(c)) codes.add(c);
             }
         }
-        java.util.Map<String, Object[]> itemMap = new java.util.HashMap<>();
-        if (!codes.isEmpty()) {
-            @SuppressWarnings("unchecked")
-            java.util.List<Object[]> rows = em.createNativeQuery(
-                    "SELECT id, code, name FROM scm_inv_service.item WHERE company_id = :cid AND code IN (:codes) AND status = 1")
-                    .setParameter("cid", ctx.getCompanyId())
-                    .setParameter("codes", codes)
-                    .getResultList();
-            for (Object[] r : rows) itemMap.put(String.valueOf(r[1]), r);
-        }
+        java.util.Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> itemMap = codes.isEmpty()
+                ? java.util.Collections.emptyMap()
+                : itemClient.getMapByCodes(ctx, codes);
 
         // @Transactional on private method bị Spring AOP bypass (proxy-based) → dùng TransactionTemplate.
         tx.executeWithoutResult(status -> {
@@ -142,7 +134,7 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
                 if (!(it instanceof Map<?, ?> im)) continue;
                 Map<String, Object> i = (Map<String, Object>) im;
                 String itemCode = str(i, "itemCode");
-                Object[] item = itemCode != null ? itemMap.get(itemCode) : null;
+                com.xdp.scm_inv.sdk.dto.ItemDTO item = itemCode != null ? itemMap.get(itemCode) : null;
                 if (item == null) {
                     log.warn("sap-so-upsert: item code={} không tồn tại MDM, skip line", itemCode);
                     continue;
@@ -157,9 +149,9 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
                         .status(ApplicationConstants.ENTITY_ACTIVE)
                         .headerId(header.getId())
                         .headerCode(header.getCode())
-                        .itemId(((Number) item[0]).longValue())
-                        .itemCode(String.valueOf(item[1]))
-                        .itemName(item[2] != null ? String.valueOf(item[2]) : null)
+                        .itemId(item.getId())
+                        .itemCode(item.getCode())
+                        .itemName(item.getName())
                         .quantity(asDouble(i.get("quantity")))
                         .unit(str(i, "unit"))
                         .poItem(str(i, "poItem"))
