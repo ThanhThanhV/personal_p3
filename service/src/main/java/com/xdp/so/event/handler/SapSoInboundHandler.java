@@ -99,7 +99,6 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
     }
 
     @SuppressWarnings("unchecked")
-    @org.springframework.transaction.annotation.Transactional
     private void persistItems(RequestContext ctx, SoHeader header, Map<String, Object> payload) {
         Object soDtoObj = payload.get("soDto");
         if (!(soDtoObj instanceof Map<?, ?> soDtoMap)) return;
@@ -107,38 +106,42 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         if (!(itemsObj instanceof java.util.List<?> items) || items.isEmpty()) return;
 
         SoTransactionRepo repo = StaticContextAccessor.getBean(SoTransactionRepo.class);
-        // Wipe existing items (UPDATE flow) — soft delete. Collect to List để tránh stream require Tx.
-        java.util.List<SoTransaction> existing = repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
-                .collect(java.util.stream.Collectors.toList());
-        for (SoTransaction t : existing) { t.setStatus(0); repo.save(t); }
-
+        org.springframework.transaction.PlatformTransactionManager txMgr =
+                StaticContextAccessor.getBean(org.springframework.transaction.PlatformTransactionManager.class);
+        org.springframework.transaction.support.TransactionTemplate tx =
+                new org.springframework.transaction.support.TransactionTemplate(txMgr);
         java.time.Instant now = ctx.getRequestTime();
-        for (Object it : items) {
-            if (!(it instanceof Map<?, ?> im)) continue;
-            Map<String, Object> i = (Map<String, Object>) im;
-            SoTransaction t = SoTransaction.builder()
-                    .id(SnowflakeId.getInstance().nextId())
-                    .companyId(ctx.getCompanyId())
-                    .createBy(ctx.getRequester())
-                    .createDate(now)
-                    .updateBy(ctx.getRequester())
-                    .modifiedDate(now)
-                    .status(ApplicationConstants.ENTITY_ACTIVE)
-                    .headerId(header.getId())
-                    .headerCode(header.getCode())
-                    .itemCode(str(i, "itemCode"))
-                    .itemName(str(i, "itemName"))
-                    .quantity(asDouble(i.get("quantity")))
-                    .unit(str(i, "unit"))
-                    .poItem(str(i, "poItem"))
-                    .pol(str(i, "pol"))
-                    .pod(str(i, "pod"))
-                    .firstDeliveryDate(parseYmd(str(i, "firstDeliveryDate")))
-                    .lastDeliveryDate(parseYmd(str(i, "lastDeliveryDate")))
-                    .latestShippingDate(parseYmd(str(i, "latestShippingDate")))
-                    .build();
-            repo.save(t);
-        }
+        // @Transactional on private method bị Spring AOP bypass (proxy-based) → dùng TransactionTemplate.
+        tx.executeWithoutResult(status -> {
+            repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
+                    .forEach(t -> { t.setStatus(0); repo.save(t); });
+            for (Object it : items) {
+                if (!(it instanceof Map<?, ?> im)) continue;
+                Map<String, Object> i = (Map<String, Object>) im;
+                SoTransaction t = SoTransaction.builder()
+                        .id(SnowflakeId.getInstance().nextId())
+                        .companyId(ctx.getCompanyId())
+                        .createBy(ctx.getRequester())
+                        .createDate(now)
+                        .updateBy(ctx.getRequester())
+                        .modifiedDate(now)
+                        .status(ApplicationConstants.ENTITY_ACTIVE)
+                        .headerId(header.getId())
+                        .headerCode(header.getCode())
+                        .itemCode(str(i, "itemCode"))
+                        .itemName(str(i, "itemName"))
+                        .quantity(asDouble(i.get("quantity")))
+                        .unit(str(i, "unit"))
+                        .poItem(str(i, "poItem"))
+                        .pol(str(i, "pol"))
+                        .pod(str(i, "pod"))
+                        .firstDeliveryDate(parseYmd(str(i, "firstDeliveryDate")))
+                        .lastDeliveryDate(parseYmd(str(i, "lastDeliveryDate")))
+                        .latestShippingDate(parseYmd(str(i, "latestShippingDate")))
+                        .build();
+                repo.save(t);
+            }
+        });
         log.info("sap-so-upsert persisted {} item(s) for soId={}", items.size(), header.getId());
     }
 
