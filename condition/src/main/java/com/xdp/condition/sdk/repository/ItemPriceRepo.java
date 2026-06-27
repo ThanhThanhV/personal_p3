@@ -20,6 +20,11 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
 
     Optional<ItemPrice> findByCompanyIdAndId(Long cid, Long id);
 
+    /** SAP push upsert key — itemCode + type + status. */
+    Optional<ItemPrice> findFirstByCompanyIdAndItemCodeAndTypeAndStatus(
+            Long companyId, String itemCode, String type, Integer status
+    );
+
     Optional<ItemPrice> findFirstByCompanyIdAndItemIdAndSourcePolicyIdAndStatus(
             Long companyId, Long itemId, Long sourcePolicyId, Integer status
     );
