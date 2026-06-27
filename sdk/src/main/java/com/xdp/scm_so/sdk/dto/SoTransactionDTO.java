@@ -62,4 +62,11 @@ public class SoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
+    // ===== SAP integration fields (Ticket #19) =====
+    String poItem;
+    java.time.Instant firstDeliveryDate;
+    java.time.Instant lastDeliveryDate;
+    java.time.Instant latestShippingDate;
+    String pol;
+    String pod;
 }

@@ -7,6 +7,8 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.utils.ApplicationConstants;
+
+import java.time.Instant;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -124,6 +126,14 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
     Map<String, Object> data;
+
+    // ===== SAP integration fields (Ticket #19, BA spec v0.1-8) =====
+    @Column(length = 20) String poItem;            // 00xxxxxxxx-00xxx (PO+item linked)
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant firstDeliveryDate;
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant lastDeliveryDate;
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant latestShippingDate;
+    @Column(length = 255) String pol;              // item-level Port of Loading
+    @Column(length = 255) String pod;              // item-level Port of Discharge
 
     /*public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
         Instant now = context.getRequestTime();

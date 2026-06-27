@@ -129,7 +129,11 @@ public class ItemPriceService {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) return null;
         String typeNorm = (type == null ? "fix" : type.toLowerCase());
 
-        // Lookup itemId
+        // Lookup itemId qua SharedItemAPI (scm-inv REST). Nếu empty → skip.
+        // Items không match có thể do scm-inv API filter goods_group/goods_type (SAP MATERIAL_TYPE
+        // ZHH/FERT chưa có category goods-type trên MDM). Cần fix upstream:
+        //  1) Add categories goods-type mapping SAP types HOẶC
+        //  2) scm-inv API relax filter (chấp nhận null goods_type_id).
         List<ItemDTO> items = sharedItemAPI.getByCodes(context, Set.of(itemCode));
         if (ObjectUtils.isEmpty(items)) return null;
         Long itemId = items.getFirst().getId();
