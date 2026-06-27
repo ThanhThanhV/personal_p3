@@ -106,11 +106,26 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         if (!(itemsObj instanceof java.util.List<?> items) || items.isEmpty()) return;
 
         SoTransactionRepo repo = StaticContextAccessor.getBean(SoTransactionRepo.class);
+        com.xdp.scm_inv.sdk.client.ItemClient itemClient =
+                StaticContextAccessor.getBean(com.xdp.scm_inv.sdk.client.ItemClient.class);
         org.springframework.transaction.PlatformTransactionManager txMgr =
                 StaticContextAccessor.getBean(org.springframework.transaction.PlatformTransactionManager.class);
         org.springframework.transaction.support.TransactionTemplate tx =
                 new org.springframework.transaction.support.TransactionTemplate(txMgr);
         java.time.Instant now = ctx.getRequestTime();
+
+        // Resolve itemId từ itemCode qua MDM cache (item_id NOT NULL trong so_transaction).
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        for (Object it : items) {
+            if (it instanceof Map<?, ?> im) {
+                String c = str((Map<String, Object>) im, "itemCode");
+                if (StringUtils.isNotEmpty(c)) codes.add(c);
+            }
+        }
+        java.util.Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> itemMap = codes.isEmpty()
+                ? java.util.Collections.emptyMap()
+                : itemClient.getMapByCodes(ctx, codes);
+
         // @Transactional on private method bị Spring AOP bypass (proxy-based) → dùng TransactionTemplate.
         tx.executeWithoutResult(status -> {
             repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
@@ -118,6 +133,12 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
             for (Object it : items) {
                 if (!(it instanceof Map<?, ?> im)) continue;
                 Map<String, Object> i = (Map<String, Object>) im;
+                String itemCode = str(i, "itemCode");
+                com.xdp.scm_inv.sdk.dto.ItemDTO item = itemCode != null ? itemMap.get(itemCode) : null;
+                if (item == null) {
+                    log.warn("sap-so-upsert: item code={} không tồn tại MDM, skip line", itemCode);
+                    continue;
+                }
                 SoTransaction t = SoTransaction.builder()
                         .id(SnowflakeId.getInstance().nextId())
                         .companyId(ctx.getCompanyId())
@@ -128,8 +149,9 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
                         .status(ApplicationConstants.ENTITY_ACTIVE)
                         .headerId(header.getId())
                         .headerCode(header.getCode())
-                        .itemCode(str(i, "itemCode"))
-                        .itemName(str(i, "itemName"))
+                        .itemId(item.getId())
+                        .itemCode(item.getCode())
+                        .itemName(item.getName())
                         .quantity(asDouble(i.get("quantity")))
                         .unit(str(i, "unit"))
                         .poItem(str(i, "poItem"))
