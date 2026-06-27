@@ -7,7 +7,11 @@ import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.client.SiteClient;
+import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
@@ -122,16 +126,24 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
 
         SoTransactionRepo repo = StaticContextAccessor.getBean(SoTransactionRepo.class);
         ItemClient itemClient = StaticContextAccessor.getBean(ItemClient.class);
+        SiteClient siteClient = StaticContextAccessor.getBean(SiteClient.class);
+        WarehouseClient warehouseClient = StaticContextAccessor.getBean(WarehouseClient.class);
         TransactionTemplate tx = new TransactionTemplate(
                 StaticContextAccessor.getBean(PlatformTransactionManager.class));
 
-        Map<String, ItemDTO> itemMap = lookupItems(itemClient, ctx, items);
+        Map<String, ItemDTO> itemMap = lookupByCodes(items, "itemCode",
+                codes -> itemClient.getMapByCodes(ctx, codes));
+        Map<String, SiteDTO> siteMap = lookupByCodes(items, "plantCode",
+                codes -> siteClient.getMapByCodes(ctx, codes));
+        Map<String, WarehouseDTO> warehouseMap = lookupByCodes(items, "warehouseCode",
+                codes -> warehouseClient.getMapByCodes(ctx, codes));
 
         // @Transactional trên private method bị Spring AOP proxy bypass → dùng TransactionTemplate.
         int[] persisted = {0};
         tx.executeWithoutResult(status -> {
             repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
                     .forEach(t -> { t.setStatus(0); repo.save(t); });
+            int seq = 0;
             for (Object it : items) {
                 if (!(it instanceof Map<?, ?> im)) continue;
                 Map<String, Object> i = (Map<String, Object>) im;
@@ -140,7 +152,14 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
                     log.warn("sap-so-upsert: item code={} không tồn tại MDM, skip", str(i, "itemCode"));
                     continue;
                 }
-                repo.save(buildTransaction(ctx, header, item, i));
+                SiteDTO site = siteMap.get(str(i, "plantCode"));
+                WarehouseDTO warehouse = warehouseMap.get(str(i, "warehouseCode"));
+                if (site == null || warehouse == null) {
+                    log.warn("sap-so-upsert: missing site/warehouse cho item code={} (plant={}, sloc={}), skip",
+                            str(i, "itemCode"), str(i, "plantCode"), str(i, "warehouseCode"));
+                    continue;
+                }
+                repo.save(buildTransaction(ctx, header, item, site, warehouse, i, ++seq));
                 persisted[0]++;
             }
         });
@@ -148,19 +167,23 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, ItemDTO> lookupItems(ItemClient itemClient, RequestContext ctx, List<?> items) {
+    private <T> Map<String, T> lookupByCodes(List<?> items, String field,
+                                              java.util.function.Function<Set<String>, Map<String, T>> fetcher) {
         Set<String> codes = new HashSet<>();
         for (Object it : items) {
             if (it instanceof Map<?, ?> im) {
-                String code = str((Map<String, Object>) im, "itemCode");
+                String code = str((Map<String, Object>) im, field);
                 if (StringUtils.isNotEmpty(code)) codes.add(code);
             }
         }
-        return codes.isEmpty() ? Collections.emptyMap() : itemClient.getMapByCodes(ctx, codes);
+        return codes.isEmpty() ? Collections.emptyMap() : fetcher.apply(codes);
     }
 
-    private SoTransaction buildTransaction(RequestContext ctx, SoHeader header, ItemDTO item, Map<String, Object> i) {
+    private SoTransaction buildTransaction(RequestContext ctx, SoHeader header, ItemDTO item,
+                                            SiteDTO site, WarehouseDTO warehouse,
+                                            Map<String, Object> i, int seq) {
         Instant now = ctx.getRequestTime();
+        String unit = StringUtils.firstNonEmpty(str(i, "unit"), item.getUnit());
         return SoTransaction.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(ctx.getCompanyId())
@@ -169,13 +192,16 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
                 .updateBy(ctx.getRequester())
                 .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .code(header.getCode() + "-" + String.format("%03d", seq))
                 .headerId(header.getId())
                 .headerCode(header.getCode())
                 .itemId(item.getId())
                 .itemCode(item.getCode())
                 .itemName(item.getName())
+                .siteId(site.getId())
+                .warehouseId(warehouse.getId())
                 .quantity(asDouble(i.get("quantity")))
-                .unit(str(i, "unit"))
+                .unit(unit)
                 .poItem(str(i, "poItem"))
                 .pol(str(i, "pol"))
                 .pod(str(i, "pod"))
