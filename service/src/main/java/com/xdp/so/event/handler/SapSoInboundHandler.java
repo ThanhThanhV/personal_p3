@@ -99,6 +99,7 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
     }
 
     @SuppressWarnings("unchecked")
+    @org.springframework.transaction.annotation.Transactional
     private void persistItems(RequestContext ctx, SoHeader header, Map<String, Object> payload) {
         Object soDtoObj = payload.get("soDto");
         if (!(soDtoObj instanceof Map<?, ?> soDtoMap)) return;
@@ -106,9 +107,10 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         if (!(itemsObj instanceof java.util.List<?> items) || items.isEmpty()) return;
 
         SoTransactionRepo repo = StaticContextAccessor.getBean(SoTransactionRepo.class);
-        // Wipe existing items (UPDATE flow) — soft delete
-        repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
-                .forEach(t -> { t.setStatus(0); repo.save(t); });
+        // Wipe existing items (UPDATE flow) — soft delete. Collect to List để tránh stream require Tx.
+        java.util.List<SoTransaction> existing = repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
+                .collect(java.util.stream.Collectors.toList());
+        for (SoTransaction t : existing) { t.setStatus(0); repo.save(t); }
 
         java.time.Instant now = ctx.getRequestTime();
         for (Object it : items) {
