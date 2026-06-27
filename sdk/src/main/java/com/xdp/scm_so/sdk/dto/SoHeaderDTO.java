@@ -49,6 +49,22 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Loai tien te
     String currency;
 
+    // SAP SALES_ORDER trả về sau khi push thành công (Ticket #19)
+    String sapSoDoc;
+
+    // ===== SAP integration fields (Ticket #19) =====
+    Long distributionChannelId;
+    Long divisionId;
+    Long saleOfficeId;
+    Long brokerId;
+    Long shipToId;
+    String paymentMethod;
+    Long paymentTermId;
+    String incotermVersion;
+    String incoterm;
+    String pol;
+    String pod;
+
     // Loai ty gia (Lay tu MD Category Loai ty gia)
     String exchangeType;
 
