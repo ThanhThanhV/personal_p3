@@ -1,22 +1,17 @@
 package com.xdp.so.event.handler;
 
-import com.xdp.condition.sdk.model.ItemPrice;
-import com.xdp.condition.sdk.repository.ItemPriceRepo;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.so.service.ItemPriceService;
-import com.xdp.so.utils.ApplicationConstants;
-import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Consume {@code sap-item-price-upsert} event từ sap-integration-service trên topic
@@ -56,7 +51,9 @@ public class SapItemPriceHandler extends AbstractHandler<Map<String, Object>> {
 
         Map<String, Object> p = record.getPayload();
         String itemCode = str(p, "itemCode");
-        String type = StringUtils.defaultIfBlank(str(p, "type"), "FIX");
+        String type = str(p, "type");
+        String currency = str(p, "currency");
+        BigDecimal price = parsePrice(p.get("price"));
         if (StringUtils.isEmpty(itemCode)) {
             log.warn("sap-item-price-upsert: missing itemCode, skip");
             return null;
@@ -65,21 +62,16 @@ public class SapItemPriceHandler extends AbstractHandler<Map<String, Object>> {
         try {
             StaticContextAccessor.getBean(TenantManager.class).setCurrentTenant(String.valueOf(cid));
             ItemPriceService service = StaticContextAccessor.getBean(ItemPriceService.class);
-            ItemPriceRepo repo = StaticContextAccessor.getBean(ItemPriceRepo.class);
             RequestContext ctx = RequestContext.of(cid, "sap-sync");
-
-            ItemPrice dto = buildDto(p, itemCode, type);
-
-            Optional<ItemPrice> existing = repo.findFirstByCompanyIdAndItemCodeAndTypeAndStatus(
-                    cid, itemCode, type, ApplicationConstants.ENTITY_ACTIVE);
-            if (existing.isPresent()) {
-                service.update(ctx, existing.get().getId(), dto);
-                log.info("sap-item-price-upsert UPDATE cid={} itemCode={} type={} price={}",
-                        cid, itemCode, type, dto.getPrice());
+            // ItemPriceService.upsertFromSap đã handle: skip price<=0, lookup itemId qua sharedItemAPI,
+            // lowercase type, find existing → update else create.
+            var result = service.upsertFromSap(ctx, itemCode, currency, price, type);
+            if (result == null) {
+                log.info("sap-item-price-upsert SKIP cid={} itemCode={} (item not found or price<=0)",
+                        cid, itemCode);
             } else {
-                service.create(ctx, dto);
-                log.info("sap-item-price-upsert CREATE cid={} itemCode={} type={} price={}",
-                        cid, itemCode, type, dto.getPrice());
+                log.info("sap-item-price-upsert OK cid={} itemCode={} type={} price={}",
+                        cid, itemCode, type, price);
             }
         } catch (Exception ex) {
             log.error("sap-item-price-upsert failed itemCode={}: {}", itemCode, ex.getMessage(), ex);
@@ -87,14 +79,13 @@ public class SapItemPriceHandler extends AbstractHandler<Map<String, Object>> {
         return null;
     }
 
-    private ItemPrice buildDto(Map<String, Object> p, String itemCode, String type) {
-        ItemPrice dto = JsonObject.mapFrom(p).mapTo(ItemPrice.class);
-        dto.setItemCode(itemCode);
-        dto.setType(type);
-        // Force consistent core fields — overwrite any drift từ Map decode.
-        if (p.get("price") != null) dto.setPrice(new BigDecimal(String.valueOf(p.get("price"))));
-        if (p.get("currency") != null) dto.setCurrency(String.valueOf(p.get("currency")));
-        return dto;
+    private static BigDecimal parsePrice(Object v) {
+        if (v == null) return null;
+        try {
+            return new BigDecimal(String.valueOf(v));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static String str(Map<String, Object> m, String k) {
