@@ -178,6 +178,20 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    /** Ticket #19 — SAP push DTO (enriched với *Code). Internal call từ sap-integration-service. */
+    @GetMapping("/sap-push-dto/{id}")
+    public ResponseEntity<?> sapPushDto(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "sap-sync") String uid,
+            @PathVariable("id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.findForSapPush(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
@@ -191,6 +205,7 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
             return ResponseUtils.handlerException(e);
         }
     }
+
 
     @PutMapping("/change-status/{id}/{status}")
     @ActionMapping(action = ApplicationPermission.UPDATE)

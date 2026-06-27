@@ -104,6 +104,14 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Diễn giải")
     String description;
 
+    // ===== SAP integration fields (Ticket #19) =====
+    @Schema(description = "Mã PO liên kết (10+5 chars)") String poItem;
+    @Schema(description = "Ngày giao đầu tiên") java.time.Instant firstDeliveryDate;
+    @Schema(description = "Ngày giao cuối cùng") java.time.Instant lastDeliveryDate;
+    @Schema(description = "Ngày ship cuối cùng") java.time.Instant latestShippingDate;
+    @Schema(description = "Cảng đi (item-level)") String pol;
+    @Schema(description = "Cảng đến (item-level)") String pod;
+
     @Schema(description = "Thông tin số lượng còn lại")
     RemainingInfoDTO remainingInfo;
 
