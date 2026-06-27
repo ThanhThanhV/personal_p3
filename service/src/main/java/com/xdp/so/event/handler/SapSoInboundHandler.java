@@ -7,8 +7,12 @@ import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.model.SoHeader;
+import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.SoHeaderRepo;
+import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.SoHeaderService;
+import com.xdp.so.utils.ApplicationConstants;
+import com.xdp.lib.utils.SnowflakeId;
 import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -78,16 +82,80 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
             if (existing.isEmpty() && StringUtils.isNotEmpty(dto.getCode())) {
                 existing = repo.findByCompanyIdAndCode(cid, dto.getCode());
             }
+            SoHeader savedHeader;
             if (existing.isPresent()) {
-                service.update(ctx, existing.get().getId(), dto);
+                savedHeader = service.update(ctx, existing.get().getId(), dto);
                 log.info("sap-so-upsert UPDATE cid={} id={} sap_so={}", cid, existing.get().getId(), dto.getSapSoDoc());
             } else {
-                service.create(ctx, dto);
+                savedHeader = service.create(ctx, dto);
                 log.info("sap-so-upsert CREATE cid={} code={} sap_so={}", cid, dto.getCode(), dto.getSapSoDoc());
             }
+            // Persist items từ SAP — bypass createV2/processor vì SAP-source không qua price/discount rule
+            persistItems(ctx, savedHeader, p);
         } catch (Exception ex) {
             log.error("sap-so-upsert failed: {}", ex.getMessage(), ex);
         }
         return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void persistItems(RequestContext ctx, SoHeader header, Map<String, Object> payload) {
+        Object soDtoObj = payload.get("soDto");
+        if (!(soDtoObj instanceof Map<?, ?> soDtoMap)) return;
+        Object itemsObj = ((Map<String, Object>) soDtoMap).get("items");
+        if (!(itemsObj instanceof java.util.List<?> items) || items.isEmpty()) return;
+
+        SoTransactionRepo repo = StaticContextAccessor.getBean(SoTransactionRepo.class);
+        // Wipe existing items (UPDATE flow) — soft delete
+        repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
+                .forEach(t -> { t.setStatus(0); repo.save(t); });
+
+        java.time.Instant now = ctx.getRequestTime();
+        for (Object it : items) {
+            if (!(it instanceof Map<?, ?> im)) continue;
+            Map<String, Object> i = (Map<String, Object>) im;
+            SoTransaction t = SoTransaction.builder()
+                    .id(SnowflakeId.getInstance().nextId())
+                    .companyId(ctx.getCompanyId())
+                    .createBy(ctx.getRequester())
+                    .createDate(now)
+                    .updateBy(ctx.getRequester())
+                    .modifiedDate(now)
+                    .status(ApplicationConstants.ENTITY_ACTIVE)
+                    .headerId(header.getId())
+                    .headerCode(header.getCode())
+                    .itemCode(str(i, "itemCode"))
+                    .itemName(str(i, "itemName"))
+                    .quantity(asDouble(i.get("quantity")))
+                    .unit(str(i, "unit"))
+                    .poItem(str(i, "poItem"))
+                    .pol(str(i, "pol"))
+                    .pod(str(i, "pod"))
+                    .firstDeliveryDate(parseYmd(str(i, "firstDeliveryDate")))
+                    .lastDeliveryDate(parseYmd(str(i, "lastDeliveryDate")))
+                    .latestShippingDate(parseYmd(str(i, "latestShippingDate")))
+                    .build();
+            repo.save(t);
+        }
+        log.info("sap-so-upsert persisted {} item(s) for soId={}", items.size(), header.getId());
+    }
+
+    private static String str(Map<String, Object> m, String k) {
+        Object v = m == null ? null : m.get(k);
+        return v == null ? null : String.valueOf(v);
+    }
+
+    private static Double asDouble(Object v) {
+        if (v == null) return null;
+        if (v instanceof Number n) return n.doubleValue();
+        try { return Double.parseDouble(v.toString()); } catch (NumberFormatException e) { return null; }
+    }
+
+    private static java.time.Instant parseYmd(String s) {
+        if (s == null || s.length() < 8) return null;
+        try {
+            return java.time.LocalDate.parse(s, java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
+                    .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        } catch (Exception e) { return null; }
     }
 }

@@ -225,6 +225,7 @@ public class SoHeader extends PersistableEntity<Long> {
                 .data(dto.getData())
                 .configs(dto.getConfigs())
                 // SAP integration (Ticket #19)
+                .sapSoDoc(dto.getSapSoDoc())
                 .distributionChannelId(dto.getDistributionChannelId())
                 .divisionId(dto.getDivisionId())
                 .saleOfficeId(dto.getSaleOfficeId())
@@ -273,6 +274,7 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setData(dto.getData());
 
         // SAP integration (Ticket #19)
+        if (dto.getSapSoDoc() != null) this.setSapSoDoc(dto.getSapSoDoc());
         this.setDistributionChannelId(dto.getDistributionChannelId());
         this.setDivisionId(dto.getDivisionId());
         this.setSaleOfficeId(dto.getSaleOfficeId());
