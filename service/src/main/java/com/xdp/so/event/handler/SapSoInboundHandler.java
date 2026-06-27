@@ -61,6 +61,10 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
             log.warn("sap-so-upsert: missing code + sapSoDoc, skip");
             return null;
         }
+        // SAP-source defaults — SAP không gửi các field require của CRM validator.
+        if (StringUtils.isEmpty(dto.getTransCode())) dto.setTransCode("SO");
+        if (StringUtils.isEmpty(dto.getSalesStyle())) dto.setSalesStyle("DOMESTIC");
+        if (dto.getExchangeRate() == null) dto.setExchangeRate(1.0);
         try {
             StaticContextAccessor.getBean(TenantManager.class).setCurrentTenant(String.valueOf(cid));
             SoHeaderService service = StaticContextAccessor.getBean(SoHeaderService.class);
