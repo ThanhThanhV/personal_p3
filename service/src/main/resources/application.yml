@@ -1,3 +1,15 @@
 spring:
   profiles:
     active: ${PROFILE:dev}
+
+# Fallback khi pod boot không pick profile (log "No active profile set"). Path nspace.service.scm-inv
+# = consumer mặc định của ItemClient (scm-inv-sdk). Nếu profile active, scope từ profile yml override.
+nspace:
+  service:
+    scm-inv:
+      headers: '{"key":"${API_KEY:}","cid":0,"uid":"system"}'
+      key: ${API_KEY:}
+      URL: ${ROUTE_CONTEXT:http://api.gateway.svc.cluster.local:8082/xdp}/scm-inv
+      cache:
+        expires: 5
+        expiresAfter: write
