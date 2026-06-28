@@ -331,14 +331,15 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     Stream<SoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    // Match SAP SO status update — header.sap_so_doc + line code suffix (so_transaction.code = headerCode-NNN)
-    @Query("""
-            SELECT t FROM SoTransaction t, SoHeader h
-            WHERE t.companyId = :cid AND t.status = 1
-              AND h.companyId = :cid AND h.id = t.headerId
-              AND h.sapSoDoc = :sapSoDoc
+    // Match SAP SO status update — header.sap_so_doc + line code suffix (so_transaction.code = headerCode-NNN).
+    // Native vì JPQL SUBSTRING với 2 arg Hibernate dịch không đúng PostgreSQL substring(str, start).
+    @Query(value = """
+            SELECT t.* FROM scm_so_service.so_transaction t
+            JOIN scm_so_service.so_header h ON h.id = t.header_id AND h.company_id = t.company_id
+            WHERE t.company_id = :cid AND t.status = 1
+              AND h.sap_so_doc = :sapSoDoc
               AND CAST(SUBSTRING(t.code, LENGTH(t.code) - 2) AS int) = :soItem
-            """)
+            """, nativeQuery = true)
     List<SoTransaction> findBySapStatusKey(@Param("cid") Long cid,
                                             @Param("sapSoDoc") String sapSoDoc,
                                             @Param("soItem") Integer soItem);
