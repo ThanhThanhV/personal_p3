@@ -135,6 +135,11 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(length = 255) String pol;              // item-level Port of Loading
     @Column(length = 255) String pod;              // item-level Port of Discharge
 
+    // Trạng thái đơn hàng từ SAP (BA spec mục 21). P=Pending, D=Done, C=Cancelled.
+    @Column(length = 2)   String sapStatus;
+    @Column(length = 100) String sapStatusText;
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant sapStatusSyncedAt;
+
     /*public static SoTransaction create(RequestContext context, SoHeader soHeader, SoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
