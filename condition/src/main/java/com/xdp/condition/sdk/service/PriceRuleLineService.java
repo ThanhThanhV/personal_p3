@@ -210,7 +210,7 @@ public class PriceRuleLineService {
         }
 
         if (ConditionConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
-            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_id);
+            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_code);
         }
 
         if (ObjectUtils.isEmpty(row.getPriceType())) {

@@ -1,9 +1,6 @@
 package com.xdp.so.dto.response;
 
-import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import lombok.*;
@@ -29,10 +26,13 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
 
     @Builder.Default
-    Map<Long, ItemDTO> itemDTOMap = Collections.emptyMap();
+    Map<String, SiteDTO> siteDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
+    Map<String, ItemDTO> itemDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
 
     @Builder.Default
     Map<String, SoHeaderDTO> soHeaderDTOMap = new ConcurrentHashMap<>();

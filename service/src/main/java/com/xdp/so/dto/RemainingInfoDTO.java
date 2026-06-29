@@ -7,6 +7,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 @Setter
@@ -17,27 +18,27 @@ import java.util.Optional;
 // Thong tin con lai
 public class RemainingInfoDTO {
 
-    Double totalQuantity;
+    BigDecimal totalQuantity;
 
-    Double draftQuantity;
+    BigDecimal draftQuantity;
 
-    Double usedQuantity;
+    BigDecimal usedQuantity;
 
-    Double otherDraftQuantity;
+    BigDecimal otherDraftQuantity;
 
-    Double otherUsedQuantity;
+    BigDecimal otherUsedQuantity;
 
-    Double remainingQuantity;
+    BigDecimal remainingQuantity;
 
-    public RemainingInfoDTO(Double totalQuantity, Double draftQuantity, Double usedQuantity) {
-        totalQuantity = Optional.ofNullable(totalQuantity).orElse(0.0);
-        draftQuantity = Optional.ofNullable(draftQuantity).orElse(0.0);
-        usedQuantity = Optional.ofNullable(usedQuantity).orElse(0.0);
+    public RemainingInfoDTO(BigDecimal totalQuantity, BigDecimal draftQuantity, BigDecimal usedQuantity) {
+        totalQuantity = Optional.ofNullable(totalQuantity).orElse(BigDecimal.ZERO);
+        draftQuantity = Optional.ofNullable(draftQuantity).orElse(BigDecimal.ZERO);
+        usedQuantity = Optional.ofNullable(usedQuantity).orElse(BigDecimal.ZERO);
 
         this.totalQuantity = totalQuantity;
         this.draftQuantity = draftQuantity;
         this.usedQuantity = usedQuantity;
-        this.remainingQuantity = totalQuantity - draftQuantity - usedQuantity;
+        this.remainingQuantity = totalQuantity.subtract(draftQuantity).subtract(usedQuantity);
     }
 
 }

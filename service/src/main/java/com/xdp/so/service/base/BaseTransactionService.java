@@ -15,9 +15,9 @@ import java.util.stream.Collectors;
 @Slf4j
 public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
 
-    protected abstract List<H> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds);
+    protected abstract List<H> listByHeaderIds(Long companyId, String siteCode, Set<Long> headerIds);
 
-    protected abstract List<H> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds);
+    protected abstract List<H> listByTransactionIds(Long companyId, String siteCode, Set<Long> transactionIds);
 
     protected List<H> getListByBase(RequestContext context, SiteRequest siteRequest) {
 
@@ -25,7 +25,7 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
             throw new BusinessException(ValidationCode.request_required);
         }
 
-        Long siteId = Optional.ofNullable(siteRequest.getSiteId()).orElse(-1L);
+        String siteCode = Optional.ofNullable(siteRequest.getSiteCode()).orElse("#");
         List<IDTypeRequest> requests = siteRequest.getRequests();
 
         Set<Long> headerIds = new HashSet<>();
@@ -47,7 +47,7 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
             return Collections.emptyList();
         }
 
-        List<H> result = new ArrayList<>(listByHeaderIds(context.getCompanyId(), siteId, headerIds));
+        List<H> result = new ArrayList<>(listByHeaderIds(context.getCompanyId(), siteCode, headerIds));
 
         // avoid duplicates
         Set<Long> existingIds = result.stream().map(this::getId).collect(Collectors.toSet());
@@ -58,12 +58,12 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
                     .collect(Collectors.toSet());
 
             if (!missing.isEmpty()) {
-                result.addAll(listByTransactionIds(context.getCompanyId(), siteId, missing));
+                result.addAll(listByTransactionIds(context.getCompanyId(), siteCode, missing));
             }
 
         } else {
             if (!transactionIds.isEmpty()) {
-                result.addAll(listByTransactionIds(context.getCompanyId(), siteId, transactionIds));
+                result.addAll(listByTransactionIds(context.getCompanyId(), siteCode, transactionIds));
             }
         }
 

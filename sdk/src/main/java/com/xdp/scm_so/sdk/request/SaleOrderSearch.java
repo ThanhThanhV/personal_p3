@@ -1,6 +1,7 @@
 package com.xdp.scm_so.sdk.request;
 
 // import com.fasterxml.jackson.annotation.JsonFormat;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -16,9 +17,10 @@ import java.util.List;
 public class SaleOrderSearch {
 
     @Builder.Default
-    private String keyword = "#";
+    String keyword = "#";
+
     @Builder.Default
-    private List<String> soTypes = List.of("#");
+    List<String> soTypes = List.of("#");
 
     /*@JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -35,9 +37,9 @@ public class SaleOrderSearch {
     Instant toDate;
 
     @Builder.Default
-    private List<Integer> statuses = List.of(-1);
+    List<Integer> statuses = List.of(-1);
 
     @Builder.Default
-    private Integer statusWork = -1;
+    Integer statusWork = -1;
 
 }

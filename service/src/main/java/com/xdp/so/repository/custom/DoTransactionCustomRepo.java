@@ -35,11 +35,11 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(31, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(30, "?") + ")";
         sql.append("INSERT INTO {db_schema}.do_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_id, item_code, item_name, site_id, warehouse_id, \n");
+        sql.append("item_code, item_name, site_id, warehouse_id, \n");
         sql.append("unit, quantity, used_qty_at_time, remain_qty_at_time, unit_cost, \n");
         sql.append("tax_code, amount_before_tax, amount_after_tax, discount, \n");
         sql.append("total_amount, total_tax_amount, description) \n");
@@ -53,7 +53,7 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.do_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
+                item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
                 unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, unit_cost = ?, \s
                 tax_code = ?, amount_before_tax = ?, amount_after_tax = ?, \s
                 discount = ?, total_amount = ?, total_tax_amount = ?, description = ? \s
@@ -117,23 +117,22 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(12, dto.getRefId());
         preparedStatement.setObject(13, dto.getRefCode());
         preparedStatement.setObject(14, dto.getRefHeaderCode());
-        preparedStatement.setObject(15, dto.getItemId());
-        preparedStatement.setObject(16, dto.getItemCode());
-        preparedStatement.setObject(17, dto.getItemName());
-        preparedStatement.setObject(18, dto.getSiteId());
-        preparedStatement.setObject(19, dto.getWarehouseId());
-        preparedStatement.setObject(20, dto.getUnit());
-        preparedStatement.setObject(21, dto.getQuantity());
-        preparedStatement.setObject(22, dto.getUsedQtyAtTime());
-        preparedStatement.setObject(23, dto.getRemainQtyAtTime());
-        preparedStatement.setObject(24, dto.getUnitCost());
-        preparedStatement.setObject(25, dto.getTaxCode());
-        preparedStatement.setObject(26, dto.getAmountBeforeTax());
-        preparedStatement.setObject(27, dto.getAmountAfterTax());
-        preparedStatement.setObject(28, dto.getDiscount());
-        preparedStatement.setObject(29, dto.getTotalAmount());
-        preparedStatement.setObject(30, dto.getTotalTaxAmount());
-        preparedStatement.setObject(31, dto.getDescription());
+        preparedStatement.setObject(15, dto.getItemCode());
+        preparedStatement.setObject(16, dto.getItemName());
+        preparedStatement.setObject(17, dto.getSiteCode());
+        preparedStatement.setObject(18, dto.getWarehouseCode());
+        preparedStatement.setObject(19, dto.getUnit());
+        preparedStatement.setObject(20, dto.getQuantity());
+        preparedStatement.setObject(21, dto.getUsedQtyAtTime());
+        preparedStatement.setObject(22, dto.getRemainQtyAtTime());
+        preparedStatement.setObject(23, dto.getUnitCost());
+        preparedStatement.setObject(24, dto.getTaxCode());
+        preparedStatement.setObject(25, dto.getAmountBeforeTax());
+        preparedStatement.setObject(26, dto.getAmountAfterTax());
+        preparedStatement.setObject(27, dto.getDiscount());
+        preparedStatement.setObject(28, dto.getTotalAmount());
+        preparedStatement.setObject(29, dto.getTotalTaxAmount());
+        preparedStatement.setObject(30, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, DoTransactionDTO dto) throws SQLException {
@@ -143,25 +142,24 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(2, now, Types.TIMESTAMP);
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, dto.getItemId());
-        preparedStatement.setObject(6, dto.getItemCode());
-        preparedStatement.setObject(7, dto.getItemName());
-        preparedStatement.setObject(8, dto.getSiteId());
-        preparedStatement.setObject(9, dto.getWarehouseId());
-        preparedStatement.setObject(10, dto.getUnit());
-        preparedStatement.setObject(11, dto.getQuantity());
-        preparedStatement.setObject(12, dto.getUsedQtyAtTime());
-        preparedStatement.setObject(13, dto.getRemainQtyAtTime());
-        preparedStatement.setObject(14, dto.getUnitCost());
-        preparedStatement.setObject(15, dto.getTaxCode());
-        preparedStatement.setObject(16, dto.getAmountBeforeTax());
-        preparedStatement.setObject(17, dto.getAmountAfterTax());
-        preparedStatement.setObject(18, dto.getDiscount());
-        preparedStatement.setObject(19, dto.getTotalAmount());
-        preparedStatement.setObject(20, dto.getTotalTaxAmount());
-        preparedStatement.setObject(21, dto.getDescription());
-        preparedStatement.setObject(22, context.getCompanyId());
-        preparedStatement.setObject(23, dto.getId());
+        preparedStatement.setObject(5, dto.getItemCode());
+        preparedStatement.setObject(6, dto.getItemName());
+        preparedStatement.setObject(7, dto.getSiteCode());
+        preparedStatement.setObject(8, dto.getWarehouseCode());
+        preparedStatement.setObject(9, dto.getUnit());
+        preparedStatement.setObject(10, dto.getQuantity());
+        preparedStatement.setObject(11, dto.getUsedQtyAtTime());
+        preparedStatement.setObject(12, dto.getRemainQtyAtTime());
+        preparedStatement.setObject(13, dto.getUnitCost());
+        preparedStatement.setObject(14, dto.getTaxCode());
+        preparedStatement.setObject(15, dto.getAmountBeforeTax());
+        preparedStatement.setObject(16, dto.getAmountAfterTax());
+        preparedStatement.setObject(17, dto.getDiscount());
+        preparedStatement.setObject(18, dto.getTotalAmount());
+        preparedStatement.setObject(19, dto.getTotalTaxAmount());
+        preparedStatement.setObject(20, dto.getDescription());
+        preparedStatement.setObject(21, context.getCompanyId());
+        preparedStatement.setObject(22, dto.getId());
     }
 
 }

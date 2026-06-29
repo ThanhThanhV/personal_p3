@@ -15,7 +15,6 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
-import java.util.Optional;
 
 @Setter
 @Getter
@@ -41,9 +40,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Mã đơn bán hàng")
     String headerCode;
 
-    @Schema(description = "ID hàng hóa")
-    Long itemId;
-
     @Schema(description = "Mã hàng hóa")
     String itemCode;
 
@@ -51,10 +47,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     String itemName;
 
     @Schema(description = "ID nhà máy/xưởng")
-    Long siteId;
+    String siteCode;
 
     @Schema(description = "ID kho hàng")
-    Long warehouseId;
+    String warehouseCode;
 
     @Schema(description = "Đơn vị tính", example = "PCS")
     String unit;
@@ -66,7 +62,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     BigDecimal taxRate;
 
     @Schema(description = "Số lượng", example = "100")
-    Double quantity;
+    BigDecimal quantity;
 
     @Schema(description = "Đơn giá", example = "150000")
     BigDecimal unitCost;
@@ -105,12 +101,18 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     String description;
 
     // ===== SAP integration fields (Ticket #19) =====
-    @Schema(description = "Mã PO liên kết (10+5 chars)") String poItem;
-    @Schema(description = "Ngày giao đầu tiên") java.time.Instant firstDeliveryDate;
-    @Schema(description = "Ngày giao cuối cùng") java.time.Instant lastDeliveryDate;
-    @Schema(description = "Ngày ship cuối cùng") java.time.Instant latestShippingDate;
-    @Schema(description = "Cảng đi (item-level)") String pol;
-    @Schema(description = "Cảng đến (item-level)") String pod;
+    @Schema(description = "Mã PO liên kết (10+5 chars)")
+    String poItem;
+    @Schema(description = "Ngày giao đầu tiên")
+    java.time.Instant firstDeliveryDate;
+    @Schema(description = "Ngày giao cuối cùng")
+    java.time.Instant lastDeliveryDate;
+    @Schema(description = "Ngày ship cuối cùng")
+    java.time.Instant latestShippingDate;
+    @Schema(description = "Cảng đi (item-level)")
+    String pol;
+    @Schema(description = "Cảng đến (item-level)")
+    String pod;
 
     @Schema(description = "Thông tin số lượng còn lại")
     RemainingInfoDTO remainingInfo;
@@ -139,8 +141,8 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .otherUsedQuantity(p.getOtherUsedQuantity())
                 .remainingQuantity(
                         MapUtils.safe(p.getTotalQuantity())
-                                - MapUtils.safe(p.getDraftQuantity())
-                                - MapUtils.safe(p.getUsedQuantity())
+                                .subtract(MapUtils.safe(p.getDraftQuantity()))
+                                .subtract(MapUtils.safe(p.getUsedQuantity()))
                 )
                 .build();
 
@@ -149,11 +151,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .code(p.getCode())
                 .headerId(p.getHeaderId())
                 .headerCode(p.getHeaderCode())
-                .itemId(p.getItemId())
                 .itemCode(p.getItemCode())
                 .itemName(p.getItemName())
-                .siteId(p.getSiteId())
-                .warehouseId(p.getWarehouseId())
+                .siteCode(p.getSiteCode())
+                .warehouseCode(p.getWarehouseCode())
                 .unit(p.getUnit())
                 .taxCode(p.getTaxCode())
                 .taxRate(p.getTaxRate())
@@ -184,19 +185,18 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     }
 
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
-                            Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, String unit,
-                            Double quantity, Map<String, Object> data, Integer status
+                            String itemCode, String itemName,
+                            String siteCode, String warehouseCode, String unit,
+                            BigDecimal quantity, Map<String, Object> data, Integer status
     ) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
         this.headerCode = headerCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.unit = unit;
         this.quantity = quantity;
         this.data = data;
@@ -204,9 +204,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     }
 
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
-                            Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, String unit, String taxCode, BigDecimal taxRate,
-                            Double quantity, BigDecimal unitCost,
+                            String itemCode, String itemName,
+                            String siteCode, String warehouseCode, String unit, String taxCode, BigDecimal taxRate,
+                            BigDecimal quantity, BigDecimal unitCost,
                             Long priceRuleId, BigDecimal sellingPrice, Long discountRuleId,
                             BigDecimal discountValue, BigDecimal discountAmount, BigDecimal discountPrice,
                             BigDecimal totalAmountBeforeTax, BigDecimal totalAmountAfterTax,
@@ -217,11 +217,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.code = code;
         this.headerId = headerId;
         this.headerCode = headerCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.unit = unit;
         this.taxCode = taxCode;
         this.taxRate = taxRate;
@@ -253,11 +252,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .code(code)
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
+                .siteCode(dto.getSiteCode())
+                .warehouseCode(dto.getWarehouseCode())
                 .unit(dto.getUnit())
                 .taxCode(dto.getTaxCode())
                 .taxRate(dto.getTaxRate())
@@ -288,11 +286,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, SoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
-        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
+        this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseCode(dto.getWarehouseCode());
         this.setUnit(dto.getUnit());
         this.setTaxCode(dto.getTaxCode());
         this.setTaxRate(dto.getTaxRate());

@@ -13,24 +13,24 @@ public class DoTransactionSearch extends BasicSearch {
     Long doHeaderId;
 
     @Builder.Default
-    Long itemId = -1L;
+    String itemCode = DEFAULT_STRING;
 
     @Builder.Default
-    Long siteId = -1L;
+    String siteCode = DEFAULT_STRING;
 
     @Builder.Default
-    Long warehouseId = -1L;
+    String warehouseCode = DEFAULT_STRING;
 
-    public void setItemId(Long itemId) {
-        this.itemId = itemId == null ? -1L : itemId;
+    public void setItemId(String itemCode) {
+        this.itemCode = itemCode == null ? DEFAULT_STRING : itemCode;
     }
 
-    public void setSiteId(Long siteId) {
-        this.siteId = siteId == null ? -1L : siteId;
+    public void setSiteCode(String siteCode) {
+        this.siteCode = siteCode == null ? DEFAULT_STRING : siteCode;
     }
 
-    public void setWarehouseId(Long warehouseId) {
-        this.warehouseId = warehouseId == null ? -1L : warehouseId;
+    public void setWarehouseCode(String warehouseCode) {
+        this.warehouseCode = warehouseCode == null ? DEFAULT_STRING : warehouseCode;
     }
 
 }

@@ -100,7 +100,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     Instant exchangeRateEffectDate;
 
     // Ti gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Tong tien
     BigDecimal totalAmount;
@@ -184,7 +184,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
                        Long saleGroupId, Long saleOrgId, String salesStyle, String transCode, String transType,
                        Instant transDate, String transaction, String period, String customerCode, String contractNo,
                        String documentNo, Instant documentDate, String currency, String exchangeType, Instant exchangeRateEffectDate,
-                       Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus, String responsibleId,
+                       BigDecimal exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status) {
         this.id = id;

@@ -22,7 +22,7 @@ import static java.util.stream.Collectors.groupingBy;
  * <ul>
  *   <li>Filter by {@code sourceType IN ("api", "custom")} — "input" scalar conditions are excluded</li>
  *   <li>Filter by {@code operator IN ("IN", "==")} — exclusion/range operators are not fetch params</li>
- *   <li>Group by {@code sourceCode} — this becomes the payload key (e.g. "itemIds", "siteIds")</li>
+ *   <li>Group by {@code sourceCode} — this becomes the payload key (e.g. "itemIds", "siteCodes")</li>
  *   <li>Multiple rows with same sourceCode → merged into array; single row → scalar</li>
  * </ul>
  */

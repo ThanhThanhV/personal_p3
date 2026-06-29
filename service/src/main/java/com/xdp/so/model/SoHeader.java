@@ -125,7 +125,7 @@ public class SoHeader extends PersistableEntity<Long> {
 
     // Ti gia
     @Column(nullable = false)
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ky han thanh toan
     @JsonFormat(

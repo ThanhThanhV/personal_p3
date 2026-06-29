@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -82,7 +83,7 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         // SAP-source defaults — SAP không gửi các field bắt buộc của CRM validator.
         if (StringUtils.isEmpty(dto.getTransCode())) dto.setTransCode("SO");
         if (StringUtils.isEmpty(dto.getSalesStyle())) dto.setSalesStyle("DOMESTIC");
-        if (dto.getExchangeRate() == null) dto.setExchangeRate(1.0);
+        if (dto.getExchangeRate() == null) dto.setExchangeRate(BigDecimal.ONE);
 
         try {
             StaticContextAccessor.getBean(TenantManager.class).setCurrentTenant(String.valueOf(cid));
@@ -142,7 +143,10 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         int[] persisted = {0};
         tx.executeWithoutResult(status -> {
             repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
-                    .forEach(t -> { t.setStatus(0); repo.save(t); });
+                    .forEach(t -> {
+                        t.setStatus(0);
+                        repo.save(t);
+                    });
             int seq = 0;
             for (Object it : items) {
                 if (!(it instanceof Map<?, ?> im)) continue;
@@ -168,7 +172,7 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
 
     @SuppressWarnings("unchecked")
     private <T> Map<String, T> lookupByCodes(List<?> items, String field,
-                                              java.util.function.Function<Set<String>, Map<String, T>> fetcher) {
+                                             java.util.function.Function<Set<String>, Map<String, T>> fetcher) {
         Set<String> codes = new HashSet<>();
         for (Object it : items) {
             if (it instanceof Map<?, ?> im) {
@@ -180,8 +184,8 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
     }
 
     private SoTransaction buildTransaction(RequestContext ctx, SoHeader header, ItemDTO item,
-                                            SiteDTO site, WarehouseDTO warehouse,
-                                            Map<String, Object> i, int seq) {
+                                           SiteDTO site, WarehouseDTO warehouse,
+                                           Map<String, Object> i, int seq) {
         Instant now = ctx.getRequestTime();
         String unit = StringUtils.firstNonEmpty(str(i, "unit"), item.getUnit());
         return SoTransaction.builder()
@@ -195,12 +199,11 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
                 .code(header.getCode() + "-" + String.format("%03d", seq))
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                .itemId(item.getId())
                 .itemCode(item.getCode())
                 .itemName(item.getName())
-                .siteId(site.getId())
-                .warehouseId(warehouse.getId())
-                .quantity(asDouble(i.get("quantity")))
+                .siteCode(site.getCode())
+                .warehouseCode(warehouse.getCode())
+                .quantity(asBigDecimal(i.get("quantity")))
                 .unit(unit)
                 .poItem(str(i, "poItem"))
                 .pol(str(i, "pol"))
@@ -219,7 +222,28 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
     private static Double asDouble(Object v) {
         if (v == null) return null;
         if (v instanceof Number n) return n.doubleValue();
-        try { return Double.parseDouble(v.toString()); } catch (NumberFormatException e) { return null; }
+        try {
+            return Double.parseDouble(v.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static BigDecimal asBigDecimal(Object v) {
+        if (v == null) {
+            return null;
+        }
+        if (v instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (v instanceof Number n) {
+            return BigDecimal.valueOf(n.doubleValue());
+        }
+        try {
+            return new BigDecimal(v.toString().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static Instant parseYmd(String s) {

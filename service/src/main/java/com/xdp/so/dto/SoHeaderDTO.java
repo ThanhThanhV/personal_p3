@@ -99,7 +99,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     Instant exchangeRateEffectDate;
 
     // Ti gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ky han thanh toan
     @JsonFormat(
@@ -190,7 +190,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
                        String salesStyle, String transCode, String transType, String transaction, String customerCode,
                        Instant documentDate, String contractNo, String debtLimit, String applicablePrice, String currency,
-                       String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate, Instant paymentDeadline,
+                       String exchangeType, Instant exchangeRateEffectDate, BigDecimal exchangeRate, Instant paymentDeadline,
                        Instant shippingDate, Instant invoiceCancelDate,
                        BigDecimal totalAmountBeforeTax, BigDecimal totalAmountAfterTax,
                        String requester, String orderStatus, String responsibleId,
