@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -328,6 +330,29 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     Stream<SoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 
     Stream<SoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
+    // Match SAP SO status update — header.sap_so_doc + line code suffix (so_transaction.code = headerCode-NNN).
+    // Native vì JPQL SUBSTRING với 2 arg Hibernate dịch không đúng PostgreSQL substring(str, start).
+    @Query(value = """
+            SELECT t.* FROM scm_so_service.so_transaction t
+            JOIN scm_so_service.so_header h ON h.id = t.header_id AND h.company_id = t.company_id
+            WHERE t.company_id = :cid AND t.status = 1
+              AND h.sap_so_doc = :sapSoDoc
+              AND CAST(SUBSTRING(t.code, LENGTH(t.code) - 2) AS int) = :soItem
+            """, nativeQuery = true)
+    List<SoTransaction> findBySapStatusKey(@Param("cid") Long cid,
+                                            @Param("sapSoDoc") String sapSoDoc,
+                                            @Param("soItem") Integer soItem);
+
+    @Query("""
+            SELECT t.companyId AS companyId, h.sapSoDoc AS sapSoDoc, t.code AS code, t.id AS id
+            FROM SoTransaction t, SoHeader h
+            WHERE t.companyId = :cid AND t.status = 1
+              AND h.companyId = :cid AND h.id = t.headerId
+              AND h.sapSoDoc IS NOT NULL AND h.sapSoDoc <> ''
+              AND (t.sapStatus IS NULL OR t.sapStatus IN ('P'))
+            """)
+    List<Map<String, Object>> findPendingSapStatusItems(@Param("cid") Long cid);
 
     // boolean existsByCompanyIdAndHeaderId(Long cid, Long headerId);
 

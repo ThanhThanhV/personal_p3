@@ -94,6 +94,23 @@ public class SoHeader extends PersistableEntity<Long> {
     @Column(nullable = false)
     String currency;
 
+    // SAP SALES_ORDER trả về sau khi CREATE_SALES_ORDER thành công (Ticket #19).
+    @Column(length = 20)
+    String sapSoDoc;
+
+    // ===== SAP integration fields (Ticket #19, BA spec v0.1-8) =====
+    Long distributionChannelId;     // FK MDM distribution_channel
+    Long divisionId;                // FK MDM division
+    Long saleOfficeId;              // FK MDM sales_group type=sales-office
+    Long brokerId;                  // FK CRM account (broker BP)
+    Long shipToId;                  // FK CRM account (ship-to)
+    @Column(length = 10) String paymentMethod;     // A/R/T/S enum (19 options)
+    Long paymentTermId;             // FK MDM payment_term
+    @Column(length = 10) String incotermVersion;   // "2020"
+    @Column(length = 10) String incoterm;          // FOB/CIF/EXW...
+    @Column(length = 255) String pol;              // Port of Loading
+    @Column(length = 255) String pod;              // Port of Discharge
+
     // Loai ty gia (Lay tu MD Category Loai ty gia)
     String exchangeType;
 
@@ -207,6 +224,19 @@ public class SoHeader extends PersistableEntity<Long> {
                 .status(ApplicationConstants.STATUS_NEW)
                 .data(dto.getData())
                 .configs(dto.getConfigs())
+                // SAP integration (Ticket #19)
+                .sapSoDoc(dto.getSapSoDoc())
+                .distributionChannelId(dto.getDistributionChannelId())
+                .divisionId(dto.getDivisionId())
+                .saleOfficeId(dto.getSaleOfficeId())
+                .brokerId(dto.getBrokerId())
+                .shipToId(dto.getShipToId())
+                .paymentMethod(dto.getPaymentMethod())
+                .paymentTermId(dto.getPaymentTermId())
+                .incotermVersion(dto.getIncotermVersion())
+                .incoterm(dto.getIncoterm())
+                .pol(dto.getPol())
+                .pod(dto.getPod())
                 .build();
     }
 
@@ -242,6 +272,20 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
         this.setData(dto.getData());
+
+        // SAP integration (Ticket #19)
+        if (dto.getSapSoDoc() != null) this.setSapSoDoc(dto.getSapSoDoc());
+        this.setDistributionChannelId(dto.getDistributionChannelId());
+        this.setDivisionId(dto.getDivisionId());
+        this.setSaleOfficeId(dto.getSaleOfficeId());
+        this.setBrokerId(dto.getBrokerId());
+        this.setShipToId(dto.getShipToId());
+        this.setPaymentMethod(dto.getPaymentMethod());
+        this.setPaymentTermId(dto.getPaymentTermId());
+        this.setIncotermVersion(dto.getIncotermVersion());
+        this.setIncoterm(dto.getIncoterm());
+        this.setPol(dto.getPol());
+        this.setPod(dto.getPod());
 
         // Cap nhap Data
         this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());

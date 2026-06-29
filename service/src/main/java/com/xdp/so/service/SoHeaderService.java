@@ -358,7 +358,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Validate du lieu TransType
         // validateAndBindTransactionType(context, dto);
         SoHeader entity = SoHeader.create(context, dto);
-        return soHeaderRepo.save(entity);
+        SoHeader saved = soHeaderRepo.save(entity);
+        sendToSapKafka(saved, "CREATE", context.getRequester());
+        return saved;
     }
 
     @Transactional
@@ -366,7 +368,66 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
-        return soHeaderRepo.save(entity);
+        SoHeader saved = soHeaderRepo.save(entity);
+        sendToSapKafka(saved, "UPDATE", context.getRequester());
+        return saved;
+    }
+
+    /**
+     * Build DTO enriched với *Code (lookup CORE MDM) cho SAP push (Ticket #19). SI consume endpoint
+     * {@code GET /so-header/sap-push-dto/{id}} thay vì JOIN cross-schema.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> findForSapPush(RequestContext context, Long id) {
+        SoHeader header = findById(context, id);
+        com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+        om.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> dto = om.convertValue(header, java.util.Map.class);
+        SapPushLookupService lookup = StaticContextAccessor.getBean(SapPushLookupService.class);
+        Long cid = context.getCompanyId();
+        String uid = context.getRequester();
+        dto.put("saleOrgCode",             lookup.lookupSaleOrgCode(cid, uid, header.getSaleOrgId()));
+        dto.put("saleGroupCode",           lookup.lookupSalesGroupCode(cid, uid, header.getSaleGroupId()));
+        dto.put("saleOfficeCode",          lookup.lookupSalesOfficeCode(cid, uid, header.getSaleOfficeId()));
+        dto.put("distributionChannelCode", lookup.lookupDistributionChannelCode(cid, uid, header.getDistributionChannelId()));
+        dto.put("divisionCode",            lookup.lookupDivisionCode(cid, uid, header.getDivisionId()));
+        dto.put("paymentTermCode",         lookup.lookupTermCode(cid, uid, header.getPaymentTermId()));
+        // Items
+        var itemDtos = soTransactionRepo.findByCompanyIdAndHeaderId(cid, id)
+                .map(it -> {
+                    @SuppressWarnings("unchecked")
+                    java.util.Map<String, Object> m = om.convertValue(it, java.util.Map.class);
+                    // TODO: lookup plant_code, sloc_code, profit_center từ MDM nếu cần
+                    return m;
+                }).toList();
+        dto.put("items", itemDtos);
+        return dto;
+    }
+
+    /**
+     * Publish event Kafka topic {@code scm-so-service-sap-so-sync} cho sap-integration-service consume
+     * → push SAP CREATE_SALES_ORDER (Ticket #19). Fire-and-forget; lỗi không break SO save.
+     */
+    private void sendToSapKafka(SoHeader entity, String action, String uid) {
+        try {
+            com.xdp.kafka.dto.EventRequest<java.util.HashMap<String, Object>> req = new com.xdp.kafka.dto.EventRequest<>();
+            java.util.HashMap<String, Object> payload = new java.util.HashMap<>();
+            payload.put("action", action);
+            payload.put("soId", entity.getId());
+            payload.put("soCode", entity.getCode());
+            payload.put("sapSoDoc", entity.getSapSoDoc());
+            payload.put("uid", uid);
+            req.setPayload(payload);
+            req.setCompanyId(entity.getCompanyId());
+            req.setEvent("sap-so-changed");
+            StaticContextAccessor.getBean(com.xdp.kafka.service.EventPublish.class)
+                    .publish("scm-so-service-sap-so-sync", entity.getCompanyId(), req);
+            log.info("sap-so-changed {} published cid={} soId={} soCode={}",
+                    action, entity.getCompanyId(), entity.getId(), entity.getCode());
+        } catch (Exception ex) {
+            log.error("Failed publish sap-so-changed soId={}: {}", entity.getId(), ex.getMessage(), ex);
+        }
     }
 
     @Transactional

@@ -118,6 +118,41 @@ public class ItemPriceService {
         }
     }
 
+    /**
+     * Upsert từ SAP GET_STOCK_QUOTATION (Ticket #35). Resolve itemId từ itemCode qua SharedItemAPI,
+     * filter rule (skip nếu item chưa có trên scm-item hoặc price &lt;= 0), lowercase type khớp valid().
+     * <p>Trả về null nếu skip; nếu lỗi → throw để caller log/ack.
+     */
+    public ItemPrice upsertFromSap(RequestContext context, String itemCode, String currency,
+                                   BigDecimal price, String type) {
+        if (itemCode == null || itemCode.isBlank()) return null;
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) return null;
+        String typeNorm = (type == null ? "fix" : type.toLowerCase());
+
+        // Lookup itemId qua SharedItemAPI (scm-inv REST). Nếu empty → skip.
+        // Items không match có thể do scm-inv API filter goods_group/goods_type (SAP MATERIAL_TYPE
+        // ZHH/FERT chưa có category goods-type trên MDM). Cần fix upstream:
+        //  1) Add categories goods-type mapping SAP types HOẶC
+        //  2) scm-inv API relax filter (chấp nhận null goods_type_id).
+        List<ItemDTO> items = sharedItemAPI.getByCodes(context, Set.of(itemCode));
+        if (ObjectUtils.isEmpty(items)) return null;
+        Long itemId = items.getFirst().getId();
+
+        Optional<ItemPrice> existing = repo.findFirstByCompanyIdAndItemCodeAndTypeAndStatus(
+                context.getCompanyId(), itemCode, typeNorm, ApplicationConstants.ENTITY_ACTIVE);
+        ItemPrice request = ItemPrice.builder()
+                .itemCode(itemCode)
+                .itemId(itemId)
+                .price(price)
+                .currency(currency)
+                .type(typeNorm)
+                .build();
+        if (existing.isPresent()) {
+            return update(context, existing.get().getId(), request);
+        }
+        return create(context, request);
+    }
+
     private void valid(RequestContext context, ItemPrice itemPrice, Long id) {
         if (itemPrice.getItemId() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.item_price_id_invalid);
