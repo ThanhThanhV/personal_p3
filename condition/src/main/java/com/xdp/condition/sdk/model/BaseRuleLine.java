@@ -39,8 +39,6 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
     @Column(nullable = false, length = 30)
     String applyType;
 
-    Long itemId;
-
     @Column(length = 100)
     String itemCode;
 
@@ -94,7 +92,6 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
     ) {
         this.applyType = entity.getApplyType();
 
-        this.itemId = entity.getItemId();
         this.itemCode = entity.getItemCode();
         this.itemGroupCode = entity.getItemGroupCode();
         this.itemPriceId = entity.getItemPriceId();
@@ -140,7 +137,6 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
 
         if (ConditionConstants.APPLY_TYPE_ALL.equals(this.applyType)) {
             this.itemPriceId = null;
-            this.itemId = null;
             this.itemCode = null;
             this.itemGroupCode = null;
             return;
@@ -148,7 +144,6 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
 
         if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(this.applyType)) {
             this.itemPriceId = null;
-            this.itemId = null;
             this.itemCode = null;
             this.itemGroupCode = TextUtils.upper(this.itemGroupCode);
             return;
@@ -198,8 +193,7 @@ public abstract class BaseRuleLine extends PersistableEntity<Long> {
         }
 
         if (ConditionConstants.APPLY_TYPE_ITEM.equals(this.applyType)) {
-            boolean hasItem = this.itemId != null
-                    || ObjectUtils.isNotEmpty(this.itemCode);
+            boolean hasItem = ObjectUtils.isNotEmpty(this.itemCode);
 
             if (!hasItem) {
                 throw new BusinessException(ConditionConstants.ValidationCode.base_rule_line_not_blank_item);

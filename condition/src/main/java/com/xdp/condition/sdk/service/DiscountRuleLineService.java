@@ -57,7 +57,7 @@ public class DiscountRuleLineService {
                 pageable
         );
 
-        List<Long> itemIds = page.getContent()
+        List<Long> ids = page.getContent()
                 .stream()
                 .map(DiscountRuleLine::getId)
                 .toList();
@@ -66,7 +66,7 @@ public class DiscountRuleLineService {
                 transactionConditionService.getByRefs(
                         context,
                         ConditionConstants.REF_DISCOUNT_RULE_LINE,
-                        itemIds
+                        ids
                 );
 
         return page.map(item -> DiscountRuleLineDTO.of(
@@ -209,8 +209,8 @@ public class DiscountRuleLineService {
             errors.addHeader(rowIndex, "itemGroupCode", ConditionConstants.ValidationCode.discount_rule_line_not_blank_item_group_code);
         }
 
-        if (ConditionConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
-            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.discount_rule_line_not_blank_item_code);
+        if (ConditionConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemCode() == null) {
+            errors.addHeader(rowIndex, "itemCode", ConditionConstants.ValidationCode.discount_rule_line_not_blank_item_code);
         }
 
         if (ObjectUtils.isEmpty(row.getDiscountType())) {

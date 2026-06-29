@@ -42,13 +42,13 @@ public class FormulaCalculationService {
     private static final String REF_TYPE_PRICE_POLICY = "PRICE_POLICY";
     private static final String ITEM_LOOKUP_SOURCE = "scm_so_item_get_by_context";
 
-    private final FormulaVersionRepo     formulaVersionRepo;
-    private final FormulaVariableRepo    formulaVariableRepo;
+    private final FormulaVersionRepo formulaVersionRepo;
+    private final FormulaVariableRepo formulaVariableRepo;
     private final ConditionPayloadBuilder conditionPayloadBuilder;
-    private final EventService            eventService;
+    private final EventService eventService;
     private final FormulaExpressionEngine expressionEngine;
-    private final PriceCalculationEngine  priceCalculationEngine;
-    private final ItemClient              itemClient;
+    private final PriceCalculationEngine priceCalculationEngine;
+    private final ItemClient itemClient;
 
     public List<FormulaItemResult> calculateAll(RequestContext ctx, PricePolicy policy, PricePolicyRule rule) {
         Long companyId = ctx.getCompanyId();
@@ -58,9 +58,9 @@ public class FormulaCalculationService {
 
         // [0] Mode dual: join-key dẫn dắt bằng itemCode (ưu tiên, kể cả khi có cả hai) hoặc itemId
         boolean byCode = joinField != null && joinField.contains("itemCode");
-        boolean byId   = joinField != null && joinField.contains("itemId");
+        boolean byId = joinField != null && joinField.contains("itemId");
         if (!byCode && !byId) {
-            return List.of(FormulaItemResult.error(null, null, "JOIN_FIELD_INVALID",
+            return List.of(FormulaItemResult.error(null, "JOIN_FIELD_INVALID",
                     "joinField phải chứa 'itemId' hoặc 'itemCode'"));
         }
 
@@ -69,7 +69,7 @@ public class FormulaCalculationService {
                 .findByCompanyIdAndFormulaCodeAndVersionCode(companyId, formulaCode, versionCode)
                 .orElse(null);
         if (version == null) {
-            return List.of(FormulaItemResult.error(null, null, "FORMULA_VERSION_NOT_FOUND",
+            return List.of(FormulaItemResult.error(null, "FORMULA_VERSION_NOT_FOUND",
                     "Không tìm thấy version '" + versionCode + "' của công thức '" + formulaCode + "'"));
         }
         String expression = version.getExpression();
@@ -83,7 +83,7 @@ public class FormulaCalculationService {
         FormulaEvalResult preflight = expressionEngine.evaluate(expression, specs, null);
         if (!preflight.isValid()) {
             FormulaError err = firstError(preflight);
-            return List.of(FormulaItemResult.error(null, null, err.getCode(), err.getMessage()));
+            return List.of(FormulaItemResult.error(null, err.getCode(), err.getMessage()));
         }
 
         // [4] Biến DATA_SOURCE thực sự dùng
@@ -115,7 +115,7 @@ public class FormulaCalculationService {
                 rows = eventService.fetchPriceData(ctx, v.getSourceCode(), wrappedPayload);
             } catch (Exception e) {
                 log.error("---> FORMULA fetch nguồn '{}' lỗi: {}", v.getSourceCode(), e.getMessage(), e);
-                return List.of(FormulaItemResult.error(null, null, "EVENT_API_ERROR",
+                return List.of(FormulaItemResult.error(null, "EVENT_API_ERROR",
                         "Lỗi lấy dữ liệu nguồn '" + v.getSourceCode() + "': " + e.getMessage()));
             }
 
@@ -152,7 +152,7 @@ public class FormulaCalculationService {
                 itemByCode = itemClient.getMapByCodes(ctx, codes);
             } catch (Exception e) {
                 log.error("---> FORMULA tra itemId theo itemCode lỗi: {}", e.getMessage(), e);
-                return List.of(FormulaItemResult.error(null, null, "ITEM_LOOKUP_ERROR",
+                return List.of(FormulaItemResult.error(null, "ITEM_LOOKUP_ERROR",
                         "Lỗi tra itemId: " + e.getMessage()));
             }
         } else {
@@ -167,7 +167,7 @@ public class FormulaCalculationService {
                 itemCodeById = resolveItemCodes(ctx, itemIds);
             } catch (Exception e) {
                 log.error("---> FORMULA tra itemCode lỗi: {}", e.getMessage(), e);
-                return List.of(FormulaItemResult.error(null, null, "ITEM_LOOKUP_ERROR",
+                return List.of(FormulaItemResult.error(null, "ITEM_LOOKUP_ERROR",
                         "Lỗi tra itemCode: " + e.getMessage()));
             }
         }
@@ -183,7 +183,7 @@ public class FormulaCalculationService {
                 itemCode = asString(repRow.get("itemCode"));
                 ItemDTO dto = itemCode != null ? itemByCode.get(itemCode) : null;
                 if (dto == null) {
-                    results.add(FormulaItemResult.error(null, itemCode, "ITEM_NOT_FOUND",
+                    results.add(FormulaItemResult.error(itemCode, "ITEM_NOT_FOUND",
                             "Không tìm thấy item theo itemCode '" + itemCode + "'"));
                     continue;
                 }
@@ -195,8 +195,8 @@ public class FormulaCalculationService {
 
             // Dimension cho resolve hiệu lực — chỉ lấy khi key nằm trong joinField (giá trị mới xác định theo join-key)
             Long itemGroupId = joinField.contains("itemGroupId") ? asLong(repRow.get("itemGroupId")) : null;
-            Long categoryId  = joinField.contains("categoryId")  ? asLong(repRow.get("categoryId"))  : null;
-            Long brandId     = joinField.contains("brandId")     ? asLong(repRow.get("brandId"))     : null;
+            Long categoryId = joinField.contains("categoryId") ? asLong(repRow.get("categoryId")) : null;
+            Long brandId = joinField.contains("brandId") ? asLong(repRow.get("brandId")) : null;
 
             Map<String, BigDecimal> inputValues = new LinkedHashMap<>();
             for (PricingFormulaVariable v : dataSourceVars) {
@@ -206,7 +206,7 @@ public class FormulaCalculationService {
             FormulaEvalResult eval = expressionEngine.evaluate(expression, specs, inputValues);
             if (!eval.isValid()) {
                 FormulaError err = firstError(eval);
-                results.add(FormulaItemResult.error(itemId, itemCode, err.getCode(), err.getMessage()));
+                results.add(FormulaItemResult.error(itemCode, err.getCode(), err.getMessage()));
                 continue;
             }
 
@@ -217,7 +217,7 @@ public class FormulaCalculationService {
             if (eval.getResolvedValues() != null) {
                 resolvedVars.putAll(eval.getResolvedValues());
             }
-            results.add(FormulaItemResult.success(itemId, itemCode, itemGroupId, categoryId, brandId,
+            results.add(FormulaItemResult.success(itemCode, itemGroupId, categoryId, brandId,
                     price, eval.getExpressionNormalized(), resolvedVars));
         }
         return results;

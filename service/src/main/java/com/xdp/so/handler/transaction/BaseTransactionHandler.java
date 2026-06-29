@@ -73,7 +73,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
         if (ObjectUtils.isEmpty(records) && ObjectUtils.isEmpty(deleteIds)) return infoMessages;
 
-        // 1, Gom danh sach ID (itemId, warehouseCode, siteCode...)
+        // 1, Gom danh sach ID (itemCode, warehouseCode, siteCode...)
         IdCollector idCollector = collectAllIds(records);
 
         // 2, Load du lieu tham chieu tu nhieu nguon (Song song)

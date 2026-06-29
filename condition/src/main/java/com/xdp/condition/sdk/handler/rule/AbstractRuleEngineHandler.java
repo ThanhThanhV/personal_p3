@@ -289,7 +289,6 @@ public abstract class AbstractRuleEngineHandler<
         return helper.matchTarget(
                 line.getApplyType(),
                 line.getItemPriceId(),
-                line.getItemId(),
                 line.getItemCode(),
                 line.getItemGroupCode(),
                 itemRequest

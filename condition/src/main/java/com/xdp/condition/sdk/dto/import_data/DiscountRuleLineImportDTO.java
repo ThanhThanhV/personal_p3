@@ -27,7 +27,7 @@ public class DiscountRuleLineImportDTO {
     String applyType;
 
     @Schema(description = "Id hàng hóa/giá hàng hóa nếu applyType = ITEM", example = "999")
-    Long itemId;
+    String itemCode;
 
     @Schema(description = "Mã nhóm hàng nếu applyType = ITEM_GROUP", example = "FOOD")
     String itemGroupCode;
@@ -55,7 +55,7 @@ public class DiscountRuleLineImportDTO {
                 .discountRuleId(discountRuleId)
                 .applyType(applyType)
                 .itemGroupCode(itemGroupCode)
-                .itemId(itemId)
+                .itemCode(itemCode)
                 .discountType(discountType)
                 .discountValue(discountValue)
                 .priority(priority)

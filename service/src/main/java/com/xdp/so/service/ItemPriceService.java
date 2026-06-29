@@ -114,7 +114,7 @@ public class ItemPriceService {
         List<ItemDTO> itemDTOs = sharedItemAPI.getByCodes(context, Set.of(entity.getItemCode()));
         if (ObjectUtils.isNotEmpty(itemDTOs)) {
             ItemDTO itemDTO = itemDTOs.getFirst();
-            entity.setItemId(itemDTO.getId());
+            entity.setItemCode(itemDTO.getCode());
         }
     }
 
@@ -142,7 +142,6 @@ public class ItemPriceService {
                 context.getCompanyId(), itemCode, typeNorm, ApplicationConstants.ENTITY_ACTIVE);
         ItemPrice request = ItemPrice.builder()
                 .itemCode(itemCode)
-                .itemId(itemId)
                 .price(price)
                 .currency(currency)
                 .type(typeNorm)
@@ -154,8 +153,6 @@ public class ItemPriceService {
     }
 
     private void valid(RequestContext context, ItemPrice itemPrice, Long id) {
-        if (itemPrice.getItemId() == null)
-            throw new BusinessException(ApplicationConstants.ValidationCode.item_price_id_invalid);
         if (itemPrice.getItemCode() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.item_price_code_invalid);
         if (itemPrice.getCurrency() == null)
@@ -167,7 +164,7 @@ public class ItemPriceService {
         if (itemPrice.getType() == null)
             throw new BusinessException(ApplicationConstants.ValidationCode.type_required);
         if (itemPrice.getType().equals("fix")) {
-            if (repo.checkExistItemPriceFix(context.getCompanyId(), itemPrice.getItemId(), id != null ? id : -1))
+            if (repo.checkExistItemPriceFix(context.getCompanyId(), itemPrice.getItemCode(), id != null ? id : -1))
                 throw new BusinessException(ApplicationConstants.ValidationCode.item_price_date_invalid);
         } else if (itemPrice.getType().equals("period")) {
             if (itemPrice.getFromDate() == null)
@@ -177,7 +174,7 @@ public class ItemPriceService {
                     throw new BusinessException(ApplicationConstants.ValidationCode.from_to_date_invalid);
                 }
             }
-            if (repo.checkExistItemPricePeriod(context.getCompanyId(), itemPrice.getItemId(), id != null ? id : -1, itemPrice.getFromDate(), itemPrice.getToDate(), itemPrice.getCurrency())) {
+            if (repo.checkExistItemPricePeriod(context.getCompanyId(), itemPrice.getItemCode(), id != null ? id : -1, itemPrice.getFromDate(), itemPrice.getToDate(), itemPrice.getCurrency())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.item_price_date_invalid);
             }
         }
@@ -249,8 +246,8 @@ public class ItemPriceService {
                 return;
             }
 
-            if (!Objects.equals(itemPrice.getItemId(), item.getId())) {
-                itemPrice.setItemId(item.getId());
+            if (!Objects.equals(itemPrice.getItemCode(), item.getCode())) {
+                itemPrice.setItemCode(item.getCode());
             }
 
             itemPrice.setItemName(item.getName() != null ? item.getName() : item.getCode());

@@ -23,7 +23,7 @@ import java.util.Map;
         indexes = {
                 @Index(name = "so_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "so_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "so_transaction_idx_item", columnList = "companyId, itemId, itemCode"),
+                @Index(name = "so_transaction_idx_item", columnList = "companyId, itemCode"),
                 @Index(name = "so_transaction_idx_site_warehouse", columnList = "companyId, warehouseCode, siteCode"),
         }
 )

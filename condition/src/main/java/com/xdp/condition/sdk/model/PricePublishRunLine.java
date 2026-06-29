@@ -4,6 +4,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
@@ -21,37 +22,42 @@ import java.time.Instant;
                 @Index(name = "idx_price_publish_run_line_run", columnList = "companyId, runCode")
         }
 )
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PricePublishRunLine extends PersistableEntity<Long> {
 
     @Id
-    private Long id;
+    Long id;
 
-    /** FK → price_publish_run.run_code */
-    private String runCode;
+    /**
+     * FK → price_publish_run.run_code
+     */
+    String runCode;
 
-    private Long itemId;
+    String itemCode;
 
-    private String itemCode;
+    String method;
 
-    private String method;
-
-    /** resolvedVariables dạng JSON string */
+    /**
+     * resolvedVariables dạng JSON string
+     */
     @Column(columnDefinition = "jsonb")
-    private String inputJson;
+    String inputJson;
 
-    private String traceJson;
+    String traceJson;
 
     @Column(precision = 19, scale = 6)
-    private BigDecimal resultPrice;
+    BigDecimal resultPrice;
 
-    /** SUCCESS | SKIPPED | ERROR */
-    private String lineStatus;
+    /**
+     * SUCCESS | SKIPPED | ERROR
+     */
+    String lineStatus;
 
-    private String errorCode;
+    String errorCode;
 
-    private String errorMessage;
+    String errorMessage;
 
-    public static PricePublishRunLine of(Long companyId, String runCode, Long itemId, String itemCode,
+    public static PricePublishRunLine of(Long companyId, String runCode, String itemCode,
                                          String method, String inputJson, String traceJson,
                                          BigDecimal resultPrice, String lineStatus,
                                          String errorCode, String errorMessage,
@@ -60,7 +66,6 @@ public class PricePublishRunLine extends PersistableEntity<Long> {
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(companyId)
                 .runCode(runCode)
-                .itemId(itemId)
                 .itemCode(itemCode)
                 .method(method)
                 .inputJson(inputJson)

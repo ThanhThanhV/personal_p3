@@ -26,7 +26,7 @@ import java.util.List;
                 ),
                 @Index(
                         name = "price_rule_line_idx_item",
-                        columnList = "companyId, itemId, itemCode, status"
+                        columnList = "companyId, itemCode, status"
                 ),
                 @Index(
                         name = "price_rule_line_idx_item_group",
@@ -73,7 +73,6 @@ public class PriceRuleLine extends BaseRuleLine {
         PriceRuleLine entity = PriceRuleLine.builder()
                 .priceRuleId(request.getPriceRuleId())
                 .applyType(request.getApplyType())
-                .itemId(request.getItemId())
                 .itemCode(request.getItemCode())
                 .itemGroupCode(request.getItemGroupCode())
                 .itemPriceId(request.getItemPriceId())
