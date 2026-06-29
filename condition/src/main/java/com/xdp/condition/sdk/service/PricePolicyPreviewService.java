@@ -35,28 +35,28 @@ public class PricePolicyPreviewService {
 
     private static final Logger log = LoggerFactory.getLogger(PricePolicyPreviewService.class);
 
-    private final PricePolicyRepo         policyRepo;
-    private final PricePolicyRuleRepo     ruleRepo;
-    private final PriceDataSourceRepo     dataSourceRepo;
+    private final PricePolicyRepo policyRepo;
+    private final PricePolicyRuleRepo ruleRepo;
+    private final PriceDataSourceRepo dataSourceRepo;
     private final ConditionPayloadBuilder conditionPayloadBuilder;
-    private final EventService            eventService;
-    private final ItemPriceRepo           itemPriceRepo;
-    private final PriceCalculationEngine           engine;
-    private final PricePolicyItemEffectiveService  itemEffectiveService;
-    private final FormulaCalculationService         formulaCalculationService;
+    private final EventService eventService;
+    private final ItemPriceRepo itemPriceRepo;
+    private final PriceCalculationEngine engine;
+    private final PricePolicyItemEffectiveService itemEffectiveService;
+    private final FormulaCalculationService formulaCalculationService;
 
     public PricePolicyPreviewResponse preview(RequestContext ctx, Long policyId) throws Exception {
         Long companyId = ctx.getCompanyId();
 
         // [1] Load policy
         PricePolicy policy = policyRepo.findByCompanyIdAndId(companyId, policyId)
-            .filter(p -> Integer.valueOf(1).equals(p.getStatus()))
-            .orElseThrow(() -> new EntityNotFoundException(PricePolicy.class, policyId));
+                .filter(p -> Integer.valueOf(1).equals(p.getStatus()))
+                .orElseThrow(() -> new EntityNotFoundException(PricePolicy.class, policyId));
 
         // [2] Load rule
         PricePolicyRule rule = ruleRepo
-            .findByCompanyIdAndPolicyIdAndStatus(companyId, policyId, ConditionConstants.ACTIVE)
-            .orElseThrow(() -> new EntityNotFoundException(PricePolicyRule.class, policyId));
+                .findByCompanyIdAndPolicyIdAndStatus(companyId, policyId, ConditionConstants.ACTIVE)
+                .orElseThrow(() -> new EntityNotFoundException(PricePolicyRule.class, policyId));
 
         // [2b] FORMULA: item đến từ inner-join các nguồn biến → bỏ qua nguồn chính của policy
         if (ConditionConstants.FORMULA.equals(rule.getMethod())) {
@@ -65,19 +65,19 @@ public class PricePolicyPreviewService {
 
         // [3] Load data source từ rule.sourceCode (nguồn dữ liệu tính giá)
         PriceDataSource dataSource = dataSourceRepo
-            .findByCompanyIdAndSourceCode(companyId, rule.getSourceCode())
-            .orElseThrow(() -> new EntityNotFoundException(PriceDataSource.class, rule.getSourceCode()));
+                .findByCompanyIdAndSourceCode(companyId, rule.getSourceCode())
+                .orElseThrow(() -> new EntityNotFoundException(PriceDataSource.class, rule.getSourceCode()));
 
         // [4] Build payload and wrap as { "data": flatPayload } — preserve all keys as-is
         JsonObject flatPayload = conditionPayloadBuilder.build(companyId, "PRICE_POLICY", policyId);
         if (flatPayload.isEmpty()) {
             return buildResponse(policy.getCode(), new JsonObject(), List.of(
-                PreviewLineResult.builder()
-                    .method(rule.getMethod())
-                    .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
-                    .errorCode("CONDITION_EMPTY")
-                    .errorMessage("No condition index rows found — payload would fetch all data unbounded")
-                    .build()
+                    PreviewLineResult.builder()
+                            .method(rule.getMethod())
+                            .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
+                            .errorCode("CONDITION_EMPTY")
+                            .errorMessage("No condition index rows found — payload would fetch all data unbounded")
+                            .build()
             ));
         }
         JsonObject wrappedPayload = new JsonObject().put("data", flatPayload);
@@ -88,27 +88,27 @@ public class PricePolicyPreviewService {
             rows = eventService.fetchPriceData(ctx, dataSource.getSourceCode(), wrappedPayload);
         } catch (Exception e) {
             return buildResponse(policy.getCode(), wrappedPayload, List.of(
-                PreviewLineResult.builder()
-                    .method(rule.getMethod())
-                    .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
-                    .errorCode("EVENT_API_ERROR")
-                    .errorMessage(e.getMessage())
-                    .build()
+                    PreviewLineResult.builder()
+                            .method(rule.getMethod())
+                            .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
+                            .errorCode("EVENT_API_ERROR")
+                            .errorMessage(e.getMessage())
+                            .build()
             ));
         }
 
-        // [6] Per-row: tính giá, dùng row.itemId làm identifier
-        String    publishMode  = policy.getPublishMode();
-        String    currency     = policy.getCurrency();
-        boolean   isFormula    = "FORMULA".equals(rule.getMethod());
-        LocalDate ref          = LocalDate.now();
+        // [6] Per-row: tính giá, dùng row.itemCode làm identifier
+        String publishMode = policy.getPublishMode();
+        String currency = policy.getCurrency();
+        boolean isFormula = "FORMULA".equals(rule.getMethod());
+        LocalDate ref = LocalDate.now();
         List<PreviewLineResult> lines = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             PreviewLineResult line = calculateLine(row, rule);
             applyPublishModeWarning(line, companyId, publishMode, currency);
             if (isFormula) {
-                log.warn("[Preview][FORMULA] Item effective resolution skipped for itemId={} policyId={} — FORMULA not yet supported",
-                        row.get("itemId"), policyId);
+                log.warn("[Preview][FORMULA] Item effective resolution skipped for itemCode={} policyId={} — FORMULA not yet supported",
+                        row.get("itemCode"), policyId);
             } else {
                 resolveEffectiveForLine(line, companyId, policyId, policy, row, ref);
             }
@@ -129,12 +129,12 @@ public class PricePolicyPreviewService {
         JsonObject flatPayload = conditionPayloadBuilder.build(companyId, "PRICE_POLICY", policy.getId());
         if (flatPayload.isEmpty()) {
             return buildResponse(policy.getCode(), new JsonObject(), List.of(
-                PreviewLineResult.builder()
-                    .method(rule.getMethod())
-                    .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
-                    .errorCode("CONDITION_EMPTY")
-                    .errorMessage("No condition index rows found — payload would fetch all data unbounded")
-                    .build()
+                    PreviewLineResult.builder()
+                            .method(rule.getMethod())
+                            .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
+                            .errorCode("CONDITION_EMPTY")
+                            .errorMessage("No condition index rows found — payload would fetch all data unbounded")
+                            .build()
             ));
         }
         JsonObject wrappedPayload = new JsonObject().put("data", flatPayload);
@@ -149,10 +149,10 @@ public class PricePolicyPreviewService {
         for (FormulaItemResult r : results) {
             PreviewLineResult line = toFormulaPreviewLine(r, rule.getMethod());
             applyPublishModeWarning(line, companyId, publishMode, currency);
-            // Dimension chỉ có khi key nằm trong joinField; ngược lại null → resolve theo itemId + policy (giống publish)
+            // Dimension chỉ có khi key nằm trong joinField; ngược lại null → resolve theo itemCode + policy (giống publish)
             if (r.isSuccess()) {
                 resolveEffectiveForLine(line, companyId, policyId, policy,
-                        r.itemId(), r.itemGroupId(), r.categoryId(), r.brandId(), ref);
+                        r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(), ref);
             }
             lines.add(line);
         }
@@ -160,10 +160,11 @@ public class PricePolicyPreviewService {
     }
 
     private PreviewLineResult toFormulaPreviewLine(FormulaItemResult r, String method) {
-        String itemId = r.itemId() != null ? String.valueOf(r.itemId()) : null;
+        String itemCode = r.itemCode() != null ? r.itemCode() : null;
         if (r.isSuccess()) {
             return PreviewLineResult.builder()
-                    .itemId(itemId).itemCode(r.itemCode()).method(method)
+                    .itemCode(r.itemCode())
+                    .method(method)
                     .resolvedVariables(r.resolvedVariables())
                     .trace(r.trace())
                     .resultPrice(r.price())
@@ -171,7 +172,8 @@ public class PricePolicyPreviewService {
                     .build();
         }
         return PreviewLineResult.builder()
-                .itemId(itemId).itemCode(r.itemCode()).method(method)
+                .itemCode(r.itemCode())
+                .method(method)
                 .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
                 .errorCode(r.errorCode())
                 .errorMessage(r.errorMessage())
@@ -179,22 +181,24 @@ public class PricePolicyPreviewService {
     }
 
     private PreviewLineResult calculateLine(Map<String, Object> row, PricePolicyRule rule) {
-        String itemId   = row.get("itemId")   != null ? String.valueOf(row.get("itemId"))   : null;
         String itemName = row.get("itemName") != null ? String.valueOf(row.get("itemName")) : null;
         String itemCode = row.get("itemCode") != null ? String.valueOf(row.get("itemCode")) : null;
-        String method   = rule.getMethod();
+        String method = rule.getMethod();
 
         PriceCalculationEngine.CalculationResult calc = engine.calculate(row, rule);
         if (!calc.isSuccess()) {
             return PreviewLineResult.builder()
-                    .itemId(itemId).itemCode(itemCode).itemName(itemName).method(method)
+                    .itemCode(itemCode)
+                    .itemName(itemName)
+                    .method(method)
                     .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
                     .errorCode(calc.errorCode())
                     .errorMessage(calc.errorMessage())
                     .build();
         }
         return PreviewLineResult.builder()
-                .itemId(itemId).itemCode(itemCode).itemName(itemName).method(method)
+                .itemCode(itemCode)
+                .itemName(itemName).method(method)
                 .resolvedVariables(calc.resolvedVariables())
                 .trace(calc.trace())
                 .resultPrice(calc.price())
@@ -207,29 +211,22 @@ public class PricePolicyPreviewService {
      * dựa trên publishMode của policy. Không ghi DB.
      */
     private void applyPublishModeWarning(PreviewLineResult line, Long companyId, String publishMode, String currency) {
-        if (line.getItemId() == null || publishMode == null) return;
+        if (line.getItemCode() == null || publishMode == null) return;
         // Chỉ apply warning nếu tính giá thành công
         if (ConditionConstants.LINE_STATUS_ERROR.equals(line.getLineStatus())) return;
 
-        Long itemId;
-        try {
-            itemId = Long.valueOf(line.getItemId());
-        } catch (NumberFormatException e) {
-            return;
-        }
-
         // Query: item đã có bất kỳ giá nào chưa? (id=-1 → không loại trừ record nào)
-        boolean exists = itemPriceRepo.checkExistItemPriceFix(companyId, itemId, -1L);
+        boolean exists = itemPriceRepo.checkExistItemPriceFix(companyId, line.getItemCode(), -1L);
         if (!exists) return;
 
         // Lấy giá đang có hiệu lực theo currency của policy — period ưu tiên hơn fix
         String effectiveCurrency = (currency != null) ? currency : "#";
         BigDecimal existingPrice = itemPriceRepo.findActivePrices(
-                        companyId,
-                        List.of(line.getItemCode()),
-                        List.of(effectiveCurrency),
-                        Instant.now()
-                ).stream().findFirst().map(ItemPrice::getPrice).orElse(null);
+                companyId,
+                List.of(line.getItemCode()),
+                List.of(effectiveCurrency),
+                Instant.now()
+        ).stream().findFirst().map(ItemPrice::getPrice).orElse(null);
 
         switch (publishMode) {
             case ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS -> {
@@ -264,16 +261,18 @@ public class PricePolicyPreviewService {
     private void resolveEffectiveForLine(PreviewLineResult line, Long companyId, Long policyId,
                                          PricePolicy policy, Map<String, Object> row, LocalDate ref) {
         resolveEffectiveForLine(line, companyId, policyId, policy,
-                parseLong(row.get("itemId")), parseLong(row.get("itemGroupId")),
+                (String) row.get("itemCode"), parseLong(row.get("itemGroupId")),
                 parseLong(row.get("categoryId")), parseLong(row.get("brandId")), ref);
     }
 
-    /** Resolve hiệu lực theo dimension đã parse sẵn — dùng chung cho luồng row (simple) và FORMULA. */
+    /**
+     * Resolve hiệu lực theo dimension đã parse sẵn — dùng chung cho luồng row (simple) và FORMULA.
+     */
     private void resolveEffectiveForLine(PreviewLineResult line, Long companyId, Long policyId,
-                                         PricePolicy policy, Long itemId, Long itemGroupId,
+                                         PricePolicy policy, String itemCode, Long itemGroupId,
                                          Long categoryId, Long brandId, LocalDate ref) {
         PricePolicyItemEffectiveDTO effective =
-                itemEffectiveService.resolveForItem(companyId, policyId, itemId, itemGroupId, categoryId, brandId);
+                itemEffectiveService.resolveForItem(companyId, policyId, itemCode, itemGroupId, categoryId, brandId);
 
         String effectiveType;
         String periodType;
@@ -283,17 +282,17 @@ public class PricePolicyPreviewService {
 
         if (effective != null) {
             effectiveType = effective.getEffectiveType();
-            periodType    = effective.getPeriodType();
-            customFrom    = effective.getCustomFrom();
-            customTo      = effective.getCustomTo();
-            matchedScope  = effective.getScope();
+            periodType = effective.getPeriodType();
+            customFrom = effective.getCustomFrom();
+            customTo = effective.getCustomTo();
+            matchedScope = effective.getScope();
         } else {
             effectiveType = policy.getEffectiveType();
-            periodType    = policy.getPeriodType();
+            periodType = policy.getPeriodType();
             // CUSTOM: fromDate/toDate của policy lưu ngày đầu/cuối kỳ
-            customFrom    = EffectiveDateHelper.toLocalDate(policy.getFromDate());
-            customTo      = EffectiveDateHelper.toLocalDate(policy.getToDate());
-            matchedScope  = "INHERIT";
+            customFrom = EffectiveDateHelper.toLocalDate(policy.getFromDate());
+            customTo = EffectiveDateHelper.toLocalDate(policy.getToDate());
+            matchedScope = "INHERIT";
         }
 
         String periodCode = EffectiveDateHelper.calcPeriodCode(effectiveType, periodType, customFrom, customTo, ref);
@@ -307,7 +306,11 @@ public class PricePolicyPreviewService {
 
     private Long parseLong(Object val) {
         if (val == null) return null;
-        try { return Long.parseLong(val.toString()); } catch (NumberFormatException e) { return null; }
+        try {
+            return Long.parseLong(val.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private PricePolicyPreviewResponse buildResponse(String policyCode, JsonObject payload,
@@ -317,13 +320,13 @@ public class PricePolicyPreviewService {
                 .filter(l -> ConditionConstants.LINE_STATUS_SUCCESS.equals(l.getLineStatus()) || ConditionConstants.LINE_STATUS_WARN.equals(l.getLineStatus()))
                 .count();
         return PricePolicyPreviewResponse.builder()
-            .policyCode(policyCode)
-            .totalCount(lines.size())
-            .successCount((int) successCount)
-            .errorCount(lines.size() - (int) successCount)
-            .resolvedPayload(payload.getMap())
-            .lines(lines)
-            .build();
+                .policyCode(policyCode)
+                .totalCount(lines.size())
+                .successCount((int) successCount)
+                .errorCount(lines.size() - (int) successCount)
+                .resolvedPayload(payload.getMap())
+                .lines(lines)
+                .build();
     }
 
 }

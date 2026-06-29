@@ -24,18 +24,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static com.xdp.so.utils.ApplicationConstants.EPSILON_BD;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class RefUsageSoService {
-
-    static final double EPSILON = 1e-6;
 
     final RefUsageRepo refUsageRepo;
     final SoTransactionRepo soTransactionRepo;
@@ -58,7 +59,7 @@ public class RefUsageSoService {
         Long sourceTransId;
 
         String itemCode;
-        Double baseQuantity;
+        BigDecimal baseQuantity;
         String baseUnit;
     }
 
@@ -86,7 +87,7 @@ public class RefUsageSoService {
         Map<String, RefUsage> existingUsageMap = validateAndLoadUsages(context, DTOs);
 
         // Load tong da dung
-        Map<SourceKey, Double> usedMap = loadUsedQuantity(context, DTOs);
+        Map<SourceKey, BigDecimal> usedMap = loadUsedQuantity(context, DTOs);
 
         // Load du lieu nguon
         Map<SourceKey, SourceInfo> sourceMap = loadSourceInfo(context, grouped.keySet());
@@ -104,21 +105,26 @@ public class RefUsageSoService {
                 throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_source_with_key, key);
             }
 
-            double used = usedMap.getOrDefault(key, 0.0);
-            double requestBase = 0.0;
+            BigDecimal used = usedMap.getOrDefault(key, BigDecimal.ZERO);
+            BigDecimal requestBase = BigDecimal.ZERO;
 
             for (RefUsageSoDTO dto : list) {
                 ItemDTO itemDTO = resolveTargetItem(dto, itemMaps);
                 convertDTOToBase(dto, itemDTO);
 
-                requestBase += dto.getBaseQuantity();
+                requestBase = requestBase.add(dto.getBaseQuantity());
             }
 
-            double remain = source.getBaseQuantity() - used;
+            BigDecimal remain = source.getBaseQuantity().subtract(used);
 
-            if (requestBase > remain + EPSILON) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_check_value_remain_quantity,
-                        key.type(), key.code(), source.getBaseUnit(), remain, requestBase
+            if (requestBase.compareTo(remain.add(EPSILON_BD)) > 0) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_check_value_remain_quantity,
+                        key.type(),
+                        key.code(),
+                        source.getBaseUnit(),
+                        remain,
+                        requestBase
                 );
             }
         }
@@ -168,12 +174,12 @@ public class RefUsageSoService {
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
 
-            Map<String, Double> exchange = UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
+            Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
 
-            double cancelBaseQuantity = exchange.getOrDefault(usage.getBaseUnit(), 0.0);
-            double remain = usage.getBaseQuantity() - cancelBaseQuantity;
+            BigDecimal cancelBaseQuantity = exchange.getOrDefault(usage.getBaseUnit(), BigDecimal.ZERO);
+            BigDecimal remain = usage.getBaseQuantity().subtract(cancelBaseQuantity);
 
-            if (remain < -EPSILON) {
+            if (remain.compareTo(EPSILON_BD.negate()) < 0) {
                 throw new BusinessException(
                         ApplicationConstants.ValidationCode.ref_usage_validate_check_value_cancel_overflow,
                         key,
@@ -182,23 +188,28 @@ public class RefUsageSoService {
                 );
             }
 
-            usage.setBaseQuantity(Math.max(0, remain));
-            usage.setQuantity(usage.getQuantity() - dto.getQuantity());
+            usage.setBaseQuantity(remain.max(BigDecimal.ZERO));
+
+            usage.setQuantity(
+                    usage.getQuantity().subtract(dto.getQuantity())
+            );
         }
 
         // Check Total
-        Map<SourceKey, Double> totalUsageBySource = new HashMap<>();
+        Map<SourceKey, BigDecimal> totalUsageBySource = new HashMap<>();
 
         for (RefUsage usage : usageMap.values()) {
             SourceKey sourceKey = buildSourceKey(usage);
-            totalUsageBySource.merge(sourceKey, usage.getBaseQuantity(), Double::sum);
+            totalUsageBySource.merge(sourceKey, usage.getBaseQuantity(), BigDecimal::add);
         }
 
-        for (Map.Entry<SourceKey, Double> entry : totalUsageBySource.entrySet()) {
+        for (Map.Entry<SourceKey, BigDecimal> entry : totalUsageBySource.entrySet()) {
             SourceInfo source = sourceMap.get(entry.getKey());
             if (ObjectUtils.isEmpty(source)) continue;
 
-            if (entry.getValue() > source.getBaseQuantity() + EPSILON) {
+            if (entry.getValue().compareTo(
+                    source.getBaseQuantity().add(EPSILON_BD)
+            ) > 0) {
                 throw new BusinessException(
                         ApplicationConstants.ValidationCode.ref_usage_validate_check_value_cancel_overflow,
                         entry.getKey(),
@@ -268,7 +279,8 @@ public class RefUsageSoService {
         try (Stream<RefUsage> stream = refUsageRepo.findExistingUsageKeys(context.getCompanyId(), usageKeys)) {
             stream.forEach(usage -> {
                 // Validate quantity
-                if (ObjectUtils.isNotEmpty(usage.getBaseQuantity()) && usage.getBaseQuantity() > EPSILON) {
+                if (usage.getBaseQuantity() != null
+                        && usage.getBaseQuantity().compareTo(EPSILON_BD) > 0) {
                     throw new BusinessException(
                             ApplicationConstants.ValidationCode.ref_usage_validate_exists_data_with_key,
                             usage.buildUsageKey()
@@ -282,26 +294,32 @@ public class RefUsageSoService {
         return usageMap;
     }
 
-    private Map<SourceKey, Double> loadUsedQuantity(
+    private Map<SourceKey, BigDecimal> loadUsedQuantity(
             RequestContext context,
-            List<RefUsageSoDTO> DTOs
+            List<RefUsageSoDTO> dtos
     ) {
-        if (ObjectUtils.isEmpty(DTOs)) {
+        if (ObjectUtils.isEmpty(dtos)) {
             return Map.of();
         }
 
-        Set<String> usedSourceKeys = DTOs.stream().map(RefUsageSoDTO::buildUsedSourceKey).collect(Collectors.toSet());
+        Set<String> usedSourceKeys = dtos.stream()
+                .map(RefUsageSoDTO::buildUsedSourceKey)
+                .collect(Collectors.toSet());
 
         return refUsageRepo
                 .findByUsedSources(context.getCompanyId(), usedSourceKeys)
-                .filter(u -> ObjectUtils.isNotEmpty(u.getBaseQuantity()))
+                .filter(u -> u.getBaseQuantity() != null)
                 .collect(Collectors.groupingBy(
                         u -> new SourceKey(
                                 u.getSourceType(),
                                 u.getSourceCode(),
                                 u.getSourceTransId()
                         ),
-                        Collectors.summingDouble(RefUsage::getBaseQuantity)
+                        Collectors.reducing(
+                                BigDecimal.ZERO,
+                                RefUsage::getBaseQuantity,
+                                BigDecimal::add
+                        )
                 ));
     }
 
@@ -356,18 +374,18 @@ public class RefUsageSoService {
 
         List<SoTransaction> transactions = soTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<Long> itemIds = transactions.stream().map(SoTransaction::getItemId).collect(Collectors.toSet());
+        Set<String> itemCodes = transactions.stream().map(SoTransaction::getItemCode).collect(Collectors.toSet());
 
-        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemMap = itemClient.getMapByCodes(context, itemCodes);
 
         for (SoTransaction transaction : transactions) {
-            ItemDTO item = itemMap.get(transaction.getItemId());
+            ItemDTO item = itemMap.get(transaction.getItemCode());
 
-            Map<String, Double> exchange =
+            Map<String, BigDecimal> exchange =
                     UnitConverter.convertAll(item, transaction.getUnit(), transaction.getQuantity());
 
             String baseUnit = item.getUnit();
-            double baseQty = exchange.get(baseUnit);
+            BigDecimal baseQty = exchange.get(baseUnit);
 
             SourceKey key = new SourceKey(BusinessType.SO.getValue(), transaction.getHeaderCode(), transaction.getId());
 
@@ -399,16 +417,16 @@ public class RefUsageSoService {
 
         List<DoTransaction> transactions = doTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<Long> itemIds = transactions.stream().map(DoTransaction::getItemId).collect(Collectors.toSet());
+        Set<String> itemCodes = transactions.stream().map(DoTransaction::getItemCode).collect(Collectors.toSet());
 
-        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemMap = itemClient.getMapByCodes(context, itemCodes);
 
         for (DoTransaction transaction : transactions) {
-            ItemDTO item = itemMap.get(transaction.getItemId());
+            ItemDTO item = itemMap.get(transaction.getItemCode());
 
-            Map<String, Double> exchange = UnitConverter.convertAll(item, transaction.getUnit(), transaction.getQuantity());
+            Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, transaction.getUnit(), transaction.getQuantity());
             String baseUnit = item.getUnit();
-            double baseQty = exchange.get(baseUnit);
+            BigDecimal baseQty = exchange.get(baseUnit);
 
             SourceKey key = new SourceKey(BusinessType.DO.getValue(), transaction.getHeaderCode(), transaction.getId());
 
@@ -427,9 +445,9 @@ public class RefUsageSoService {
     }
 
     private void convertDTOToBase(RefUsageSoDTO dto, ItemDTO itemDTO) {
-        Map<String, Double> exchange = UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity());
+        Map<String, BigDecimal> exchange = UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity());
         dto.setBaseUnit(itemDTO.getUnit());
-        dto.setBaseQuantity(exchange.getOrDefault(itemDTO.getUnit(), 0.0));
+        dto.setBaseQuantity(exchange.getOrDefault(itemDTO.getUnit(), BigDecimal.ZERO));
     }
 
     private ItemMaps loadTargetItems(RequestContext context, List<RefUsageSoDTO> DTOs) {

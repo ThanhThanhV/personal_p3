@@ -153,7 +153,6 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
         BigDecimal finalAmount = baseAmount.subtract(discountAmount);
 
         return DiscountRuleApplyResponse.builder()
-                .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
                 .itemGroupCode(itemRequest.getItemGroupCode())
                 .quantity(helper.quantity(itemRequest))
@@ -179,7 +178,6 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
         BigDecimal baseAmount = resolveBaseAmount(itemRequest);
 
         return DiscountRuleApplyResponse.builder()
-                .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
                 .itemGroupCode(itemRequest.getItemGroupCode())
                 .quantity(helper.quantity(itemRequest))
@@ -198,7 +196,6 @@ public class DiscountRuleEngineHandler extends AbstractRuleEngineHandler<
         BigDecimal baseAmount = helper.nvl(itemRequest.getAmount());
 
         return DiscountRuleApplyResponse.builder()
-                .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
                 .itemGroupCode(itemRequest.getItemGroupCode())
                 .quantity(helper.quantity(itemRequest))

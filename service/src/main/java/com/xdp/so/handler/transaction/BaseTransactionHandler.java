@@ -73,7 +73,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
         if (ObjectUtils.isEmpty(records) && ObjectUtils.isEmpty(deleteIds)) return infoMessages;
 
-        // 1, Gom danh sach ID (itemId, warehouseId, siteId...)
+        // 1, Gom danh sach ID (itemCode, warehouseCode, siteCode...)
         IdCollector idCollector = collectAllIds(records);
 
         // 2, Load du lieu tham chieu tu nhieu nguon (Song song)
@@ -115,9 +115,9 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         IdCollector idCollector = new IdCollector();
         records.parallelStream().forEach(record -> {
             idCollector.addRecordId(record.getId());
-            idCollector.addItemId(record.getItemId());
-            idCollector.addWarehouseId(record.getWarehouseId());
-            idCollector.addSiteId(record.getSiteId());
+            idCollector.addItemCode(record.getItemCode());
+            idCollector.addWarehouseCode(record.getWarehouseCode());
+            idCollector.addSiteCode(record.getSiteCode());
             idCollector.addRefCode(record.getRefCode());
         });
         return idCollector;
@@ -126,10 +126,8 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
     // Lay du lieu dung chung trong DB song song
     protected RefTransactionResponse<Z> loadReferences(RequestContext context, IdCollector idCollector, Set<Long> deleteIds) {
         try {
-            CompletableFuture<Map<Long, ItemDTO>> itemF =
-                    CompletableFuture.supplyAsync(() -> {
-                        return itemClient.getMapByIds(context, idCollector.getItemIds());
-                    }, IO_POOL);
+            CompletableFuture<Map<String, ItemDTO>> itemF =
+                    CompletableFuture.supplyAsync(() -> itemClient.getMapByCodes(context, idCollector.getItemCodes()), IO_POOL);
 
             CompletableFuture.allOf(itemF)
                     .orTimeout(30, TimeUnit.SECONDS)

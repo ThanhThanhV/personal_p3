@@ -45,10 +45,10 @@ public class ItemPriceLookupService {
                 )
                 .orElseThrow(() -> new BusinessException("item_price_not_found"));
 
-        line.setItemId(itemPrice.getItemId());
         line.setItemCode(itemPrice.getItemCode());
 
-        ItemDTO itemDTO = itemClient.getById(context, itemPrice.getItemId()).orElse(null);
+        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemPrice.getItemCode());
+        ItemDTO itemDTO = ObjectUtils.isNotEmpty(itemDTOs) ? itemDTOs.getFirst() : null;
         if (ObjectUtils.isNotEmpty(itemDTO)) {
             line.setItemGroupCode(itemDTO.getGoodsGroupCode());
         }
@@ -65,7 +65,6 @@ public class ItemPriceLookupService {
         }
 
         Set<Long> itemPriceIds = new HashSet<>();
-        // Set<Long> itemIds = new HashSet<>();
         Set<String> itemCodes = new HashSet<>();
         Set<String> currencies = new HashSet<>();
 
@@ -73,10 +72,6 @@ public class ItemPriceLookupService {
             if (item.getItemPriceId() != null) {
                 itemPriceIds.add(item.getItemPriceId());
             } else {
-                /*if (item.getItemId() != null) {
-                    itemIds.add(item.getItemId());
-                }*/
-
                 if (ObjectUtils.isNotEmpty(item.getItemCode())) {
                     itemCodes.add(item.getItemCode());
                 }
@@ -86,10 +81,6 @@ public class ItemPriceLookupService {
                 }
             }
         }
-
-        /*if (itemIds.isEmpty()) {
-            itemIds = Set.of(-1L);
-        }*/
 
         if (itemCodes.isEmpty()) {
             itemCodes = Set.of("#");
@@ -150,7 +141,7 @@ public class ItemPriceLookupService {
 
     public String buildKey(RuleApplyItemRequest item) {
         return "%s|%s|%s".formatted(
-                item.getItemId(),
+                item.getItemCode(),
                 TextUtils.stringKey(item.getItemCode()),
                 TextUtils.stringKey(item.getCurrency())
         );
@@ -160,16 +151,13 @@ public class ItemPriceLookupService {
             ItemPrice price,
             RuleApplyItemRequest item
     ) {
-        boolean matchItemId = item.getItemId() != null
-                && Objects.equals(price.getItemId(), item.getItemId());
-
         boolean matchItemCode = ObjectUtils.isNotEmpty(item.getItemCode())
                 && TextUtils.equalsIgnoreCase(price.getItemCode(), item.getItemCode());
 
         boolean matchCurrency = ObjectUtils.isEmpty(item.getCurrency())
                 || TextUtils.equalsIgnoreCase(price.getCurrency(), item.getCurrency());
 
-        return (matchItemId || matchItemCode) && matchCurrency;
+        return matchItemCode && matchCurrency;
     }
 
 }

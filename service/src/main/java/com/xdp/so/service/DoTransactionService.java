@@ -64,9 +64,9 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         Page<DoTransactionDTO> page = doTransactionRepo.search(
                 context.getCompanyId(),
                 search.getDoHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getItemCode(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -202,19 +202,19 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
-                    ValidationCode.do_transaction_not_blank_item_id
+                    ValidationCode.do_transaction_not_blank_item_code
             );
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
-                    ValidationCode.do_transaction_not_blank_site_id
+                    ValidationCode.do_transaction_not_blank_site_code
             );
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
-                    ValidationCode.do_transaction_not_blank_warehouse_id
+                    ValidationCode.do_transaction_not_blank_warehouse_code
             );
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
@@ -283,14 +283,14 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     }*/
 
     private void validateBase(DoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ValidationCode.do_transaction_not_blank_item_id);
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
+            throw new BusinessException(ValidationCode.do_transaction_not_blank_item_code);
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ValidationCode.do_transaction_not_blank_site_id);
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
+            throw new BusinessException(ValidationCode.do_transaction_not_blank_site_code);
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
-            throw new BusinessException(ValidationCode.do_transaction_not_blank_warehouse_id);
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
+            throw new BusinessException(ValidationCode.do_transaction_not_blank_warehouse_code);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_unit);
@@ -365,13 +365,13 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     }
 
     @Override
-    protected List<DoTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
-        return doTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+    protected List<DoTransactionDTO> listByHeaderIds(Long companyId, String siteCode, Set<Long> headerIds) {
+        return doTransactionRepo.getListDataByHeaderIds(companyId, siteCode, headerIds).toList();
     }
 
     @Override
-    protected List<DoTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
-        return doTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+    protected List<DoTransactionDTO> listByTransactionIds(Long companyId, String siteCode, Set<Long> transactionIds) {
+        return doTransactionRepo.getListDataByTransactionIds(companyId, siteCode, transactionIds).toList();
     }
 
     @Override
@@ -395,7 +395,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return;
         }
 
-        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
         Map<String, InfoExchangeDTO> exchangeRequestMap = new HashMap<>();
 
         for (DoTransactionDTO dto : list) {
@@ -405,35 +405,35 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 dto.setRefId(dto.getId());
             }
 
-            Long itemId = dto.getItemId();
+            String itemCode = dto.getItemCode();
 
-            if (itemId != null) {
-                itemIds.add(itemId);
+            if (itemCode != null) {
+                itemCodes.add(itemCode);
             }
 
-            if (dto.getSiteId() != null
-                    && dto.getWarehouseId() != null
-                    && itemId != null) {
+            if (dto.getSiteCode() != null
+                    && dto.getWarehouseCode() != null
+                    && itemCode != null) {
 
                 String key = StringUtils.buildMultiKey(
-                        dto.getSiteId(),
-                        dto.getWarehouseId(),
-                        itemId
+                        dto.getSiteCode(),
+                        dto.getWarehouseCode(),
+                        itemCode
                 );
 
                 exchangeRequestMap.putIfAbsent(
                         key,
                         InfoExchangeDTO.builder()
-                                .siteId(dto.getSiteId())
-                                .warehouseId(dto.getWarehouseId())
-                                .itemId(itemId)
+                                .siteCode(dto.getSiteCode())
+                                .warehouseCode(dto.getWarehouseCode())
+                                .itemCode(itemCode)
                                 .build()
                 );
             }
         }
 
-        Map<Long, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemIds)
-                ? itemClient.getMapByIds(context, itemIds)
+        Map<String, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemCodes)
+                ? itemClient.getMapByCodes(context, itemCodes)
                 : Collections.emptyMap();
 
         List<InfoExchangeDTO> infoExchangeDTOs = ObjectUtils.isNotEmpty(exchangeRequestMap)
@@ -446,14 +446,14 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         Map<String, List<InfoExchangeDTO>> infoExchangeMap = infoExchangeDTOs.stream()
                 .collect(Collectors.groupingBy(x ->
                         StringUtils.buildMultiKey(
-                                x.getSiteId(),
-                                x.getWarehouseId(),
-                                x.getItemId()
+                                x.getSiteCode(),
+                                x.getWarehouseCode(),
+                                x.getItemCode()
                         )
                 ));
 
         for (DoTransactionDTO dto : list) {
-            ItemDTO itemDTO = itemDTOMap.get(dto.getItemId());
+            ItemDTO itemDTO = itemDTOMap.get(dto.getItemCode());
 
             if (itemDTO != null) {
                 dto.setItemCode(itemDTO.getCode());
@@ -462,9 +462,9 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             }
 
             String key = StringUtils.buildMultiKey(
-                    dto.getSiteId(),
-                    dto.getWarehouseId(),
-                    dto.getItemId()
+                    dto.getSiteCode(),
+                    dto.getWarehouseCode(),
+                    dto.getItemCode()
             );
 
             dto.setInfoExchanges(

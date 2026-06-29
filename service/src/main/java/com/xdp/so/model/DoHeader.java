@@ -130,7 +130,7 @@ public class DoHeader extends PersistableEntity<Long> {
 
     // Ti gia
     @Column(nullable = false)
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Tong tien
     BigDecimal totalAmount;

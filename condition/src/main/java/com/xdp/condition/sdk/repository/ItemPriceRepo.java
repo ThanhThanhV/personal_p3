@@ -25,8 +25,8 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             Long companyId, String itemCode, String type, Integer status
     );
 
-    Optional<ItemPrice> findFirstByCompanyIdAndItemIdAndSourcePolicyIdAndStatus(
-            Long companyId, Long itemId, Long sourcePolicyId, Integer status
+    Optional<ItemPrice> findFirstByCompanyIdAndItemCodeAndSourcePolicyIdAndStatus(
+            Long companyId, String itemCode, Long sourcePolicyId, Integer status
     );
 
     Stream<ItemPrice> findByCompanyIdAndIdInAndStatus(
@@ -40,13 +40,13 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
                 SELECT 1
                 FROM ItemPrice i
                 WHERE i.companyId = :cid
-                  AND i.itemId = :itemId
+                  AND i.itemCode = :itemCode
                   AND i.id <> :id
             )
             """)
     boolean checkExistItemPriceFix(
             @Param("cid") Long cid,
-            @Param("itemId") Long itemId,
+            @Param("itemCode") String itemCode,
             @Param("id") Long id
     );
 
@@ -55,7 +55,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
                 SELECT 1
                 FROM {h-schema}item_price i
                 WHERE i.company_id = :cid
-                  AND i.item_id = :itemId
+                  AND i.item_code = :itemCode
                   AND i.id <> :id
                   AND i.currency = :currency
                   AND (
@@ -78,7 +78,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             """, nativeQuery = true)
     boolean checkExistItemPricePeriod(
             @Param("cid") Long cid,
-            @Param("itemId") Long itemId,
+            @Param("itemCode") String itemCode,
             @Param("id") Long id,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
@@ -89,7 +89,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             SELECT i
             FROM ItemPrice i
             WHERE i.companyId = :cid
-              AND (-1L IN :itemIds OR i.itemId IN :itemIds)
+              AND ('#' IN :itemCodes OR i.itemCode IN :itemCodes)
               AND (:type = '#' OR i.type = :type)
               AND (:currency = '#' OR i.currency = :currency)
               AND (:status = -1 OR i.status = :status)
@@ -97,7 +97,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             """)
     Page<ItemPrice> search(
             @Param("cid") Long cid,
-            @Param("itemIds") List<Long> itemIds,
+            @Param("itemCodes") List<Long> itemCodes,
             @Param("type") String type,
             @Param("currency") String currency,
             @Param("status") Integer status,
@@ -109,7 +109,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             SELECT *
             FROM {h-schema}item_price i
             WHERE i.company_id = :cid
-              AND (-1 IN (:itemIds) OR i.item_id IN (:itemIds))
+              AND ('#' IN (:itemCodes) OR i.item_code IN (:itemCodes))
               AND (:type = '#' OR i.type = :type)
               AND (
                     i.type = 'fix'
@@ -127,7 +127,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             """, nativeQuery = true)
     List<ItemPrice> getList(
             @Param("cid") Long cid,
-            @Param("itemIds") List<Long> itemIds,
+            @Param("itemCodes") List<Long> itemCodes,
             @Param("type") String type,
             @Param("date") Instant date
     );
@@ -201,7 +201,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             SELECT p
             FROM ItemPrice p
             WHERE p.companyId = :cid
-              AND p.itemId = :itemId
+              AND p.itemCode = :itemCode
               AND p.currency = :currency
               AND p.status = 1
               AND (
@@ -217,9 +217,9 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
                 p.fromDate DESC NULLS LAST,
                 p.id DESC
             """)
-    Optional<ItemPrice> findActiveByItemIdAndCurrency(
+    Optional<ItemPrice> findActiveByItemCodeAndCurrency(
             @Param("cid") Long cid,
-            @Param("itemId") Long itemId,
+            @Param("itemCode") String itemCode,
             @Param("currency") String currency,
             @Param("now") Instant now
     );

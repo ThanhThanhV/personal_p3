@@ -219,7 +219,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             FROM {h-schema}so_transaction sot
                             WHERE sot.company_id = :cid
                                 AND sot.header_id = soh.id
-                                AND (:siteId = -1 OR sot.site_id = :siteId)
+                                AND (:siteCode = '#' OR sot.site_code = :siteCode)
                                 AND (
                                     :remainingStock = false
                                     OR (
@@ -270,7 +270,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
+            @Param("siteCode") String siteCode,
             @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable

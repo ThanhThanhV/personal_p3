@@ -23,12 +23,6 @@ public class ItemPriceLookupResponse {
     Long itemPriceId;
 
     @Schema(
-            description = "Id hàng hóa",
-            example = "2001"
-    )
-    Long itemId;
-
-    @Schema(
             description = "Mã hàng hóa",
             example = "IP_ZIMJI_001"
     )
@@ -101,7 +95,6 @@ public class ItemPriceLookupResponse {
 
         return ItemPriceLookupResponse.builder()
                 .itemPriceId(entity.getId())
-                .itemId(entity.getItemId())
                 .itemCode(entity.getItemCode())
                 .currency(entity.getCurrency())
                 .type(entity.getType())
@@ -115,7 +108,6 @@ public class ItemPriceLookupResponse {
 
     public static ItemPriceLookupResponse originalPrice(RuleApplyItemRequest item) {
         return ItemPriceLookupResponse.builder()
-                .itemId(item.getItemId())
                 .itemCode(item.getItemCode())
                 .currency(item.getCurrency())
                 .price(item.getOriginalPrice())
@@ -127,7 +119,6 @@ public class ItemPriceLookupResponse {
 
     public static ItemPriceLookupResponse notFound(RuleApplyItemRequest item) {
         return ItemPriceLookupResponse.builder()
-                .itemId(item == null ? null : item.getItemId())
                 .itemCode(item == null ? null : item.getItemCode())
                 .currency(item == null ? null : item.getCurrency())
                 .price(BigDecimal.ZERO)

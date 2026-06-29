@@ -16,9 +16,6 @@ import java.math.BigDecimal;
 @Schema(description = "Item cần tính bảng giá hoặc chiết khấu")
 public class RuleApplyItemRequest {
 
-    @Schema(description = "Id hàng hóa", example = "10")
-    Long itemId;
-
     @Schema(description = "Mã hàng hóa", example = "KEO_DUA")
     String itemCode;
 

@@ -12,15 +12,14 @@ public interface BaseTransactionInfo {
     String getHeaderCode();
 
     /* Info Item */
-    Long getItemId();
     String getItemCode();
     String getItemName();
 
-    Long getSiteId();
-    Long getWarehouseId();
+    String getSiteCode();
+    String getWarehouseCode();
 
     String getUnit();
-    Double getQuantity();
+    BigDecimal getQuantity();
     BigDecimal getUnitCost();
     BigDecimal getTotalAmount();
 
@@ -36,12 +35,12 @@ public interface BaseTransactionInfo {
     Integer getStatus();
 
     /* Info Remaining */
-    Double getTotalQuantity();
-    Double getDraftQuantity();
-    Double getUsedQuantity();
-    Double getOtherDraftQuantity();
-    Double getOtherUsedQuantity();
-    Double getRemainingQuantity();
+    BigDecimal getTotalQuantity();
+    BigDecimal getDraftQuantity();
+    BigDecimal getUsedQuantity();
+    BigDecimal getOtherDraftQuantity();
+    BigDecimal getOtherUsedQuantity();
+    BigDecimal getRemainingQuantity();
 
     Map<String,Object> getData();
 

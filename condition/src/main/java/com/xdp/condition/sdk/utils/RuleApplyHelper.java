@@ -20,7 +20,6 @@ public class RuleApplyHelper {
     public boolean matchTarget(
             String applyType,
             Long lineItemPriceId,
-            Long lineItemId,
             String lineItemCode,
             String lineItemGroupCode,
             RuleApplyItemRequest itemRequest
@@ -30,8 +29,7 @@ public class RuleApplyHelper {
                 return Objects.equals(lineItemPriceId, itemRequest.getItemPriceId());
             }
 
-            return Objects.equals(lineItemId, itemRequest.getItemId())
-                    || TextUtils.equalsIgnoreCase(lineItemCode, itemRequest.getItemCode());
+            return TextUtils.equalsIgnoreCase(lineItemCode, itemRequest.getItemCode());
         }
 
         if (ConditionConstants.APPLY_TYPE_ITEM_GROUP.equals(applyType)) {

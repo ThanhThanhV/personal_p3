@@ -209,8 +209,8 @@ public class PriceRuleLineService {
             errors.addHeader(rowIndex, "itemGroupCode", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_group_code);
         }
 
-        if (ConditionConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemId() == null) {
-            errors.addHeader(rowIndex, "itemId", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_id);
+        if (ConditionConstants.APPLY_TYPE_ITEM.equals(row.getApplyType()) && row.getItemCode() == null) {
+            errors.addHeader(rowIndex, "itemCode", ConditionConstants.ValidationCode.price_rule_line_not_blank_item_code);
         }
 
         if (ObjectUtils.isEmpty(row.getPriceType())) {

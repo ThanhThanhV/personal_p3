@@ -24,7 +24,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -43,9 +43,9 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             ) r ON r.sid = dot.id
             WHERE dot.companyId = :cid
               AND (dot.headerId = :headerId)
-              AND (:itemId = -1L OR dot.itemId = :itemId)
-              AND (:siteId = -1L OR dot.siteId = :siteId)
-              AND (:warehouseId = -1L OR dot.warehouseId = :warehouseId)
+              AND (:itemCode = '#' OR dot.itemCode = :itemCode)
+              AND (:siteCode = '#' OR dot.siteCode = :siteCode)
+              AND (:warehouseCode = '#' OR dot.warehouseCode = :warehouseCode)
               AND (:status = -1 OR dot.status = :status)
               AND (
                   :remainingStock = FALSE OR
@@ -55,9 +55,9 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
     Page<DoTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemId") Long itemId,
-            @Param("siteId") Long siteId,
-            @Param("warehouseId") Long warehouseId,
+            @Param("itemCode") String itemCode,
+            @Param("siteCode") String siteCode,
+            @Param("warehouseCode") String warehouseCode,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
@@ -67,7 +67,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT DISTINCT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -213,12 +213,11 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                         dot.ref_code AS refCode,
                         dot.ref_header_code AS refHeaderCode,
                     
-                        dot.item_id AS itemId,
                         dot.item_code AS itemCode,
                         dot.item_name AS itemName,
                     
-                        dot.site_id AS siteId,
-                        dot.warehouse_id AS warehouseId,
+                        dot.site_code AS siteCode,
+                        dot.warehouse_code AS warehouseCode,
                     
                         dot.unit AS unit,
                         dot.quantity AS quantity,
@@ -309,7 +308,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -332,7 +331,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -355,7 +354,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -377,7 +376,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -398,7 +397,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -422,7 +421,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -450,7 +449,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -474,7 +473,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -498,7 +497,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -509,13 +508,13 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
-              AND (-1 = :siteId OR dot.siteId = :siteId)
+              AND ('#' = :siteCode OR dot.siteCode = :siteCode)
               AND (dot.headerId IN :headerIds)
               AND (doh.status = 1)
             """)
     Stream<DoTransactionDTO> getListDataByHeaderIds(
             @Param("cid") Long cid,
-            @Param("siteId") Long siteId,
+            @Param("siteCode") String siteCode,
             @Param("headerIds") Set<Long> headerIds
     );
 
@@ -523,7 +522,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
                 dot.id, dot.code, doh.id, doh.code,
                 dot.refId, dot.refCode, dot.refHeaderCode,
-                dot.itemId, dot.itemCode, dot.itemName, dot.siteId, dot.warehouseId, dot.unit,
+                dot.itemCode, dot.itemName, dot.siteCode, dot.warehouseCode, dot.unit,
                 dot.quantity, dot.usedQtyAtTime, dot.remainQtyAtTime, dot.unitCost,
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
@@ -534,13 +533,13 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
             JOIN DoHeader doh ON dot.headerId = doh.id
             LEFT JOIN SoTransaction sot ON dot.refId = sot.id
             WHERE dot.companyId = :cid
-              AND (-1 = :siteId OR dot.siteId = :siteId)
+              AND ('#' = :siteCode OR dot.siteCode = :siteCode)
               AND (-1 IN :transactionIds OR dot.id IN :transactionIds)
               AND (doh.status = 1)
             """)
     Stream<DoTransactionDTO> getListDataByTransactionIds(
             @Param("cid") Long cid,
-            @Param("siteId") Long siteId,
+            @Param("siteCode") String siteCode,
             @Param("transactionIds") Set<Long> transactionIds
     );
 
