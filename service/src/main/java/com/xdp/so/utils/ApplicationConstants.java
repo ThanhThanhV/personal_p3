@@ -506,6 +506,7 @@ public class ApplicationConstants extends Constants {
         so_header_not_blank_exchange_rate("3104", "so_header.validate.not_blank.exchange_rate", "so_header.validate.not_blank.exchange_rate"),
         so_header_not_blank_currency("3105", "so_header.validate.not_blank.currency", "so_header.validate.not_blank.currency"),
         so_header_not_change_code("3200", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
+        so_header_responsible_not_in_sale_group("3201", "so_header.validate.responsible_not_in_sale_group", "so_header.validate.responsible_not_in_sale_group"),
         // SO Transaction
         so_transaction_not_found("4000", "so_transaction.validate.not_found", "so_transaction.validate.not_found"),
         so_transaction_not_found_item_code("4001", "so_transaction.validate.not_found.item_code", "so_transaction.validate.not_found.item_code"),

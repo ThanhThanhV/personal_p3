@@ -21,7 +21,9 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
+import com.xdp.so.model.SoGroup;
 import com.xdp.so.model.SoHeader;
+import com.xdp.so.repository.SoGroupRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
@@ -59,6 +61,7 @@ import static com.xdp.so.utils.ApplicationConstants.STATUS_APPROVED;
 public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeaderSearch> {
 
     final SoHeaderRepo soHeaderRepo;
+    final SoGroupRepo soGroupRepo;
     final SoTransactionRepo soTransactionRepo;
 
     final SupportService supportService;
@@ -442,6 +445,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         dto.setCode(generateCode(context, dto));
 
         validate(dto);
+        validateSaleGroupMembership(context, dto);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
@@ -463,6 +467,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeaderDTO dto = request.getHeader();
 
         validate(dto, exists);
+        validateSaleGroupMembership(context, dto);
         exists.update(context, dto);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
@@ -706,6 +711,26 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         if (ObjectUtils.isEmpty(exchangeRate)) {
             throw new BusinessException(ValidationCode.so_header_not_blank_exchange_rate);
         }
+    }
+
+    private void validateSaleGroupMembership(RequestContext context, SoHeaderDTO dto) {
+        Long saleGroupId = dto.getSaleGroupId();
+        String responsibleId = dto.getResponsibleId();
+        if (ObjectUtils.isEmpty(saleGroupId) || ObjectUtils.isEmpty(responsibleId)) {
+            return;
+        }
+        SoGroup group = soGroupRepo.findByCompanyIdAndId(context.getCompanyId(), saleGroupId)
+                .orElseThrow(() -> new BusinessException(ValidationCode.so_group_not_found));
+        Map<String, List<String>> involves = group.getInvolves();
+        boolean isMember = ObjectUtils.isNotEmpty(involves) &&
+                containsUser(involves.get("member"), responsibleId);
+        if (!isMember) {
+            throw new BusinessException(ValidationCode.so_header_responsible_not_in_sale_group);
+        }
+    }
+
+    private boolean containsUser(List<String> users, String userId) {
+        return users != null && users.contains(userId);
     }
 
     /*private void validateAndBindTransactionType(RequestContext context, SoHeaderDTO dto) {
