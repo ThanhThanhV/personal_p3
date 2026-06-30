@@ -6,6 +6,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.request.TypeRequest;
+import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
@@ -43,7 +44,7 @@ public class SoType extends PersistableEntity<Long> {
     private Boolean stockCheckEnabled = false;
 
     @Builder.Default
-    private String stockCheckAction = "WARNING"; // hoặc "BLOCK"
+    private String stockCheckAction = ApplicationConstants.StockCheckAction.WARNING.name();
 
     public static SoType of(RequestContext context, TypeRequest dto) {
         Instant now = context.getRequestTime();
