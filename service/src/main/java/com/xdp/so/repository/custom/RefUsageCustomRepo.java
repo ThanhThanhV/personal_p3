@@ -1,6 +1,7 @@
 package com.xdp.so.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.so.dto.RefUsageDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.StringUtils;
@@ -134,42 +135,42 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
         Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
 
         preparedStatement.setObject(1, context.getCompanyId());
-        preparedStatement.setObject(2, context.getRequester());
+        preparedStatement.setObject(2, DbSanitizer.clean(context.getRequester()));
         preparedStatement.setObject(3, createdAt, Types.TIMESTAMP);
         preparedStatement.setObject(4, updatedAt, Types.TIMESTAMP);
         preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
-        preparedStatement.setObject(6, context.getRequester());
+        preparedStatement.setObject(6, DbSanitizer.clean(context.getRequester()));
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
-        preparedStatement.setObject(9, dto.getSourceType());
-        preparedStatement.setObject(10, dto.getSourceCode());
+        preparedStatement.setObject(9, DbSanitizer.clean(dto.getSourceType()));
+        preparedStatement.setObject(10, DbSanitizer.clean(dto.getSourceCode()));
         preparedStatement.setObject(11, dto.getSourceTransId());
-        preparedStatement.setObject(12, dto.getTargetType());
-        preparedStatement.setObject(13, dto.getTargetCode());
+        preparedStatement.setObject(12, DbSanitizer.clean(dto.getTargetType()));
+        preparedStatement.setObject(13, DbSanitizer.clean(dto.getTargetCode()));
         preparedStatement.setObject(14, dto.getTargetTransId());
         preparedStatement.setObject(15, dto.getQuantity());
-        preparedStatement.setObject(16, dto.getUnit());
+        preparedStatement.setObject(16, DbSanitizer.clean(dto.getUnit()));
         preparedStatement.setObject(17, dto.getBaseQuantity());
-        preparedStatement.setObject(18, dto.getBaseUnit());
+        preparedStatement.setObject(18, DbSanitizer.clean(dto.getBaseUnit()));
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, RefUsageDTO dto) throws SQLException {
         Timestamp now = new Timestamp(System.currentTimeMillis());
 
-        preparedStatement.setObject(1, context.getRequester());
+        preparedStatement.setObject(1, DbSanitizer.clean(context.getRequester()));
         preparedStatement.setObject(2, now, Types.TIMESTAMP);
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, dto.getSourceType());
-        preparedStatement.setObject(6, dto.getSourceCode());
+        preparedStatement.setObject(5, DbSanitizer.clean(dto.getSourceType()));
+        preparedStatement.setObject(6, DbSanitizer.clean(dto.getSourceCode()));
         preparedStatement.setObject(7, dto.getSourceTransId());
-        preparedStatement.setObject(8, dto.getTargetType());
-        preparedStatement.setObject(9, dto.getTargetCode());
+        preparedStatement.setObject(8, DbSanitizer.clean(dto.getTargetType()));
+        preparedStatement.setObject(9, DbSanitizer.clean(dto.getTargetCode()));
         preparedStatement.setObject(10, dto.getTargetTransId());
         preparedStatement.setObject(11, dto.getQuantity());
-        preparedStatement.setObject(12, dto.getUnit());
+        preparedStatement.setObject(12, DbSanitizer.clean(dto.getUnit()));
         preparedStatement.setObject(13, dto.getBaseQuantity());
-        preparedStatement.setObject(14, dto.getBaseUnit());
+        preparedStatement.setObject(14, DbSanitizer.clean(dto.getBaseUnit()));
         preparedStatement.setObject(15, context.getCompanyId());
         preparedStatement.setObject(16, dto.getId());
     }
