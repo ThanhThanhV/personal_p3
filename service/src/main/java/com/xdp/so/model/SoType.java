@@ -83,7 +83,9 @@ public class SoType extends PersistableEntity<Long> {
         this.setCode(request.getCode());
         this.setTransType(request.getTransType());
         this.setStockCheckEnabled(request.getStockCheckEnabled());
-        this.setStockCheckAction(request.getStockCheckAction());
+        if (request.getStockCheckAction() != null) {
+            this.setStockCheckAction(request.getStockCheckAction());
+        }
         this.setCancelDay(request.getCancelDay());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(now);
