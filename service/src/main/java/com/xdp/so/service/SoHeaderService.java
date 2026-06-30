@@ -722,8 +722,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoGroup group = soGroupRepo.findByCompanyIdAndId(context.getCompanyId(), saleGroupId)
                 .orElseThrow(() -> new BusinessException(ValidationCode.so_group_not_found));
         Map<String, List<String>> involves = group.getInvolves();
-        boolean isMember = ObjectUtils.isNotEmpty(involves) &&
-                containsUser(involves.get("member"), responsibleId);
+        boolean isMember = ObjectUtils.isNotEmpty(involves) && involves.values().stream()
+                .anyMatch(users -> users != null && users.contains(responsibleId));
         if (!isMember) {
             throw new BusinessException(ValidationCode.so_header_responsible_not_in_sale_group);
         }
