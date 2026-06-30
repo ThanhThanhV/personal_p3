@@ -1,6 +1,7 @@
 package com.xdp.so.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.StringUtils;
@@ -103,22 +104,22 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
 
         preparedStatement.setObject(1, context.getCompanyId());
-        preparedStatement.setObject(2, context.getRequester());
+        preparedStatement.setObject(2, DbSanitizer.clean(context.getRequester()));
         preparedStatement.setObject(3, createdAt, Types.TIMESTAMP);
         preparedStatement.setObject(4, updatedAt, Types.TIMESTAMP);
         preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
-        preparedStatement.setObject(6, context.getRequester());
+        preparedStatement.setObject(6, DbSanitizer.clean(context.getRequester()));
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
-        preparedStatement.setObject(9, dto.getCode());
+        preparedStatement.setObject(9, DbSanitizer.clean(dto.getCode()));
         preparedStatement.setObject(10, dto.getHeaderId());
-        preparedStatement.setObject(11, dto.getHeaderCode());
-        preparedStatement.setObject(12, dto.getItemCode());
-        preparedStatement.setObject(13, dto.getItemName());
-        preparedStatement.setObject(14, dto.getSiteCode());
-        preparedStatement.setObject(15, dto.getWarehouseCode());
-        preparedStatement.setObject(16, dto.getUnit());
-        preparedStatement.setObject(17, dto.getTaxCode());
+        preparedStatement.setObject(11, DbSanitizer.clean(dto.getHeaderCode()));
+        preparedStatement.setObject(12, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(13, DbSanitizer.clean(dto.getItemName()));
+        preparedStatement.setObject(14, DbSanitizer.clean(dto.getSiteCode()));
+        preparedStatement.setObject(15, DbSanitizer.clean(dto.getWarehouseCode()));
+        preparedStatement.setObject(16, DbSanitizer.clean(dto.getUnit()));
+        preparedStatement.setObject(17, DbSanitizer.clean(dto.getTaxCode()));
         preparedStatement.setObject(18, dto.getTaxRate());
         preparedStatement.setObject(19, dto.getQuantity());
         preparedStatement.setObject(20, dto.getUnitCost());
@@ -130,23 +131,23 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(26, dto.getDiscountPrice());
         preparedStatement.setObject(27, dto.getTotalAmountBeforeTax());
         preparedStatement.setObject(28, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(29, dto.getDescription());
+        preparedStatement.setObject(29, DbSanitizer.clean(dto.getDescription()));
         setJson(preparedStatement, 30, dto.getData());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, SoTransactionDTO dto) throws SQLException {
         Timestamp now = new Timestamp(System.currentTimeMillis());
 
-        preparedStatement.setObject(1, context.getRequester());
+        preparedStatement.setObject(1, DbSanitizer.clean(context.getRequester()));
         preparedStatement.setObject(2, now, Types.TIMESTAMP);
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, dto.getItemCode());
-        preparedStatement.setObject(6, dto.getItemName());
-        preparedStatement.setObject(7, dto.getSiteCode());
-        preparedStatement.setObject(8, dto.getWarehouseCode());
-        preparedStatement.setObject(9, dto.getUnit());
-        preparedStatement.setObject(10, dto.getTaxCode());
+        preparedStatement.setObject(5, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(6, DbSanitizer.clean(dto.getItemName()));
+        preparedStatement.setObject(7, DbSanitizer.clean(dto.getSiteCode()));
+        preparedStatement.setObject(8, DbSanitizer.clean(dto.getWarehouseCode()));
+        preparedStatement.setObject(9, DbSanitizer.clean(dto.getUnit()));
+        preparedStatement.setObject(10, DbSanitizer.clean(dto.getTaxCode()));
         preparedStatement.setObject(11, dto.getTaxRate());
         preparedStatement.setObject(12, dto.getQuantity());
         preparedStatement.setObject(13, dto.getUnitCost());
@@ -158,7 +159,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(19, dto.getDiscountPrice());
         preparedStatement.setObject(20, dto.getTotalAmountBeforeTax());
         preparedStatement.setObject(21, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(22, dto.getDescription());
+        preparedStatement.setObject(22, DbSanitizer.clean(dto.getDescription()));
         setJson(preparedStatement, 23, dto.getData());
         preparedStatement.setObject(24, context.getCompanyId());
         preparedStatement.setObject(25, dto.getId());

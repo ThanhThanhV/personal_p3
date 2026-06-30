@@ -116,6 +116,7 @@ public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO> extends Abstrac
              * Enum -> String
              */
             case Enum<?> v -> ps.setString(index, v.name());
+            case String v -> ps.setObject(index, com.xdp.scm_inv.sdk.utils.DbSanitizer.clean(v));
             default -> ps.setObject(index, value);
         }
     }
