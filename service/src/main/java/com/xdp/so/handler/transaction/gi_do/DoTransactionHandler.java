@@ -163,4 +163,25 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
         // Default: Khong lam gi
     }
 
+    // Cap nhap Header
+    protected void updateHeader(RequestContext context, DoHeaderDTO headerDTO) {
+        DataSource dataSource = null;
+        Connection connection = null;
+        try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
+            connection.setAutoCommit(false);
+
+            // Luu PrHeader
+            doHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
+
+            connection.commit();
+        } catch (Exception e) {
+            log.error("---> {}.updateHeader() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
+            throw new BusinessException("1997", e.getMessage());
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
 }
