@@ -20,8 +20,10 @@ import com.xdp.so.dto.response.SoResponse;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.factory.SoHeaderExtensionFactory;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoHeader;
+import com.xdp.so.provider.ISoHeaderExtension;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
@@ -62,6 +64,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final SupportService supportService;
     final WorkflowService workflowService;
+    final SoHeaderExtensionFactory soHeaderExtensionFactory;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
@@ -440,6 +443,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         dto.init(context);
         dto.setCode(generateCode(context, dto));
 
+        ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
+        ext.validate(context, dto, dto.getExtData());
+
         validate(dto);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
@@ -448,6 +454,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 dto,
                 request.getItem()
         );
+
+        ext.afterSave(context, dto, dto.getExtData());
+        dto.getExtData().putAll(ext.loadExtraFields(context, dto.getId()));
 
         return new SoResponse().buildInfoResponse(dto, infoMessages);
     }
@@ -461,6 +470,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeaderDTO exists = getById(context, id);
         SoHeaderDTO dto = request.getHeader();
 
+        ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
+        ext.validate(context, exists, dto.getExtData());
+
         validate(dto, exists);
         exists.update(context, dto);
 
@@ -470,6 +482,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 exists,
                 request.getItem()
         );
+
+        ext.afterSave(context, exists, dto.getExtData());
+        exists.getExtData().putAll(ext.loadExtraFields(context, exists.getId()));
 
         return new SoResponse().buildInfoResponse(exists, infoMessages);
     }
