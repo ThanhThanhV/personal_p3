@@ -53,6 +53,9 @@ public class ApplicationConstants extends Constants {
         UNIT,      // Tách theo số lượng cụ thể
         PERCENT    // Tách theo tỷ lệ phần trăm
     }
+    public enum StockCheckAction {
+        WARNING, BLOCK;
+    }
 
 
     /**

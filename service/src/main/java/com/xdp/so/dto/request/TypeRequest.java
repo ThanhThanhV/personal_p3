@@ -29,7 +29,7 @@ public class TypeRequest {
     private Boolean stockCheckEnabled = false;
 
     @Builder.Default
-    private String stockCheckAction = "WARNING"; // hoặc "BLOCK"
+    private String stockCheckAction = ApplicationConstants.StockCheckAction.WARNING.name();
 
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
