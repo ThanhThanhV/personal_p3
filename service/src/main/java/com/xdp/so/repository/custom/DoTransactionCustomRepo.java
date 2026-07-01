@@ -40,7 +40,7 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         sql.append("INSERT INTO {db_schema}.do_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_code, item_name, site_id, warehouse_id, \n");
+        sql.append("item_code, item_name, site_code, warehouse_code, \n");
         sql.append("unit, quantity, used_qty_at_time, remain_qty_at_time, unit_cost, \n");
         sql.append("tax_code, amount_before_tax, amount_after_tax, discount, \n");
         sql.append("total_amount, total_tax_amount, description) \n");
@@ -54,7 +54,7 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.do_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
+                item_code = ?, item_name = ?, site_code = ?, warehouse_code = ?, \s
                 unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, unit_cost = ?, \s
                 tax_code = ?, amount_before_tax = ?, amount_after_tax = ?, \s
                 discount = ?, total_amount = ?, total_tax_amount = ?, description = ? \s
