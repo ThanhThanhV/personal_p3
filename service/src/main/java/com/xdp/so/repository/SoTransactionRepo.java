@@ -22,7 +22,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -32,17 +32,16 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             JOIN SoHeader soh ON sot.headerId = soh.id
             WHERE sot.companyId = :cid
               AND (sot.headerId = :headerId)
-              AND (:itemId = -1L OR sot.itemId = :itemId)
-              AND (:siteId = -1L OR sot.siteId = :siteId)
-              AND (:warehouseId = -1L OR sot.warehouseId = :warehouseId)
+              AND (:itemCode = '#' OR sot.itemCode = :itemCode)
+              AND (:siteCode = '#' OR sot.siteCode = :siteCode)
+              AND (:warehouseCode = '#' OR sot.warehouseCode = :warehouseCode)
               AND (:status = -1 OR sot.status = :status)
             """)
     Page<SoTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemId") Long itemId,
-            @Param("siteId") Long siteId,
-            @Param("warehouseId") Long warehouseId,
+            @Param("siteCode") String siteCode,
+            @Param("warehouseCode") String warehouseCode,
             // @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
@@ -57,9 +56,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         FROM {h-schema}so_transaction sot
                         WHERE sot.company_id = :cid
                           AND sot.header_id = :headerId
-                          AND (:itemId = -1 OR sot.item_id = :itemId)
-                          AND (:siteId = -1 OR sot.site_id = :siteId)
-                          AND (:warehouseId = -1 OR sot.warehouse_id = :warehouseId)
+                          AND (:itemCode = '#' OR sot.item_code = :itemCode)
+                          AND (:siteCode = '#' OR sot.site_code = :siteCode)
+                          AND (:warehouseCode = '#' OR sot.warehouse_code = :warehouseCode)
                           AND (:status = -1 OR sot.status = :status)
                     ),
                     
@@ -134,12 +133,11 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         sot.header_id AS headerId,
                         sot.header_code AS headerCode,
                     
-                        sot.item_id AS itemId,
                         sot.item_code AS itemCode,
                         sot.item_name AS itemName,
                     
-                        sot.site_id AS siteId,
-                        sot.warehouse_id AS warehouseId,
+                        sot.site_code AS siteCode,
+                        sot.warehouse_code AS warehouseCode,
                     
                         sot.unit AS unit,
                         sot.tax_code AS taxCode,
@@ -155,7 +153,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         sot.discount_price AS discountPrice,
                         sot.total_amount_before_tax AS totalAmountBeforeTax,
                         sot.total_amount_after_tax AS totalAmountAfterTax,
-                                      
+                    
                         sot.description AS description,
                     
                         sot.company_id AS companyId,
@@ -189,9 +187,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     
                     WHERE sot.company_id = :cid
                       AND sot.header_id = :headerId
-                      AND (:itemId = -1 OR sot.item_id = :itemId)
-                      AND (:siteId = -1 OR sot.site_id = :siteId)
-                      AND (:warehouseId = -1 OR sot.warehouse_id = :warehouseId)
+                      AND (:itemCode = '#' OR sot.item_code = :itemCode)
+                      AND (:siteCode = '#' OR sot.site_code = :siteCode)
+                      AND (:warehouseCode = '#' OR sot.warehouse_code = :warehouseCode)
                       AND (:status = -1 OR sot.status = :status)
                       AND (
                             :remainingStock = FALSE OR
@@ -206,9 +204,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                     FROM {h-schema}so_transaction sot
                     WHERE sot.company_id = :cid
                       AND sot.header_id = :headerId
-                      AND (:itemId = -1 OR sot.item_id = :itemId)
-                      AND (:siteId = -1 OR sot.site_id = :siteId)
-                      AND (:warehouseId = -1 OR sot.warehouse_id = :warehouseId)
+                      AND (:itemCode = '#' OR sot.item_code = :itemCode)
+                      AND (:siteCode = '#' OR sot.site_code = :siteCode)
+                      AND (:warehouseCode = '#' OR sot.warehouse_code = :warehouseCode)
                       AND (:status = -1 OR sot.status = :status)
                     """,
             nativeQuery = true
@@ -216,9 +214,9 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     Page<SoTransactionProjection> searchForDO(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemId") Long itemId,
-            @Param("siteId") Long siteId,
-            @Param("warehouseId") Long warehouseId,
+            @Param("itemCode") String itemCode,
+            @Param("siteCode") String siteCode,
+            @Param("warehouseCode") String warehouseCode,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
@@ -226,7 +224,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -241,19 +239,19 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                 LIKE CONCAT('%', LOWER(:keyword), '%')
                 OR :keyword = '#'
               )
-              AND (:itemId = -1L OR sot.itemId = :itemId)
+              AND (:itemCode = '#' OR sot.itemCode = :itemCode)
             """)
     Page<SoTransactionDTO> searchBy(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
-            @Param("itemId") Long itemId,
+            @Param("itemCode") String itemCode,
             @Param("status") Integer status,
             Pageable pageable
     );
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -268,7 +266,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -295,8 +293,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code,
-                sot.itemId, sot.itemCode, sot.itemName,
-                sot.siteId, sot.warehouseId, sot.unit,
+                sot.itemCode, sot.itemName,
+                sot.siteCode, sot.warehouseCode, sot.unit,
                 sot.quantity, sot.data, sot.status
             )
             FROM SoTransaction sot
@@ -341,8 +339,8 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
               AND CAST(SUBSTRING(t.code, LENGTH(t.code) - 2) AS int) = :soItem
             """, nativeQuery = true)
     List<SoTransaction> findBySapStatusKey(@Param("cid") Long cid,
-                                            @Param("sapSoDoc") String sapSoDoc,
-                                            @Param("soItem") Integer soItem);
+                                           @Param("sapSoDoc") String sapSoDoc,
+                                           @Param("soItem") Integer soItem);
 
     @Query("""
             SELECT t.companyId AS companyId, h.sapSoDoc AS sapSoDoc, t.code AS code, t.id AS id
@@ -373,7 +371,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -391,7 +389,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -411,7 +409,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -435,7 +433,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     /*@Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
@@ -457,7 +455,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemCode, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,

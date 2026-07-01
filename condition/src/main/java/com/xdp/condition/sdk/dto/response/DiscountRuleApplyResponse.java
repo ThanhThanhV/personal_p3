@@ -16,9 +16,6 @@ import java.math.BigDecimal;
 @Schema(description = "Kết quả áp chiết khấu")
 public class DiscountRuleApplyResponse extends BaseRuleApplyResponse {
 
-    @Schema(description = "Id hàng hóa", example = "643887527765760")
-    Long itemId;
-
     @Schema(description = "Mã hàng hóa", example = "IP_ZIMJI_002")
     String itemCode;
 

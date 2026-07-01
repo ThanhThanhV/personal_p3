@@ -4,6 +4,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
+
 @Setter
 @Getter
 @SuperBuilder
@@ -17,7 +19,7 @@ public class ProdRequestDTO {
     String prodRequestCode;
 
     // So luong san xuat
-    Double prodRequestQty;
+    BigDecimal prodRequestQty;
 
     // Ma ban hang
     String soHeaderCode;

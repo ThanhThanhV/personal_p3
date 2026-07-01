@@ -5,6 +5,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -27,9 +28,6 @@ public class SoTransactionDTO extends XDPBaseDTO {
     // Ma don ban hang (Lay tu Yeu cau mua hang trong so_service.so_header)
     String headerCode;
 
-    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemCode;
 
@@ -37,16 +35,16 @@ public class SoTransactionDTO extends XDPBaseDTO {
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    Long warehouseId;
+    String warehouseCode;
 
     // Don vi tinh
     String unit;
 
     // So luong
-    Double quantity;
+    BigDecimal quantity;
 
     // Don gia
     BigDecimal unitCost;
@@ -64,9 +62,9 @@ public class SoTransactionDTO extends XDPBaseDTO {
 
     // ===== SAP integration fields (Ticket #19) =====
     String poItem;
-    java.time.Instant firstDeliveryDate;
-    java.time.Instant lastDeliveryDate;
-    java.time.Instant latestShippingDate;
+    Instant firstDeliveryDate;
+    Instant lastDeliveryDate;
+    Instant latestShippingDate;
     String pol;
     String pod;
 }

@@ -27,7 +27,7 @@ public class PriceRuleLineImportDTO {
     String applyType;
 
     @Schema(description = "Id hàng hóa/giá hàng hóa nếu applyType = ITEM", example = "999")
-    Long itemId;
+    String itemCode;
 
     @Schema(description = "Mã nhóm hàng nếu applyType = ITEM_GROUP", example = "FOOD")
     String itemGroupCode;
@@ -54,7 +54,7 @@ public class PriceRuleLineImportDTO {
         return PriceRuleLine.builder()
                 .priceRuleId(priceRuleId)
                 .applyType(applyType)
-                .itemId(itemId)
+                .itemCode(itemCode)
                 .itemGroupCode(itemGroupCode)
                 .priceType(priceType)
                 .priceValue(priceValue)

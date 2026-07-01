@@ -26,7 +26,7 @@ import java.util.List;
                 ),
                 @Index(
                         name = "discount_rule_line_idx_item",
-                        columnList = "companyId, itemId, itemCode, status"
+                        columnList = "companyId, itemCode, status"
                 ),
                 @Index(
                         name = "discount_rule_line_idx_item_group",
@@ -73,7 +73,6 @@ public class DiscountRuleLine extends BaseRuleLine {
         DiscountRuleLine entity = DiscountRuleLine.builder()
                 .discountRuleId(request.getDiscountRuleId())
                 .applyType(request.getApplyType())
-                .itemId(request.getItemId())
                 .itemCode(request.getItemCode())
                 .itemGroupCode(request.getItemGroupCode())
                 .itemPriceId(request.getItemPriceId())

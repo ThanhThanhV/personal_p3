@@ -22,8 +22,10 @@ import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.factory.SoHeaderExtensionFactory;
 import com.xdp.so.handler.transaction.TransactionProcessor;
+import com.xdp.so.model.SoGroup;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.provider.ISoHeaderExtension;
+import com.xdp.so.repository.SoGroupRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
@@ -45,6 +47,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -60,6 +63,7 @@ import static com.xdp.so.utils.ApplicationConstants.STATUS_APPROVED;
 public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeaderSearch> {
 
     final SoHeaderRepo soHeaderRepo;
+    final SoGroupRepo soGroupRepo;
     final SoTransactionRepo soTransactionRepo;
 
     final SupportService supportService;
@@ -209,19 +213,19 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     public Page<SoHeaderProjection> searchForRef(
             RequestContext context,
             String keyword,
-            Long siteId,
+            String siteCode,
             String customerCode,
             boolean remainingStock,
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        siteId = Optional.ofNullable(siteId).orElse(-1L);
+        siteCode = Optional.ofNullable(siteCode).orElse("#");
 
         return soHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 context.getRequester(),
                 keyword,
-                siteId,
+                siteCode,
                 customerCode,
                 remainingStock,
                 pageable
@@ -237,7 +241,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         Page<SoTransactionDTO> page = soTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getItemId(),
+                search.getItemCode(),
                 status,
                 pageable
         );
@@ -390,12 +394,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SapPushLookupService lookup = StaticContextAccessor.getBean(SapPushLookupService.class);
         Long cid = context.getCompanyId();
         String uid = context.getRequester();
-        dto.put("saleOrgCode",             lookup.lookupSaleOrgCode(cid, uid, header.getSaleOrgId()));
-        dto.put("saleGroupCode",           lookup.lookupSalesGroupCode(cid, uid, header.getSaleGroupId()));
-        dto.put("saleOfficeCode",          lookup.lookupSalesOfficeCode(cid, uid, header.getSaleOfficeId()));
+        dto.put("saleOrgCode", lookup.lookupSaleOrgCode(cid, uid, header.getSaleOrgId()));
+        dto.put("saleGroupCode", lookup.lookupSalesGroupCode(cid, uid, header.getSaleGroupId()));
+        dto.put("saleOfficeCode", lookup.lookupSalesOfficeCode(cid, uid, header.getSaleOfficeId()));
         dto.put("distributionChannelCode", lookup.lookupDistributionChannelCode(cid, uid, header.getDistributionChannelId()));
-        dto.put("divisionCode",            lookup.lookupDivisionCode(cid, uid, header.getDivisionId()));
-        dto.put("paymentTermCode",         lookup.lookupTermCode(cid, uid, header.getPaymentTermId()));
+        dto.put("divisionCode", lookup.lookupDivisionCode(cid, uid, header.getDivisionId()));
+        dto.put("paymentTermCode", lookup.lookupTermCode(cid, uid, header.getPaymentTermId()));
         // Items
         var itemDtos = soTransactionRepo.findByCompanyIdAndHeaderId(cid, id)
                 .map(it -> {
@@ -447,6 +451,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         ext.validate(context, dto, dto.getExtData());
 
         validate(dto);
+        validateSaleGroupMembership(context, dto);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
@@ -474,6 +479,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         ext.validate(context, exists, dto.getExtData());
 
         validate(dto, exists);
+        validateSaleGroupMembership(context, dto);
         exists.update(context, dto);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
@@ -528,9 +534,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     baseDTO.setHeaderId(entity.getId());
                     baseDTO.setId(t.getId());
                     baseDTO.setCode(t.getCode());
-                    baseDTO.setItemId(t.getItemId());
-                    baseDTO.setSiteId(t.getSiteId());
-                    baseDTO.setWarehouseId(t.getWarehouseId());
+                    baseDTO.setItemCode(t.getItemCode());
+                    baseDTO.setSiteCode(t.getSiteCode());
+                    baseDTO.setWarehouseCode(t.getWarehouseCode());
                     baseDTO.setQuantity(t.getQuantity());
                     baseDTO.setUnit(t.getUnit());
                     return baseDTO;
@@ -722,6 +728,26 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
+    private void validateSaleGroupMembership(RequestContext context, SoHeaderDTO dto) {
+        Long saleGroupId = dto.getSaleGroupId();
+        String responsibleId = dto.getResponsibleId();
+        if (ObjectUtils.isEmpty(saleGroupId) || ObjectUtils.isEmpty(responsibleId)) {
+            return;
+        }
+        SoGroup group = soGroupRepo.findByCompanyIdAndId(context.getCompanyId(), saleGroupId)
+                .orElseThrow(() -> new BusinessException(ValidationCode.so_group_not_found));
+        Map<String, List<String>> involves = group.getInvolves();
+        boolean isMember = ObjectUtils.isNotEmpty(involves) && involves.values().stream()
+                .anyMatch(users -> users != null && users.contains(responsibleId));
+        if (!isMember) {
+            throw new BusinessException(ValidationCode.so_header_responsible_not_in_sale_group);
+        }
+    }
+
+    private boolean containsUser(List<String> users, String userId) {
+        return users != null && users.contains(userId);
+    }
+
     /*private void validateAndBindTransactionType(RequestContext context, SoHeaderDTO dto) {
         TransactionTypeDTO typeDTO = transactionTypeSharedService.getByCode(
                 context.getCompanyId(),
@@ -768,11 +794,11 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
 
         Set<String> codes = new HashSet<>();
-        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeRequests = new ArrayList<>();
 
         for (SoTransactionDTO dto : list) {
-            if (dto.getItemId() == null) {
+            if (dto.getItemCode() == null) {
                 continue;
             }
 
@@ -780,11 +806,11 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 codes.add(dto.getCode());
             }
 
-            itemIds.add(dto.getItemId());
+            itemCodes.add(dto.getItemCode());
             exchangeRequests.add(InfoExchangeDTO.builder()
-                    .siteId(dto.getSiteId())
-                    .warehouseId(dto.getWarehouseId())
-                    .itemId(dto.getItemId())
+                    .siteCode(dto.getSiteCode())
+                    .warehouseCode(dto.getWarehouseCode())
+                    .itemCode(dto.getItemCode())
                     .build());
         }
 
@@ -798,10 +824,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         Map<String, DoTransactionDTO> doTransactionDTOMap = getDoTransactionService().getByRefCodesAsMap(context, basicSearch);
 
         // Load items
-        Map<Long, ItemDTO> itemMap = Optional.ofNullable(itemClient.getByIds(context, itemIds))
-                .orElse(Collections.emptyList())
-                .stream()
-                .collect(Collectors.toMap(ItemDTO::getId, Function.identity()));
+        Map<String, ItemDTO> itemMap = ObjectUtils.isNotEmpty(itemCodes)
+                ? itemClient.getMapByCodes(context, itemCodes)
+                : new HashMap<>();
 
         // Load exchange info
         Map<String, List<InfoExchangeDTO>> exchangeMap =
@@ -809,14 +834,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                         .orElse(Collections.emptyList())
                         .stream()
                         .collect(Collectors.groupingBy(e ->
-                                StringUtils.buildMultiKey(e.getSiteId(), e.getWarehouseId(), e.getItemId())
+                                StringUtils.buildMultiKey(e.getSiteCode(), e.getWarehouseCode(), e.getItemCode())
                         ));
 
         // Bind data
         List<SoTransactionDTO> result = new ArrayList<>(list.size());
 
         for (SoTransactionDTO dto : list) {
-            ItemDTO item = itemMap.get(dto.getItemId());
+            ItemDTO item = itemMap.get(dto.getItemCode());
             if (item == null) {
                 continue;
             }
@@ -830,9 +855,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             bindItemInfo(dto, item);
 
             String key = StringUtils.buildMultiKey(
-                    dto.getSiteId(),
-                    dto.getWarehouseId(),
-                    dto.getItemId()
+                    dto.getSiteCode(),
+                    dto.getWarehouseCode(),
+                    dto.getItemCode()
             );
 
             List<InfoExchangeDTO> exchanges = exchangeMap.getOrDefault(key, Collections.emptyList());
@@ -844,20 +869,20 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     .orElse(null);
 
             // Ton kho
-            double inventoryQty = Optional.ofNullable(exchange)
+            BigDecimal inventoryQty = Optional.ofNullable(exchange)
                     .map(InfoExchangeDTO::getAvailable)
-                    .orElse(0.0);
+                    .orElse(BigDecimal.ZERO);
 
             // Thong tin DO
             String doKey = StringUtils.buildMultiKey(dto.getHeaderCode(), dto.getCode());
             DoTransactionDTO doTrans = doTransactionDTOMap.get(doKey);
-            double exportQty = Optional.ofNullable(doTrans)
+            BigDecimal exportQty = Optional.ofNullable(doTrans)
                     .map(DoTransactionDTO::getQuantitySummaryDTO)
                     .map(QuantitySummaryDTO::getQuantity)
-                    .orElse(0.0);
+                    .orElse(BigDecimal.ZERO);
 
-            double soQty = Optional.ofNullable(dto.getQuantity()).orElse(0.0);
-            double prodQty = soQty - inventoryQty - exportQty;
+            BigDecimal soQty = Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO);
+            BigDecimal prodQty = soQty.subtract(inventoryQty).subtract(exportQty);
 
             Map<String, Object> qtyInfo = Map.of(
                     "soQuantity", soQty,
@@ -868,9 +893,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             dto.setQtyInfo(qtyInfo);
 
             // Tinh toan Rate
-            double rate = calculateRate(dto, exchange);
+            BigDecimal rate = calculateRate(dto, exchange);
             dto.setRate(rate);
-            dto.setBaseQuantity(dto.getQuantity() * rate);
+            dto.setBaseQuantity(dto.getQuantity().multiply(rate));
 
             result.add(dto);
         }
@@ -901,14 +926,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .orElse(1.0);
     }*/
 
-    private double calculateRate(SoTransactionDTO dto, InfoExchangeDTO exchange) {
+    private BigDecimal calculateRate(SoTransactionDTO dto, InfoExchangeDTO exchange) {
         if (Objects.equals(dto.getUnit(), dto.getUnitBase())) {
-            return 1.0;
+            return BigDecimal.ONE;
         }
 
         return ObjectUtils.isNotEmpty(exchange) && ObjectUtils.isNotEmpty(exchange.getRate())
                 ? exchange.getRate()
-                : 1.0;
+                : BigDecimal.ONE;
     }
 
     public Predicate<SoTransactionDTO> byData(Map<String, Object> conditions) {

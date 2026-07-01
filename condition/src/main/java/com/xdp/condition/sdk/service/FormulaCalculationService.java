@@ -13,7 +13,8 @@ import com.xdp.condition.sdk.repository.FormulaVersionRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.FormulaJoinUtils;
 import com.xdp.lib.dto.RequestContext;
-import io.vertx.core.json.JsonArray;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +22,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,14 +38,14 @@ import java.util.Set;
 public class FormulaCalculationService {
 
     private static final String REF_TYPE_PRICE_POLICY = "PRICE_POLICY";
-    private static final String ITEM_LOOKUP_SOURCE = "scm_so_item_get_by_context";
 
-    private final FormulaVersionRepo     formulaVersionRepo;
-    private final FormulaVariableRepo    formulaVariableRepo;
+    private final FormulaVersionRepo formulaVersionRepo;
+    private final FormulaVariableRepo formulaVariableRepo;
     private final ConditionPayloadBuilder conditionPayloadBuilder;
-    private final EventService            eventService;
+    private final EventService eventService;
     private final FormulaExpressionEngine expressionEngine;
-    private final PriceCalculationEngine  priceCalculationEngine;
+    private final PriceCalculationEngine priceCalculationEngine;
+    private final ItemClient itemClient;
 
     public List<FormulaItemResult> calculateAll(RequestContext ctx, PricePolicy policy, PricePolicyRule rule) {
         Long companyId = ctx.getCompanyId();
@@ -53,12 +53,18 @@ public class FormulaCalculationService {
         String versionCode = rule.getFormulaVersion();
         List<String> joinField = rule.getJoinField();
 
+        // [0] joinField bắt buộc chứa itemCode — khóa dẫn dắt duy nhất; itemId không còn là source of truth
+        if (joinField == null || !joinField.contains("itemCode")) {
+            return List.of(FormulaItemResult.error(null, "JOIN_FIELD_INVALID",
+                    "joinField phải chứa 'itemCode'"));
+        }
+
         // [1] Pin version theo rule.formulaVersion
         PricingFormulaVersion version = formulaVersionRepo
                 .findByCompanyIdAndFormulaCodeAndVersionCode(companyId, formulaCode, versionCode)
                 .orElse(null);
         if (version == null) {
-            return List.of(FormulaItemResult.error(null, null, "FORMULA_VERSION_NOT_FOUND",
+            return List.of(FormulaItemResult.error(null, "FORMULA_VERSION_NOT_FOUND",
                     "Không tìm thấy version '" + versionCode + "' của công thức '" + formulaCode + "'"));
         }
         String expression = version.getExpression();
@@ -72,7 +78,7 @@ public class FormulaCalculationService {
         FormulaEvalResult preflight = expressionEngine.evaluate(expression, specs, null);
         if (!preflight.isValid()) {
             FormulaError err = firstError(preflight);
-            return List.of(FormulaItemResult.error(null, null, err.getCode(), err.getMessage()));
+            return List.of(FormulaItemResult.error(null, err.getCode(), err.getMessage()));
         }
 
         // [4] Biến DATA_SOURCE thực sự dùng
@@ -104,7 +110,7 @@ public class FormulaCalculationService {
                 rows = eventService.fetchPriceData(ctx, v.getSourceCode(), wrappedPayload);
             } catch (Exception e) {
                 log.error("---> FORMULA fetch nguồn '{}' lỗi: {}", v.getSourceCode(), e.getMessage(), e);
-                return List.of(FormulaItemResult.error(null, null, "EVENT_API_ERROR",
+                return List.of(FormulaItemResult.error(null, "EVENT_API_ERROR",
                         "Lỗi lấy dữ liệu nguồn '" + v.getSourceCode() + "': " + e.getMessage()));
             }
 
@@ -126,34 +132,39 @@ public class FormulaCalculationService {
             }
         }
 
-        // [7] Tra itemCode theo itemId
-        Set<Long> itemIds = new LinkedHashSet<>();
+        // [7] Tra item theo itemCode (batch, cache) — xác thực item tồn tại; itemId chỉ là kết quả lookup
+        Set<String> codes = new LinkedHashSet<>();
         for (String key : joinedKeys) {
-            Long itemId = asLong(rowByKey.get(key).get("itemId"));
-            if (itemId != null) {
-                itemIds.add(itemId);
+            String code = asString(rowByKey.get(key).get("itemCode"));
+            if (code != null) {
+                codes.add(code);
             }
         }
-        Map<Long, String> itemCodeById;
+        Map<String, ItemDTO> itemByCode;
         try {
-            itemCodeById = resolveItemCodes(ctx, itemIds);
+            itemByCode = itemClient.getMapByCodes(ctx, codes);
         } catch (Exception e) {
-            log.error("---> FORMULA tra itemCode lỗi: {}", e.getMessage(), e);
-            return List.of(FormulaItemResult.error(null, null, "ITEM_LOOKUP_ERROR",
-                    "Lỗi tra itemCode: " + e.getMessage()));
+            log.error("---> FORMULA tra item theo itemCode lỗi: {}", e.getMessage(), e);
+            return List.of(FormulaItemResult.error(null, "ITEM_LOOKUP_ERROR",
+                    "Lỗi tra item: " + e.getMessage()));
         }
 
         // [8] Eval per join-key đã match đủ mọi biến DATA_SOURCE
         List<FormulaItemResult> results = new ArrayList<>();
         for (String key : joinedKeys) {
             Map<String, Object> repRow = rowByKey.get(key);
-            Long itemId = asLong(repRow.get("itemId"));
-            String itemCode = itemCodeById.get(itemId);
+
+            String itemCode = asString(repRow.get("itemCode"));
+            if (itemCode == null || !itemByCode.containsKey(itemCode)) {
+                results.add(FormulaItemResult.error(itemCode, "ITEM_NOT_FOUND",
+                        "Không tìm thấy item theo itemCode '" + itemCode + "'"));
+                continue;
+            }
 
             // Dimension cho resolve hiệu lực — chỉ lấy khi key nằm trong joinField (giá trị mới xác định theo join-key)
             Long itemGroupId = joinField.contains("itemGroupId") ? asLong(repRow.get("itemGroupId")) : null;
-            Long categoryId  = joinField.contains("categoryId")  ? asLong(repRow.get("categoryId"))  : null;
-            Long brandId     = joinField.contains("brandId")     ? asLong(repRow.get("brandId"))     : null;
+            Long categoryId = joinField.contains("categoryId") ? asLong(repRow.get("categoryId")) : null;
+            Long brandId = joinField.contains("brandId") ? asLong(repRow.get("brandId")) : null;
 
             Map<String, BigDecimal> inputValues = new LinkedHashMap<>();
             for (PricingFormulaVariable v : dataSourceVars) {
@@ -163,7 +174,7 @@ public class FormulaCalculationService {
             FormulaEvalResult eval = expressionEngine.evaluate(expression, specs, inputValues);
             if (!eval.isValid()) {
                 FormulaError err = firstError(eval);
-                results.add(FormulaItemResult.error(itemId, itemCode, err.getCode(), err.getMessage()));
+                results.add(FormulaItemResult.error(itemCode, err.getCode(), err.getMessage()));
                 continue;
             }
 
@@ -174,32 +185,10 @@ public class FormulaCalculationService {
             if (eval.getResolvedValues() != null) {
                 resolvedVars.putAll(eval.getResolvedValues());
             }
-            results.add(FormulaItemResult.success(itemId, itemCode, itemGroupId, categoryId, brandId,
+            results.add(FormulaItemResult.success(itemCode, itemGroupId, categoryId, brandId,
                     price, eval.getExpressionNormalized(), resolvedVars));
         }
         return results;
-    }
-
-    /**
-     * Tra itemCode theo itemId qua event-builder ({@link #ITEM_LOOKUP_SOURCE}).
-     * Một batch call cho tất cả itemId. itemId không tìm thấy → không có trong map (itemCode null).
-     */
-    private Map<Long, String> resolveItemCodes(RequestContext ctx, Set<Long> itemIds) throws Exception {
-        if (itemIds.isEmpty()) {
-            return Map.of();
-        }
-        JsonArray ids = new JsonArray();
-        itemIds.forEach(id -> ids.add(String.valueOf(id)));
-        JsonObject payload = new JsonObject().put("data", new JsonObject().put("itemIds", ids));
-
-        Map<Long, String> byId = new HashMap<>();
-        for (Map<String, Object> row : eventService.fetchPriceData(ctx, ITEM_LOOKUP_SOURCE, payload)) {
-            Long id = asLong(row.get("itemId"));
-            if (id != null) {
-                byId.put(id, asString(row.get("itemCode")));
-            }
-        }
-        return byId;
     }
 
     private Map<String, PricingFormulaVariable> loadVariables(Long companyId, String formulaCode) {

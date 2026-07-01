@@ -65,13 +65,13 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param Site ID") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Param Site ID") @RequestParam(value = "siteCode", defaultValue = "-1") String siteCode,
             @Parameter(description = "Param Customer Code") @RequestParam(value = "customerCode", defaultValue = "#") String customerCode,
             @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, customerCode, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(soHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, customerCode, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

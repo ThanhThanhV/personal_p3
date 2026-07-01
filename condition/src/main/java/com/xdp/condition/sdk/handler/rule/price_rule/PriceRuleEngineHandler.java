@@ -212,7 +212,6 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 : ConditionConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
 
         return PriceRuleApplyResponse.builder()
-                .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
                 .itemGroupCode(itemRequest.getItemGroupCode())
                 .quantity(helper.quantity(itemRequest))
@@ -252,7 +251,6 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 : ConditionConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
 
         return PriceRuleApplyResponse.builder()
-                .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
                 .itemGroupCode(itemRequest.getItemGroupCode())
                 .quantity(helper.quantity(itemRequest))
@@ -277,8 +275,7 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
 
         boolean validItemPrice = itemPrice != null
                 && (
-                Objects.equals(itemRequest.getItemId(), itemPrice.getItemId())
-                        || TextUtils.equalsIgnoreCase(itemRequest.getItemCode(), itemPrice.getItemCode())
+                TextUtils.equalsIgnoreCase(itemRequest.getItemCode(), itemPrice.getItemCode())
         );
 
         BigDecimal basePrice = validItemPrice
@@ -293,7 +290,6 @@ public class PriceRuleEngineHandler extends AbstractRuleEngineHandler<
                 : ConditionConstants.PRICE_SOURCE_ITEM_PRICE_NOT_FOUND;
 
         return PriceRuleApplyResponse.builder()
-                .itemId(itemRequest.getItemId())
                 .itemCode(itemRequest.getItemCode())
                 .itemGroupCode(itemRequest.getItemGroupCode())
                 .quantity(helper.quantity(itemRequest))

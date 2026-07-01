@@ -256,17 +256,17 @@ public class DoHeaderService
     public Page<DoHeaderDTO> searchForRef(
             RequestContext context,
             String keyword,
-            Long siteId,
+            String siteCode,
             boolean remainingStock,
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        siteId = Optional.ofNullable(siteId).orElse(-1L);
+        siteCode = Optional.ofNullable(siteCode).orElse("#");
 
         return doHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
-                siteId,
+                siteCode,
                 remainingStock,
                 pageable
         );
@@ -348,8 +348,7 @@ public class DoHeaderService
         }
 
         // Preload & validate reference data (1 lan)
-        Set<Long> itemIds = new HashSet<>();
-        Map<String, ItemDTO> itemByCode = loadItems(context, transactionDTOs, itemIds);
+        Map<String, ItemDTO> itemByCode = loadItems(context, transactionDTOs);
         WarehouseDTO warehouse = loadWarehouse(context);
         SiteDTO site = loadSite(context);
         SoGroup soGroup = loadSaleGroup(context);
@@ -362,14 +361,14 @@ public class DoHeaderService
 
         // Du lieu Ton kho
         ItemWarehouseSearch search = ItemWarehouseSearch.builder()
-                .siteIds(Set.of(site.getId()))
-                .warehouseIds(Set.of(warehouse.getId()))
-                .itemIds(itemIds)
+                .siteCodes(Set.of(site.getCode()))
+                .warehouseCodes(Set.of(warehouse.getCode()))
+                .itemCodes(itemByCode.keySet())
                 .build();
         Map<String, ItemWarehouseDTO> itemWarehouseDTOMap = sharedItemWarehouseAPI.getByMap(context, search);
 
         // Kiem tra vuot ton kho
-        Map<String, Double> checkExceedItemWarehouse = new HashMap<>();
+        Map<String, BigDecimal> checkExceedItemWarehouse = new HashMap<>();
 
         // Total Amount
         AtomicReference<BigDecimal> totalAmount = new AtomicReference<>(BigDecimal.ZERO);
@@ -443,8 +442,7 @@ public class DoHeaderService
                 .flatMap(dto -> dto.getTransactions().stream())
                 .toList();
 
-        Set<Long> itemIds = new HashSet<>();
-        Map<String, ItemDTO> itemByCode = loadItems(context, allTransactions, itemIds);
+        Map<String, ItemDTO> itemByCode = loadItems(context, allTransactions);
 
         WarehouseDTO warehouse = loadWarehouse(context);
         SiteDTO site = loadSite(context);
@@ -452,9 +450,9 @@ public class DoHeaderService
         SaleOrg saleOrg = loadSaleOrg(context);
 
         ItemWarehouseSearch search = ItemWarehouseSearch.builder()
-                .siteIds(Set.of(site.getId()))
-                .warehouseIds(Set.of(warehouse.getId()))
-                .itemIds(itemIds)
+                .siteCodes(Set.of(site.getCode()))
+                .warehouseCodes(Set.of(warehouse.getCode()))
+                .itemCodes(itemByCode.keySet())
                 .build();
 
         Map<String, ItemWarehouseDTO> itemWarehouseDTOMap = sharedItemWarehouseAPI.getByMap(context, search);
@@ -463,7 +461,7 @@ public class DoHeaderService
         List<DoHeader> headers = new ArrayList<>();
         List<DoTransaction> transactions = new ArrayList<>();
 
-        Map<String, Double> checkExceedItemWarehouse = new HashMap<>();
+        Map<String, BigDecimal> checkExceedItemWarehouse = new HashMap<>();
 
         for (DoHeaderDTO dto : DTOs) {
             DoHeader header = DoHeader.createByOdoo(context, dto);
@@ -608,9 +606,9 @@ public class DoHeaderService
                     baseDTO.setRefHeaderCode(t.getRefHeaderCode());
                     baseDTO.setRefId(t.getRefId());
                     baseDTO.setRefCode(t.getRefCode());
-                    baseDTO.setItemId(t.getItemId());
-                    baseDTO.setSiteId(t.getSiteId());
-                    baseDTO.setWarehouseId(t.getWarehouseId());
+                    baseDTO.setItemCode(t.getItemCode());
+                    baseDTO.setSiteCode(t.getSiteCode());
+                    baseDTO.setWarehouseCode(t.getWarehouseCode());
                     baseDTO.setQuantity(t.getQuantity());
                     baseDTO.setUnit(t.getUnit());
                     return baseDTO;
@@ -1071,7 +1069,7 @@ public class DoHeaderService
         return supportService.generateCode(context, ApplicationConstants.EntityType.do_header);
     }
 
-    private Map<String, ItemDTO> loadItems(RequestContext context, List<DoTransactionDTO> DTOs, Set<Long> itemIds) {
+    private Map<String, ItemDTO> loadItems(RequestContext context, List<DoTransactionDTO> DTOs) {
         Set<String> itemCodes = DTOs.stream()
                 .map(DoTransactionDTO::getItemCode)
                 .collect(Collectors.toSet());
@@ -1084,12 +1082,11 @@ public class DoHeaderService
 
         Map<String, ItemDTO> itemByMap = new HashMap<>();
         itemDTOs.forEach(item -> {
-            itemIds.add(item.getId());
             itemByMap.put(item.getCode(), item);
         });
 
         if (ObjectUtils.isEmpty(itemByMap)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item_id);
+            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item_code);
         }
         return itemByMap;
     }
@@ -1126,7 +1123,7 @@ public class DoHeaderService
             WarehouseDTO warehouse,
             Map<String, ItemDTO> itemByCode,
             Map<String, ItemWarehouseDTO> itemWarehouseDTOMap,
-            Map<String, Double> checkExceedItemWarehouse
+            Map<String, BigDecimal> checkExceedItemWarehouse
     ) {
         DoTransaction transaction = DoTransaction.createByOdoo(context, header, dto);
 
@@ -1139,7 +1136,7 @@ public class DoHeaderService
         ItemDTO itemDTO = itemByCode.get(transaction.getItemCode());
         if (ObjectUtils.isEmpty(itemDTO)) {
             throw new BusinessException(
-                    ApplicationConstants.ValidationCode.do_transaction_not_found_item_id
+                    ApplicationConstants.ValidationCode.do_transaction_not_found_item_code
             );
         }
 
@@ -1158,10 +1155,10 @@ public class DoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_unit);
         }
 
-        transaction.setItemId(itemDTO.getId());
+        transaction.setItemCode(itemDTO.getCode());
         transaction.setItemName(itemDTO.getName());
-        transaction.setWarehouseId(warehouse.getId());
-        transaction.setSiteId(site.getId());
+        transaction.setWarehouseCode(warehouse.getCode());
+        transaction.setSiteCode(site.getCode());
 
         // Check ton kho
         checkItemWarehouseQuantity(header, transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
@@ -1172,7 +1169,7 @@ public class DoHeaderService
     private void checkItemWarehouseQuantity(
             DoHeader header,
             DoTransaction transaction,
-            Map<String, Double> checkExceedItemWarehouse,
+            Map<String, BigDecimal> checkExceedItemWarehouse,
             Map<String, ItemWarehouseDTO> itemWarehouseDTOMap
     ) {
         // Neu tra hang khong can check ton kho
@@ -1182,16 +1179,16 @@ public class DoHeaderService
         // Build key ton kho
         String itemWarehouseKey = StringUtils.buildMultiKey(
                 transaction.getUnit(),
-                transaction.getItemId(),
-                transaction.getSiteId(),
-                transaction.getWarehouseId()
+                transaction.getItemCode(),
+                transaction.getSiteCode(),
+                transaction.getWarehouseCode()
         );
 
         // Cong don so luong theo key
-        double totalQuantity = checkExceedItemWarehouse.merge(
+        BigDecimal totalQuantity = checkExceedItemWarehouse.merge(
                 itemWarehouseKey,
                 transaction.getQuantity(),
-                Double::sum
+                BigDecimal::add
         );
 
         // Lay ton kho
@@ -1203,7 +1200,7 @@ public class DoHeaderService
         }
 
         // Check vuot ton
-        if (totalQuantity > itemWarehouseDTO.getAvailable()) {
+        if (totalQuantity.compareTo(itemWarehouseDTO.getAvailable()) > 0) {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.do_transaction_check_value_quantity_exceed_item_warehouse
             );

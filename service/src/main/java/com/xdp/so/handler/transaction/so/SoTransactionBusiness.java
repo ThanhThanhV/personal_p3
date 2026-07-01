@@ -47,7 +47,7 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         if (id < 0) {
             record.setId(newId);
         }
-        Long itemId = record.getItemId();
+        String itemCode = record.getItemCode();
 
         if (ObjectUtils.isEmpty(record.getPriceRuleId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "priceRuleId",
@@ -64,10 +64,10 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
                     ApplicationConstants.ValidationCode.so_transaction_not_blank_discount_price);
         }
 
-        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
-                    ApplicationConstants.ValidationCode.so_transaction_not_found_item_id);
+                    ApplicationConstants.ValidationCode.so_transaction_not_found_item_code);
         }
         record.setItemCode(itemDTO.getCode());
         record.setItemName(itemDTO.getName());

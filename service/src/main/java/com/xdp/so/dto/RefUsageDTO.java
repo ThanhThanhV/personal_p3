@@ -9,6 +9,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Setter
@@ -38,15 +39,15 @@ public class RefUsageDTO extends XDPBaseDTO {
     // ID cua giao dich Dich
     Long targetTransId;
 
-    Double quantity;
+    BigDecimal quantity;
 
-    Double remainQuantity;
+    BigDecimal remainQuantity;
 
     // Don vi hien tai
     String unit;
 
     // So luong co so da quy doi
-    Double baseQuantity;
+    BigDecimal baseQuantity;
 
     // Don vi co so
     String baseUnit;
@@ -54,7 +55,7 @@ public class RefUsageDTO extends XDPBaseDTO {
     public RefUsageDTO(
             Long id, String sourceType, String sourceCode, Long sourceTransId,
             String targetType, String targetCode, Long targetTransId,
-            Double quantity, String unit, Double baseQuantity, String baseUnit, Integer status
+            BigDecimal quantity, String unit, BigDecimal baseQuantity, String baseUnit, Integer status
     ) {
         this.id = id;
         this.sourceType = sourceType;
@@ -73,7 +74,7 @@ public class RefUsageDTO extends XDPBaseDTO {
     public RefUsageDTO(
             Long id, String sourceType, String sourceCode, Long sourceTransId,
             String targetType, String targetCode, Long targetTransId,
-            Double quantity, String unit, Double baseQuantity, String baseUnit,
+            BigDecimal quantity, String unit, BigDecimal baseQuantity, String baseUnit,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status
     ) {

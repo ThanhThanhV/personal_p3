@@ -54,9 +54,8 @@ public class SoTransactionService {
         return soTransactionRepo.search(
                 context.getCompanyId(),
                 search.getSoHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -68,9 +67,9 @@ public class SoTransactionService {
         Page<SoTransactionProjection> page = soTransactionRepo.searchForDO(
                 context.getCompanyId(),
                 search.getSoHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getItemCode(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -158,26 +157,26 @@ public class SoTransactionService {
         return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
     }
 
-    private void validateConfirm(
+    /*private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id, SoTransactionDTO dto
     ) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
-                    ValidationCode.so_transaction_not_blank_item_id
+                    ValidationCode.so_transaction_not_blank_item_code
             );
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
-                    ValidationCode.so_transaction_not_blank_site_id
+                    ValidationCode.so_transaction_not_blank_site_code
             );
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
-                    ValidationCode.so_transaction_not_blank_warehouse_id
+                    ValidationCode.so_transaction_not_blank_warehouse_code
             );
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
@@ -192,9 +191,9 @@ public class SoTransactionService {
                     ValidationCode.so_transaction_not_blank_quantity
             );
         }
-    }
+    }*/
 
-    private void validate(SoTransaction entity, SoTransactionDTO dto) {
+    /*private void validate(SoTransaction entity, SoTransactionDTO dto) {
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(entity.getHeaderId(), dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.so_transaction_not_change_so_header_id);
@@ -205,21 +204,21 @@ public class SoTransactionService {
             // ...
         }
         validateBase(dto);
-    }
+    }*/
 
     private void validate(SoTransactionDTO dto) {
         validateBase(dto);
     }
 
     private void validateBase(SoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ValidationCode.so_transaction_not_blank_item_id);
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_item_code);
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ValidationCode.so_transaction_not_blank_site_id);
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_site_code);
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
-            throw new BusinessException(ValidationCode.so_transaction_not_blank_warehouse_id);
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_warehouse_code);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
             throw new BusinessException(ValidationCode.so_transaction_not_blank_unit);

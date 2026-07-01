@@ -29,7 +29,7 @@ public interface DoHeaderProjection extends BaseInfo {
     String getCurrency();
     String getExchangeType();
     Instant getExchangeRateEffectDate();
-    Double getExchangeRate();
+    BigDecimal getExchangeRate();
     BigDecimal getTotalAmount();
     String getRequester();
     String getDeliveryStatus();

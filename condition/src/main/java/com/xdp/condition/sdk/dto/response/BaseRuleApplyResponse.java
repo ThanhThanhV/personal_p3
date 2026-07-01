@@ -16,9 +16,6 @@ import java.math.BigDecimal;
 @Schema(description = "Base kết quả apply rule")
 public class BaseRuleApplyResponse {
 
-    @Schema(description = "Id hàng hóa", example = "10")
-    Long itemId;
-
     @Schema(description = "Mã hàng hóa", example = "KEO_DUA")
     String itemCode;
 

@@ -50,9 +50,6 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     Long soTransactionId;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemCode;
 
@@ -62,16 +59,16 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     String itemAccountId;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    Long warehouseId;
+    String warehouseCode;
 
     // Don vi tinh
     String unit;
 
     // So luong
-    Double quantity;
+    BigDecimal quantity;
 
     // So luong da dung tai thoi diem
     @Builder.Default
@@ -113,7 +110,6 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
@@ -129,8 +125,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .otherUsedQuantity(p.getOtherUsedQuantity())
                 .remainingQuantity(
                         MapUtils.safe(p.getTotalQuantity())
-                                - MapUtils.safe(p.getDraftQuantity())
-                                - MapUtils.safe(p.getUsedQuantity())
+                                .subtract(MapUtils.safe(p.getDraftQuantity()))
+                                .subtract(MapUtils.safe(p.getUsedQuantity()))
                 )
                 .build();
 
@@ -142,11 +138,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .refId(p.getRefId())
                 .refCode(p.getRefCode())
                 .refHeaderCode(p.getRefHeaderCode())
-                .itemId(p.getItemId())
                 .itemCode(p.getItemCode())
                 .itemName(p.getItemName())
-                .siteId(p.getSiteId())
-                .warehouseId(p.getWarehouseId())
+                .siteCode(p.getSiteCode())
+                .warehouseCode(p.getWarehouseCode())
                 .unit(p.getUnit())
                 .quantity(p.getQuantity())
                 .usedQtyAtTime(p.getUsedQtyAtTime())
@@ -173,8 +168,8 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
-                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime,
+                            String itemCode, String itemName, String siteCode, String warehouseCode, String unit,
+                            BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime,
                             BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
                             BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -186,11 +181,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.unit = unit;
         this.quantity = quantity;
         this.usedQtyAtTime = usedQtyAtTime;
@@ -220,11 +214,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
+                .siteCode(dto.getSiteCode())
+                .warehouseCode(dto.getWarehouseCode())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
@@ -249,11 +242,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, DoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
-        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
+        this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseCode(dto.getWarehouseCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());

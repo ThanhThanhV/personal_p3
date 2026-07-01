@@ -6,7 +6,9 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.so.dto.request.TypeRequest;
+import com.xdp.so.utils.ApplicationConstants;
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,13 @@ public class SoType extends PersistableEntity<Long> {
     //loại giao dịch lấy từ MD
     private String transType;
 
+    // Bật/tắt kiểm tra tồn kho
+    @Builder.Default
+    private Boolean stockCheckEnabled = false;
+
+    @Builder.Default
+    private String stockCheckAction = ApplicationConstants.StockCheckAction.WARNING.name();
+
     public static SoType of(RequestContext context, TypeRequest dto) {
         Instant now = context.getRequestTime();
 
@@ -48,6 +57,8 @@ public class SoType extends PersistableEntity<Long> {
                 .code(dto.getCode())
                 .name(dto.getName())
                 .transType(dto.getTransType())
+                .stockCheckEnabled(dto.getStockCheckEnabled())
+                .stockCheckAction(dto.getStockCheckAction())
                 .cancelDay(dto.getCancelDay())
                 .description(dto.getDescription())
                 .createDate(now)
@@ -71,6 +82,10 @@ public class SoType extends PersistableEntity<Long> {
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
         this.setTransType(request.getTransType());
+        this.setStockCheckEnabled(request.getStockCheckEnabled());
+        if (request.getStockCheckAction() != null) {
+            this.setStockCheckAction(request.getStockCheckAction());
+        }
         this.setCancelDay(request.getCancelDay());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(now);

@@ -4,6 +4,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
+
 @Setter
 @Getter
 @SuperBuilder
@@ -35,15 +37,15 @@ public class RefUsageSoDTO extends XDPBaseDTO {
 
     String targetItemCode;
 
-    Double quantity;
+    BigDecimal quantity;
 
-    Double remainQuantity;
+    BigDecimal remainQuantity;
 
     // Don vi hien tai
     String unit;
 
     // So luong co so da quy doi
-    Double baseQuantity;
+    BigDecimal baseQuantity;
 
     // Don vi co so
     String baseUnit;

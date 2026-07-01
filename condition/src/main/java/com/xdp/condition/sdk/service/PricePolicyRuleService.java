@@ -118,8 +118,9 @@ public class PricePolicyRuleService {
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_version_required);
                 if (dto.getJoinField() == null || dto.getJoinField().isEmpty())
                     throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_join_field_required);
-                if (dto.getJoinField().stream().noneMatch("itemId"::equals))
-                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_join_field_item_id_required);
+                // join-key bắt buộc chứa itemCode (khóa dẫn dắt duy nhất; itemId chỉ là kết quả lookup)
+                if (dto.getJoinField().stream().noneMatch("itemCode"::equals))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_join_field_item_key_required);
                 // Co cong thuc -> sourceCode khong duoc dung toi, bo qua khong validate
             }
             default -> {

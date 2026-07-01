@@ -98,7 +98,7 @@ public class PricePolicyItemEffectiveService {
      *
      * @param companyId  company
      * @param policyId   policy
-     * @param itemId     item cần tra
+     * @param itemCode     item cần tra
      * @param itemGroupId nhóm hàng
      * @param categoryId loại hàng
      * @param brandId    thương hiệu
@@ -106,15 +106,15 @@ public class PricePolicyItemEffectiveService {
      */
     @Transactional(readOnly = true)
     public PricePolicyItemEffectiveDTO resolveForItem(Long companyId, Long policyId,
-                                                      Long itemId, Long itemGroupId,
+                                                      String itemCode, Long itemGroupId,
                                                       Long categoryId, Long brandId) {
         List<PricePolicyItemEffective> all =
                 repo.findByCompanyIdAndPolicyIdAndStatus(companyId, policyId, 1);
 
         // Priority: ITEM first
-        if (itemId != null) {
+        if (itemCode != null) {
             var match = all.stream()
-                    .filter(e -> "ITEM".equals(e.getScope()) && itemId.equals(e.getRefId()))
+                    .filter(e -> "ITEM".equals(e.getScope()) && itemCode.equals(e.getRefCode()))
                     .findFirst();
             if (match.isPresent()) return PricePolicyItemEffectiveDTO.fromEntity(match.get());
         }
