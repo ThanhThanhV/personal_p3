@@ -51,6 +51,16 @@ public class StaSoHeaderExtService {
         return true;
     }
 
+    @Transactional
+    public void cancel(RequestContext context, Long soHeaderId, Integer status) {
+        repo.findBySoHeaderId(soHeaderId).ifPresent(entity -> {
+            entity.setStatus(status);
+            entity.setUpdateBy(context.getRequester());
+            entity.setModifiedDate(context.getRequestTime());
+            repo.save(entity);
+        });
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> findExtraFieldsAsMap(RequestContext context, Long soHeaderId) {
         return repo.findBySoHeaderId(soHeaderId)

@@ -157,6 +157,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeaderDTO dto = soHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, id));
         dto.buildConfigWorkflow();
+        ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
+        dto.getExtData().putAll(ext.loadExtraFields(context, dto.getId()));
         return dto;
     }
 
@@ -659,6 +661,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         if (Objects.equals(entity.getStatus(), ApplicationConstants.STATUS_NEW)) {
             entity.setStatus(processStatus);
             soHeaderRepo.save(entity);
+            soHeaderExtensionFactory.get(context.getCompanyId()).afterCancel(context, entity.getId(), processStatus);
             return entity;
         }
 
@@ -668,6 +671,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Cap nhap du lieu
         entity.setStatus(processStatus);
         soHeaderRepo.save(entity);
+        soHeaderExtensionFactory.get(context.getCompanyId()).afterCancel(context, entity.getId(), processStatus);
 
         // Giao dich
         List<SoTransactionDTO> DTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), rootId).toList();

@@ -29,4 +29,9 @@ public class CoreSoHeaderExtension implements ISoHeaderExtension {
     public Map<String, Object> loadExtraFields(RequestContext context, Long soHeaderId) {
         return Map.of();
     }
+
+    @Override
+    public void afterCancel(RequestContext context, Long soHeaderId, Integer status) {
+        // No op
+    }
 }

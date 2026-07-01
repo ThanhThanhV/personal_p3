@@ -18,4 +18,7 @@ public interface ISoHeaderExtension {
 
     /** Đọc dữ liệu mở rộng để trả về cùng response — Core trả map rỗng, Stavian trả field thật */
     Map<String, Object> loadExtraFields(RequestContext context, Long soHeaderId);
+
+    /** Gọi khi SoHeader bị hủy (cancel) — nơi đồng bộ trạng thái dữ liệu mở rộng */
+    void afterCancel(RequestContext context, Long soHeaderId, Integer status);
 }

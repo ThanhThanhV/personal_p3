@@ -190,5 +190,4 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
         preparedStatement.setObject(32, context.getCompanyId());
         preparedStatement.setObject(33, dto.getId());
     }
-
 }
