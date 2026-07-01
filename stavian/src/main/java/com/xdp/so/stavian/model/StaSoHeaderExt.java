@@ -28,14 +28,13 @@ public class StaSoHeaderExt extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long soHeaderId;
 
-    Long brokerCustomerId;
-    Long consigneeCustomerId;
-    Long deliveryAddressId;
-    // Placeholder: chưa có logic nghiệp vụ Incoterm cụ thể — giữ String cho đến khi chốt danh mục.
-    String incotermVersionId;
-    String incotermTermId;
-    Long originPointId;
-    Long destinationPointId;
+    String brokerCustomerCode;
+    String consigneeCustomerCode;
+    String deliveryAddressCode;
+    String incotermVersionCode;
+    String incotermTermCode;
+    String originPointCode;
+    String destinationPointCode;
     Instant firstDeliveryDate;
     Instant lastDeliveryDate;
     Instant latestShippingDate;
