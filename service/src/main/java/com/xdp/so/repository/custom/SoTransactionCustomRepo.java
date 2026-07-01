@@ -38,7 +38,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         String textSymbol = "(" + StringUtils.generateSymbolByQuantity(30, "?") + ")";
         sql.append("INSERT INTO {db_schema}.so_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, header_id, header_code, item_code, item_name, site_id, warehouse_id, \n");
+        sql.append("id, code, header_id, header_code, item_code, item_name, site_code, warehouse_code, \n");
         sql.append("unit, tax_code, tax_rate, quantity, unit_cost, price_rule_id, selling_price, discount_rule_id, \n");
         sql.append("discount_value, discount_amount, discount_price, total_amount_before_tax, total_amount_after_tax, \n");
         sql.append("description, data) \n");
@@ -52,7 +52,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.so_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, unit = ?, quantity = ?, \s
+                item_code = ?, item_name = ?, site_code = ?, warehouse_code = ?, unit = ?, quantity = ?, \s
                 tax_code = ?, tax_rate = ?, unit_cost = ?, price_rule_id = ?, selling_price = ?, discount_rule_id = ?, \s
                 discount_value = ?, discount_amount = ?, discount_price = ?, total_amount_before_tax = ?, total_amount_after_tax, \s
                 description = ?, data = ? \s
