@@ -40,4 +40,9 @@ public class StavianSoHeaderExtension implements ISoHeaderExtension {
     public Map<String, Object> loadExtraFields(RequestContext context, Long soHeaderId) {
         return staSoHeaderExtService.findExtraFieldsAsMap(context, soHeaderId);
     }
+
+    @Override
+    public void afterCancel(RequestContext context, Long soHeaderId, Integer status) {
+        staSoHeaderExtService.cancel(context, soHeaderId, status);
+    }
 }
