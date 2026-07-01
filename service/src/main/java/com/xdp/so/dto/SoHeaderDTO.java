@@ -151,6 +151,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     Map<String, Object> workflowConfig = new HashMap<>();
 
     @Builder.Default
+    Map<String, Object> extData = new HashMap<>();
+
+    @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
     public void buildConfigWorkflow() {
@@ -169,6 +172,13 @@ public class SoHeaderDTO extends XDPBaseDTO {
             configs.put("policy", ApplicationConstants.AllocationPolicy.AUTO.getValue());
         }
         return configs;
+    }
+
+    public Map<String, Object> getExtData() {
+        if (extData == null) {
+            extData = new HashMap<>();
+        }
+        return extData;
     }
 
     public SoHeaderDTO(Long id, String code, String name, String type, String transaction, String customerCode,

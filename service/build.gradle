@@ -20,6 +20,7 @@ dependencies {
     implementation "com.xdp:scm-inv-sdk"
 
     implementation project(":condition")
+    implementation project(":stavian")
     implementation project(":sdk")
 
     // Spring Boot
