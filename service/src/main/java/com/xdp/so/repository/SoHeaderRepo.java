@@ -715,4 +715,39 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("statuses") Set<Integer> statuses
     );
 
+    @Query("""
+        SELECT NEW com.xdp.so.dto.SoHeaderDTO(
+            soh.id, soh.code, soh.name, soh.type, soh.saleGroupId, soh.saleOrgId,
+            soh.salesStyle, soh.transCode, soh.transType, soh.transaction,
+            soh.customerCode, soh.documentDate, soh.contractNo, soh.debtLimit, soh.applicablePrice, soh.currency, soh.exchangeType,
+            soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
+            soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
+            soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
+            soh.updateBy, soh.version, soh.status, soh.data, soh.configs
+        )
+        FROM SoHeader soh
+        WHERE soh.companyId = :cid
+                 AND (
+                        LOWER(CONCAT(COALESCE(soh.code, ''), COALESCE(soh.name, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                 AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
+                 AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
+                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+             AND (-1 IN :statuses OR soh.status IN :statuses)
+             ORDER BY soh.createDate DESC
+        """)
+    Page<SoHeaderDTO> searchPageAll(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromShippingDate") Instant fromShippingDate,
+            @Param("toShippingDate") Instant toShippingDate,
+            @Param("statuses") Set<Integer> statuses,
+            Pageable pageable
+    );
+
 }

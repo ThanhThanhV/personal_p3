@@ -165,8 +165,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     @Override
     @Transactional(readOnly = true)
     public SoHeaderDTO getByCode(RequestContext context, String code) {
-        return soHeaderRepo.getByCode(context.getCompanyId(), code)
+        SoHeaderDTO dto = soHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, code));
+        dto.setTransactions(soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), code, -1).toList());
+        return dto;
     }
 
     @Override
@@ -239,6 +241,40 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
 
         return headers;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SoHeaderDTO> searchPageWithDetails(RequestContext context, SoHeaderSearch search, Pageable pageable) {
+        if (search.getStatus() != null && search.getStatus() != -1) {
+            search.setStatuses(Set.of(search.getStatus()));
+        }
+
+        Page<SoHeaderDTO> headers = soHeaderRepo.searchPageAll(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getFromDate(),
+                search.getToDate(),
+                search.getFromShippingDate(),
+                search.getToShippingDate(),
+                search.getStatuses(),
+                pageable);
+        if(headers == null || headers.getContent().isEmpty()) {
+            return new PageImpl<>(Collections.emptyList(), pageable, 0);
+        }
+        List<SoHeaderDTO> soHeaders = headers.getContent();
+        Set<Long> headerIds = soHeaders.stream()
+                .map(SoHeaderDTO::getId)
+                .collect(Collectors.toSet());
+
+        // Lấy transactions theo danh sách headerIds
+        Map<Long, List<SoTransactionDTO>> transactionByHeaderId = soTransactionRepo
+                .getByHeaderIds(context.getCompanyId(), headerIds)
+                .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+
+        // Gán transactions vào từng header
+        soHeaders.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+
+        return new PageImpl<>(soHeaders, pageable, headers.getTotalElements());
     }
 
     @Transactional(readOnly = true)
