@@ -68,7 +68,7 @@ public class SoTypeController {
             @Parameter(description = "Path Variable ID") @PathVariable Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.findById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(soTypeService.getById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

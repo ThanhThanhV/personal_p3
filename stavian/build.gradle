@@ -22,6 +22,9 @@ dependencies {
     // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // JSON type mapping (Hibernate)
+    implementation 'io.hypersistence:hypersistence-utils-hibernate-73'
 }
 
 tasks.named('test') {

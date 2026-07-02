@@ -9,6 +9,7 @@ import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.response.RefTransactionResponse;
 import com.xdp.so.factory.SoTransactionExtensionFactory;
+import com.xdp.so.factory.SoTypeExtensionFactory;
 import com.xdp.so.handler.transaction.AbstractBusinessHandler;
 import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.utils.ApplicationConstants;
@@ -30,11 +31,17 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
 
     private final SoTransactionHandler handler;
     private final SoTransactionExtensionFactory soTransactionExtensionFactory;
+    private final SoTypeExtensionFactory soTypeExtFactory;
 
     @Autowired
-    public SoTransactionBusiness(SoTransactionHandler handler, SoTransactionExtensionFactory soTransactionExtensionFactory) {
+    public SoTransactionBusiness(
+            SoTransactionHandler handler,
+            SoTransactionExtensionFactory soTransactionExtensionFactory,
+            SoTypeExtensionFactory soTypeExtFactory
+    ) {
         this.handler = handler;
         this.soTransactionExtensionFactory = soTransactionExtensionFactory;
+        this.soTypeExtFactory = soTypeExtFactory;
     }
 
     @Override
@@ -89,6 +96,16 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         }
         record.setItemCode(itemDTO.getCode());
         record.setItemName(itemDTO.getName());
+
+        // FR-006 mục 2.7 — validate itemCategoryId theo cấu hình itemCategoryIds của SoType.
+        // TODO: BLOCKED — bật lại đoạn dưới khi đủ 2 điều kiện:
+        //   - SoHeaderDTO có field soTypeId (Long) — hiện SoHeaderDTO chỉ có `type` (String, code),
+        //      chưa có id tham chiếu SoTypeId. Cần dev khác bổ sung.
+        //
+        // Long soTypeId = prHeaderDTO.getSoTypeId();
+        // Long itemCategoryId = itemDTO.getGoodsCategoryId();
+        // soTypeExtFactory.get(context.getCompanyId())
+        //         .validateItemCategory(context, soTypeId, itemCategoryId);
 
         SoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(record.getId());
         if (ObjectUtils.isEmpty(transaction)) {
