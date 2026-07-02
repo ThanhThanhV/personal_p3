@@ -147,9 +147,9 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(7, DbSanitizer.clean(dto.getSiteCode()));
         preparedStatement.setObject(8, DbSanitizer.clean(dto.getWarehouseCode()));
         preparedStatement.setObject(9, DbSanitizer.clean(dto.getUnit()));
-        preparedStatement.setObject(10, DbSanitizer.clean(dto.getTaxCode()));
-        preparedStatement.setObject(11, dto.getTaxRate());
-        preparedStatement.setObject(12, dto.getQuantity());
+        preparedStatement.setObject(10, dto.getQuantity());
+        preparedStatement.setObject(11, DbSanitizer.clean(dto.getTaxCode()));
+        preparedStatement.setObject(12, dto.getTaxRate());
         preparedStatement.setObject(13, dto.getUnitCost());
         preparedStatement.setObject(14, dto.getPriceRuleId());
         preparedStatement.setObject(15, dto.getSellingPrice());

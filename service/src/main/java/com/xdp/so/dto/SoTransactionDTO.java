@@ -289,6 +289,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
                 .data(dto.getData())
+                .extData(dto.getExtData())
                 .isNew(true)
                 .build();
     }
@@ -318,6 +319,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         //this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
         this.setData(dto.getData());
+        this.setExtData(dto.getExtData());
 
         // Audit
         this.setModifiedDate(now);

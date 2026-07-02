@@ -454,6 +454,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         validate(dto);
         validateSaleGroupMembership(context, dto);
+        ext.afterSave(context, dto, dto.getExtData());
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
@@ -462,7 +463,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 request.getItem()
         );
 
-        ext.afterSave(context, dto, dto.getExtData());
         dto.getExtData().putAll(ext.loadExtraFields(context, dto.getId()));
 
         return new SoResponse().buildInfoResponse(dto, infoMessages);
@@ -483,6 +483,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         validate(dto, exists);
         validateSaleGroupMembership(context, dto);
         exists.update(context, dto);
+        ext.afterSave(context, exists, dto.getExtData());
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
@@ -491,7 +492,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 request.getItem()
         );
 
-        ext.afterSave(context, exists, dto.getExtData());
         exists.getExtData().putAll(ext.loadExtraFields(context, exists.getId()));
 
         return new SoResponse().buildInfoResponse(exists, infoMessages);
