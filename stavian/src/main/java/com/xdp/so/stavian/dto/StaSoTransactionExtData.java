@@ -10,6 +10,7 @@ import java.time.Instant;
 public class StaSoTransactionExtData {
     String itemCategoryCode;
     String taxClassificationCode;
+    String taxCode;
     String lotNo;
     String originPointCode;
     String destinationPointCode;
