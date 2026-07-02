@@ -2,6 +2,7 @@ package com.xdp.scm_so.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.scm_so.sdk.request.SoHeaderSearch;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -48,6 +49,17 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
                 .toUriString();
 
         return exchange(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    public List<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/so-header/search-with-details")
+                .toUriString();
+
+        return exchange(URI, HttpMethod.POST, search, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }

@@ -212,17 +212,20 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     @Transactional(readOnly = true)
-    public Page<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search, Pageable pageable) {
+    public List<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search) {
         if (search.getStatus() != null && search.getStatus() != -1) {
             search.setStatuses(Set.of(search.getStatus()));
         }
 
-        Page<SoHeaderDTO> page = search(context, search, pageable);
-        if (page.isEmpty()) {
-            return page;
-        }
+        List<SoHeaderDTO> headers = soHeaderRepo.searchAll(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getFromDate(),
+                search.getToDate(),
+                search.getFromShippingDate(),
+                search.getToShippingDate(),
+                search.getStatuses());
 
-        List<SoHeaderDTO> headers = page.getContent();
         Set<Long> headerIds = headers.stream()
                 .map(SoHeaderDTO::getId)
                 .collect(Collectors.toSet());
@@ -235,7 +238,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Gán transactions vào từng header
         headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
 
-        return page;
+        return headers;
     }
 
     @Transactional(readOnly = true)

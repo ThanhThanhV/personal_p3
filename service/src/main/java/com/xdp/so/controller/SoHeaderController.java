@@ -64,11 +64,10 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     public ResponseEntity<?> searchWithDetails(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody SoHeaderSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Payload Search") @RequestBody SoHeaderSearch search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soHeaderService.searchWithDetails(RequestContext.of(cid, uid), search, pageable));
+            return ResponseUtils.handlerSuccess(soHeaderService.searchWithDetails(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
