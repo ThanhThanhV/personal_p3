@@ -852,7 +852,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
-        List<com.xdp.scm_so.sdk.dto.SoHeaderDTO> a = sharedSoHeaderAPI.getByCodes(context, codes);
         List<SoHeaderDTO> soHeaderDTOS = soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
         Set<Long> headerIds = soHeaderDTOS.stream()

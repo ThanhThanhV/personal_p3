@@ -19,7 +19,7 @@ REDIS_CONFIG: '{"singleServerConfig":{"tcpNoDelay":true,"idleConnectionTimeout":
 SPRING_DOC_ENABLE: true
 
 server:
-  port: 8092
+  port: 8091
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
