@@ -265,6 +265,21 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
     Stream<SoTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
+            SELECT NEW com.xdp.so.dto.SoTransactionDTO(
+                sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
+                sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,
+                sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
+                sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
+                sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON sot.headerId = soh.id
+            WHERE sot.companyId = :cid
+              AND (sot.headerId IN (:headerIds))
+            """)
+    Stream<SoTransactionDTO> getByHeaderIds(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
+
+    @Query("""
             SELECT DISTINCT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemCode, sot.itemName, sot.siteCode, sot.warehouseCode,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.sellingPrice,

@@ -59,6 +59,21 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    @PostMapping("/search-with-details")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchWithDetails(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody SoHeaderSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.searchWithDetails(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/search-for-ref")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchForRef(

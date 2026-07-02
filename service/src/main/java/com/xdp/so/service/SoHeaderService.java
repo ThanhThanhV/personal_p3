@@ -212,6 +212,33 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     @Transactional(readOnly = true)
+    public Page<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search, Pageable pageable) {
+        if (search.getStatus() != null && search.getStatus() != -1) {
+            search.setStatuses(Set.of(search.getStatus()));
+        }
+
+        Page<SoHeaderDTO> page = search(context, search, pageable);
+        if (page.isEmpty()) {
+            return page;
+        }
+
+        List<SoHeaderDTO> headers = page.getContent();
+        Set<Long> headerIds = headers.stream()
+                .map(SoHeaderDTO::getId)
+                .collect(Collectors.toSet());
+
+        // Lấy transactions theo danh sách headerIds
+        Map<Long, List<SoTransactionDTO>> transactionByHeaderId = soTransactionRepo
+                .getByHeaderIds(context.getCompanyId(), headerIds)
+                .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+
+        // Gán transactions vào từng header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+
+        return page;
+    }
+
+    @Transactional(readOnly = true)
     public Page<SoHeaderProjection> searchForRef(
             RequestContext context,
             String keyword,
