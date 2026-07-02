@@ -526,6 +526,7 @@ public class ApplicationConstants extends Constants {
         so_transaction_not_blank_price_rule_id("4106", "so_transaction.validate.not_blank.price_rule_id", "so_transaction.validate.not_blank.price_rule_id"),
         so_transaction_not_blank_selling_price("4107", "so_transaction.validate.not_blank.selling_price", "so_transaction.validate.not_blank.selling_price"),
         so_transaction_not_blank_discount_price("4108", "so_transaction.validate.not_blank.discount_price", "so_transaction.validate.not_blank.discount_price"),
+        so_transaction_not_blank_lot_no("4109", "so_transaction.validate.not_blank.lot_no", "so_transaction.validate.not_blank.lot_no"),
         so_transaction_not_change_so_header_id("4200", "so_transaction.validate.not_change.so_header_id", "so_transaction.validate.not_blank.so_header_id"),
         so_transaction_not_change_code("4201", "so_transaction.validate.not_change.code", "so_transaction.validate.not_blank.code"),
         so_transaction_check_exceed_delivered_quantity("4300", "so_transaction.validate.check_exceed.delivered_quantity", "so_transaction.validate.check_exceed.delivered_quantity"),

@@ -123,6 +123,16 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Thông tin số lượng (giữ kho, đã xuất, còn lại...)")
     Map<String, Object> qtyInfo;
 
+    @Schema(description = "Dữ liệu mở rộng theo module (Stavian...) — kênh riêng, không dùng chung với 'data'")
+    Map<String, Object> extData;
+
+    public Map<String, Object> getExtData() {
+        if (extData == null) {
+            extData = new java.util.HashMap<>();
+        }
+        return extData;
+    }
+
     /*public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
                 .map(BigDecimal::valueOf)
@@ -279,6 +289,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
                 .data(dto.getData())
+                .extData(dto.getExtData())
                 .isNew(true)
                 .build();
     }
@@ -308,6 +319,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         //this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
         this.setData(dto.getData());
+        this.setExtData(dto.getExtData());
 
         // Audit
         this.setModifiedDate(now);
