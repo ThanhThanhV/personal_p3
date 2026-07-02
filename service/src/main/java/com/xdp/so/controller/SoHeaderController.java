@@ -73,7 +73,7 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
-    @PostMapping("/search-with-details")
+    @PostMapping("/search-with-details-page")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchPageWithDetails(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
