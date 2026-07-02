@@ -163,8 +163,18 @@ public class SoTransactionService {
     }
 
     private List<SoTransactionDTO> withExtraFields(RequestContext context, List<SoTransactionDTO> transactions) {
+        if (ObjectUtils.isEmpty(transactions)) {
+            return transactions;
+        }
         ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
-        transactions.forEach(dto -> dto.getExtData().putAll(ext.loadExtraFields(context, dto.getId())));
+        Set<Long> ids = transactions.stream().map(SoTransactionDTO::getId).collect(java.util.stream.Collectors.toSet());
+        Map<Long, Map<String, Object>> extraFieldsByTransactionId = ext.loadExtraFields(context, ids);
+        transactions.forEach(dto -> {
+            Map<String, Object> extra = extraFieldsByTransactionId.get(dto.getId());
+            if (extra != null) {
+                dto.getExtData().putAll(extra);
+            }
+        });
         return transactions;
     }
 

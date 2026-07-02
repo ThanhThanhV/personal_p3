@@ -3,6 +3,8 @@ package com.xdp.so.provider;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.SoTransactionDTO;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 public interface ISoTransactionExtension {
@@ -13,12 +15,15 @@ public interface ISoTransactionExtension {
     /** Gọi trước khi lưu — validate riêng của module */
     void validate(RequestContext context, SoTransactionDTO transaction, Map<String, Object> extData);
 
-    /** Gọi sau khi SoTransaction (Core) đã được lưu — nơi ghi dữ liệu mở rộng */
-    void afterSave(RequestContext context, SoTransactionDTO transaction, Map<String, Object> extData);
+    /**
+     * Gọi sau khi cả batch SoTransaction (Core) của 1 header đã được lưu — nơi ghi dữ liệu mở rộng.
+     * Nhận theo batch (không phải từng dòng) để tránh N+1 khi đọc dữ liệu mặc định từ header/side-car.
+     */
+    void afterSaveAll(RequestContext context, Long soHeaderId, List<SoTransactionDTO> transactions);
 
-    /** Đọc dữ liệu mở rộng để trả về cùng response — Core trả map rỗng, Stavian trả field thật */
-    Map<String, Object> loadExtraFields(RequestContext context, Long soTransactionId);
+    /** Đọc dữ liệu mở rộng theo batch để trả về cùng response — Core trả map rỗng, Stavian trả field thật */
+    Map<Long, Map<String, Object>> loadExtraFields(RequestContext context, Collection<Long> soTransactionIds);
 
-    /** Gọi khi SoTransaction bị xóa (hard-delete) — nơi đồng bộ dữ liệu mở rộng */
-    void afterCancel(RequestContext context, Long soTransactionId, Integer status);
+    /** Gọi khi các SoTransaction bị xóa (hard-delete) theo batch — nơi đồng bộ dữ liệu mở rộng */
+    void afterCancelAll(RequestContext context, Collection<Long> soTransactionIds);
 }

@@ -7,7 +7,10 @@ import com.xdp.so.stavian.service.StaSoTransactionExtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -26,17 +29,22 @@ public class StavianSoTransactionExtension implements ISoTransactionExtension {
     }
 
     @Override
-    public void afterSave(RequestContext context, SoTransactionDTO transaction, Map<String, Object> extData) {
-        staSoTransactionExtService.upsertWithHeaderDefaults(context, transaction.getHeaderId(), transaction.getId(), extData);
+    public void afterSaveAll(RequestContext context, Long soHeaderId, List<SoTransactionDTO> transactions) {
+        if (transactions == null || transactions.isEmpty()) {
+            return;
+        }
+        Map<Long, Map<String, Object>> extDataByTransactionId = transactions.stream()
+                .collect(Collectors.toMap(SoTransactionDTO::getId, SoTransactionDTO::getExtData));
+        staSoTransactionExtService.upsertAllWithHeaderDefaults(context, soHeaderId, extDataByTransactionId);
     }
 
     @Override
-    public Map<String, Object> loadExtraFields(RequestContext context, Long soTransactionId) {
-        return staSoTransactionExtService.findExtraFieldsAsMap(context, soTransactionId);
+    public Map<Long, Map<String, Object>> loadExtraFields(RequestContext context, Collection<Long> soTransactionIds) {
+        return staSoTransactionExtService.findExtraFieldsAsMapBatch(context, soTransactionIds);
     }
 
     @Override
-    public void afterCancel(RequestContext context, Long soTransactionId, Integer status) {
-        staSoTransactionExtService.delete(context, soTransactionId);
+    public void afterCancelAll(RequestContext context, Collection<Long> soTransactionIds) {
+        staSoTransactionExtService.deleteAll(context, soTransactionIds);
     }
 }

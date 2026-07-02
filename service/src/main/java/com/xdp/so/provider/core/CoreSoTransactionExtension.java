@@ -5,6 +5,8 @@ import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.provider.ISoTransactionExtension;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -21,17 +23,17 @@ public class CoreSoTransactionExtension implements ISoTransactionExtension {
     }
 
     @Override
-    public void afterSave(RequestContext context, SoTransactionDTO transaction, Map<String, Object> extData) {
+    public void afterSaveAll(RequestContext context, Long soHeaderId, List<SoTransactionDTO> transactions) {
         // No op
     }
 
     @Override
-    public Map<String, Object> loadExtraFields(RequestContext context, Long soTransactionId) {
+    public Map<Long, Map<String, Object>> loadExtraFields(RequestContext context, Collection<Long> soTransactionIds) {
         return Map.of();
     }
 
     @Override
-    public void afterCancel(RequestContext context, Long soTransactionId, Integer status) {
+    public void afterCancelAll(RequestContext context, Collection<Long> soTransactionIds) {
         // No op
     }
 }

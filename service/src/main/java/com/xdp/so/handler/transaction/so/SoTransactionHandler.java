@@ -105,12 +105,12 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {
                 soTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
-                deleteIds.forEach(id -> ext.afterCancel(context, id, null));
+                ext.afterCancelAll(context, deleteIds);
             }
 
             if (ObjectUtils.isNotEmpty(transactionDTOs)) {
                 soTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
-                transactionDTOs.forEach(dto -> ext.afterSave(context, dto, dto.getExtData()));
+                ext.afterSaveAll(context, soHeaderDTO.getId(), transactionDTOs);
             }
 
             // Tinh tong
