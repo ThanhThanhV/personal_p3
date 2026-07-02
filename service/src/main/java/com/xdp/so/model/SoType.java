@@ -57,8 +57,8 @@ public class SoType extends PersistableEntity<Long> {
                 .code(dto.getCode())
                 .name(dto.getName())
                 .transType(dto.getTransType())
-                .stockCheckEnabled(dto.getStockCheckEnabled())
-                .stockCheckAction(dto.getStockCheckAction())
+                .stockCheckEnabled(dto.getStockCheckEnabled() != null ? dto.getStockCheckEnabled() : Boolean.FALSE)
+                .stockCheckAction(dto.getStockCheckAction() != null ? dto.getStockCheckAction() : ApplicationConstants.StockCheckAction.WARNING.name())
                 .cancelDay(dto.getCancelDay())
                 .description(dto.getDescription())
                 .createDate(now)
@@ -82,7 +82,9 @@ public class SoType extends PersistableEntity<Long> {
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
         this.setTransType(request.getTransType());
-        this.setStockCheckEnabled(request.getStockCheckEnabled());
+        if (request.getStockCheckEnabled() != null) {
+            this.setStockCheckEnabled(request.getStockCheckEnabled());
+        }
         if (request.getStockCheckAction() != null) {
             this.setStockCheckAction(request.getStockCheckAction());
         }

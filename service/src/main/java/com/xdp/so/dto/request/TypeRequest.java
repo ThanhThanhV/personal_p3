@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Data
@@ -33,4 +34,13 @@ public class TypeRequest {
 
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
+
+    Map<String, Object> extData;
+
+    public Map<String, Object> getExtData() {
+        if (extData == null) {
+            extData = new HashMap<>();
+        }
+        return extData;
+    }
 }
