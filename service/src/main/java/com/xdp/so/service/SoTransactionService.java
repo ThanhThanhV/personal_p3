@@ -10,6 +10,7 @@ import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.factory.SoTypeExtensionFactory;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
@@ -48,6 +49,8 @@ public class SoTransactionService {
     final SupportService supportService;
 
     final TransactionProcessor transactionProcessor;
+
+    final SoTypeExtensionFactory soTypeExtFactory;
 
     @Transactional(readOnly = true)
     public Page<SoTransactionDTO> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
