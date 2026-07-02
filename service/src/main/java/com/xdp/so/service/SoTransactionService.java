@@ -10,9 +10,11 @@ import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.factory.SoTransactionExtensionFactory;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
+import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
@@ -48,6 +50,7 @@ public class SoTransactionService {
     final SupportService supportService;
 
     final TransactionProcessor transactionProcessor;
+    final SoTransactionExtensionFactory soTransactionExtensionFactory;
 
     @Transactional(readOnly = true)
     public Page<SoTransactionDTO> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
@@ -149,12 +152,20 @@ public class SoTransactionService {
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getByHeaderId(RequestContext context, Long soHeaderId) {
-        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<SoTransactionDTO> transactions = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return withExtraFields(context, transactions);
     }
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
-        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
+        List<SoTransactionDTO> transactions = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
+        return withExtraFields(context, transactions);
+    }
+
+    private List<SoTransactionDTO> withExtraFields(RequestContext context, List<SoTransactionDTO> transactions) {
+        ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
+        transactions.forEach(dto -> dto.getExtData().putAll(ext.loadExtraFields(context, dto.getId())));
+        return transactions;
     }
 
     /*private void validateConfirm(
