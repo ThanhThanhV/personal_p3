@@ -1,6 +1,7 @@
 package com.xdp.so.provider.core;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.provider.ISoTransactionExtension;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ public class CoreSoTransactionExtension implements ISoTransactionExtension {
     }
 
     @Override
-    public void validate(RequestContext context, SoTransactionDTO transaction, Map<String, Object> extData) {
+    public void validateAll(RequestContext context, List<SoTransactionDTO> transactions, boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages) {
         // No op
     }
 

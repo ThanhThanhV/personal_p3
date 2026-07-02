@@ -1,6 +1,7 @@
 package com.xdp.so.provider;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 
 import java.util.Collection;
@@ -12,8 +13,8 @@ public interface ISoTransactionExtension {
     /** Mã định danh module */
     String getModuleCode();
 
-    /** Gọi trước khi lưu — validate riêng của module */
-    void validate(RequestContext context, SoTransactionDTO transaction, Map<String, Object> extData);
+    /** Gọi trước khi lưu — validate riêng của module theo batch (tránh N+1 khi cần tra cứu dữ liệu ngoài) */
+    void validateAll(RequestContext context, List<SoTransactionDTO> transactions, boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages);
 
     /**
      * Gọi sau khi cả batch SoTransaction (Core) của 1 header đã được lưu — nơi ghi dữ liệu mở rộng.

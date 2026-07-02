@@ -1,22 +1,31 @@
 package com.xdp.so.provider.stavian;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.stavian.service.StaSoTransactionExtService;
+import com.xdp.so.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
+
+import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 
 @Service
 @RequiredArgsConstructor
 public class StavianSoTransactionExtension implements ISoTransactionExtension {
 
     final StaSoTransactionExtService staSoTransactionExtService;
+    final SharedSiteAPI sharedSiteAPI;
 
     @Override
     public String getModuleCode() {
@@ -24,8 +33,39 @@ public class StavianSoTransactionExtension implements ISoTransactionExtension {
     }
 
     @Override
-    public void validate(RequestContext context, SoTransactionDTO transaction, Map<String, Object> extData) {
-        // no-op ở version này — giữ chỗ cho lô/kho bắt buộc khi có dữ liệu Site/Warehouse
+    public void validateAll(RequestContext context, List<SoTransactionDTO> transactions, boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages) {
+        if (transactions == null || transactions.isEmpty()) {
+            return;
+        }
+
+        Set<String> siteCodes = transactions.stream()
+                .map(SoTransactionDTO::getSiteCode)
+                .filter(ObjectUtils::isNotEmpty)
+                .collect(Collectors.toSet());
+        if (siteCodes.isEmpty()) {
+            return;
+        }
+
+        // 1 lời gọi cho cả batch — tránh N+1 khi tra cứu Site theo từng dòng
+        Set<String> lotRequiredSiteCodes = sharedSiteAPI.getByCodes(context, siteCodes).stream()
+                .filter(site -> Boolean.TRUE.equals(site.getLotRequired()))
+                .map(SiteDTO::getCode)
+                .collect(Collectors.toSet());
+        if (lotRequiredSiteCodes.isEmpty()) {
+            return;
+        }
+
+        for (SoTransactionDTO transaction : transactions) {
+            if (!lotRequiredSiteCodes.contains(transaction.getSiteCode())) {
+                continue;
+            }
+            Object lotNo = transaction.getExtData().get("lotNo");
+            boolean blank = lotNo == null || (lotNo instanceof String s && s.isBlank());
+            if (blank) {
+                handleInfoMessages(showError, infoMessages, transaction.getId(), "lotNo",
+                        ApplicationConstants.ValidationCode.so_transaction_not_blank_lot_no);
+            }
+        }
     }
 
     @Override

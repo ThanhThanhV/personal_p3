@@ -4,10 +4,13 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.response.RefTransactionResponse;
+import com.xdp.so.factory.SoTransactionExtensionFactory;
 import com.xdp.so.handler.transaction.AbstractBusinessHandler;
+import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -26,10 +29,25 @@ import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, SoTransactionDTO> {
 
     private final SoTransactionHandler handler;
+    private final SoTransactionExtensionFactory soTransactionExtensionFactory;
 
     @Autowired
-    public SoTransactionBusiness(SoTransactionHandler handler) {
+    public SoTransactionBusiness(SoTransactionHandler handler, SoTransactionExtensionFactory soTransactionExtensionFactory) {
         this.handler = handler;
+        this.soTransactionExtensionFactory = soTransactionExtensionFactory;
+    }
+
+    @Override
+    public void processBusiness(
+            RequestContext context,
+            SoHeaderDTO header,
+            TransactionRequest<SoTransactionDTO> request,
+            RefTransactionResponse<SoTransactionDTO> refResponse,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
+        ext.validateAll(context, request.getTransactions(), request.isShowError(), infoMessages);
+        super.processBusiness(context, header, request, refResponse, infoMessages);
     }
 
     @Override
