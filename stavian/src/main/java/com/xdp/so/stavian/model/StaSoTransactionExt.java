@@ -30,6 +30,7 @@ public class StaSoTransactionExt extends PersistableEntity<Long> {
 
     String itemCategoryCode;
     String taxClassificationCode;
+    String taxCode;
     String lotNo;
 
     // Field business Stavian riêng cho dòng — KHÔNG trùng cột SAP pol/pod/firstDeliveryDate/...
