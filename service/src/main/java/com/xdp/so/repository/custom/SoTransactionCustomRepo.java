@@ -54,7 +54,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 item_code = ?, item_name = ?, site_code = ?, warehouse_code = ?, unit = ?, quantity = ?, \s
                 tax_code = ?, tax_rate = ?, unit_cost = ?, price_rule_id = ?, selling_price = ?, discount_rule_id = ?, \s
-                discount_value = ?, discount_amount = ?, discount_price = ?, total_amount_before_tax = ?, total_amount_after_tax, \s
+                discount_value = ?, discount_amount = ?, discount_price = ?, total_amount_before_tax = ?, total_amount_after_tax = ?, \s
                 description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
