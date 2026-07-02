@@ -40,19 +40,11 @@ public class ItemPrice extends PersistableEntity<Long> {
 
     String publishRunCode;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant fromDate;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant toDate;
 

@@ -23,11 +23,7 @@ public class BaseRuleApplyItemsRequest {
             description = "Ngày hiệu lực",
             example = "2026-06-01T00:00:00+07:00"
     )
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant documentDate;
 
     @ArraySchema(

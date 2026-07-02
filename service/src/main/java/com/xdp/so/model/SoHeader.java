@@ -115,11 +115,7 @@ public class SoHeader extends PersistableEntity<Long> {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeRateEffectDate;
 
@@ -128,29 +124,17 @@ public class SoHeader extends PersistableEntity<Long> {
     BigDecimal exchangeRate;
 
     // Ky han thanh toan
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant paymentDeadline;
 
     // Ngay giao hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant shippingDate;
 
     // Ngay huy hoa don
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant invoiceCancelDate;
 

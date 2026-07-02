@@ -1,5 +1,7 @@
 package com.xdp.scm_so.sdk.api;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
 import com.xdp.scm_so.sdk.request.SoHeaderSearch;
@@ -11,8 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class SharedSoHeaderAPI extends XDPAbstractApiClient {
@@ -37,9 +38,16 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
                 .pathSegment("so-header", "get-by-code", code)
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
-                }, false
+        Object result = exchange(
+                URI,
+                HttpMethod.GET,
+                null,
+                createHeader(context),
+                new ParameterizedTypeReference<BaseResponse<Object>>() {},
+                false
         );
+        ObjectMapper objectMapper = new ObjectMapper();
+        return objectMapper.convertValue(result, SoHeaderDTO.class);
     }
 
     public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
@@ -48,9 +56,18 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
                 .path("/so-header/get-by-codes")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
-                }, false
+        List<Object> result = exchange(
+                URI,
+                HttpMethod.POST,
+                codes,
+                createHeader(context),
+                new ParameterizedTypeReference<BaseResponse<List<Object>>>() {},
+                false
         );
+        ObjectMapper objectMapper = new ObjectMapper();
+        return result.stream()
+                .map(item -> objectMapper.convertValue(item, SoHeaderDTO.class))
+                .toList();
     }
 
     public List<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search) {

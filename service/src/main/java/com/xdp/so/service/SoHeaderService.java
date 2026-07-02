@@ -8,6 +8,7 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_so.sdk.api.SharedSoHeaderAPI;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
@@ -72,6 +73,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
+    final SharedSoHeaderAPI sharedSoHeaderAPI;
 
     final ItemClient itemClient;
 
@@ -850,8 +852,20 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
-        return soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
+        List<SoHeaderDTO> soHeaderDTOS = soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
+        Set<Long> headerIds = soHeaderDTOS.stream()
+                .map(SoHeaderDTO::getId)
+                .collect(Collectors.toSet());
+
+        // Lấy transactions theo danh sách headerIds
+        Map<Long, List<SoTransactionDTO>> transactionByHeaderId = soTransactionRepo
+                .getByHeaderIds(context.getCompanyId(), headerIds)
+                .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+
+        // Gán transactions vào từng header
+        soHeaderDTOS.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return soHeaderDTOS;
     }
 
     public List<SoTransactionDTO> processBindData(

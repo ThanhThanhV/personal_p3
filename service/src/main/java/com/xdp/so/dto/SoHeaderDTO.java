@@ -54,11 +54,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant documentDate;
 
     // So hop dong
@@ -91,38 +87,18 @@ public class SoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant exchangeRateEffectDate;
 
     // Ti gia
     BigDecimal exchangeRate;
 
     // Ky han thanh toan
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant paymentDeadline;
 
     // Ngay giao hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant shippingDate;
 
     // Ngay huy hoa don
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant invoiceCancelDate;
 
     // Tong tien truoc thue

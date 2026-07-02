@@ -56,11 +56,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant transDate;
 
     String transaction;
@@ -78,11 +74,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String documentNo;
 
     // Ngay chung tu
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant documentDate;
 
     // Loai tien te
@@ -92,11 +84,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant exchangeRateEffectDate;
 
     // Ti gia
