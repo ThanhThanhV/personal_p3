@@ -22,7 +22,7 @@ public class StaSoTypeExtService {
 
     @Transactional
     public void upsert(RequestContext context, String soTypeCode, Map<String, Object> extData) {
-        StaSoTypeExt entity = repo.findBySoTypeCode(soTypeCode).orElseGet(() -> {
+        StaSoTypeExt entity = repo.findBySoTypeCodeAndCompanyId(soTypeCode, context.getCompanyId()).orElseGet(() -> {
             StaSoTypeExt e = new StaSoTypeExt();
             e.setId(SnowflakeId.getInstance().nextId());
             e.setSoTypeCode(soTypeCode);
@@ -44,15 +44,15 @@ public class StaSoTypeExtService {
      * Empty list = không giới hạn (validate sẽ skip).
      */
     @Transactional(readOnly = true)
-    public List<Long> getAllowedCategories(String soTypeCode) {
-        return repo.findBySoTypeCode(soTypeCode)
+    public List<Long> getAllowedCategories(String soTypeCode, Long companyId) {
+        return repo.findBySoTypeCodeAndCompanyId(soTypeCode, companyId)
                 .map(e -> e.getItemCategoryIds() != null ? e.getItemCategoryIds() : List.<Long>of())
                 .orElse(List.of());
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> findExtraFieldsAsMap(String soTypeCode) {
-        return repo.findBySoTypeCode(soTypeCode)
+    public Map<String, Object> findExtraFieldsAsMap(String soTypeCode, Long companyId) {
+        return repo.findBySoTypeCodeAndCompanyId(soTypeCode, companyId)
                 .map(e -> (Map<String, Object>) objectMapper.convertValue(
                         objectMapper.convertValue(e, StaSoTypeExtData.class), Map.class))
                 .orElse(Map.of());

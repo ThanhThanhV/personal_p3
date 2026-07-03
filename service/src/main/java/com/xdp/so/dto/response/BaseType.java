@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -18,6 +19,7 @@ public class BaseType implements Serializable {
     private String name;
     private String description;
     private Integer status;
+    private Map<String, Object> extData;
 
     public static BaseType of(SoType type) {
         return BaseType.builder()
@@ -27,5 +29,11 @@ public class BaseType implements Serializable {
                 .description(type.getDescription())
                 .status(type.getStatus())
                 .build();
+    }
+
+    public static BaseType of(SoType type, Map<String, Object> extData) {
+        BaseType bt = of(type);
+        bt.setExtData(extData.isEmpty() ? null : extData);
+        return bt;
     }
 }

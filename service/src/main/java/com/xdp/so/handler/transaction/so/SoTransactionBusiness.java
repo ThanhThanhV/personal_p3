@@ -103,7 +103,8 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         // đều là id tham chiếu cùng bảng category bên scm-inv-service, chỉ khác "type" → check OR cả 4.
         String soTypeCode = prHeaderDTO.getType();
         List<Long> itemCategoryIds = Arrays.asList(
-                itemDTO.getGoodsTypeId(), itemDTO.getGoodsOriginId(), itemDTO.getGoodsGroupId()
+                itemDTO.getGoodsTypeId(), itemDTO.getGoodsOriginId(),
+                itemDTO.getGoodsGroupId(), itemDTO.getGoodsPropertyId()
         );
         soTypeExtFactory.get(context.getCompanyId())
                 .validateItemCategory(context, soTypeCode, itemCategoryIds);

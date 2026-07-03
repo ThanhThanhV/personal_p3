@@ -25,12 +25,12 @@ public class StavianSoTypeExtension implements ISoTypeExtension {
 
     @Override
     public Map<String, Object> loadExtraFields(RequestContext ctx, String soTypeCode) {
-        return staSoTypeExtService.findExtraFieldsAsMap(soTypeCode);
+        return staSoTypeExtService.findExtraFieldsAsMap(soTypeCode, ctx.getCompanyId());
     }
 
     @Override
     public void validateItemCategory(RequestContext ctx, String soTypeCode, Collection<Long> itemCategoryIds) {
-        List<Long> allowed = staSoTypeExtService.getAllowedCategories(soTypeCode);
+        List<Long> allowed = staSoTypeExtService.getAllowedCategories(soTypeCode, ctx.getCompanyId());
         if (allowed.isEmpty()) return;           // không cấu hình = không giới hạn
         List<Long> itemIds = itemCategoryIds == null ? List.of() :
                 itemCategoryIds.stream().filter(Objects::nonNull).toList();
