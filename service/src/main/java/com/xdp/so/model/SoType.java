@@ -43,8 +43,7 @@ public class SoType extends PersistableEntity<Long> {
     @Builder.Default
     private Boolean stockCheckEnabled = false;
 
-    @Builder.Default
-    private String stockCheckAction = ApplicationConstants.StockCheckAction.WARNING.name();
+    private String stockCheckAction;
 
     public static SoType of(RequestContext context, TypeRequest dto) {
         Instant now = context.getRequestTime();
@@ -58,7 +57,7 @@ public class SoType extends PersistableEntity<Long> {
                 .name(dto.getName())
                 .transType(dto.getTransType())
                 .stockCheckEnabled(dto.getStockCheckEnabled() != null ? dto.getStockCheckEnabled() : Boolean.FALSE)
-                .stockCheckAction(dto.getStockCheckAction() != null ? dto.getStockCheckAction() : ApplicationConstants.StockCheckAction.WARNING.name())
+                .stockCheckAction(dto.getStockCheckAction())
                 .cancelDay(dto.getCancelDay())
                 .description(dto.getDescription())
                 .createDate(now)
