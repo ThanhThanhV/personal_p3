@@ -1,5 +1,6 @@
 package com.xdp.so.handler.transaction.so;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
@@ -12,13 +13,13 @@ import com.xdp.so.factory.SoTransactionExtensionFactory;
 import com.xdp.so.factory.SoTypeExtensionFactory;
 import com.xdp.so.handler.transaction.AbstractBusinessHandler;
 import com.xdp.so.provider.ISoTransactionExtension;
+import com.xdp.so.stavian.dto.StaSoTransactionExtData;
 import com.xdp.so.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,16 +34,19 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
     private final SoTransactionHandler handler;
     private final SoTransactionExtensionFactory soTransactionExtensionFactory;
     private final SoTypeExtensionFactory soTypeExtFactory;
+    private final ObjectMapper objectMapper;
 
     @Autowired
     public SoTransactionBusiness(
             SoTransactionHandler handler,
             SoTransactionExtensionFactory soTransactionExtensionFactory,
-            SoTypeExtensionFactory soTypeExtFactory
+            SoTypeExtensionFactory soTypeExtFactory,
+            ObjectMapper objectMapper
     ) {
         this.handler = handler;
         this.soTransactionExtensionFactory = soTransactionExtensionFactory;
         this.soTypeExtFactory = soTypeExtFactory;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -99,15 +103,12 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         record.setItemName(itemDTO.getName());
 
         // validate itemCategoryId theo cấu hình itemCategoryIds của SoType.
-        // ItemDTO không có field "category" riêng — goodsTypeId/goodsOriginId/goodsGroupId/goodsPropertyId
-        // đều là id tham chiếu cùng bảng category bên scm-inv-service, chỉ khác "type" → check OR cả 4.
+        // Lấy itemCategoryId do user tự nhập ở dòng SO (extData.itemCategoryId)
         String soTypeCode = prHeaderDTO.getType();
-        List<Long> itemCategoryIds = Arrays.asList(
-                itemDTO.getGoodsTypeId(), itemDTO.getGoodsOriginId(),
-                itemDTO.getGoodsGroupId(), itemDTO.getGoodsPropertyId()
-        );
+        StaSoTransactionExtData extData = objectMapper.convertValue(record.getExtData(), StaSoTransactionExtData.class);
+        Long itemCategoryId = extData.getItemCategoryId();
         soTypeExtFactory.get(context.getCompanyId())
-                .validateItemCategory(context, soTypeCode, itemCategoryIds);
+                .validateItemCategory(context, soTypeCode, itemCategoryId == null ? List.of() : List.of(itemCategoryId));
 
         SoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(record.getId());
         if (ObjectUtils.isEmpty(transaction)) {
