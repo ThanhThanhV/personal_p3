@@ -8,12 +8,12 @@ import java.time.Instant;
 @Data
 @NoArgsConstructor
 public class StaSoTransactionExtData {
-    String itemCategoryCode;
-    String taxClassificationCode;
-    String taxCode;
-    String lotNo;
-    String originPointCode;
-    String destinationPointCode;
+    Long itemCategoryId;
+    Long taxClassificationId;
+    Long taxId;
+    Long lotId;
+    Long originPointId;
+    Long destinationPointId;
     Instant firstDeliveryDate;
     Instant lastDeliveryDate;
     Instant latestShippingDate;

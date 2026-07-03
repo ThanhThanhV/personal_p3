@@ -23,9 +23,9 @@ public class StavianSoHeaderExtension implements ISoHeaderExtension {
 
     @Override
     public void validate(RequestContext context, SoHeaderDTO header, Map<String, Object> extData) {
-        // FR-007 BRU-002: incotermTermCode phải thuộc incotermVersionCode đã chọn
-        String versionId = (String) extData.get("incotermVersionCode");
-        String termId = (String) extData.get("incotermTermCode");
+        // FR-007 BRU-002: incotermTermId phải thuộc incotermVersionId đã chọn
+        Long versionId = (Long) extData.get("incotermVersionId");
+        Long termId = (Long) extData.get("incotermTermId");
         if (termId != null && !staSoHeaderExtService.isTermBelongToVersion(termId, versionId)) {
             throw new BusinessException("Điều khoản thương mại không thuộc phiên bản Incoterm đã chọn");
         }

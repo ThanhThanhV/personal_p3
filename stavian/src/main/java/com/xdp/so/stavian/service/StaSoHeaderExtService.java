@@ -47,7 +47,7 @@ public class StaSoHeaderExtService {
         repo.save(entity);
     }
 
-    public boolean isTermBelongToVersion(String termId, String versionId) {
+    public boolean isTermBelongToVersion(Long termId, Long versionId) {
         return true;
     }
 
