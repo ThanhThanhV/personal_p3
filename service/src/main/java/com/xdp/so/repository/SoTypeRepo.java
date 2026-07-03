@@ -26,7 +26,7 @@ public interface SoTypeRepo extends BaseRepo<SoType, Long> {
 
     Optional<SoType> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select new com.xdp.so.dto.response.BaseType(c.id, c.code, c.name, c.description, c.status) " +
+    @Query("select new com.xdp.so.dto.response.BaseType(c.id, c.code, c.name, c.description, c.status, null) " +
             " from SoType c where c.companyId = :cid and c.id in :ids ")
     Stream<BaseType> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
