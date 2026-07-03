@@ -18,7 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 @Table(
         name = "sta_so_type_ext",
-        indexes = @Index(name = "sta_so_type_ext_unique", columnList = "soTypeId", unique = true)
+        indexes = @Index(name = "sta_so_type_ext_unique", columnList = "soTypeCode", unique = true)
 )
 @EqualsAndHashCode(callSuper = false)
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -27,7 +27,7 @@ public class StaSoTypeExt extends PersistableEntity<Long> {
     Long id;
 
     @Column(nullable = false)
-    Long soTypeId;
+    String soTypeCode;
 
     /**
      * JSONB array of item category IDs (Long) từ MDM catalog `item-category`.

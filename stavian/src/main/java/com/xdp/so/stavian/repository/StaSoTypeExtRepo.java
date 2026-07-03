@@ -6,5 +6,5 @@ import com.xdp.so.stavian.model.StaSoTypeExt;
 import java.util.Optional;
 
 public interface StaSoTypeExtRepo extends BaseRepo<StaSoTypeExt, Long> {
-    Optional<StaSoTypeExt> findBySoTypeId(Long soTypeId);
+    Optional<StaSoTypeExt> findBySoTypeCode(String soTypeCode);
 }

@@ -18,6 +18,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -97,15 +98,15 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         record.setItemCode(itemDTO.getCode());
         record.setItemName(itemDTO.getName());
 
-        // FR-006 mục 2.7 — validate itemCategoryId theo cấu hình itemCategoryIds của SoType.
-        // TODO: BLOCKED — bật lại đoạn dưới khi đủ 2 điều kiện:
-        //   - SoHeaderDTO có field soTypeId (Long) — hiện SoHeaderDTO chỉ có `type` (String, code),
-        //      chưa có id tham chiếu SoTypeId. Cần dev khác bổ sung.
-        //
-        // Long soTypeId = prHeaderDTO.getSoTypeId();
-        // Long itemCategoryId = itemDTO.getGoodsCategoryId();
-        // soTypeExtFactory.get(context.getCompanyId())
-        //         .validateItemCategory(context, soTypeId, itemCategoryId);
+        // validate itemCategoryId theo cấu hình itemCategoryIds của SoType.
+        // ItemDTO không có field "category" riêng — goodsTypeId/goodsOriginId/goodsGroupId/goodsPropertyId
+        // đều là id tham chiếu cùng bảng category bên scm-inv-service, chỉ khác "type" → check OR cả 4.
+        String soTypeCode = prHeaderDTO.getType();
+        List<Long> itemCategoryIds = Arrays.asList(
+                itemDTO.getGoodsTypeId(), itemDTO.getGoodsOriginId(), itemDTO.getGoodsGroupId()
+        );
+        soTypeExtFactory.get(context.getCompanyId())
+                .validateItemCategory(context, soTypeCode, itemCategoryIds);
 
         SoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(record.getId());
         if (ObjectUtils.isEmpty(transaction)) {

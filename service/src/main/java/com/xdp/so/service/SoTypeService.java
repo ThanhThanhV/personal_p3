@@ -62,7 +62,7 @@ public class SoTypeService {
         checkExists(context, request);
         SoType soType = repo.save(SoType.of(context, request));
         soTypeExtFactory.get(context.getCompanyId())
-                .afterSave(context, soType.getId(), request.getExtData());
+                .afterSave(context, soType.getCode(), request.getExtData());
         sendMd(context, soType, ApplicationConstants.CMD_CREATE);
         return soType;
     }
@@ -74,7 +74,7 @@ public class SoTypeService {
         soType.updateFrom(context, request);
         SoType updatedSoType = repo.save(soType);
         soTypeExtFactory.get(context.getCompanyId())
-                .afterSave(context, soType.getId(), request.getExtData());
+                .afterSave(context, soType.getCode(), request.getExtData());
         sendMd(context, soType, ApplicationConstants.CMD_UPDATE);
         return updatedSoType;
     }
@@ -106,7 +106,7 @@ public class SoTypeService {
     public TypeResponse getById(RequestContext context, Long id) {
         SoType soType = findById(context, id);
         Map<String, Object> extra = soTypeExtFactory.get(context.getCompanyId())
-                .loadExtraFields(context, soType.getId());
+                .loadExtraFields(context, soType.getCode());
         return TypeResponse.of(soType, extra);
     }
 
