@@ -258,7 +258,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             AND ru.sourceType = 'DO'
                             AND ru.targetType = 'INV-GI'
                       WHERE dot.headerId = doh.id
-                        AND (-1 = :siteId OR dot.siteId = :siteId)
+                        AND ('#' = :siteCode OR dot.siteCode = :siteCode)
                         AND (
                             :remainingStock = FALSE
                             OR (dot.quantity - COALESCE(ru.quantity, 0)) > 0
@@ -269,7 +269,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     Page<DoHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
+            @Param("siteCode") String siteCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );

@@ -21,7 +21,6 @@ public class ItemPriceDTO {
     private Long id;
     private String itemCode;
     private String itemName;
-    private Long itemId;
     private String currency;
     private BigDecimal price;
     private String type;

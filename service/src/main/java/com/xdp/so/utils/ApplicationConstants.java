@@ -89,6 +89,13 @@ public class ApplicationConstants extends Constants {
     }
 
     /**
+     * so type
+     */
+    public enum StockCheckAction {
+        WARNING, BLOCK;
+    }
+
+    /**
      * CREATE - Tạo lô mới
      * MERGE - Gộp lô
      * SPLIT - Tách lô
@@ -506,18 +513,20 @@ public class ApplicationConstants extends Constants {
         so_header_not_blank_exchange_rate("3104", "so_header.validate.not_blank.exchange_rate", "so_header.validate.not_blank.exchange_rate"),
         so_header_not_blank_currency("3105", "so_header.validate.not_blank.currency", "so_header.validate.not_blank.currency"),
         so_header_not_change_code("3200", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
+        so_header_responsible_not_in_sale_group("3201", "so_header.validate.responsible_not_in_sale_group", "so_header.validate.responsible_not_in_sale_group"),
         // SO Transaction
         so_transaction_not_found("4000", "so_transaction.validate.not_found", "so_transaction.validate.not_found"),
-        so_transaction_not_found_item_id("4001", "so_transaction.validate.not_found.item_id", "so_transaction.validate.not_found.item_id"),
+        so_transaction_not_found_item_code("4001", "so_transaction.validate.not_found.item_code", "so_transaction.validate.not_found.item_code"),
         so_transaction_not_blank_so_header_id("4100", "so_transaction.validate.not_blank.so_header_id", "so_transaction.validate.not_blank.po_header_id"),
-        so_transaction_not_blank_item_id("4101", "so_transaction.validate.not_blank.item_id", "so_transaction.validate.not_blank.item_id"),
-        so_transaction_not_blank_site_id("4102", "so_transaction.validate.not_blank.site_id", "so_transaction.validate.not_blank.site_id"),
-        so_transaction_not_blank_warehouse_id("4103", "so_transaction.validate.not_blank.warehouse_id", "so_transaction.validate.not_blank.warehouse_id"),
+        so_transaction_not_blank_item_code("4101", "so_transaction.validate.not_blank.item_code", "so_transaction.validate.not_blank.item_code"),
+        so_transaction_not_blank_site_code("4102", "so_transaction.validate.not_blank.site_code", "so_transaction.validate.not_blank.site_code"),
+        so_transaction_not_blank_warehouse_code("4103", "so_transaction.validate.not_blank.warehouse_code", "so_transaction.validate.not_blank.warehouse_code"),
         so_transaction_not_blank_unit("4104", "so_transaction.validate.not_blank.unit", "so_transaction.validate.not_blank.unit"),
         so_transaction_not_blank_quantity("4105", "so_transaction.validate.not_blank.quantity", "so_transaction.validate.not_blank.quantity"),
         so_transaction_not_blank_price_rule_id("4106", "so_transaction.validate.not_blank.price_rule_id", "so_transaction.validate.not_blank.price_rule_id"),
         so_transaction_not_blank_selling_price("4107", "so_transaction.validate.not_blank.selling_price", "so_transaction.validate.not_blank.selling_price"),
         so_transaction_not_blank_discount_price("4108", "so_transaction.validate.not_blank.discount_price", "so_transaction.validate.not_blank.discount_price"),
+        so_transaction_not_blank_lot_no("4109", "so_transaction.validate.not_blank.lot_no", "so_transaction.validate.not_blank.lot_no"),
         so_transaction_not_change_so_header_id("4200", "so_transaction.validate.not_change.so_header_id", "so_transaction.validate.not_blank.so_header_id"),
         so_transaction_not_change_code("4201", "so_transaction.validate.not_change.code", "so_transaction.validate.not_blank.code"),
         so_transaction_check_exceed_delivered_quantity("4300", "so_transaction.validate.check_exceed.delivered_quantity", "so_transaction.validate.check_exceed.delivered_quantity"),
@@ -544,7 +553,7 @@ public class ApplicationConstants extends Constants {
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item("6001", "do_transaction.validate.not_found.item", "do_transaction.validate.not_found.item"),
-        do_transaction_not_found_item_id("6002", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),
+        do_transaction_not_found_item_code("6002", "do_transaction.validate.not_found.item_code", "do_transaction.validate.not_found.item_code"),
         do_transaction_not_found_unit("6003", "do_transaction.validate.not_found.unit", "do_transaction.validate.not_found.unit"),
         do_transaction_not_found_warehouse("6004", "do_transaction.validate.not_found.warehouse", "do_transaction.validate.not_found.warehouse"),
         do_transaction_not_found_site("6005", "do_transaction.validate.not_found.site", "do_transaction.validate.not_found.site"),
@@ -554,9 +563,9 @@ public class ApplicationConstants extends Constants {
         do_transaction_not_blank_so_header_id("6102", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.so_header_id"),
         do_transaction_not_blank_so_transaction_id("6103", "do_transaction.validate.not_blank.so_transaction_id", "do_transaction.validate.not_blank.so_transaction_id"),
         do_transaction_not_blank_do_header_id("6104", "do_transaction.validate.not_blank.do_header_id", "do_transaction.validate.not_blank.do_header_id"),
-        do_transaction_not_blank_item_id("6105", "do_transaction.validate.not_blank.item_id", "do_transaction.validate.not_blank.item_id"),
-        do_transaction_not_blank_site_id("6106", "do_transaction.validate.not_blank.site_id", "do_transaction.validate.not_blank.site_id"),
-        do_transaction_not_blank_warehouse_id("6107", "do_transaction.validate.not_blank.warehouse_id", "do_transaction.validate.not_blank.warehouse_id"),
+        do_transaction_not_blank_item_code("6105", "do_transaction.validate.not_blank.item_code", "do_transaction.validate.not_blank.item_code"),
+        do_transaction_not_blank_site_code("6106", "do_transaction.validate.not_blank.site_code", "do_transaction.validate.not_blank.site_code"),
+        do_transaction_not_blank_warehouse_code("6107", "do_transaction.validate.not_blank.warehouse_code", "do_transaction.validate.not_blank.warehouse_code"),
         do_transaction_not_blank_unit("6108", "do_transaction.validate.not_blank.unit", "do_transaction.validate.not_blank.unit"),
         do_transaction_not_blank_quantity("6109", "do_transaction.validate.not_blank.quantity", "do_transaction.validate.not_blank.quantity"),
         do_transaction_not_blank_unit_cost("6110", "do_transaction.validate.not_blank.unit_cost", "do_transaction.validate.not_blank.unit_cost"),

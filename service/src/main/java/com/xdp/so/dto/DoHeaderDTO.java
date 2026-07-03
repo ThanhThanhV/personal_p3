@@ -56,11 +56,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant transDate;
 
     String transaction;
@@ -78,11 +74,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String documentNo;
 
     // Ngay chung tu
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant documentDate;
 
     // Loai tien te
@@ -92,15 +84,11 @@ public class DoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant exchangeRateEffectDate;
 
     // Ti gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Tong tien
     BigDecimal totalAmount;
@@ -184,7 +172,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
                        Long saleGroupId, Long saleOrgId, String salesStyle, String transCode, String transType,
                        Instant transDate, String transaction, String period, String customerCode, String contractNo,
                        String documentNo, Instant documentDate, String currency, String exchangeType, Instant exchangeRateEffectDate,
-                       Double exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus, String responsibleId,
+                       BigDecimal exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status) {
         this.id = id;

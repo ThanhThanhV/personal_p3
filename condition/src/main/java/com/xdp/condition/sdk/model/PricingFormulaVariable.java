@@ -1,7 +1,9 @@
 package com.xdp.condition.sdk.model;
 
 import com.xdp.condition.sdk.dto.PricingFormulaVariableDTO;
+import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -9,12 +11,13 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
  * Biến dùng trong formula — thư viện biến chung, không gắn với version cụ thể.
  * variableCode phải unique trong cùng formulaCode.
- * Loại biến: MAIN_SOURCE_FIELD | DATA_SOURCE | PARAMETER | CONSTANT
+ * Loại biến: DATA_SOURCE | CONSTANT
  */
 @Entity
 @Data
@@ -31,6 +34,9 @@ import java.time.Instant;
 )
 public class PricingFormulaVariable extends PersistableEntity<Long> {
 
+    private static final java.util.regex.Pattern VARIABLE_CODE_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
+
     @Id
     private Long id;
 
@@ -39,36 +45,46 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
     /** Unique trong phạm vi cùng formulaCode — validate ở service. */
     private String variableCode;
 
-    /** MAIN_SOURCE_FIELD | DATA_SOURCE | PARAMETER | CONSTANT */
+    /** Tên hiển thị của biến. */
+    private String variableName;
+
+    /** DATA_SOURCE | CONSTANT */
     private String variableType;
 
-    /** DATA_SOURCE: mã nguồn; MAIN_SOURCE_FIELD: cố định = "POLICY_SOURCE". */
+    /** DATA_SOURCE: mã nguồn dữ liệu. */
     private String sourceCode;
 
     private String valueField;
 
-    /** Join keys, comma-separated. */
-    private String joinKeys;
+    /** SUM | FIRST | LATEST | MAX | MIN — dùng khi biến DATA_SOURCE trả nhiều dòng. */
+    private String aggregateType;
 
-    /** ERROR | DEFAULT | SKIP */
-    private String missingStrategy;
+    /** Giá trị literal — dùng khi variableType=CONSTANT. */
+    private BigDecimal constantValue;
 
-    /** Dùng khi missingStrategy=DEFAULT. */
-    private String defaultValue;
+    private String description;
+
+    public static void validateVariableCode(String variableCode) {
+        if (variableCode == null || !VARIABLE_CODE_PATTERN.matcher(variableCode).matches()) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_variable_code_invalid);
+        }
+    }
 
     public static PricingFormulaVariable of(RequestContext context, String formulaCode, PricingFormulaVariableDTO dto) {
+        validateVariableCode(dto.getVariableCode());
         Instant now = context.getRequestTime();
         return PricingFormulaVariable.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .formulaCode(formulaCode)
                 .variableCode(dto.getVariableCode())
+                .variableName(dto.getVariableName())
                 .variableType(dto.getVariableType())
                 .sourceCode(dto.getSourceCode())
                 .valueField(dto.getValueField())
-                .joinKeys(dto.getJoinKeys())
-                .missingStrategy(dto.getMissingStrategy())
-                .defaultValue(dto.getDefaultValue())
+                .aggregateType(dto.getAggregateType())
+                .constantValue(dto.getConstantValue())
+                .description(dto.getDescription())
                 .status(1)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
@@ -78,13 +94,15 @@ public class PricingFormulaVariable extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PricingFormulaVariableDTO dto) {
+        validateVariableCode(dto.getVariableCode());
         this.variableCode = dto.getVariableCode();
+        this.variableName = dto.getVariableName();
         this.variableType = dto.getVariableType();
         this.sourceCode = dto.getSourceCode();
         this.valueField = dto.getValueField();
-        this.joinKeys = dto.getJoinKeys();
-        this.missingStrategy = dto.getMissingStrategy();
-        this.defaultValue = dto.getDefaultValue();
+        this.aggregateType = dto.getAggregateType();
+        this.constantValue = dto.getConstantValue();
+        this.description = dto.getDescription();
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
     }

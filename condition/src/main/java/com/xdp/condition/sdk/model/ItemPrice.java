@@ -28,28 +28,27 @@ public class ItemPrice extends PersistableEntity<Long> {
 
     String itemCode;
 
-    Long itemId;
-
     String currency;
 
     BigDecimal price;
 
     String type; // FIX, PERIOD
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+    Long sourcePolicyId;
+
+    String sourcePolicyCode;
+
+    String publishRunCode;
+
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant fromDate;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant toDate;
+
+    @Column(name = "period_code")
+    String periodCode;
 
 }

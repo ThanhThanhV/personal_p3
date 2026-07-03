@@ -8,11 +8,14 @@ import com.xdp.condition.sdk.utils.MapConditionUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -50,22 +53,28 @@ public class PriceDataSourceFieldService {
 
     public List<PriceDataSourceField> getList(RequestContext context, Map<String, Object> request) {
         Long priceDataSourceId = MapConditionUtils.getLong(request, "priceDataSourceId", null);
-        Integer status    = MapConditionUtils.getInteger(request, "status", -1);
+        if (priceDataSourceId == null) return List.of();
+
+        Integer status    = MapConditionUtils.getInteger(request, "status", ConditionConstants.ACTIVE);
         Boolean isBase    = request.containsKey("isBase")    ? (Boolean) request.get("isBase")    : null;
         Boolean isFormula = request.containsKey("isFormula") ? (Boolean) request.get("isFormula") : null;
         String  type      = request.containsKey("type")      ? (String)  request.get("type")      : null;
 
-        if (priceDataSourceId == null) return List.of();
+        Specification<PriceDataSourceField> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("companyId"), context.getCompanyId()));
+            predicates.add(cb.equal(root.get("priceDataSourceId"), priceDataSourceId));
+            if (status != null && status != ConditionConstants.ALL_STATUSES) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (isBase    != null) predicates.add(cb.equal(root.get("isBase"),    isBase));
+            if (isFormula != null) predicates.add(cb.equal(root.get("isFormula"), isFormula));
+            if (type      != null) predicates.add(cb.equal(root.get("type"),      type));
+            query.orderBy(cb.asc(root.get("priority")), cb.asc(root.get("createDate")));
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
 
-        // fetch all for source then filter in memory (list is small)
-        List<PriceDataSourceField> all = repo.findByPriceDataSourceId(priceDataSourceId);
-
-        return all.stream()
-                .filter(f -> isBase    == null || isBase.equals(f.getIsBase()))
-                .filter(f -> isFormula == null || isFormula.equals(f.getIsFormula()))
-                .filter(f -> type      == null || type.equals(f.getType()))
-                .filter(f -> status == null || status == -1 || status.equals(f.getStatus()))
-                .toList();
+        return repo.findAll(spec);
     }
 
     private void valid(PriceDataSourceFieldDTO dto) {

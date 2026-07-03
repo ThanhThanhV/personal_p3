@@ -13,6 +13,8 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
@@ -53,6 +55,9 @@ public class PriceDataSourceService {
     public PriceDataSource update(RequestContext context, Long id, PriceDataSourceDTO dto) {
         valid(context, id, dto);
         PriceDataSource entity = findById(context, id);
+        if (!entity.getSourceCode().equals(dto.getSourceCode())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_change_code);
+        }
         entity.update(context, dto);
         PriceDataSource saved = repo.save(entity);
         if (!ObjectUtils.isEmpty(dto.getFields())) {
@@ -61,6 +66,7 @@ public class PriceDataSourceService {
                 if (fieldDTO.getId() != null) {
                     fieldRepo.findById(fieldDTO.getId()).ifPresent(field -> {
                         field.update(context, fieldDTO);
+                        field.setStatus(ConditionConstants.ACTIVE);
                         fieldRepo.save(field);
                     });
                 } else {
@@ -82,24 +88,42 @@ public class PriceDataSourceService {
         return source;
     }
 
-    public List<PriceDataSource> getList(RequestContext context, Map<String, Object> request) {
-        Integer status = MapConditionUtils.getInteger(request, "status", null);
-        List<PriceDataSource> list = status != null
-                ? repo.findByCompanyIdAndStatus(context.getCompanyId(), status)
-                : repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId());
-        list.forEach(source -> source.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(source.getId(), ConditionConstants.ACTIVE)));
+    public List<PriceDataSource> getAll(RequestContext context, Integer status) {
+        List<PriceDataSource> list = repo.findByCompanyIdAndStatusOrderByModifiedDateDesc(
+                context.getCompanyId(),
+                status != null ? status : 1
+        );
+        list.forEach(ds -> ds.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(ds.getId(), ConditionConstants.ACTIVE)));
         return list;
+    }
+
+    public Page<PriceDataSource> getList(RequestContext context, Map<String, Object> request, Pageable pageable) {
+        String keyword = (String) request.get("keyword");
+        Page<PriceDataSource> page = (keyword == null || keyword.isBlank())
+                ? repo.findByCompanyIdOrderByCreateDateDesc(context.getCompanyId(), pageable)
+                : repo.search(context.getCompanyId(), keyword, pageable);
+        page.forEach(s -> s.setFields(fieldRepo.findByPriceDataSourceIdAndStatus(s.getId(), ConditionConstants.ACTIVE)));
+        return page;
     }
 
     private void valid(RequestContext context, Long id, PriceDataSourceDTO dto) {
         if (ObjectUtils.isEmpty(dto.getSourceCode())) {
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_code);
         }
+        if (dto.getSourceCode().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.price_data_source_source_code_too_long);
         if (ObjectUtils.isEmpty(dto.getSourceName())) {
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_name);
         }
+        if (dto.getSourceName().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.price_data_source_source_name_too_long);
         if (repo.existsByCompanyIdAndSourceCodeAndIdNot(context.getCompanyId(), dto.getSourceCode(), id)) {
             throw new BusinessException(ConditionConstants.ValidationCode.exists_code);
+        }
+        if (dto.getStatus() != null
+                && dto.getStatus() != ConditionConstants.ENTITY_ACTIVE
+                && dto.getStatus() != ConditionConstants.ENTITY_INACTIVE) {
+            throw new BusinessException(ConditionConstants.ValidationCode.not_support_status);
         }
     }
 }

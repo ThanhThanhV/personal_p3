@@ -10,10 +10,13 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.request.TypeRequest;
 import com.xdp.so.dto.response.BaseType;
+import com.xdp.so.dto.response.TypeResponse;
 import com.xdp.so.dto.search.BasicSearch;
+import com.xdp.so.factory.SoTypeExtensionFactory;
 import com.xdp.so.model.SoType;
 import com.xdp.so.repository.SoTypeRepo;
 import com.xdp.so.utils.ApplicationConstants;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,10 +32,13 @@ import java.util.stream.Stream;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class SoTypeService {
 
     @Autowired
     private SoTypeRepo repo;
+
+    final SoTypeExtensionFactory soTypeExtFactory;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, TypeRequest request) {
@@ -55,6 +61,8 @@ public class SoTypeService {
         valid(request);
         checkExists(context, request);
         SoType soType = repo.save(SoType.of(context, request));
+        soTypeExtFactory.get(context.getCompanyId())
+                .afterSave(context, soType.getCode(), request.getExtData());
         sendMd(context, soType, ApplicationConstants.CMD_CREATE);
         return soType;
     }
@@ -65,6 +73,8 @@ public class SoTypeService {
         valid(request);
         soType.updateFrom(context, request);
         SoType updatedSoType = repo.save(soType);
+        soTypeExtFactory.get(context.getCompanyId())
+                .afterSave(context, soType.getCode(), request.getExtData());
         sendMd(context, soType, ApplicationConstants.CMD_UPDATE);
         return updatedSoType;
     }
@@ -89,6 +99,15 @@ public class SoTypeService {
     @Transactional(readOnly = true)
     public SoType findById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(SoType.class, id));
+    }
+
+    /** Dùng cho GET /type/{id} — trả kèm extData của module (Stavian: itemCategoryIds...). */
+    @Transactional(readOnly = true)
+    public TypeResponse getById(RequestContext context, Long id) {
+        SoType soType = findById(context, id);
+        Map<String, Object> extra = soTypeExtFactory.get(context.getCompanyId())
+                .loadExtraFields(context, soType.getCode());
+        return TypeResponse.of(soType, extra);
     }
 
     @Transactional(readOnly = true)

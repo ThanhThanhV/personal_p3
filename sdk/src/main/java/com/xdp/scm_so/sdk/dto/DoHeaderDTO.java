@@ -60,7 +60,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     Instant exchangeRateEffectDate;
 
     // Ti gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ky han thanh toan
     /*@JsonFormat(

@@ -4,7 +4,6 @@ import com.xdp.condition.sdk.model.PricingFormulaVersion;
 import lombok.*;
 
 import java.time.Instant;
-import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -17,12 +16,12 @@ public class PricingFormulaVersionDTO {
     private String formulaCode;
     private String versionCode;
     /**
-     * Trạng thái vòng đời: DRAFT | ACTIVE | ARCHIVED.
+     * Trạng thái vòng đời: DRAFT | ACTIVE | INACTIVE.
      * @see com.xdp.condition.sdk.utils.ConditionConstants.FormulaVersionStatus
      */
     private String publishStatus;
-    private LocalDate effectiveFrom;
-    private LocalDate effectiveTo;
+    private Instant effectiveFrom;
+    private Instant effectiveTo;
     private String expression;
     private String createBy;
     private Instant createDate;

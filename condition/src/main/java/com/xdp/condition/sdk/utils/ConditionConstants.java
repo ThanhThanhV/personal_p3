@@ -52,6 +52,58 @@ public class ConditionConstants extends Constants {
     public static final String PERCENT = "PERCENT";
     public static final String TRANSACTION_CONDITION_TYPE = "transactionConditionType";
 
+    // Price policy rule methods
+    public static final String SOURCE_PRICE        = "SOURCE_PRICE";
+    public static final String SOURCE_PLUS_PERCENT = "SOURCE_PLUS_PERCENT";
+    public static final String SOURCE_PLUS_AMOUNT  = "SOURCE_PLUS_AMOUNT";
+    public static final String FORMULA             = "FORMULA";
+
+    // Price policy publish modes
+    public static final String PUBLISH_MODE_EXPIRE_AND_INSERT = "EXPIRE_AND_INSERT";
+    public static final String PUBLISH_MODE_OVERRIDE_EXISTING  = "OVERRIDE_EXISTING";
+    public static final String PUBLISH_MODE_SKIP_EXISTING      = "SKIP_EXISTING";
+    public static final String PUBLISH_MODE_ERROR_IF_EXISTS    = "ERROR_IF_EXISTS";
+
+    // Preview run type
+    public static final String RUN_TYPE_PREVIEW = "PREVIEW";
+
+    // state
+    public static final String STATE_INIT           = "INIT";
+    public static final String STATE_DRAFT           = "DRAFT";
+    public static final String STATE_PENDING_APPROVE = "PENDING_APPROVE";
+    public static final String STATE_APPROVED        = "APPROVED";
+    public static final String STATE_REJECTED        = "REJECTED";
+    public static final String STATE_CANCELED        = "CANCELED";
+
+    // Action log actionType
+    public static final String ACTION_SUBMIT          = "SUBMIT";
+    public static final String ACTION_START_REQUEST   = "START_REQUEST";
+    public static final String ACTION_APPROVE_PUBLISH = "APPROVE_PUBLISH";
+    public static final String ACTION_RE_PUBLISH      = "RE_PUBLISH";
+    public static final String ACTION_REJECT          = "REJECT";
+    public static final String ACTION_CANCEL_REQUEST  = "CANCEL_REQUEST";
+
+    // Log / action log state
+    public static final String LOG_STATE_INIT    = "INIT";
+    public static final String LOG_STATE_SUCCESS = "SUCCESS";
+    public static final String LOG_STATE_ERROR   = "ERROR";
+
+    // Publish run type and status
+    public static final String RUN_TYPE_APPROVE         = "APPROVE";
+    public static final String RUN_STATUS_RUNNING       = "RUNNING";
+    public static final String RUN_STATUS_SUCCESS       = "SUCCESS";
+    public static final String RUN_STATUS_PARTIAL_ERROR = "PARTIAL_ERROR";
+    public static final String RUN_STATUS_FAILED        = "FAILED";
+
+    // Preview / publish line status
+    public static final String LINE_STATUS_SUCCESS = "SUCCESS";
+    public static final String LINE_STATUS_ERROR   = "ERROR";
+    public static final String LINE_STATUS_WARN    = "WARN";
+    public static final String LINE_STATUS_SKIPPED = "SKIPPED";
+
+    // Status sentinel: match all statuses (used in list queries)
+    public static final int ALL_STATUSES = -1;
+
     @Getter
     @RequiredArgsConstructor
     public enum RuleConditionOperator {
@@ -97,46 +149,52 @@ public class ConditionConstants extends Constants {
 
     /** Trạng thái vòng đời của một công thức (pricing_formula.formula_status). */
     public enum FormulaStatus {
-        /** Nháp — đang soạn thảo, chưa sẵn sàng sử dụng. */
+        /** Nháp */
         DRAFT,
-        /** Đang hoạt động — có thể được tham chiếu bởi policy/rule. */
+        /** Hoạt động */
         ACTIVE,
-        /** Tạm ngưng — không cho tham chiếu mới nhưng chưa xóa. */
-        INACTIVE,
-        /** Đã lưu trữ — không còn sử dụng. */
-        ARCHIVED
+        /** Không hoạt động */
+        INACTIVE;
+
+        public static boolean isValid(String name) {
+            return name != null && Arrays.stream(values()).anyMatch(s -> s.name().equals(name));
+        }
     }
 
     /** Loại biến trong formula (pricing_formula_variable.variable_type). */
     public enum VariableType {
-        /** Field từ nguồn dữ liệu chính của policy (source_code cố định = "POLICY_SOURCE"). */
-        MAIN_SOURCE_FIELD,
         /** Field lấy từ một nguồn dữ liệu ngoài (tham chiếu price_data_source). */
         DATA_SOURCE,
-        /** Tham số đầu vào tại runtime — do người dùng hoặc hệ thống cung cấp. */
-        PARAMETER,
-        /** Hằng số — giá trị cố định lưu trong default_value. */
-        CONSTANT
+        /** Hằng số — giá trị cố định lưu trong constant_value. */
+        CONSTANT;
+
+        public static boolean isValid(String name) {
+            return name != null && Arrays.stream(values()).anyMatch(t -> t.name().equals(name));
+        }
     }
 
-    /** Chiến lược xử lý khi không tìm thấy giá trị của biến (missing_strategy). */
-    public enum MissingStrategy {
-        /** Báo lỗi, dừng tính toán. */
-        ERROR,
-        /** Dùng giá trị mặc định (default_value). */
-        DEFAULT,
-        /** Bỏ qua biến này, tiếp tục tính toán. */
-        SKIP
+    /** Cách tổng hợp khi biến DATA_SOURCE trả nhiều dòng (aggregate_type). */
+    public enum AggregateType {
+        /** Cộng tổng tất cả dòng. */
+        SUM,
+        /** Lấy dòng đầu tiên. */
+        FIRST,
+        /** Lấy dòng mới nhất. */
+        LATEST,
+        /** Lấy giá trị lớn nhất. */
+        MAX,
+        /** Lấy giá trị nhỏ nhất. */
+        MIN
     }
 
     /** Trạng thái vòng đời của một version công thức (pricing_formula_version.status). */
     public enum FormulaVersionStatus {
-        /** Nháp — đang soạn thảo expression, chưa kích hoạt. */
+        /** Nháp */
         DRAFT,
-        /** Đang hiệu lực — version duy nhất ACTIVE trong cùng formula. */
+        /** Hoạt động */
         ACTIVE,
-        /** Đã lưu trữ — bị thay thế khi một version mới được activate. */
-        ARCHIVED
+        /** Không hoạt động */
+        INACTIVE
     }
 
     /** Loại đối tượng được ghi trong audit log (pricing_formula_history.object_type). */
@@ -275,11 +333,11 @@ public class ConditionConstants extends Constants {
         so_header_not_change_code("3200", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
         // SO Transaction
         so_transaction_not_found("4000", "so_transaction.validate.not_found", "so_transaction.validate.not_found"),
-        so_transaction_not_found_item_id("4001", "so_transaction.validate.not_found.item_id", "so_transaction.validate.not_found.item_id"),
+        so_transaction_not_found_item_code("4001", "so_transaction.validate.not_found.item_code", "so_transaction.validate.not_found.item_code"),
         so_transaction_not_blank_so_header_id("4100", "so_transaction.validate.not_blank.so_header_id", "so_transaction.validate.not_blank.po_header_id"),
-        so_transaction_not_blank_item_id("4101", "so_transaction.validate.not_blank.item_id", "so_transaction.validate.not_blank.item_id"),
-        so_transaction_not_blank_site_id("4102", "so_transaction.validate.not_blank.site_id", "so_transaction.validate.not_blank.site_id"),
-        so_transaction_not_blank_warehouse_id("4103", "so_transaction.validate.not_blank.warehouse_id", "so_transaction.validate.not_blank.warehouse_id"),
+        so_transaction_not_blank_item_code("4101", "so_transaction.validate.not_blank.item_code", "so_transaction.validate.not_blank.item_code"),
+        so_transaction_not_blank_site_code("4102", "so_transaction.validate.not_blank.site_code", "so_transaction.validate.not_blank.site_code"),
+        so_transaction_not_blank_warehouse_code("4103", "so_transaction.validate.not_blank.warehouse_code", "so_transaction.validate.not_blank.warehouse_code"),
         so_transaction_not_blank_unit("4104", "so_transaction.validate.not_blank.unit", "so_transaction.validate.not_blank.unit"),
         so_transaction_not_blank_quantity("4105", "so_transaction.validate.not_blank.quantity", "so_transaction.validate.not_blank.quantity"),
         so_transaction_not_change_so_header_id("4200", "so_transaction.validate.not_change.so_header_id", "so_transaction.validate.not_blank.so_header_id"),
@@ -298,15 +356,15 @@ public class ConditionConstants extends Constants {
         do_header_not_change_code("5200", "do_header.validate.not_change.code", "do_header.validate.not_change.code"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
-        do_transaction_not_found_item_id("6001", "do_transaction.validate.not_found.item_id", "do_transaction.validate.not_found.item_id"),
+        do_transaction_not_found_item_code("6001", "do_transaction.validate.not_found.item_code", "do_transaction.validate.not_found.item_code"),
         do_transaction_not_blank_id("6100", "do_transaction.validate.not_blank.id", "do_transaction.validate.not_blank.id"),
         do_transaction_not_blank_type("6101", "do_transaction.validate.not_blank.type", "do_transaction.validate.not_blank.type"),
         do_transaction_not_blank_so_header_id("6102", "do_transaction.validate.not_blank.so_header_id", "do_transaction.validate.not_blank.so_header_id"),
         do_transaction_not_blank_so_transaction_id("6103", "do_transaction.validate.not_blank.so_transaction_id", "do_transaction.validate.not_blank.so_transaction_id"),
         do_transaction_not_blank_do_header_id("6104", "do_transaction.validate.not_blank.do_header_id", "do_transaction.validate.not_blank.do_header_id"),
-        do_transaction_not_blank_item_id("6105", "do_transaction.validate.not_blank.item_id", "do_transaction.validate.not_blank.item_id"),
-        do_transaction_not_blank_site_id("6106", "do_transaction.validate.not_blank.site_id", "do_transaction.validate.not_blank.site_id"),
-        do_transaction_not_blank_warehouse_id("6107", "do_transaction.validate.not_blank.warehouse_id", "do_transaction.validate.not_blank.warehouse_id"),
+        do_transaction_not_blank_item_code("6105", "do_transaction.validate.not_blank.item_code", "do_transaction.validate.not_blank.item_code"),
+        do_transaction_not_blank_site_code("6106", "do_transaction.validate.not_blank.site_code", "do_transaction.validate.not_blank.site_code"),
+        do_transaction_not_blank_warehouse_code("6107", "do_transaction.validate.not_blank.warehouse_code", "do_transaction.validate.not_blank.warehouse_code"),
         do_transaction_not_blank_unit("6108", "do_transaction.validate.not_blank.unit", "do_transaction.validate.not_blank.unit"),
         do_transaction_not_blank_quantity("6109", "do_transaction.validate.not_blank.quantity", "do_transaction.validate.not_blank.quantity"),
         do_transaction_not_change_do_header_id("6200", "do_transaction.validate.not_change.do_header_id", "do_transaction.validate.not_change.do_header_id"),
@@ -332,7 +390,7 @@ public class ConditionConstants extends Constants {
         price_rule_line_not_blank_row("9100", "price_rule_line.validate.not_blank.row", "price_rule_line.validate.not_blank.row"),
         price_rule_line_not_blank_apply_type("9101", "price_rule_line.validate.not_blank.apply_type", "price_rule_line.validate.not_blank.apply_type"),
         price_rule_line_not_blank_item_group_code("9102", "price_rule_line.validate.not_blank.item_group_code", "price_rule_line.validate.not_blank.item_group_code"),
-        price_rule_line_not_blank_item_id("9103", "price_rule_line.validate.not_blank.item_id", "price_rule_line.validate.not_blank.item_id"),
+        price_rule_line_not_blank_item_code("9103", "price_rule_line.validate.not_blank.item_code", "price_rule_line.validate.not_blank.item_code"),
         price_rule_line_not_blank_price_type("9104", "price_rule_line.validate.not_blank.price_type", "price_rule_line.validate.not_blank.price_type"),
         price_rule_line_not_blank_price_value("9105", "price_rule_line.validate.not_blank.price_value", "price_rule_line.validate.not_blank.price_value"),
         price_rule_line_not_blank_price_rule_id("9106", "price_rule_line.validate.not_blank.price_rule_id", "price_rule_line.validate.not_blank.price_rule_id"),
@@ -350,7 +408,7 @@ public class ConditionConstants extends Constants {
         discount_rule_line_not_blank_row("11001", "discount_rule_line.validate.not_blank.row", "discount_rule_line.validate.not_blank.row"),
         discount_rule_line_not_blank_apply_type("11100", "discount_rule_line.validate.not_blank.apply_type", "discount_rule_line.validate.not_blank.apply_type"),
         discount_rule_line_not_blank_item_group_code("11101", "discount_rule_line.validate.not_blank.item_group_code", "discount_rule_line.validate.not_blank.item_group_code"),
-        discount_rule_line_not_blank_item_id("11102", "discount_rule_line.validate.not_blank.item_id", "discount_rule_line.validate.not_blank.item_id"),
+        discount_rule_line_not_blank_item_code("11102", "discount_rule_line.validate.not_blank.item_code", "discount_rule_line.validate.not_blank.item_code"),
         discount_rule_line_not_blank_discount_type("11103", "discount_rule_line.validate.not_blank.discount_type", "discount_rule_line.validate.not_blank.discount_type"),
         discount_rule_line_not_blank_discount_value("11104", "discount_rule_line.validate.not_blank.discount_value", "discount_rule_line.validate.not_blank.discount_value"),
         discount_rule_line_not_blank_discount_rule_id("11105", "discount_rule_line.validate.not_blank.discount_rule_id", "discount_rule_line.validate.not_blank.discount_rule_id"),
@@ -492,16 +550,29 @@ public class ConditionConstants extends Constants {
         formula_variable_source_not_found("6003", "formula_variable.validate.not_found.source", "formula_variable.validate.not_found.source"),
         formula_variable_value_field_not_found("6004", "formula_variable.validate.not_found.value_field", "formula_variable.validate.not_found.value_field"),
         formula_variable_value_field_not_formula("6005", "formula_variable.validate.invalid.value_field_not_formula", "formula_variable.validate.invalid.value_field_not_formula"),
+        formula_variable_constant_value_blank("6006", "formula_variable.validate.not_blank.constant_value", "formula_variable.validate.not_blank.constant_value"),
+        formula_variable_code_invalid("6007", "formula_variable.validate.invalid.code", "formula_variable.validate.invalid.code"),
+        formula_variable_type_invalid("6008", "formula_variable.validate.invalid.type", "formula_variable.validate.invalid.type"),
 
         // Formula Version
         formula_version_not_found("6010", "formula_version.validate.not_found", "formula_version.validate.not_found"),
         formula_version_must_be_draft("6011", "formula_version.validate.must_be_draft", "formula_version.validate.must_be_draft"),
+        formula_version_must_be_active("6012", "formula_version.validate.must_be_active", "formula_version.validate.must_be_active"),
+        formula_version_in_use_by_policy("6013", "formula_version.validate.in_use_by_policy", "formula_version.validate.in_use_by_policy"),
+        formula_version_expression_blank("6014", "formula_version.validate.not_blank.expression", "formula_version.validate.not_blank.expression"),
+        formula_version_effective_range_invalid("6015", "formula_version.validate.invalid.effective_range", "formula_version.validate.invalid.effective_range"),
+
+        // Formula — deactivation guard
+        formula_has_active_policies("6020", "formula.validate.has_active_policies", "formula.validate.has_active_policies"),
+        formula_status_invalid("6021", "formula.validate.invalid.status", "formula.validate.invalid.status"),
+        formula_group_not_found("6022", "formula.validate.not_found.group", "formula.validate.not_found.group"),
 
         // Price Policy
         price_policy_not_found("7000", "price_policy.validate.not_found", "price_policy.validate.not_found"),
         price_policy_code_blank("7001", "price_policy.validate.not_blank.code", "price_policy.validate.not_blank.code"),
         price_policy_name_blank("7002", "price_policy.validate.not_blank.name", "price_policy.validate.not_blank.name"),
         price_policy_source_blank("7003", "price_policy.validate.not_blank.source_code", "price_policy.validate.not_blank.source_code"),
+        price_policy_currency_blank("7004", "price_policy.validate.not_blank.currency", "price_policy.validate.not_blank.currency"),
         price_policy_code_existed("7005", "price_policy.validate.exists.code", "price_policy.validate.exists.code"),
         price_policy_invalid_state("7006", "price_policy.validate.invalid.state", "price_policy.validate.invalid.state"),
 
@@ -511,6 +582,14 @@ public class ConditionConstants extends Constants {
         price_policy_rule_base_field_required("7012", "price_policy_rule.validate.required.base_field", "price_policy_rule.validate.required.base_field"),
         price_policy_rule_fixed_price_required("7013", "price_policy_rule.validate.required.fixed_price", "price_policy_rule.validate.required.fixed_price"),
         price_policy_rule_price_range_invalid("7014", "price_policy_rule.validate.invalid.price_range", "price_policy_rule.validate.invalid.price_range"),
+        price_policy_rule_markup_percent_required("7015", "price_policy_rule.validate.required.markup_percent", "price_policy_rule.validate.required.markup_percent"),
+        price_policy_rule_markup_amount_required("7016", "price_policy_rule.validate.required.markup_amount", "price_policy_rule.validate.required.markup_amount"),
+        price_policy_rule_formula_code_required("7017", "price_policy_rule.validate.required.formula_code", "price_policy_rule.validate.required.formula_code"),
+        price_policy_rule_formula_version_required("7018", "price_policy_rule.validate.required.formula_version", "price_policy_rule.validate.required.formula_version"),
+        price_policy_rule_source_code_required("7019", "price_policy_rule.validate.required.source_code", "price_policy_rule.validate.required.source_code"),
+        price_policy_rule_join_field_required("7020", "price_policy_rule.validate.required.join_field", "price_policy_rule.validate.required.join_field"),
+        price_policy_rule_join_field_item_id_required("7021", "price_policy_rule.validate.required.join_field_item_id", "price_policy_rule.validate.required.join_field_item_id"),
+        price_policy_rule_join_field_item_key_required("7022", "price_policy_rule.validate.required.join_field_item_key", "price_policy_rule.validate.required.join_field_item_key"),
 
         // PriceConditionType validation codes (ERR-PRICE-006-xx)
         price_condition_type_code_required("ERR-PRICE-006-01", "price_condition_type_code_required", "price_condition_type_code_required"),
@@ -522,6 +601,28 @@ public class ConditionConstants extends Constants {
         price_condition_type_calc_type_required("ERR-PRICE-006-07", "price_condition_type_calc_type_required", "price_condition_type_calc_type_required"),
         price_condition_type_operator_required("ERR-PRICE-006-08", "price_condition_type_operator_required", "price_condition_type_operator_required"),
         price_condition_type_valid_to_before_valid_from("ERR-PRICE-006-09", "price_condition_type_valid_to_before_valid_from", "price_condition_type_valid_to_before_valid_from"),
+
+        // Price Data Source — length validation
+        price_data_source_source_code_too_long("ERR-PRICE-DS-001", "price_data_source.validate.too_long.source_code", "price_data_source.validate.too_long.source_code"),
+        price_data_source_source_name_too_long("ERR-PRICE-DS-002", "price_data_source.validate.too_long.source_name", "price_data_source.validate.too_long.source_name"),
+
+        // Price Policy — length validation
+        price_policy_code_too_long("ERR-PRICE-PP-001", "price_policy.validate.too_long.code", "price_policy.validate.too_long.code"),
+        price_policy_name_too_long("ERR-PRICE-PP-002", "price_policy.validate.too_long.name", "price_policy.validate.too_long.name"),
+        price_policy_group_too_long("ERR-PRICE-PP-003", "price_policy.validate.too_long.policy_group", "price_policy.validate.too_long.policy_group"),
+
+        // ConditionType — length validation
+        condition_type_code_too_long("ERR-CT-001", "condition_type.validate.too_long.code", "condition_type.validate.too_long.code"),
+        condition_type_name_too_long("ERR-CT-002", "condition_type.validate.too_long.name", "condition_type.validate.too_long.name"),
+        condition_type_field_key_too_long("ERR-CT-003", "condition_type.validate.too_long.field_key", "condition_type.validate.too_long.field_key"),
+        condition_type_application_too_long("ERR-CT-004", "condition_type.validate.too_long.application", "condition_type.validate.too_long.application"),
+
+        // Condition (custom item) — length validation
+        condition_code_too_long("ERR-C-001", "condition.validate.too_long.code", "condition.validate.too_long.code"),
+        condition_name_too_long("ERR-C-002", "condition.validate.too_long.name", "condition.validate.too_long.name"),
+        condition_description_too_long("ERR-C-005", "condition.validate.too_long.description", "condition.validate.too_long.description"),
+        condition_type_api_code_not_configured("ERR-C-003", "condition_type.validate.api_code_not_configured", "condition_type.validate.api_code_not_configured"),
+        condition_type_api_call_failed("ERR-C-004", "condition_type.validate.api_call_failed", "condition_type.validate.api_call_failed"),
 
         ;
 
@@ -540,4 +641,48 @@ public class ConditionConstants extends Constants {
             this.msg = msg;
         }
     }
+
+    // Workflow integration — khop voi platform convention (com.xdp.so.utils.ApplicationConstants)
+    public static final Integer STATUS_APPROVED  = 1;
+    public static final Integer STATUS_PENDING  = 2;
+    public static final Integer STATUS_REJECTED  = 3;
+    public static final Integer STATUS_CANCELLED = 4;
+    public static final Integer INIT  = 5;
+
+    public enum WorkflowRootType {
+        PRICE_POLICY
+    }
+
+    @Getter
+    public enum Application {
+        SCM_SO_SERVICE("scm-so-service");
+
+        private final String value;
+
+        Application(String value) {
+            this.value = value;
+        }
+    }
+
+
+    @Getter
+    public enum Entity {
+        price_policy("price_policy");
+
+        private final String value;
+
+        Entity(String value) {
+            this.value = value;
+        }
+
+        public static Entity fromValue(String value) {
+            for (Entity entity : Entity.values()) {
+                if (entity.getValue().equalsIgnoreCase(value)) {
+                    return entity;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Entity cho giá trị: " + value);
+        }
+    }
+
 }

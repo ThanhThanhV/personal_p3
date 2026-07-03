@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Data
@@ -24,6 +25,22 @@ public class TypeRequest {
     private String description;
     //loại giao dịch lấy từ MD
     private String transType;
+
+    @Builder.Default
+    private Boolean stockCheckEnabled = false;
+
+    @Builder.Default
+    private String stockCheckAction = ApplicationConstants.StockCheckAction.WARNING.name();
+
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
+
+    Map<String, Object> extData;
+
+    public Map<String, Object> getExtData() {
+        if (extData == null) {
+            extData = new HashMap<>();
+        }
+        return extData;
+    }
 }

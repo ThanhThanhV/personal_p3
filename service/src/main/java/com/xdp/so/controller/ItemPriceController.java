@@ -121,4 +121,19 @@ public class ItemPriceController {
         }
     }
 
+    @GetMapping("/{id}/history")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getHistory(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Id of the ItemPrice") @PathVariable(name = "id", required = true) Long itemPriceId,
+            Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getHistory(RequestContext.of(cid, uid), itemPriceId, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

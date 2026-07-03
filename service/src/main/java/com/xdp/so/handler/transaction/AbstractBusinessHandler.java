@@ -10,6 +10,7 @@ import com.xdp.so.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -106,10 +107,10 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
             checkId = record.getId();
         }
 
-        if (ObjectUtils.isEmpty(record.getItemId())) {
+        if (ObjectUtils.isEmpty(record.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, checkId, "item",
-                    ApplicationConstants.ValidationCode.do_transaction_not_blank_item_id
+                    ApplicationConstants.ValidationCode.do_transaction_not_blank_item_code
             );
         }
         if (ObjectUtils.isEmpty(record.getUnit())) {
@@ -118,7 +119,7 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
                     ApplicationConstants.ValidationCode.do_transaction_not_blank_unit
             );
         }
-        if (ObjectUtils.isEmpty(record.getQuantity()) || record.getQuantity() <= 0) {
+        if (ObjectUtils.isEmpty(record.getQuantity()) || record.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
             handleInfoMessages(
                     showError, infoMessages, checkId, "quantity",
                     ApplicationConstants.ValidationCode.do_transaction_not_blank_quantity

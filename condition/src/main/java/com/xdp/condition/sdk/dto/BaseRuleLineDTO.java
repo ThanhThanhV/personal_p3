@@ -29,9 +29,6 @@ public abstract class BaseRuleLineDTO {
     )
     String applyType;
 
-    @Schema(description = "Id hàng hóa")
-    Long itemId;
-
     @Schema(description = "Mã hàng hóa")
     String itemCode;
 

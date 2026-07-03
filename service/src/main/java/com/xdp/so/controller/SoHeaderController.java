@@ -59,19 +59,48 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    @PostMapping("/search-with-details")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchWithDetails(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody SoHeaderSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.searchWithDetails(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/search-with-details-page")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchPageWithDetails(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody SoHeaderSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.searchPageWithDetails(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/search-for-ref")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchForRef(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param Site ID") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Param Site ID") @RequestParam(value = "siteCode", defaultValue = "-1") String siteCode,
             @Parameter(description = "Param Customer Code") @RequestParam(value = "customerCode", defaultValue = "#") String customerCode,
             @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, customerCode, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(soHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, customerCode, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -178,6 +207,20 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    /** Ticket #19 — SAP push DTO (enriched với *Code). Internal call từ sap-integration-service. */
+    @GetMapping("/sap-push-dto/{id}")
+    public ResponseEntity<?> sapPushDto(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "sap-sync") String uid,
+            @PathVariable("id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.findForSapPush(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
@@ -191,6 +234,7 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
             return ResponseUtils.handlerException(e);
         }
     }
+
 
     @PutMapping("/change-status/{id}/{status}")
     @ActionMapping(action = ApplicationPermission.UPDATE)

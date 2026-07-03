@@ -15,6 +15,10 @@ public interface BusinessRuleConditionIndexRepo extends JpaRepository<BusinessRu
 
     void deleteByCompanyIdAndRefTypeAndRefId(Long companyId, String refType, Long refId);
 
+    List<BusinessRuleConditionIndex> findByCompanyIdAndRefTypeAndRefIdAndStatus(
+            Long companyId, String refType, Long refId, Integer status
+    );
+
     @Query(value = """
             SELECT
                 i.ref_id AS refId,

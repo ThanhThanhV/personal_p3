@@ -83,19 +83,11 @@ public class Condition extends PersistableEntity<Long> {
     private String path;
     private String description;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant effectiveDate;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiryDate;
 

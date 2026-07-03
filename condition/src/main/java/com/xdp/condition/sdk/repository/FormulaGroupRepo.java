@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -43,4 +44,26 @@ public interface FormulaGroupRepo extends JpaRepository<PricingFormulaGroup, Lon
     Boolean existsCode(@Param("cid")  Long cid,
                        @Param("code") String code,
                        @Param("id")   Long id);
+
+    List<PricingFormulaGroup> findByCompanyIdAndGroupCodeIn(Long companyId, List<String> groupCodes);
+
+    boolean existsByCompanyIdAndGroupCode(Long companyId, String groupCode);
+
+    /**
+     * Non-paginated group search used by the tree endpoint.
+     * @param keyword {@code %text%} for substring match, or {@code #} to return all non-deleted groups
+     */
+    @Query(value = """
+            SELECT * FROM {h-schema}pricing_formula_group g
+            WHERE g.company_id = :cid
+              AND g.status != 0
+              AND (
+                :keyword = '#'
+                OR LOWER(UNACCENT(COALESCE(g.group_code, '') || '.' || COALESCE(g.group_name, '')))
+                   LIKE LOWER(UNACCENT(:keyword))
+              )
+            ORDER BY g.group_code
+            """, nativeQuery = true)
+    List<PricingFormulaGroup> searchAll(@Param("cid")     Long cid,
+                                        @Param("keyword") String keyword);
 }

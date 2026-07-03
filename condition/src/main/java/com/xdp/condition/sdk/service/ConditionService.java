@@ -60,6 +60,9 @@ public class ConditionService {
         condition.setModifiedDate(Instant.now());
         condition.setParentId(request.getParentId());
         condition.setDescription(request.getDescription());
+        if (request.getStatus() != null) {
+            condition.setStatus(request.getStatus());
+        }
         setPath(context, condition);
         repo.save(condition);
         if (check) {
@@ -81,8 +84,13 @@ public class ConditionService {
         } else {
             Map<String, Object> configs = ct.getConfigs();
             String apiCode = MapConditionUtils.getString(configs, "apiCode");
-            if (apiCode == null) throw new BusinessException("apiCode-invalid");
-            return eventService.getListConditionByEvenCode(context, apiCode);
+            if (apiCode == null) throw new BusinessException(ConditionConstants.ValidationCode.condition_type_api_code_not_configured);
+            try {
+                return eventService.getListConditionByEvenCode(context, apiCode);
+            } catch (Exception e) {
+                log.error("---> ConditionService.getList() FAILED calling apiCode={}: {}", apiCode, e.getMessage(), e);
+                throw new BusinessException(ConditionConstants.ValidationCode.condition_type_api_call_failed);
+            }
         }
     }
 
@@ -97,7 +105,11 @@ public class ConditionService {
 
     private void valid(RequestContext context, ConditionDTO request) {
         if (request.getCode() == null) throw new BusinessException(ConditionConstants.ValidationCode.code_invalid);
+        if (request.getCode().length() > 255) throw new BusinessException(ConditionConstants.ValidationCode.condition_code_too_long);
         if (request.getName() == null) throw new BusinessException(ConditionConstants.ValidationCode.name_invalid);
+        if (request.getName().length() > 255) throw new BusinessException(ConditionConstants.ValidationCode.condition_name_too_long);
+        if (request.getDescription() != null && request.getDescription().length() > 255)
+            throw new BusinessException(ConditionConstants.ValidationCode.condition_description_too_long);
         if (request.getApplication() == null)
             throw new BusinessException(ConditionConstants.ValidationCode.not_blank_application);
         if (request.getConditionType() == null)
@@ -105,6 +117,10 @@ public class ConditionService {
         ConditionType conditionType = conditionTypeRepo.findByCompanyIdAndCodeAndApplication(context.getCompanyId(), request.getConditionType(), request.getApplication()).orElseThrow(() -> new EntityNotFoundException(ConditionType.class));
         if (!conditionType.getSourceType().equals("custom"))
             throw new BusinessException(ConditionConstants.ValidationCode.condition_type_api_cant_not_create);
+        if (request.getStatus() != null
+                && request.getStatus() != ConditionConstants.ENTITY_ACTIVE
+                && request.getStatus() != ConditionConstants.ENTITY_INACTIVE)
+            throw new BusinessException(ConditionConstants.ValidationCode.not_support_status);
     }
 
     private void validCreate(RequestContext context, Long id, ConditionDTO request) {

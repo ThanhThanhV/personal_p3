@@ -43,19 +43,10 @@ public class BaseRuleDTO {
     String name;
 
     @Schema(description = "Ngày bắt đầu hiệu lực", example = "2026-01-01T00:00:00+07:00")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant fromDate;
 
     @Schema(description = "Ngày kết thúc hiệu lực. Null nghĩa là vô thời hạn", example = "2026-12-31T23:59:59+07:00", nullable = true)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant toDate;
 
     @Schema(description = "Độ ưu tiên rule. Số lớn hơn ưu tiên hơn", example = "10")

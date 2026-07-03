@@ -13,6 +13,7 @@ import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.utils.ApplicationConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -25,8 +26,6 @@ import java.util.stream.Collectors;
 @Service
 public class PricePolicyRuleService {
 
-    private static final String DRAFT = "DRAFT";
-    private static final String FIX_PRICE = "FIX_PRICE";
     private static final String FORMULA = "FORMULA";
 
     @Autowired private PricePolicyRuleRepo ruleRepo;
@@ -48,12 +47,12 @@ public class PricePolicyRuleService {
                 .map(PricePolicyRuleDTO::fromEntity)
                 .orElseGet(() -> {
                     PricePolicyRuleDTO empty = new PricePolicyRuleDTO();
-                    empty.setMethod("SOURCE_PRICE");
+                    empty.setMethod(ConditionConstants.SOURCE_PRICE);
                     empty.setRoundingType("NONE");
                     return empty;
                 });
 
-        dto.setSourceFields(loadBaseFields(context, policy.getSourceCode()));
+        dto.setSourceFields(loadBaseFields(policy.getDataSourceId()));
         return dto;
     }
 
@@ -80,7 +79,7 @@ public class PricePolicyRuleService {
         }
 
         PricePolicyRuleDTO result = PricePolicyRuleDTO.fromEntity(saved);
-        result.setSourceFields(loadBaseFields(context, policy.getSourceCode()));
+        result.setSourceFields(loadBaseFields(policy.getDataSourceId()));
         return result;
     }
 
@@ -94,7 +93,7 @@ public class PricePolicyRuleService {
     }
 
     private void ensureEditable(PricePolicy policy) {
-        if (!DRAFT.equals(policy.getState())) {
+        if (!ConditionConstants.STATE_DRAFT.equals(policy.getState())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_invalid_state);
         }
     }
@@ -103,45 +102,62 @@ public class PricePolicyRuleService {
         if (StringUtils.isBlank(dto.getMethod())) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_method_blank);
         }
-        if (FIX_PRICE.equals(dto.getMethod())) {
-            if (dto.getFixedPrice() == null) {
-                throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_fixed_price_required);
+
+        switch (dto.getMethod()) {
+            case ConditionConstants.FIX_PRICE -> {
+                if (dto.getFixedPrice() == null)
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_fixed_price_required);
+                // Khong thiet lap cong thuc -> sourceCode bat buoc
+                if (StringUtils.isBlank(dto.getSourceCode()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
             }
-        } else if (!FORMULA.equals(dto.getMethod())) {
-            // SOURCE_PRICE, SOURCE_PLUS_PERCENT, SOURCE_PLUS_AMOUNT
-            if (StringUtils.isBlank(dto.getBaseField())) {
-                throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_base_field_required);
+            case FORMULA -> {
+                if (StringUtils.isBlank(dto.getFormulaCode()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_code_required);
+                if (StringUtils.isBlank(dto.getFormulaVersion()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_formula_version_required);
+                if (dto.getJoinField() == null || dto.getJoinField().isEmpty())
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_join_field_required);
+                // join-key bắt buộc chứa itemCode (khóa dẫn dắt duy nhất; itemId chỉ là kết quả lookup)
+                if (dto.getJoinField().stream().noneMatch("itemCode"::equals))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_join_field_item_key_required);
+                // Co cong thuc -> sourceCode khong duoc dung toi, bo qua khong validate
             }
-        } else {
-            // FORMULA — baseField also required
-            if (StringUtils.isBlank(dto.getBaseField())) {
-                throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_base_field_required);
+            default -> {
+                // SOURCE_PRICE, SOURCE_PLUS_PERCENT, SOURCE_PLUS_AMOUNT — khong thiet lap cong thuc -> sourceCode bat buoc
+                if (StringUtils.isBlank(dto.getBaseField()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_base_field_required);
+                if (ConditionConstants.SOURCE_PLUS_PERCENT.equals(dto.getMethod()) && dto.getMarkupPercent() == null)
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_markup_percent_required);
+                if (ConditionConstants.SOURCE_PLUS_AMOUNT.equals(dto.getMethod()) && dto.getMarkupAmount() == null)
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_markup_amount_required);
+                if (StringUtils.isBlank(dto.getSourceCode()))
+                    throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_source_code_required);
             }
         }
+
         if (dto.getMinPrice() != null && dto.getMaxPrice() != null
                 && dto.getMinPrice().compareTo(dto.getMaxPrice()) > 0) {
             throw new BusinessException(ConditionConstants.ValidationCode.price_policy_rule_price_range_invalid);
         }
     }
 
-    private List<PriceDataSourceFieldDTO> loadBaseFields(RequestContext context, String sourceCode) {
-        if (StringUtils.isBlank(sourceCode)) return List.of();
-        return sourceRepo.findByCompanyIdAndSourceCode(context.getCompanyId(), sourceCode)
-                .map(source -> fieldRepo.findByPriceDataSourceId(source.getId())
-                        .stream()
-                        .filter(f -> "DECIMAL".equals(f.getType()) && Boolean.TRUE.equals(f.getIsFormula()))
-                        .map(f -> {
-                            PriceDataSourceFieldDTO d = new PriceDataSourceFieldDTO();
-                            d.setId(f.getId());
-                            d.setFieldKey(f.getFieldKey());
-                            d.setFieldName(f.getFieldName());
-                            d.setType(f.getType());
-                            d.setRole(f.getRole());
-                            d.setIsFormula(f.getIsFormula());
-                            d.setPriority(f.getPriority());
-                            return d;
-                        })
-                        .collect(Collectors.toList()))
-                .orElse(List.of());
+    private List<PriceDataSourceFieldDTO> loadBaseFields(Long dataSourceId) {
+        if (dataSourceId == null) return List.of();
+        return fieldRepo.findByPriceDataSourceIdAndStatus(dataSourceId, ApplicationConstants.ENTITY_ACTIVE)
+                .stream()
+                .filter(f -> "DECIMAL".equals(f.getType()) && Boolean.TRUE.equals(f.getIsFormula()))
+                .map(f -> {
+                    PriceDataSourceFieldDTO d = new PriceDataSourceFieldDTO();
+                    d.setId(f.getId());
+                    d.setFieldKey(f.getFieldKey());
+                    d.setFieldName(f.getFieldName());
+                    d.setType(f.getType());
+                    d.setRole(f.getRole());
+                    d.setIsFormula(f.getIsFormula());
+                    d.setPriority(f.getPriority());
+                    return d;
+                })
+                .collect(Collectors.toList());
     }
 }

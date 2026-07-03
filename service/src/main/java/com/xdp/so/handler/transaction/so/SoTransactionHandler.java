@@ -8,8 +8,10 @@ import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.response.RefTransactionResponse;
+import com.xdp.so.factory.SoTransactionExtensionFactory;
 import com.xdp.so.handler.transaction.BaseTransactionHandler;
 import com.xdp.so.handler.transaction.BusinessHandler;
+import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.repository.custom.SoHeaderCustomRepo;
@@ -39,6 +41,7 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
     final SoHeaderCustomRepo soHeaderCustomRepo;
     final SoTransactionRepo soTransactionRepo;
     final SoTransactionCustomRepo soTransactionCustomRepo;
+    final SoTransactionExtensionFactory soTransactionExtensionFactory;
 
     protected SoTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(SoTransactionBusiness.class);
@@ -47,12 +50,14 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
     protected SoTransactionHandler(
             SoHeaderRepo soHeaderRepo, SoHeaderCustomRepo soHeaderCustomRepo,
             SoTransactionRepo soTransactionRepo,
-            SoTransactionCustomRepo soTransactionCustomRepo
+            SoTransactionCustomRepo soTransactionCustomRepo,
+            SoTransactionExtensionFactory soTransactionExtensionFactory
     ) {
         this.soHeaderRepo = soHeaderRepo;
         this.soHeaderCustomRepo = soHeaderCustomRepo;
         this.soTransactionRepo = soTransactionRepo;
         this.soTransactionCustomRepo = soTransactionCustomRepo;
+        this.soTransactionExtensionFactory = soTransactionExtensionFactory;
     }
 
     @Override
@@ -89,6 +94,8 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
     protected void persistAll(RequestContext context, SoHeaderDTO soHeaderDTO, RefTransactionResponse<SoTransactionDTO> response, Set<Long> deleteIds) {
         List<SoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
+        ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
+
         DataSource dataSource = null;
         Connection connection = null;
         try {
@@ -98,10 +105,12 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {
                 soTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
+                ext.afterCancelAll(context, deleteIds);
             }
 
             if (ObjectUtils.isNotEmpty(transactionDTOs)) {
                 soTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
+                ext.afterSaveAll(context, soHeaderDTO.getId(), transactionDTOs);
             }
 
             // Tinh tong
@@ -132,6 +141,27 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
      */
     protected void postPersist(RequestContext context, Connection connection, RefTransactionResponse<SoTransactionDTO> response) throws Exception {
         // Default: Khong lam gi
+    }
+
+    // Cap nhap Header
+    protected void updateHeader(RequestContext context, SoHeaderDTO headerDTO) {
+        DataSource dataSource = null;
+        Connection connection = null;
+        try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
+            connection.setAutoCommit(false);
+
+            // Luu PrHeader
+            soHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
+
+            connection.commit();
+        } catch (Exception e) {
+            log.error("---> {}.updateHeader() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
+            throw new BusinessException("1997", e.getMessage());
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
     }
 
 }

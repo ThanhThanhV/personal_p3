@@ -81,11 +81,7 @@ public class DoHeader extends PersistableEntity<Long> {
 
     // Ngay giao dich
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant transDate;
 
     // Ky ke toan
@@ -104,11 +100,7 @@ public class DoHeader extends PersistableEntity<Long> {
     String documentNo;
 
     // Ngay chung tu
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant documentDate;
 
@@ -120,17 +112,13 @@ public class DoHeader extends PersistableEntity<Long> {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeRateEffectDate;
 
     // Ti gia
     @Column(nullable = false)
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Tong tien
     BigDecimal totalAmount;

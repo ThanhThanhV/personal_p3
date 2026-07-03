@@ -22,7 +22,12 @@ import java.util.List;
 @SuperBuilder
 @Getter
 @Setter
-@Table(name = "price_data_source")
+@Table(
+        name = "price_data_source",
+        indexes = {
+                @Index(name = "idx_price_data_source_cid_modified", columnList = "companyId, modifiedDate")
+        }
+)
 public class PriceDataSource extends PersistableEntity<Long> {
 
     @Schema(description = "ID nguồn dữ liệu giá")
@@ -71,5 +76,8 @@ public class PriceDataSource extends PersistableEntity<Long> {
         this.setDescription(dto.getDescription());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(Instant.now());
+        if (dto.getStatus() != null) {
+            this.setStatus(dto.getStatus());
+        }
     }
 }

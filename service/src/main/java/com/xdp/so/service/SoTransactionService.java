@@ -10,9 +10,12 @@ import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.factory.SoTransactionExtensionFactory;
+import com.xdp.so.factory.SoTypeExtensionFactory;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
+import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
@@ -48,15 +51,17 @@ public class SoTransactionService {
     final SupportService supportService;
 
     final TransactionProcessor transactionProcessor;
+    final SoTransactionExtensionFactory soTransactionExtensionFactory;
+
+    final SoTypeExtensionFactory soTypeExtFactory;
 
     @Transactional(readOnly = true)
     public Page<SoTransactionDTO> search(RequestContext context, SoTransactionSearch search, Pageable pageable) {
         return soTransactionRepo.search(
                 context.getCompanyId(),
                 search.getSoHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -68,9 +73,9 @@ public class SoTransactionService {
         Page<SoTransactionProjection> page = soTransactionRepo.searchForDO(
                 context.getCompanyId(),
                 search.getSoHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getItemCode(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -150,34 +155,52 @@ public class SoTransactionService {
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getByHeaderId(RequestContext context, Long soHeaderId) {
-        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<SoTransactionDTO> transactions = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return withExtraFields(context, transactions);
     }
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
-        return soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
+        List<SoTransactionDTO> transactions = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
+        return withExtraFields(context, transactions);
     }
 
-    private void validateConfirm(
+    private List<SoTransactionDTO> withExtraFields(RequestContext context, List<SoTransactionDTO> transactions) {
+        if (ObjectUtils.isEmpty(transactions)) {
+            return transactions;
+        }
+        ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
+        Set<Long> ids = transactions.stream().map(SoTransactionDTO::getId).collect(java.util.stream.Collectors.toSet());
+        Map<Long, Map<String, Object>> extraFieldsByTransactionId = ext.loadExtraFields(context, ids);
+        transactions.forEach(dto -> {
+            Map<String, Object> extra = extraFieldsByTransactionId.get(dto.getId());
+            if (extra != null) {
+                dto.getExtData().putAll(extra);
+            }
+        });
+        return transactions;
+    }
+
+    /*private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id, SoTransactionDTO dto
     ) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
-                    ValidationCode.so_transaction_not_blank_item_id
+                    ValidationCode.so_transaction_not_blank_item_code
             );
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
-                    ValidationCode.so_transaction_not_blank_site_id
+                    ValidationCode.so_transaction_not_blank_site_code
             );
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
-                    ValidationCode.so_transaction_not_blank_warehouse_id
+                    ValidationCode.so_transaction_not_blank_warehouse_code
             );
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
@@ -192,9 +215,9 @@ public class SoTransactionService {
                     ValidationCode.so_transaction_not_blank_quantity
             );
         }
-    }
+    }*/
 
-    private void validate(SoTransaction entity, SoTransactionDTO dto) {
+    /*private void validate(SoTransaction entity, SoTransactionDTO dto) {
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(entity.getHeaderId(), dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.so_transaction_not_change_so_header_id);
@@ -205,21 +228,21 @@ public class SoTransactionService {
             // ...
         }
         validateBase(dto);
-    }
+    }*/
 
     private void validate(SoTransactionDTO dto) {
         validateBase(dto);
     }
 
     private void validateBase(SoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ValidationCode.so_transaction_not_blank_item_id);
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_item_code);
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ValidationCode.so_transaction_not_blank_site_id);
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_site_code);
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
-            throw new BusinessException(ValidationCode.so_transaction_not_blank_warehouse_id);
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
+            throw new BusinessException(ValidationCode.so_transaction_not_blank_warehouse_code);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
             throw new BusinessException(ValidationCode.so_transaction_not_blank_unit);

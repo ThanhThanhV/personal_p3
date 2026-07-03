@@ -3,6 +3,7 @@ package com.xdp.condition.sdk.model;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.condition.sdk.dto.PricePolicyRuleDTO;
 import com.xdp.condition.sdk.utils.ConditionConstants;
+import com.xdp.condition.sdk.utils.StringListJsonConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -13,6 +14,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Nguyên tắc tính giá của một Chính sách giá.
@@ -116,6 +118,13 @@ public class PricePolicyRule extends PersistableEntity<Long> {
     private String formulaVersion;
 
     /**
+     * Nhóm công thức — group của công thức được chọn.
+     * Chỉ dùng với method {@code FORMULA}.
+     */
+    @Schema(description = "Nhóm công thức — chỉ dùng với FORMULA")
+    private String formulaGroup;
+
+    /**
      * Kiểu làm tròn giá sau khi tính toán.
      * Các giá trị hợp lệ:
      * <ul>
@@ -162,6 +171,20 @@ public class PricePolicyRule extends PersistableEntity<Long> {
     @Column(columnDefinition = "jsonb")
     private String configJson;
 
+    /** Mã nguồn dữ liệu event-builder dùng cho rule. Bắt buộc với mọi method. */
+    @Schema(description = "Mã nguồn dữ liệu event-builder (ref price_data_source.source_code). Bắt buộc.")
+    private String sourceCode;
+
+    /** Danh sách fieldKey để join khi tính công thức. Bắt buộc (>= 1) khi method == FORMULA. */
+    @Schema(description = "Danh sách fieldKey join — bắt buộc khi FORMULA, lưu JSONB")
+    @Column(columnDefinition = "jsonb")
+    @Convert(converter = StringListJsonConverter.class)
+    private List<String> joinField;
+
+    /** Mã nhóm công thức. Optional. */
+    @Schema(description = "Mã nhóm công thức (ref pricing_formula_group.group_code). Optional.")
+    private String formulaGroupCode;
+
     /**
      * Factory method — tạo entity mới từ DTO và context của request.
      * Tự động sinh Snowflake ID, status = 1 (active).
@@ -179,11 +202,15 @@ public class PricePolicyRule extends PersistableEntity<Long> {
                 .fixedPrice(dto.getFixedPrice())
                 .formulaCode(dto.getFormulaCode())
                 .formulaVersion(dto.getFormulaVersion())
+                .formulaGroup(dto.getFormulaGroup())
                 .roundingType(dto.getRoundingType())
                 .roundingStep(dto.getRoundingStep())
                 .minPrice(dto.getMinPrice())
                 .maxPrice(dto.getMaxPrice())
                 .configJson(dto.getConfigJson())
+                .sourceCode(dto.getSourceCode())
+                .joinField(dto.getJoinField())
+                .formulaGroupCode(dto.getFormulaGroupCode())
                 .createDate(now)
                 .modifiedDate(now)
                 .createBy(context.getRequester())
@@ -204,11 +231,15 @@ public class PricePolicyRule extends PersistableEntity<Long> {
         this.fixedPrice    = dto.getFixedPrice();
         this.formulaCode   = dto.getFormulaCode();
         this.formulaVersion = dto.getFormulaVersion();
+        this.formulaGroup  = dto.getFormulaGroup();
         this.roundingType  = dto.getRoundingType();
         this.roundingStep  = dto.getRoundingStep();
         this.minPrice      = dto.getMinPrice();
         this.maxPrice      = dto.getMaxPrice();
-        this.configJson    = dto.getConfigJson();
+        this.configJson        = dto.getConfigJson();
+        this.sourceCode        = dto.getSourceCode();
+        this.joinField         = dto.getJoinField();
+        this.formulaGroupCode  = dto.getFormulaGroupCode();
         this.setModifiedDate(Instant.now());
         this.setUpdateBy(context.getRequester());
     }

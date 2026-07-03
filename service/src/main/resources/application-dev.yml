@@ -19,7 +19,7 @@ REDIS_CONFIG: '{"singleServerConfig":{"tcpNoDelay":true,"idleConnectionTimeout":
 SPRING_DOC_ENABLE: true
 
 server:
-  port: 8092
+  port: 8091
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
@@ -252,6 +252,13 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/scm-inv
+      cache:
+        expires: 5
+        expiresAfter: write
+    scm-so:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/scm-so
       cache:
         expires: 5
         expiresAfter: write

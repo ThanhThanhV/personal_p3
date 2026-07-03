@@ -54,11 +54,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant documentDate;
 
     // So hop dong
@@ -73,42 +69,36 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Loai tien te
     String currency;
 
+    // ===== SAP integration fields (Ticket #19) =====
+    String sapSoDoc;
+    Long distributionChannelId;
+    Long divisionId;
+    Long saleOfficeId;
+    Long brokerId;
+    Long shipToId;
+    String paymentMethod;
+    Long paymentTermId;
+    String incotermVersion;
+    String incoterm;
+    String pol;
+    String pod;
+
     // Loai ty gia (Lay tu MD Category Loai ty gia)
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant exchangeRateEffectDate;
 
     // Ti gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ky han thanh toan
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant paymentDeadline;
 
     // Ngay giao hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant shippingDate;
 
     // Ngay huy hoa don
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant invoiceCancelDate;
 
     // Tong tien truoc thue
@@ -137,6 +127,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     Map<String, Object> workflowConfig = new HashMap<>();
 
     @Builder.Default
+    Map<String, Object> extData = new HashMap<>();
+
+    @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
     public void buildConfigWorkflow() {
@@ -155,6 +148,13 @@ public class SoHeaderDTO extends XDPBaseDTO {
             configs.put("policy", ApplicationConstants.AllocationPolicy.AUTO.getValue());
         }
         return configs;
+    }
+
+    public Map<String, Object> getExtData() {
+        if (extData == null) {
+            extData = new HashMap<>();
+        }
+        return extData;
     }
 
     public SoHeaderDTO(Long id, String code, String name, String type, String transaction, String customerCode,
@@ -176,7 +176,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
                        String salesStyle, String transCode, String transType, String transaction, String customerCode,
                        Instant documentDate, String contractNo, String debtLimit, String applicablePrice, String currency,
-                       String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate, Instant paymentDeadline,
+                       String exchangeType, Instant exchangeRateEffectDate, BigDecimal exchangeRate, Instant paymentDeadline,
                        Instant shippingDate, Instant invoiceCancelDate,
                        BigDecimal totalAmountBeforeTax, BigDecimal totalAmountAfterTax,
                        String requester, String orderStatus, String responsibleId,

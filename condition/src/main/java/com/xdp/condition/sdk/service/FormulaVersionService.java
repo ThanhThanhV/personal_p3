@@ -9,11 +9,14 @@ import com.xdp.condition.sdk.utils.FormulaHistoryUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.SnowflakeId;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class FormulaVersionService {
@@ -45,6 +48,7 @@ public class FormulaVersionService {
     @Transactional
     public PricingFormulaVersionDTO create(RequestContext context, String formulaCode, PricingFormulaVersionDTO dto) {
         PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        validate(dto);
         long count = repo.countByCompanyIdAndFormulaCode(context.getCompanyId(), formulaCode);
         String versionCode = "v" + (count + 1);
 
@@ -67,7 +71,8 @@ public class FormulaVersionService {
                 versionCode,
                 ConditionConstants.FormulaHistoryObjectType.VERSION,
                 ConditionConstants.FormulaHistoryAction.CREATE,
-                "Tạo phiên bản: " + versionCode);
+                "Tạo phiên bản: " + versionCode,
+                FormulaHistoryUtils.diff(Map.of(), versionFields(entity)));
         return PricingFormulaVersionDTO.fromEntity(entity);
     }
 
@@ -80,7 +85,9 @@ public class FormulaVersionService {
         if (!ConditionConstants.FormulaVersionStatus.DRAFT.name().equals(entity.getPublishStatus())) {
             throw new BusinessException(ConditionConstants.ValidationCode.formula_version_must_be_draft);
         }
+        validate(dto);
 
+        Map<String, Object> before = versionFields(entity);
         entity.setEffectiveFrom(dto.getEffectiveFrom());
         entity.setEffectiveTo(dto.getEffectiveTo());
         entity.setExpression(dto.getExpression());
@@ -92,7 +99,8 @@ public class FormulaVersionService {
                 entity.getVersionCode(),
                 ConditionConstants.FormulaHistoryObjectType.VERSION,
                 ConditionConstants.FormulaHistoryAction.UPDATE,
-                "Cập nhật phiên bản: " + entity.getVersionCode());
+                "Cập nhật phiên bản: " + entity.getVersionCode(),
+                FormulaHistoryUtils.diff(before, versionFields(entity)));
         return PricingFormulaVersionDTO.fromEntity(entity);
     }
 
@@ -101,35 +109,59 @@ public class FormulaVersionService {
         PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
         PricingFormulaVersion target = findVersion(context, versionId, formulaCode);
 
-        // Archive current ACTIVE version if exists
-        repo.findByCompanyIdAndFormulaCodeAndPublishStatus(
-                context.getCompanyId(), formulaCode, ConditionConstants.FormulaVersionStatus.ACTIVE.name())
-            .ifPresent(current -> {
-                current.setPublishStatus(ConditionConstants.FormulaVersionStatus.ARCHIVED.name());
-                current.setUpdateBy(context.getRequester());
-                repo.save(current);
-                historyUtils.write(context,
-                        formula.getId(),
-                        current.getVersionCode(),
-                        ConditionConstants.FormulaHistoryObjectType.VERSION,
-                        ConditionConstants.FormulaHistoryAction.ARCHIVE,
-                        "Lưu trữ phiên bản: " + current.getVersionCode());
-            });
+        // Snapshot trạng thái chuyển tiếp trước khi mutate (publishStatus + currentActiveVersion).
+        Map<String, Object> before = new LinkedHashMap<>();
+        before.put("publishStatus", target.getPublishStatus());
+        before.put("currentActiveVersion", formula.getCurrentActiveVersion());
 
+        // Cho phép nhiều version cùng ACTIVE — không archive version đang ACTIVE.
         target.setPublishStatus(ConditionConstants.FormulaVersionStatus.ACTIVE.name());
         target.setUpdateBy(context.getRequester());
         repo.save(target);
 
+        // currentActiveVersion luôn trỏ tới version mới nhất được activate.
         formula.setCurrentActiveVersion(target.getVersionCode());
         formula.setUpdateBy(context.getRequester());
         formulaService.saveEntity(formula);
+
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("publishStatus", target.getPublishStatus());
+        after.put("currentActiveVersion", formula.getCurrentActiveVersion());
 
         historyUtils.write(context,
                 formula.getId(),
                 target.getVersionCode(),
                 ConditionConstants.FormulaHistoryObjectType.VERSION,
                 ConditionConstants.FormulaHistoryAction.ACTIVATE,
-                "Kích hoạt phiên bản: " + target.getVersionCode());
+                "Kích hoạt phiên bản: " + target.getVersionCode(),
+                FormulaHistoryUtils.diff(before, after));
+        return PricingFormulaVersionDTO.fromEntity(target);
+    }
+
+    @Transactional
+    public PricingFormulaVersionDTO deactivateVersion(RequestContext context, String formulaCode, Long versionId) {
+        PricingFormula formula = formulaService.findEntityByCode(context, formulaCode);
+        PricingFormulaVersion target = findVersion(context, versionId, formulaCode);
+
+        if (!ConditionConstants.FormulaVersionStatus.ACTIVE.name().equals(target.getPublishStatus())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_must_be_active);
+        }
+
+        // Chặn deactivate nếu vẫn còn policy còn hiệu lực dùng đúng version này.
+        formulaService.assertVersionNotInUseByActivePolicy(context, formulaCode, target.getVersionCode());
+
+        Map<String, Object> before = versionFields(target);
+        target.setPublishStatus(ConditionConstants.FormulaVersionStatus.INACTIVE.name());
+        target.setUpdateBy(context.getRequester());
+        repo.save(target);
+
+        historyUtils.write(context,
+                formula.getId(),
+                target.getVersionCode(),
+                ConditionConstants.FormulaHistoryObjectType.VERSION,
+                ConditionConstants.FormulaHistoryAction.ARCHIVE,
+                "Lưu trữ phiên bản: " + target.getVersionCode(),
+                FormulaHistoryUtils.diff(before, versionFields(target)));
         return PricingFormulaVersionDTO.fromEntity(target);
     }
 
@@ -155,16 +187,42 @@ public class FormulaVersionService {
                 .build();
         repo.save(clone);
 
+        // Treated as a create: all clone fields oldValue null, plus clonedFrom.
+        Map<String, Object> after = versionFields(clone);
+        after.put("clonedFrom", source.getVersionCode());
+
         historyUtils.write(context,
                 formula.getId(),
                 versionCode,
                 ConditionConstants.FormulaHistoryObjectType.VERSION,
                 ConditionConstants.FormulaHistoryAction.CLONE,
-                "Sao chép từ " + source.getVersionCode() + " → " + versionCode);
+                "Sao chép từ " + source.getVersionCode() + " → " + versionCode,
+                FormulaHistoryUtils.diff(Map.of(), after));
         return PricingFormulaVersionDTO.fromEntity(clone);
     }
 
     // -------------------------------------------------------------------------
+
+    /** Validate dữ liệu đầu vào của version: expression bắt buộc + khoảng hiệu lực hợp lệ. */
+    private void validate(PricingFormulaVersionDTO dto) {
+        if (StringUtils.isBlank(dto.getExpression())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_expression_blank);
+        }
+        if (dto.getEffectiveFrom() != null && dto.getEffectiveTo() != null
+                && dto.getEffectiveTo().isBefore(dto.getEffectiveFrom())) {
+            throw new BusinessException(ConditionConstants.ValidationCode.formula_version_effective_range_invalid);
+        }
+    }
+
+    /** Snapshot các field nghiệp vụ của version để ghi history (loại metadata + versionCode). */
+    private static Map<String, Object> versionFields(PricingFormulaVersion v) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("publishStatus", v.getPublishStatus());
+        fields.put("effectiveFrom", v.getEffectiveFrom());
+        fields.put("effectiveTo", v.getEffectiveTo());
+        fields.put("expression", v.getExpression());
+        return fields;
+    }
 
     private PricingFormulaVersion findVersion(RequestContext context, Long versionId, String formulaCode) {
         PricingFormulaVersion entity = repo.findByCompanyIdAndId(context.getCompanyId(), versionId)

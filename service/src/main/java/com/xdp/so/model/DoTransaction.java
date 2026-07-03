@@ -26,8 +26,8 @@ import java.util.Optional;
         name = "do_transaction",
         indexes = {
                 @Index(name = "do_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "do_transaction_idx_item", columnList = "companyId, itemId, itemCode"),
-                @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
+                @Index(name = "do_transaction_idx_item", columnList = "companyId, itemCode"),
+                @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseCode, siteCode"),
                 @Index(name = "do_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "do_transaction_idx_ref_id", columnList = "companyId, refId"),
                 @Index(name = "do_transaction_idx_ref_code", columnList = "companyId, refCode"),
@@ -64,10 +64,6 @@ public class DoTransaction extends PersistableEntity<Long> {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
-    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(nullable = false)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemCode;
 
@@ -75,12 +71,10 @@ public class DoTransaction extends PersistableEntity<Long> {
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    @Column(nullable = false)
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    @Column(nullable = false)
-    Long warehouseId;
+    String warehouseCode;
 
     // Don vi tinh
     @Column(nullable = false, length = 15)
@@ -88,7 +82,7 @@ public class DoTransaction extends PersistableEntity<Long> {
 
     // So luong
     @Column(nullable = false)
-    Double quantity;
+    BigDecimal quantity;
 
     // So luong da dung tai thoi diem
     @Column(name = "used_qty_at_time")
@@ -125,59 +119,11 @@ public class DoTransaction extends PersistableEntity<Long> {
 
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
         return quantity.multiply(unitCost);
     }
-
-    /*private static DoTransaction baseBuild(RequestContext context, DoTransactionDTO dto) {
-        Instant now = context.getRequestTime();
-        Long id = SnowflakeId.getInstance().nextId();
-        return DoTransaction.builder()
-                .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .refId(dto.getRefId())
-                .refCode(dto.getRefCode())
-                .refHeaderCode(dto.getRefHeaderCode())
-                .itemId(dto.getItemId())
-                .itemCode(dto.getItemCode())
-                .itemName(dto.getItemName())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
-                .unit(dto.getUnit())
-                .quantity(dto.getQuantity())
-                .unitCost(dto.getUnitCost())
-                .taxCode(dto.getTaxCode())
-                .amountBeforeTax(dto.getAmountBeforeTax())
-                .amountAfterTax(dto.getAmountAfterTax())
-                .discount(dto.getDiscount())
-                .totalAmount(dto.getTotalAmount())
-                .totalTaxAmount(dto.getTotalTaxAmount())
-                .description(dto.getDescription())
-                .companyId(context.getCompanyId())
-                .createDate(now)
-                .modifiedDate(now)
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .status(ApplicationConstants.ENTITY_ACTIVE)
-                .build();
-    }*/
-
-    /*public static DoTransaction create(RequestContext context, DoTransactionDTO dto) {
-        DoTransaction base = baseBuild(context, dto);
-        base.setHeaderId(dto.getHeaderId());
-        base.setHeaderCode(dto.getHeaderCode());
-        return base;
-    }*/
-
-    /*public static DoTransaction create(RequestContext context, DoHeader header, DoTransactionDTO dto) {
-        DoTransaction base = baseBuild(context, dto);
-        base.setHeaderId(header.getId());
-        base.setHeaderCode(header.getCode());
-        return base;
-    }*/
 
     public static DoTransaction createByOdoo(RequestContext context, DoHeader header, DoTransactionDTO transaction) {
         Instant now = context.getRequestTime();
@@ -188,11 +134,10 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .code(code)
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                .itemId(transaction.getItemId())
                 .itemCode(transaction.getItemCode())
                 .itemName(transaction.getItemName())
-                .siteId(transaction.getSiteId())
-                .warehouseId(transaction.getWarehouseId())
+                .siteCode(transaction.getSiteCode())
+                .warehouseCode(transaction.getWarehouseCode())
                 .unit(transaction.getUnit())
                 .quantity(transaction.getQuantity())
                 .unitCost(transaction.getUnitCost())
@@ -211,29 +156,5 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
-
-    /*public void update(RequestContext context, DoTransactionDTO dto) {
-        Instant now = context.getRequestTime();
-
-        this.setItemId(dto.getItemId());
-        this.setItemCode(dto.getItemCode());
-        this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
-        this.setUnit(dto.getUnit());
-        this.setQuantity(dto.getQuantity());
-        this.setUnitCost(dto.getUnitCost());
-        this.setTaxCode(dto.getTaxCode());
-        this.setAmountBeforeTax(dto.getAmountBeforeTax());
-        this.setAmountAfterTax(dto.getAmountAfterTax());
-        this.setDiscount(dto.getDiscount());
-        this.setTotalAmount(BigDecimal.valueOf(dto.getQuantity()).multiply(dto.getUnitCost()));
-        this.setTotalTaxAmount(dto.getTotalTaxAmount());
-        this.setDescription(dto.getDescription());
-
-        // Audit
-        this.setModifiedDate(now);
-        this.setUpdateBy(context.getRequester());
-    }*/
 
 }
