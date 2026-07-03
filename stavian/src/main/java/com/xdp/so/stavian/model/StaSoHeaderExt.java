@@ -31,10 +31,10 @@ public class StaSoHeaderExt extends PersistableEntity<Long> {
     String brokerCustomerCode;
     String consigneeCustomerCode;
     String deliveryAddressCode;
-    String incotermVersionCode;
-    String incotermTermCode;
-    String originPointCode;
-    String destinationPointCode;
+    Long incotermVersionId;
+    Long incotermTermId;
+    Long originPointId;
+    Long destinationPointId;
     Instant firstDeliveryDate;
     Instant lastDeliveryDate;
     Instant latestShippingDate;

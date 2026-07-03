@@ -28,15 +28,15 @@ public class StaSoTransactionExt extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long soTransactionId;
 
-    String itemCategoryCode;
-    String taxClassificationCode;
-    String taxCode;
-    String lotNo;
+    Long itemCategoryId;
+    Long taxClassificationId;
+    Long taxId;
+    Long lotId;
 
     // Field business Stavian riêng cho dòng — KHÔNG trùng cột SAP pol/pod/firstDeliveryDate/...
     // trên so_transaction (khác mục đích).
-    String originPointCode;
-    String destinationPointCode;
+    Long originPointId;
+    Long destinationPointId;
     Instant firstDeliveryDate;
     Instant lastDeliveryDate;
     Instant latestShippingDate;

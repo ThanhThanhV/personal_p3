@@ -81,8 +81,8 @@ public class StaSoTransactionExtService {
 
     private Map<String, Object> toHeaderDefaultsMap(StaSoHeaderExt headerExt) {
         Map<String, Object> defaults = new HashMap<>();
-        defaults.put("originPointCode", headerExt.getOriginPointCode());
-        defaults.put("destinationPointCode", headerExt.getDestinationPointCode());
+        defaults.put("originPointId", headerExt.getOriginPointId());
+        defaults.put("destinationPointId", headerExt.getDestinationPointId());
         defaults.put("firstDeliveryDate", headerExt.getFirstDeliveryDate());
         defaults.put("lastDeliveryDate", headerExt.getLastDeliveryDate());
         defaults.put("latestShippingDate", headerExt.getLatestShippingDate());
