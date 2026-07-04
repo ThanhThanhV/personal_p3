@@ -2,15 +2,19 @@ package com.xdp.so.event.handler;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.condition.sdk.model.ItemPrice;
 import com.xdp.so.service.ItemPriceService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -59,24 +63,57 @@ public class SapItemPriceHandler extends AbstractHandler<Map<String, Object>> {
             return null;
         }
 
+        ItemPrice result = null;
+        String ackStatus = "SUCCESS";
+        String ackAction = null;
+        String errorMessage = null;
         try {
             StaticContextAccessor.getBean(TenantManager.class).setCurrentTenant(String.valueOf(cid));
             ItemPriceService service = StaticContextAccessor.getBean(ItemPriceService.class);
             RequestContext ctx = RequestContext.of(cid, "sap-sync");
             // ItemPriceService.upsertFromSap đã handle: skip price<=0, lookup itemId qua sharedItemAPI,
             // lowercase type, find existing → update else create.
-            var result = service.upsertFromSap(ctx, itemCode, currency, price, type);
+            result = service.upsertFromSap(ctx, itemCode, currency, price, type);
             if (result == null) {
+                ackAction = "SKIP";
                 log.info("sap-item-price-upsert SKIP cid={} itemCode={} (item not found or price<=0)",
                         cid, itemCode);
             } else {
-                log.info("sap-item-price-upsert OK cid={} itemCode={} type={} price={}",
-                        cid, itemCode, type, price);
+                ackAction = result.getCreateDate() != null && result.getCreateDate().equals(result.getModifiedDate())
+                        ? "CREATE" : "UPDATE";
+                log.info("sap-item-price-upsert {} cid={} id={} itemCode={} price={}",
+                        ackAction, cid, result.getId(), itemCode, price);
             }
         } catch (Exception ex) {
+            ackStatus = "FAILED";
+            errorMessage = ex.getMessage();
             log.error("sap-item-price-upsert failed itemCode={}: {}", itemCode, ex.getMessage(), ex);
         }
+        publishAck(cid, itemCode, result != null ? result.getId() : null, ackStatus, ackAction, errorMessage);
         return null;
+    }
+
+    /** Publish ACK ngược lên topic {@code sap-inbound-md.scm-so-service.ACK} cho SI cập nhật kafka_event_log. */
+    private void publishAck(Long cid, String itemCode, Long entityId, String status,
+                             String action, String errorMessage) {
+        try {
+            Map<String, Object> ack = new HashMap<>();
+            ack.put("originalEvent", TYPE);
+            ack.put("originalKey", itemCode);
+            ack.put("status", status);
+            ack.put("action", action);
+            ack.put("entityId", entityId != null ? String.valueOf(entityId) : null);
+            ack.put("errorMessage", errorMessage);
+            ack.put("processedAt", Instant.now().toString());
+            EventRequest<Map<String, Object>> req = new EventRequest<>();
+            req.setEvent("sap-item-price-acked");
+            req.setCompanyId(cid);
+            req.setPayload(ack);
+            StaticContextAccessor.getBean(EventPublish.class)
+                    .publish("sap-inbound-md.scm-so-service.ACK", cid, req);
+        } catch (Exception ex) {
+            log.warn("sap-item-price-upsert publishAck failed cid={} itemCode={}: {}", cid, itemCode, ex.getMessage());
+        }
     }
 
     private static BigDecimal parsePrice(Object v) {
