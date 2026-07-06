@@ -8,7 +8,10 @@ import com.xdp.scm_so.sdk.dto.ProdRequestDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.request.SoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
+import com.xdp.so.dto.response.SoResponse;
 import com.xdp.so.dto.search.SoHeaderSearch;
+import com.xdp.so.intergration.CreditLimitException;
+import org.springframework.http.HttpStatus;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.service.SoHeaderService;
 import com.xdp.so.service.SyncProdRequestService;
@@ -186,7 +189,13 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
             @Parameter(description = "Payload Request") @Valid @RequestBody SoRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soHeaderService.createV2(RequestContext.of(cid, uid), request));
+            SoResponse result = soHeaderService.createV2(RequestContext.of(cid, uid), request);
+            // FR-013: WARNING response vẫn trả HTTP 200, FE đọc creditCheckStatus để show popup
+            return ResponseUtils.handlerSuccess(result);
+        } catch (CreditLimitException e) {
+            // FR-013: BLOCK — trả HTTP 422 kèm credit info để FE hiển thị chi tiết
+            SoResponse body = new SoResponse().buildCreditBlock(e.getResult());
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

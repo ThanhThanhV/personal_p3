@@ -224,6 +224,9 @@ nspace:
       cache:
         expires: 5
         expiresAfter: write
+    crm:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      url: ${ROUTE_CONTEXT}/crm/md-service-v3
 
 springdoc:
   api-docs:

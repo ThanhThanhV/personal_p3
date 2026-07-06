@@ -76,6 +76,9 @@ public class SoHeader extends PersistableEntity<Long> {
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
+    // ID khach hang CRM (dung cho credit limit check FR-013)
+    Long customerId;
+
     Instant documentDate;
 
     // So hop dong
@@ -183,6 +186,7 @@ public class SoHeader extends PersistableEntity<Long> {
                 // .transType(transType)
                 // .transaction(transaction)
                 .customerCode(dto.getCustomerCode())
+                .customerId(dto.getCustomerId())
                 .documentDate(dto.getDocumentDate())
                 .contractNo(dto.getContractNo())
                 .debtLimit(dto.getDebtLimit())
@@ -240,6 +244,7 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setTransType(transType);
         this.setTransaction(transaction);
         this.setCustomerCode(dto.getCustomerCode());
+        this.setCustomerId(dto.getCustomerId());
         this.setDocumentDate(dto.getDocumentDate());
         this.setContractNo(dto.getContractNo());
         this.setDebtLimit(dto.getDebtLimit());
