@@ -211,6 +211,10 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(soHeaderService.updateV2(RequestContext.of(cid, uid), id, request));
+        } catch (CreditLimitException e) {
+            // FR-013: BLOCK — trả HTTP 422 kèm credit info
+            SoResponse body = new SoResponse().buildCreditBlock(e.getResult());
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

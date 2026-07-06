@@ -562,6 +562,22 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeaderDTO exists = getById(context, id);
         SoHeaderDTO dto = request.getHeader();
 
+        // FR-013: credit check khi update SO
+        Long customerId = exists.getCustomerId();
+        BigDecimal newTotal = dto.getTotalAmountAfterTax();
+        String currency = dto.getCurrency() != null ? dto.getCurrency() : exists.getCurrency();
+        if (customerId != null && newTotal != null) {
+            CreditCheckResult creditResult = creditLimitCheckService.check(
+                    context, customerId, newTotal, currency);
+            if (creditResult.getStatus() == CreditCheckResult.Status.BLOCK) {
+                throw new CreditLimitException(creditResult);
+            }
+            if (creditResult.getStatus() == CreditCheckResult.Status.WARNING
+                    && !request.isConfirmCreditOverLimit()) {
+                return new SoResponse().buildCreditWarning(creditResult);
+            }
+        }
+
         ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
         ext.validate(context, exists, dto.getExtData());
 
