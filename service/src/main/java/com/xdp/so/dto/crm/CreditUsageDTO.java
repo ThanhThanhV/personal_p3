@@ -1,6 +1,7 @@
 package com.xdp.so.dto.crm;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -15,8 +16,9 @@ import java.math.BigDecimal;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CreditUsageDTO {
     private Long accountId;
-    private Boolean checkCreditLimit;     // true = bật kiểm tra hạn mức
-    private BigDecimal remainingCredit;   // hạn mức còn lại (CRM đã tính sẵn)
-    private String currencyCode;          // tiền tệ hạn mức (VD: "VND", "USD")
-    private String creditOverPolicy;      // "WARNING" | "BLOCK"
+    private Boolean checkCreditLimit;
+    private BigDecimal remainingCredit;
+    @JsonProperty("creditCurrencyCode")
+    private String currencyCode;          // CRM field: creditCurrencyCode
+    private String creditOverPolicy;
 }
