@@ -563,7 +563,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeaderDTO dto = request.getHeader();
 
         // FR-013: credit check khi update SO
-        Long customerId = exists.getCustomerId();
+        Long customerId = dto.getCustomerId();
         BigDecimal newTotal = dto.getTotalAmountAfterTax();
         String currency = dto.getCurrency() != null ? dto.getCurrency() : exists.getCurrency();
         if (customerId != null && newTotal != null) {
