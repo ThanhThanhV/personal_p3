@@ -1,4 +1,4 @@
-package com.xdp.so.dto.response;
+package com.xdp.so.stavian.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
