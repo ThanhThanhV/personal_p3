@@ -1,12 +1,12 @@
-package com.xdp.so.event.handler;
+package com.xdp.so.stavian.event.handler;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.so.model.SoPayment;
-import com.xdp.so.repository.SoPaymentRepo;
+import com.xdp.so.stavian.model.StaSoPaymentExt;
+import com.xdp.so.stavian.repository.StaSoPaymentExtRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -54,7 +54,7 @@ public class SapSoPaymentHandler extends AbstractHandler<Map<String, Object>> {
             return null;
         }
 
-        SoPaymentRepo repo = StaticContextAccessor.getBean(SoPaymentRepo.class);
+        StaSoPaymentExtRepo repo = StaticContextAccessor.getBean(StaSoPaymentExtRepo.class);
         Instant now = Instant.now();
         int upserted = 0;
         for (Object it : items) {
@@ -63,8 +63,8 @@ public class SapSoPaymentHandler extends AbstractHandler<Map<String, Object>> {
             String docNo = str(i.get("documentNumber"));
             if (docNo == null) continue;
 
-            SoPayment entity = repo.findByCompanyIdAndDocumentNumberAndStatus(cid, docNo, 1)
-                    .orElseGet(() -> SoPayment.builder()
+            StaSoPaymentExt entity = repo.findByCompanyIdAndDocumentNumberAndStatus(cid, docNo, 1)
+                    .orElseGet(() -> StaSoPaymentExt.builder()
                             .id(SnowflakeId.getInstance().nextId())
                             .companyId(cid)
                             .status(1)
@@ -80,7 +80,7 @@ public class SapSoPaymentHandler extends AbstractHandler<Map<String, Object>> {
         return null;
     }
 
-    private void apply(SoPayment e, Map<String, Object> i, Instant now) {
+    private void apply(StaSoPaymentExt e, Map<String, Object> i, Instant now) {
         e.setUpdateBy("sap-sync");
         e.setModifiedDate(now);
         e.setSapSyncedAt(now);

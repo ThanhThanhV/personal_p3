@@ -1,4 +1,4 @@
-package com.xdp.so.model;
+package com.xdp.so.stavian.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
@@ -10,11 +10,8 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/**
- * BA spec v0.1-9 mục 22 (Thông tin giao hàng). Batch daily SAP→SiciX.
- * Tracking Contract/LC/Payment status + Deposit/Balance dates + ATA/ATD/ETA-ETD 1..5 per SO line.
- * Key: {@code (companyId, sapSoDoc, sapSoItem)}.
- */
+// BA spec v0.1-9 mục 22 — Delivery sync SAP → SiciX daily (Stavian only).
+// Refactor 2026-07-04: move từ com.xdp.so.model.SoDelivery (table so_delivery) sang stavian module.
 @Entity
 @Setter
 @Getter
@@ -22,16 +19,16 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "so_delivery",
+        name = "sta_so_delivery",
         indexes = {
-                @Index(name = "so_delivery_idx_header", columnList = "companyId, headerId"),
+                @Index(name = "sta_so_delivery_idx_header", columnList = "companyId, headerId"),
         }
 )
 @IdClass(Identity.class)
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class SoDelivery extends PersistableEntity<Long> {
+public class StaSoDeliveryExt extends PersistableEntity<Long> {
 
     @Id Long id;
 

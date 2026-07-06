@@ -1,12 +1,12 @@
-package com.xdp.so.event.handler;
+package com.xdp.so.stavian.event.handler;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.so.model.SoDelivery;
-import com.xdp.so.repository.SoDeliveryRepo;
+import com.xdp.so.stavian.model.StaSoDeliveryExt;
+import com.xdp.so.stavian.repository.StaSoDeliveryExtRepo;
 import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -56,7 +56,7 @@ public class SapSoDeliveryHandler extends AbstractHandler<Map<String, Object>> {
             return null;
         }
 
-        SoDeliveryRepo repo = StaticContextAccessor.getBean(SoDeliveryRepo.class);
+        StaSoDeliveryExtRepo repo = StaticContextAccessor.getBean(StaSoDeliveryExtRepo.class);
         Instant now = Instant.now();
         int upserted = 0;
         for (Object it : items) {
@@ -66,9 +66,9 @@ public class SapSoDeliveryHandler extends AbstractHandler<Map<String, Object>> {
             Integer sapSoItem = asInt(i.get("sapSoItem"));
             if (sapSoDoc == null) continue;
 
-            SoDelivery entity = repo.findByCompanyIdAndSapSoDocAndSapSoItemAndStatus(cid, sapSoDoc, sapSoItem, 1)
+            StaSoDeliveryExt entity = repo.findByCompanyIdAndSapSoDocAndSapSoItemAndStatus(cid, sapSoDoc, sapSoItem, 1)
                     .orElseGet(() -> {
-                        SoDelivery d = SoDelivery.builder()
+                        StaSoDeliveryExt d = StaSoDeliveryExt.builder()
                                 .id(SnowflakeId.getInstance().nextId())
                                 .companyId(cid)
                                 .status(1)
@@ -87,7 +87,7 @@ public class SapSoDeliveryHandler extends AbstractHandler<Map<String, Object>> {
         return null;
     }
 
-    private void apply(SoDelivery e, Map<String, Object> i, Instant now) {
+    private void apply(StaSoDeliveryExt e, Map<String, Object> i, Instant now) {
         e.setUpdateBy("sap-sync");
         e.setModifiedDate(now);
         e.setSapSyncedAt(now);
