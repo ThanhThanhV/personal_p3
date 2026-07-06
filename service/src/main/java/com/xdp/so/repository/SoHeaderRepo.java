@@ -750,4 +750,13 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT COALESCE(SUM(COALESCE(soh.totalAmountAfterTax, soh.totalAmountBeforeTax, 0)), 0)
+            FROM SoHeader soh
+            WHERE soh.companyId = :cid
+              AND soh.status = 1
+              AND soh.customerCode = :customerCode
+            """)
+    BigDecimal sumApprovedTotalByCustomer(@Param("cid") Long companyId,
+                                          @Param("customerCode") String customerCode);
 }
