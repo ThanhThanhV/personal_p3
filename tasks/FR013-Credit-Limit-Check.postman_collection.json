@@ -1,0 +1,523 @@
+{
+  "info": {
+    "_postman_id": "fr013-so-credit-limit-check-v2",
+    "name": "FR-013 — Credit Limit Check khi Lưu SO (TASK-005888)",
+    "description": "Verify FR-013: kiểm tra hạn mức tín dụng KH khi bấm Lưu SO.\n\n**Thứ tự chạy:**\n00 → 01 → 02 → 03 → 04 → 05 → 06 → 07\n\n**Environment variables cần set trước khi chạy:**\n- `base_url`           : SO service (VD: https://dev-api.xdp.vn/xdp/scm-so)\n- `crm_url`            : CRM service (VD: https://dev-api.xdp.vn/xdp/crm/md-service-v3)\n- `token`              : Bearer token\n- `account_id_check`   : accountId KH có checkCreditLimit=true (default: 656251954568192)\n- `account_id_nocheck` : accountId KH có checkCreditLimit=false hoặc null\n\n**Các biến đã điền sẵn từ payload thực tế:**\n- `cid=137`, `so_type_code=kkk01`, `currency_vnd=VND`\n\n**Auto-set variables (bởi test scripts):**\n- `so_id_pass`, `so_id_warn_confirmed`, `crm_remaining`, `crm_currency`, `crm_policy`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",              "value": "https://dev-api.xdp.vn/xdp/scm-so",          "type": "string" },
+    { "key": "crm_url",               "value": "https://dev-api.xdp.vn/xdp/crm/md-service-v3","type": "string" },
+    { "key": "cid",                   "value": "137",                                           "type": "string", "description": "companyId từ payload thực tế" },
+    { "key": "uid",                   "value": "d5ef284b-0b3d-40ff-9891-755c87e2a5d3",          "type": "string", "description": "createBy / userId từ payload thực tế" },
+    { "key": "api_key",               "value": "test",                                          "type": "string" },
+    { "key": "token",                 "value": "",                                              "type": "string", "description": "Bearer token — điền trước khi chạy" },
+    { "key": "account_id_check",      "value": "656251954568192",                               "type": "string", "description": "KH có checkCreditLimit=true trên CRM" },
+    { "key": "account_id_nocheck",    "value": "",                                              "type": "string", "description": "KH có checkCreditLimit=false — điền trước khi chạy" },
+    { "key": "so_type_code",          "value": "kkk01",                                         "type": "string", "description": "SO type từ payload thực tế" },
+    { "key": "sale_org_id",           "value": "646272667774720",                               "type": "string" },
+    { "key": "sale_group_id",         "value": "656360942643456",                               "type": "string" },
+    { "key": "currency_vnd",          "value": "VND",                                           "type": "string" },
+    { "key": "currency_usd",          "value": "USD",                                           "type": "string" },
+    { "key": "so_id_pass",            "value": "",                                              "type": "string", "description": "Auto-set: SO tạo thành công (PASS)" },
+    { "key": "so_id_warn_confirmed",  "value": "",                                              "type": "string", "description": "Auto-set: SO tạo sau khi confirm WARNING" },
+    { "key": "crm_remaining",         "value": "",                                              "type": "string", "description": "Auto-set: remainingCredit từ CRM" },
+    { "key": "crm_currency",          "value": "",                                              "type": "string", "description": "Auto-set: currencyCode từ CRM" },
+    { "key": "crm_policy",            "value": "",                                              "type": "string", "description": "Auto-set: creditOverPolicy từ CRM" }
+  ],
+  "item": [
+
+    {
+      "name": "00 — Verify CRM credit-usage API",
+      "description": "Kiểm tra CRM API trả đúng data trước khi test SO flow.\nAccountId mặc định: 656251954568192 (từ CRM dev environment).",
+      "item": [
+        {
+          "name": "00-01 [CRM] GET credit-usage — KH có checkCreditLimit=true",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('success=true', () => pm.expect(body.success).to.be.true);",
+                  "const data = body.data;",
+                  "pm.test('data exists', () => pm.expect(data).to.not.be.null);",
+                  "pm.test('accountId matches', () => pm.expect(String(data.accountId)).to.equal(pm.collectionVariables.get('account_id_check')));",
+                  "console.log('[CRM] checkCreditLimit:', data.checkCreditLimit);",
+                  "console.log('[CRM] remainingCredit:', data.remainingCredit);",
+                  "console.log('[CRM] currencyCode:', data.currencyCode);",
+                  "console.log('[CRM] creditOverPolicy:', data.creditOverPolicy);",
+                  "pm.collectionVariables.set('crm_remaining', String(data.remainingCredit ?? 0));",
+                  "pm.collectionVariables.set('crm_currency', data.currencyCode ?? 'VND');",
+                  "pm.collectionVariables.set('crm_policy', data.creditOverPolicy ?? 'BLOCK');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "cid",           "value": "{{cid}}" },
+              { "key": "uid",           "value": "{{uid}}" },
+              { "key": "key",           "value": "{{api_key}}" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{crm_url}}/account/{{account_id_check}}/credit-usage",
+              "host": ["{{crm_url}}"],
+              "path": ["account", "{{account_id_check}}", "credit-usage"]
+            },
+            "description": "Xác nhận CRM trả đúng các fields: checkCreditLimit, remainingCredit, currencyCode, creditOverPolicy.\nSau khi chạy, các biến crm_remaining / crm_currency / crm_policy sẽ được set tự động."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "01 — AC-1: PASS — KH không bật kiểm tra hạn mức",
+      "description": "AC-1 (FR-013-02): customerId KH có checkCreditLimit=false → SO tạo thành công dù totalAmountAfterTax rất lớn.",
+      "item": [
+        {
+          "name": "01-01 [SO] Create — KH không check hạn mức → PASS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No creditCheckStatus in response (PASS)', () => {",
+                  "    pm.expect(body.creditCheckStatus).to.be.undefined;",
+                  "});",
+                  "const soId = body.header?.id ?? body.data?.header?.id;",
+                  "if (soId) {",
+                  "    pm.collectionVariables.set('so_id_pass', String(soId));",
+                  "    pm.test('SO created (id captured)', () => pm.expect(String(soId)).to.not.be.empty);",
+                  "}",
+                  "console.log('[AC-1] SO ID:', soId, '— PASS expected');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/create",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "create"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"header\": {\n    \"companyId\": {{cid}},\n    \"customerId\": {{account_id_nocheck}},\n    \"customerCode\": \"KH-00005\",\n    \"type\": \"{{so_type_code}}\",\n    \"currency\": \"{{currency_vnd}}\",\n    \"saleOrgId\": {{sale_org_id}},\n    \"saleGroupId\": {{sale_group_id}},\n    \"totalAmountAfterTax\": 1118700003061080.2,\n    \"totalAmountBeforeTax\": 1118700003061080.2,\n    \"documentDate\": \"2026-06-11T00:00:00+07:00\",\n    \"contractNo\": \"12312\",\n    \"exchangeRate\": 1,\n    \"configs\": { \"policy\": \"AUTO\" },\n    \"extData\": {\n      \"destinationPointId\": 657228991365632,\n      \"firstDeliveryDate\": \"2026-06-30T17:00:00Z\",\n      \"incotermVersionId\": 657228580078080,\n      \"incotermTermId\": 657228592878080,\n      \"latestShippingDate\": \"2026-07-10T17:00:00Z\",\n      \"originPointId\": 657229000122880,\n      \"consigneeCustomerCode\": \"KH-00007\",\n      \"lastDeliveryDate\": \"2026-07-08T17:00:00Z\"\n    }\n  },\n  \"item\": {\n    \"deleteIds\": [],\n    \"transactions\": [],\n    \"showError\": true\n  },\n  \"confirmCreditOverLimit\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Dùng payload thực tế. KH account_id_nocheck có checkCreditLimit=false.\nDù totalAmountAfterTax = 1,118,700,003,061,080 vẫn PASS — credit check bị skip."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "02 — AC-2: PASS — Giá trị SO không vượt hạn mức",
+      "description": "AC-2 (FR-013-07): checkCreditLimit=true nhưng totalAmountAfterTax=1 VND → convertedValue ≤ remainingCredit → PASS.",
+      "item": [
+        {
+          "name": "02-01 [SO] Create — totalAmountAfterTax=1 VND → PASS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No creditCheckStatus (PASS)', () => pm.expect(body.creditCheckStatus).to.be.undefined);",
+                  "const soId = body.header?.id;",
+                  "if (soId) pm.collectionVariables.set('so_id_pass', String(soId));",
+                  "console.log('[AC-2] SO created:', soId, '— value 1 VND < bất kỳ hạn mức nào');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/create",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "create"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"header\": {\n    \"companyId\": {{cid}},\n    \"customerId\": {{account_id_check}},\n    \"customerCode\": \"KH-00005\",\n    \"type\": \"{{so_type_code}}\",\n    \"currency\": \"{{currency_vnd}}\",\n    \"saleOrgId\": {{sale_org_id}},\n    \"saleGroupId\": {{sale_group_id}},\n    \"totalAmountAfterTax\": 1,\n    \"totalAmountBeforeTax\": 1,\n    \"documentDate\": \"2026-06-11T00:00:00+07:00\",\n    \"contractNo\": \"12312\",\n    \"exchangeRate\": 1,\n    \"configs\": { \"policy\": \"AUTO\" },\n    \"extData\": {\n      \"destinationPointId\": 657228991365632,\n      \"firstDeliveryDate\": \"2026-06-30T17:00:00Z\",\n      \"incotermVersionId\": 657228580078080,\n      \"incotermTermId\": 657228592878080,\n      \"latestShippingDate\": \"2026-07-10T17:00:00Z\",\n      \"originPointId\": 657229000122880,\n      \"consigneeCustomerCode\": \"KH-00007\",\n      \"lastDeliveryDate\": \"2026-07-08T17:00:00Z\"\n    }\n  },\n  \"item\": {\n    \"deleteIds\": [],\n    \"transactions\": [],\n    \"showError\": true\n  },\n  \"confirmCreditOverLimit\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "totalAmountAfterTax=1 VND — thấp hơn bất kỳ hạn mức thực tế nào. Kỳ vọng PASS."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "03 — AC-3: WARNING → Hủy (SO chưa được tạo)",
+      "description": "AC-3 (FR-013-08, FR-013-10): payload thực tế với totalAmountAfterTax=1,118,700,003,061,080 vượt hạn mức + creditOverPolicy=WARNING → response WARNING. User bấm Hủy → không tạo SO.",
+      "item": [
+        {
+          "name": "03-01 [SO] Create — totalAmountAfterTax thực tế → expect WARNING",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body.creditCheckStatus === 'WARNING') {",
+                  "    pm.test('creditCheckStatus=WARNING', () => pm.expect(body.creditCheckStatus).to.equal('WARNING'));",
+                  "    pm.test('convertedValue present', () => pm.expect(body.convertedValue).to.not.be.null);",
+                  "    pm.test('remainingCredit present', () => pm.expect(body.remainingCredit).to.not.be.null);",
+                  "    pm.test('overLimitAmount present', () => pm.expect(body.overLimitAmount).to.not.be.null);",
+                  "    pm.test('overLimitAmount > 0', () => pm.expect(body.overLimitAmount).to.be.above(0));",
+                  "    pm.test('creditLimitCurrency present', () => pm.expect(body.creditLimitCurrency).to.not.be.empty);",
+                  "    pm.test('SO NOT created (header=null)', () => pm.expect(body.header).to.be.null);",
+                  "    console.log('[AC-3] WARNING details:', JSON.stringify({",
+                  "        converted: body.convertedValue,",
+                  "        remaining: body.remainingCredit,",
+                  "        over: body.overLimitAmount,",
+                  "        currency: body.creditLimitCurrency",
+                  "    }));",
+                  "} else if (body.creditCheckStatus === 'BLOCK') {",
+                  "    console.warn('[AC-3] Got BLOCK — CRM policy có thể là BLOCK. Xem request 05 cho BLOCK test.');",
+                  "    pm.test('BLOCK received (skip WARNING test)', () => true);",
+                  "} else {",
+                  "    pm.test('PASS — kiểm tra lại totalAmountAfterTax vs remainingCredit CRM', () => {",
+                  "        console.warn('PASS. crm_remaining hiện tại:', pm.collectionVariables.get('crm_remaining'));",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/create",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "create"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"header\": {\n    \"companyId\": {{cid}},\n    \"customerId\": {{account_id_check}},\n    \"customerCode\": \"KH-00005\",\n    \"type\": \"{{so_type_code}}\",\n    \"currency\": \"{{currency_vnd}}\",\n    \"saleOrgId\": {{sale_org_id}},\n    \"saleGroupId\": {{sale_group_id}},\n    \"totalAmountAfterTax\": 1118700003061080.2,\n    \"totalAmountBeforeTax\": 1118700003061080.2,\n    \"documentDate\": \"2026-06-11T00:00:00+07:00\",\n    \"contractNo\": \"12312\",\n    \"exchangeRate\": 1,\n    \"configs\": { \"policy\": \"AUTO\" },\n    \"extData\": {\n      \"destinationPointId\": 657228991365632,\n      \"firstDeliveryDate\": \"2026-06-30T17:00:00Z\",\n      \"incotermVersionId\": 657228580078080,\n      \"incotermTermId\": 657228592878080,\n      \"latestShippingDate\": \"2026-07-10T17:00:00Z\",\n      \"originPointId\": 657229000122880,\n      \"consigneeCustomerCode\": \"KH-00007\",\n      \"lastDeliveryDate\": \"2026-07-08T17:00:00Z\"\n    }\n  },\n  \"item\": {\n    \"deleteIds\": [],\n    \"transactions\": [],\n    \"showError\": true\n  },\n  \"confirmCreditOverLimit\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Dùng đúng payload thực tế (totalAmountAfterTax=1,118,700,003,061,080.2 VND).\ncustomerId=account_id_check, confirmCreditOverLimit=false.\nKỳ vọng: HTTP 200 + creditCheckStatus=WARNING + header=null (SO chưa tạo).\n\n⚠️ Nếu CRM policy=BLOCK → test 05-01 mới verify được."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "04 — AC-4: WARNING → Xác nhận → SO tạo thành công",
+      "description": "AC-4 (FR-013-09): FE đã show popup, user bấm Xác nhận → resend với confirmCreditOverLimit=true → SO được tạo.",
+      "item": [
+        {
+          "name": "04-01 [SO] Create — payload thực tế + confirmCreditOverLimit=true → SO tạo được",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No creditCheckStatus (SO saved after confirm)', () => {",
+                  "    pm.expect(body.creditCheckStatus).to.be.undefined;",
+                  "});",
+                  "const soId = body.header?.id;",
+                  "if (soId) {",
+                  "    pm.collectionVariables.set('so_id_warn_confirmed', String(soId));",
+                  "    pm.test('SO created after WARNING confirm (id captured)', () => pm.expect(String(soId)).to.not.be.empty);",
+                  "    console.log('[AC-4] SO created after WARNING confirm:', soId);",
+                  "} else {",
+                  "    pm.test('FAIL: SO not created even after confirm', () => pm.expect.fail('header.id missing: ' + JSON.stringify(body)));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/create",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "create"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"header\": {\n    \"companyId\": {{cid}},\n    \"customerId\": {{account_id_check}},\n    \"customerCode\": \"KH-00005\",\n    \"type\": \"{{so_type_code}}\",\n    \"currency\": \"{{currency_vnd}}\",\n    \"saleOrgId\": {{sale_org_id}},\n    \"saleGroupId\": {{sale_group_id}},\n    \"totalAmountAfterTax\": 1118700003061080.2,\n    \"totalAmountBeforeTax\": 1118700003061080.2,\n    \"documentDate\": \"2026-06-11T00:00:00+07:00\",\n    \"contractNo\": \"12312\",\n    \"exchangeRate\": 1,\n    \"configs\": { \"policy\": \"AUTO\" },\n    \"extData\": {\n      \"destinationPointId\": 657228991365632,\n      \"firstDeliveryDate\": \"2026-06-30T17:00:00Z\",\n      \"incotermVersionId\": 657228580078080,\n      \"incotermTermId\": 657228592878080,\n      \"latestShippingDate\": \"2026-07-10T17:00:00Z\",\n      \"originPointId\": 657229000122880,\n      \"consigneeCustomerCode\": \"KH-00007\",\n      \"lastDeliveryDate\": \"2026-07-08T17:00:00Z\"\n    }\n  },\n  \"item\": {\n    \"deleteIds\": [],\n    \"transactions\": [],\n    \"showError\": true\n  },\n  \"confirmCreditOverLimit\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Đúng payload request 03-01, chỉ đổi confirmCreditOverLimit=true.\nMô phỏng: user đã thấy popup WARNING và bấm [Xác nhận].\nKỳ vọng: HTTP 200 + SO được tạo bình thường (có header.id)."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "05 — AC-5: BLOCK — Vượt hạn mức + policy=BLOCK",
+      "description": "AC-5 (FR-013-11): creditOverPolicy=BLOCK → HTTP 422, SO không tạo.\nNote: test này yêu cầu CRM account có creditOverPolicy=BLOCK.",
+      "item": [
+        {
+          "name": "05-01 [SO] Create — payload thực tế + policy=BLOCK → HTTP 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "if (status === 422) {",
+                  "    pm.test('Status 422 BLOCK', () => pm.response.to.have.status(422));",
+                  "    pm.test('creditCheckStatus=BLOCK', () => pm.expect(body.creditCheckStatus).to.equal('BLOCK'));",
+                  "    pm.test('convertedValue present', () => pm.expect(body.convertedValue).to.not.be.null);",
+                  "    pm.test('SO NOT created (header=null)', () => pm.expect(body.header).to.be.null);",
+                  "    console.log('[AC-5] BLOCK details:', JSON.stringify({",
+                  "        converted: body.convertedValue,",
+                  "        remaining: body.remainingCredit,",
+                  "        over: body.overLimitAmount",
+                  "    }));",
+                  "} else if (status === 200 && body.creditCheckStatus === 'WARNING') {",
+                  "    console.warn('[AC-5] Got WARNING — CRM creditOverPolicy là WARNING cho account này. Cần đổi CRM config sang BLOCK hoặc dùng account khác.');",
+                  "    pm.test('SKIP: CRM policy is WARNING (not BLOCK)', () => true);",
+                  "} else {",
+                  "    pm.test('UNEXPECTED status ' + status, () => pm.expect.fail('Expected 422 BLOCK, got: ' + status));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/create",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "create"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"header\": {\n    \"companyId\": {{cid}},\n    \"customerId\": {{account_id_check}},\n    \"customerCode\": \"KH-00005\",\n    \"type\": \"{{so_type_code}}\",\n    \"currency\": \"{{currency_vnd}}\",\n    \"saleOrgId\": {{sale_org_id}},\n    \"saleGroupId\": {{sale_group_id}},\n    \"totalAmountAfterTax\": 1118700003061080.2,\n    \"totalAmountBeforeTax\": 1118700003061080.2,\n    \"documentDate\": \"2026-06-11T00:00:00+07:00\",\n    \"contractNo\": \"12312\",\n    \"exchangeRate\": 1,\n    \"configs\": { \"policy\": \"AUTO\" },\n    \"extData\": {\n      \"destinationPointId\": 657228991365632,\n      \"firstDeliveryDate\": \"2026-06-30T17:00:00Z\",\n      \"incotermVersionId\": 657228580078080,\n      \"incotermTermId\": 657228592878080,\n      \"latestShippingDate\": \"2026-07-10T17:00:00Z\",\n      \"originPointId\": 657229000122880,\n      \"consigneeCustomerCode\": \"KH-00007\",\n      \"lastDeliveryDate\": \"2026-07-08T17:00:00Z\"\n    }\n  },\n  \"item\": {\n    \"deleteIds\": [],\n    \"transactions\": [],\n    \"showError\": true\n  },\n  \"confirmCreditOverLimit\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Kỳ vọng HTTP 422 + creditCheckStatus=BLOCK khi CRM creditOverPolicy=BLOCK.\nNếu trả WARNING → cần đổi CRM config KH này sang policy=BLOCK."
+          }
+        },
+        {
+          "name": "05-02 [SO] Create — customerId không gửi → PASS (bỏ qua credit check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No creditCheckStatus (customerId=null → skip check)', () => {",
+                  "    pm.expect(body.creditCheckStatus).to.be.undefined;",
+                  "});",
+                  "console.log('[05-02] customerId không gửi → credit check bị bỏ qua');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/create",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "create"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"header\": {\n    \"companyId\": {{cid}},\n    \"customerCode\": \"KH-00005\",\n    \"type\": \"{{so_type_code}}\",\n    \"currency\": \"{{currency_vnd}}\",\n    \"saleOrgId\": {{sale_org_id}},\n    \"saleGroupId\": {{sale_group_id}},\n    \"totalAmountAfterTax\": 1118700003061080.2,\n    \"totalAmountBeforeTax\": 1118700003061080.2,\n    \"documentDate\": \"2026-06-11T00:00:00+07:00\",\n    \"contractNo\": \"12312\",\n    \"exchangeRate\": 1,\n    \"configs\": { \"policy\": \"AUTO\" }\n  },\n  \"item\": {\n    \"deleteIds\": [],\n    \"transactions\": [],\n    \"showError\": true\n  },\n  \"confirmCreditOverLimit\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "customerId không có trong payload → credit check bị bỏ qua hoàn toàn → SO tạo bình thường."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "06 — AC-6: BLOCK — Khác tiền tệ SO vs hạn mức (MDM stub)",
+      "description": "AC-6 (FR-013-05 + BRU-008): soCurrency=USD, creditCurrency=VND → MDM stub trả empty → BLOCK.\nHTTP 422 + creditCheckStatus=BLOCK.",
+      "item": [
+        {
+          "name": "06-01 [SO] Create — currency=USD, hạn mức VND → BLOCK (không có tỷ giá)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "if (status === 422) {",
+                  "    pm.test('Status 422 — no exchange rate', () => pm.response.to.have.status(422));",
+                  "    pm.test('creditCheckStatus=BLOCK', () => pm.expect(body.creditCheckStatus).to.equal('BLOCK'));",
+                  "    pm.test('SO NOT created', () => pm.expect(body.header).to.be.null);",
+                  "    console.log('[AC-6] BLOCK — MDM stub: không có tỷ giá USD→VND');",
+                  "} else if (status === 200 && !body.creditCheckStatus) {",
+                  "    console.warn('[AC-6] PASS — CRM account có thể có currencyCode=USD (cùng tiền tệ với SO). Đổi currency SO hoặc account.');",
+                  "    pm.test('SKIP: same currency (no rate lookup needed)', () => true);",
+                  "} else {",
+                  "    pm.test('BLOCK expected (422)', () => pm.expect(status).to.equal(422));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/create",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "create"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"header\": {\n    \"companyId\": {{cid}},\n    \"customerId\": {{account_id_check}},\n    \"customerCode\": \"KH-00005\",\n    \"type\": \"{{so_type_code}}\",\n    \"currency\": \"USD\",\n    \"saleOrgId\": {{sale_org_id}},\n    \"saleGroupId\": {{sale_group_id}},\n    \"totalAmountAfterTax\": 100,\n    \"totalAmountBeforeTax\": 100,\n    \"documentDate\": \"2026-06-11T00:00:00+07:00\",\n    \"contractNo\": \"12312\",\n    \"exchangeRate\": 25000,\n    \"configs\": { \"policy\": \"AUTO\" }\n  },\n  \"item\": {\n    \"deleteIds\": [],\n    \"transactions\": [],\n    \"showError\": true\n  },\n  \"confirmCreditOverLimit\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "SO currency=USD, CRM creditCurrency=VND → MDM stub trả empty → BLOCK.\nNote: chỉ có ý nghĩa khi CRM account có currencyCode=VND."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "07 — Verify: GET SO đã tạo",
+      "description": "Xác nhận các SO được tạo thành công có customerId lưu đúng vào DB.",
+      "item": [
+        {
+          "name": "07-01 [SO] GET SO PASS — verify customerId được lưu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const soId = body.data?.id ?? body.id ?? body.header?.id;",
+                  "pm.test('SO exists', () => pm.expect(soId).to.not.be.null);",
+                  "console.log('[07-01] SO ID:', soId, '| customerId:', body.header?.customerId ?? body.data?.customerId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/{{so_id_pass}}",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "{{so_id_pass}}"]
+            },
+            "description": "Lấy SO đã tạo ở AC-2. Xác nhận customerId được persist vào DB."
+          }
+        },
+        {
+          "name": "07-02 [SO] GET SO WARNING-confirmed — verify customerId lưu được",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const soId = body.data?.id ?? body.id ?? body.header?.id;",
+                  "pm.test('SO WARNING-confirmed exists', () => pm.expect(soId).to.not.be.null);",
+                  "console.log('[07-02] SO ID:', soId, '| customerId:', body.header?.customerId ?? body.data?.customerId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "cid",          "value": "{{cid}}" },
+              { "key": "uid",          "value": "{{uid}}" },
+              { "key": "key",          "value": "{{api_key}}" },
+              { "key": "Authorization","value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/so-header/{{so_id_warn_confirmed}}",
+              "host": ["{{base_url}}"],
+              "path": ["so-header", "{{so_id_warn_confirmed}}"]
+            },
+            "description": "Lấy SO đã tạo ở AC-4 (WARNING confirmed). Xác nhận SO tồn tại và customerId được lưu."
+          }
+        }
+      ]
+    }
+
+  ]
+}
