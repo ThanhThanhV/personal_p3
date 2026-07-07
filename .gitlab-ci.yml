@@ -10,7 +10,7 @@ variables:
   MODULE: service
   #IMAGE TAG 
   DEV_TAG: 1.0.0
-  QAS_TAG: 1.0.0
+  QAS_TAG: 1.0.0 
   #Build jdk/native
   BETA_BUILD: jdk
   BETA_APPLICATION: application-prod.yml
@@ -20,5 +20,8 @@ variables:
   QAS_APPLICATION: application-prod.yml
   PROD_BUILD: jdk
   PROD_APPLICATION: application-prod.yml
+  STAVIAN_TAG: 1.0.0
+  STAVIAN_BUILD: jdk
+  STAVIAN_APPLICATION: application-stavian.yml
   KUBE_NAMESPACE: scm
   KUBE_DEPLOYMENT: scm-so-service  
