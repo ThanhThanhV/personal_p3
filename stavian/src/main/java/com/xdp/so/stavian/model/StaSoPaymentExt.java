@@ -1,4 +1,4 @@
-package com.xdp.so.model;
+package com.xdp.so.stavian.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
@@ -10,11 +10,8 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/**
- * BA spec v0.1-9 mục 23 (Thông tin thanh toán). Batch daily SAP→SiciX (CCC bán nội địa).
- * Tracking per document number: Document Type / Sales Order ref / Payment dates / Overdue.
- * Key: {@code (companyId, documentNumber)}.
- */
+// BA spec v0.1-9 mục 23 — Payment sync SAP → SiciX daily (Stavian only).
+// Refactor 2026-07-04: move từ com.xdp.so.model.SoPayment (table so_payment) sang stavian module.
 @Entity
 @Setter
 @Getter
@@ -22,17 +19,17 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "so_payment",
+        name = "sta_so_payment",
         indexes = {
-                @Index(name = "so_payment_idx_so",       columnList = "companyId, salesOrder"),
-                @Index(name = "so_payment_idx_customer", columnList = "companyId, customerAccount"),
+                @Index(name = "sta_so_payment_idx_so",       columnList = "companyId, salesOrder"),
+                @Index(name = "sta_so_payment_idx_customer", columnList = "companyId, customerAccount"),
         }
 )
 @IdClass(Identity.class)
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class SoPayment extends PersistableEntity<Long> {
+public class StaSoPaymentExt extends PersistableEntity<Long> {
 
     @Id Long id;
 

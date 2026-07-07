@@ -31,6 +31,8 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
+import com.xdp.so.dto.response.CreditCheckResult;
+import com.xdp.so.intergration.CreditLimitException;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.ItemType;
 import com.xdp.so.utils.ApplicationConstants.ValidationCode;
@@ -76,6 +78,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final SharedSoHeaderAPI sharedSoHeaderAPI;
 
     final ItemClient itemClient;
+    final CreditLimitCheckService creditLimitCheckService;
 
     private TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -517,6 +520,20 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         dto.init(context);
         dto.setCode(generateCode(context, dto));
 
+        // FR-013: kiểm tra hạn mức tín dụng KH trước khi lưu SO
+        if (dto.getCustomerId() != null) {
+            CreditCheckResult creditResult = creditLimitCheckService.check(
+                    context, dto.getCustomerId(),
+                    dto.getTotalAmountAfterTax(), dto.getCurrency());
+            if (creditResult.getStatus() == CreditCheckResult.Status.BLOCK) {
+                throw new CreditLimitException(creditResult);
+            }
+            if (creditResult.getStatus() == CreditCheckResult.Status.WARNING
+                    && !request.isConfirmCreditOverLimit()) {
+                return new SoResponse().buildCreditWarning(creditResult);
+            }
+        }
+
         ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
         ext.validate(context, dto, dto.getExtData());
 
@@ -544,6 +561,22 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         SoHeaderDTO exists = getById(context, id);
         SoHeaderDTO dto = request.getHeader();
+
+        // FR-013: credit check khi update SO
+        Long customerId = dto.getCustomerId();
+        BigDecimal newTotal = dto.getTotalAmountAfterTax();
+        String currency = dto.getCurrency() != null ? dto.getCurrency() : exists.getCurrency();
+        if (customerId != null && newTotal != null) {
+            CreditCheckResult creditResult = creditLimitCheckService.check(
+                    context, customerId, newTotal, currency);
+            if (creditResult.getStatus() == CreditCheckResult.Status.BLOCK) {
+                throw new CreditLimitException(creditResult);
+            }
+            if (creditResult.getStatus() == CreditCheckResult.Status.WARNING
+                    && !request.isConfirmCreditOverLimit()) {
+                return new SoResponse().buildCreditWarning(creditResult);
+            }
+        }
 
         ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
         ext.validate(context, exists, dto.getExtData());

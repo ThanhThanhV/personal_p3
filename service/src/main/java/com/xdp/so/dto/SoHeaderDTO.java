@@ -54,6 +54,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     // Ma khach hang (Lay tu MD Category Nha cung cap)
     String customerCode;
 
+    // ID khach hang CRM (dung cho credit limit check FR-013)
+    Long customerId;
+
 
     Instant documentDate;
 
@@ -242,6 +245,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setTransType(transType);
         this.setTransaction(transaction);
         this.setCustomerCode(dto.getCustomerCode());
+        this.setCustomerId(dto.getCustomerId());
         this.setDocumentDate(dto.getDocumentDate());
         this.setContractNo(dto.getContractNo());
         this.setDebtLimit(dto.getDebtLimit());
