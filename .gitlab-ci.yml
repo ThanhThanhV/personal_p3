@@ -12,6 +12,8 @@ variables:
   DEV_TAG: 1.0.0
   QAS_TAG: 1.0.0
   #Build jdk/native
+  BETA_BUILD: jdk
+  BETA_APPLICATION: application-prod.yml
   DEV_BUILD: jdk
   DEV_APPLICATION: application-prod.yml
   QAS_BUILD: jdk
