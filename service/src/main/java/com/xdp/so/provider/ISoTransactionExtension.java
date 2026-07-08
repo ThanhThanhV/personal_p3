@@ -2,6 +2,7 @@ package com.xdp.so.provider;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 
 import java.util.Collection;
@@ -12,6 +13,21 @@ public interface ISoTransactionExtension {
 
     /** Mã định danh module */
     String getModuleCode();
+
+    /**
+     * Kiểm tra tồn kho theo Kho trước khi lưu SO — gated nội bộ bởi {@code SoType.stockCheckEnabled}.
+     * Default no-op; module muốn áp dụng logic kiểm tra tồn kho riêng thì override method này.
+     * Gọi theo batch (toàn bộ transactions của 1 header) để tránh N+1 khi fetch ItemWarehouse.
+     */
+    default void checkWarehouseStock(
+            RequestContext context,
+            SoHeaderDTO header,
+            List<SoTransactionDTO> transactions,
+            boolean showError,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        // no-op by default
+    }
 
     /** Gọi trước khi lưu — validate riêng của module theo batch (tránh N+1 khi cần tra cứu dữ liệu ngoài) */
     void validateAll(RequestContext context, List<SoTransactionDTO> transactions, boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages);
