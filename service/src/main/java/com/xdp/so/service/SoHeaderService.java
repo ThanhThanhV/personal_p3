@@ -523,7 +523,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // FR-013: kiểm tra hạn mức tín dụng KH trước khi lưu SO
         if (dto.getCustomerId() != null) {
             CreditCheckResult creditResult = creditLimitCheckService.check(
-                    context, dto.getCustomerId(),
+                    context, dto.getCustomerId(), dto.getCustomerCode(),
                     dto.getTotalAmountAfterTax(), dto.getCurrency());
             if (creditResult.getStatus() == CreditCheckResult.Status.BLOCK) {
                 throw new CreditLimitException(creditResult);
@@ -564,11 +564,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         // FR-013: credit check khi update SO
         Long customerId = dto.getCustomerId();
+        String customerCode = dto.getCustomerCode() != null ? dto.getCustomerCode() : exists.getCustomerCode();
         BigDecimal newTotal = dto.getTotalAmountAfterTax();
         String currency = dto.getCurrency() != null ? dto.getCurrency() : exists.getCurrency();
         if (customerId != null && newTotal != null) {
+            // excludeId=id: loại chính SO đang update ra khỏi tổng pending (OD-003),
+            // vì nó vẫn ở status PENDING nhưng không nên tự trừ vào hạn mức của chính nó.
             CreditCheckResult creditResult = creditLimitCheckService.check(
-                    context, customerId, newTotal, currency);
+                    context, customerId, customerCode, newTotal, currency, id);
             if (creditResult.getStatus() == CreditCheckResult.Status.BLOCK) {
                 throw new CreditLimitException(creditResult);
             }
