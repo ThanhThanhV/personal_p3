@@ -749,4 +749,31 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
+
+    /**
+     * FR-013 OD-003: Tổng total_amount_after_tax của SO pending cho 1 KH.
+     * Dùng để bổ sung vào usedCredit của CRM (CRM chỉ tính SO approved).
+     * Phase 2 simplification: chỉ tính SO pending cùng currency với creditCurrency
+     * (không quy đổi tỷ giá cho pendingTotal).
+     * Lọc theo customer_code (String) thay vì customer_id: customer_id hiện chưa được
+     * ghi ổn định xuống DB qua raw JDBC batch saver (SoHeaderCustomRepo), trong khi
+     * customer_code luôn được lưu đúng — nên dùng customer_code làm khóa match ở đây.
+     * excludeId: dùng khi update SO — loại chính SO đang sửa ra khỏi tổng pending
+     * (nó vẫn đang ở status PENDING nhưng không nên tự trừ vào hạn mức của chính nó).
+     */
+    @Query(value = """
+            SELECT COALESCE(SUM(h.total_amount_after_tax), 0)
+            FROM {h-schema}so_header h
+            WHERE h.company_id = :cid
+              AND h.customer_code = :customerCode
+              AND h.status = :status
+              AND h.currency = :currency
+              AND (CAST(:excludeId AS BIGINT) IS NULL OR h.id != CAST(:excludeId AS BIGINT))
+            """, nativeQuery = true)
+    BigDecimal sumPendingTotalByCustomer(
+            @Param("cid") Long cid,
+            @Param("customerCode") String customerCode,
+            @Param("status") Integer status,
+            @Param("currency") String currency,
+            @Param("excludeId") Long excludeId);
 }
