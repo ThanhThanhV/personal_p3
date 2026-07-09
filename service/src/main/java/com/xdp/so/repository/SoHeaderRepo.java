@@ -768,7 +768,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
               AND h.customer_code = :customerCode
               AND h.status = :status
               AND h.currency = :currency
-              AND (:excludeId IS NULL OR h.id != :excludeId)
+              AND (CAST(:excludeId AS BIGINT) IS NULL OR h.id != CAST(:excludeId AS BIGINT))
             """, nativeQuery = true)
     BigDecimal sumPendingTotalByCustomer(
             @Param("cid") Long cid,

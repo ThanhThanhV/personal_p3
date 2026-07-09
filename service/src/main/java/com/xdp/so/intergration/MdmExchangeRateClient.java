@@ -111,13 +111,21 @@ public class MdmExchangeRateClient {
                 return Optional.empty();
             }
 
-            Object first = contentList.get(0);
-            if (!(first instanceof Map<?, ?> firstMap)) {
+            Object idObj = contentList.stream()
+                    .filter(o -> o instanceof Map<?, ?>)
+                    .map(o -> (Map<?, ?>) o)
+                    .filter(m -> currencyCode.equalsIgnoreCase(String.valueOf(m.get("currencyCode"))))
+                    .findFirst()
+                    .map(m -> m.get("id"))
+                    .orElse(null);
+
+            if (idObj == null) {
+                log.warn("[FR-013] MDM: search(\"{}\") trả về {} kết quả nhưng không có dòng nào khớp chính xác currencyCode",
+                        currencyCode, contentList.size());
                 return Optional.empty();
             }
 
-            Object idObj = firstMap.get("id");
-            return idObj != null ? Optional.of(Long.parseLong(idObj.toString())) : Optional.empty();
+            return Optional.of(Long.parseLong(idObj.toString()));
         } catch (Exception e) {
             log.warn("[FR-013] MDM: findRateIdByCurrencyCode({}) error: {}", currencyCode, e.getMessage());
             return Optional.empty();
