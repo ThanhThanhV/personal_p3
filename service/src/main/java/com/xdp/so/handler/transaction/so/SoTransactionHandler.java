@@ -70,8 +70,6 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
         return List.of(BusinessType.SO.getValue());
     }
 
-
-
     @Override
     protected void enrichReferences(
             RequestContext context,
