@@ -31,6 +31,7 @@ import com.xdp.so.repository.*;
 import com.xdp.so.service.base.BaseRefUsageService;
 import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.BusinessType;
 import com.xdp.so.utils.ApplicationConstants.ODOO;
@@ -85,6 +86,7 @@ public class DoHeaderService
 
     final SiteClient siteClient;
     final WarehouseClient warehouseClient;
+    final EntityReferenceResolver entityReferenceResolver;
 
     final TransactionProcessor transactionProcessor;
     final InventoryProcess inventoryProcess;
@@ -261,12 +263,12 @@ public class DoHeaderService
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        siteCode = Optional.ofNullable(siteCode).orElse("#");
+        Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
 
         return doHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
-                siteCode,
+                siteId,
                 remainingStock,
                 pageable
         );

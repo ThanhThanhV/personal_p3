@@ -35,13 +35,13 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(32, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(38, "?") + ")";
         sql.append("INSERT INTO {db_schema}.so_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, item_id, item_name, site_id, warehouse_id, \n");
         sql.append("lot_id, location_id, unit, tax_code, tax_rate, quantity, unit_cost, price_rule_id, selling_price, discount_rule_id, \n");
         sql.append("discount_value, discount_amount, discount_price, total_amount_before_tax, total_amount_after_tax, \n");
-        sql.append("description, data) \n");
+        sql.append("description, data, po_item, first_delivery_date, last_delivery_date, latest_shipping_date, pol, pod) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -55,7 +55,7 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
                 item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, lot_id = ?, location_id = ?, unit = ?, quantity = ?, \s
                 tax_code = ?, tax_rate = ?, unit_cost = ?, price_rule_id = ?, selling_price = ?, discount_rule_id = ?, \s
                 discount_value = ?, discount_amount = ?, discount_price = ?, total_amount_before_tax = ?, total_amount_after_tax = ?, \s
-                description = ?, data = ? \s
+                description = ?, data = ?, po_item = ?, first_delivery_date = ?, last_delivery_date = ?, latest_shipping_date = ?, pol = ?, pod = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -134,6 +134,12 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(30, dto.getTotalAmountAfterTax());
         preparedStatement.setObject(31, DbSanitizer.clean(dto.getDescription()));
         setJson(preparedStatement, 32, dto.getData());
+        preparedStatement.setObject(33, DbSanitizer.clean(dto.getPoItem()));
+        preparedStatement.setObject(34, dto.getFirstDeliveryDate() == null ? null : Timestamp.from(dto.getFirstDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(35, dto.getLastDeliveryDate() == null ? null : Timestamp.from(dto.getLastDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(36, dto.getLatestShippingDate() == null ? null : Timestamp.from(dto.getLatestShippingDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(37, DbSanitizer.clean(dto.getPol()));
+        preparedStatement.setObject(38, DbSanitizer.clean(dto.getPod()));
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, SoTransactionDTO dto) throws SQLException {
@@ -164,8 +170,14 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(23, dto.getTotalAmountAfterTax());
         preparedStatement.setObject(24, DbSanitizer.clean(dto.getDescription()));
         setJson(preparedStatement, 25, dto.getData());
-        preparedStatement.setObject(26, context.getCompanyId());
-        preparedStatement.setObject(27, dto.getId());
+        preparedStatement.setObject(26, DbSanitizer.clean(dto.getPoItem()));
+        preparedStatement.setObject(27, dto.getFirstDeliveryDate() == null ? null : Timestamp.from(dto.getFirstDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(28, dto.getLastDeliveryDate() == null ? null : Timestamp.from(dto.getLastDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(29, dto.getLatestShippingDate() == null ? null : Timestamp.from(dto.getLatestShippingDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(30, DbSanitizer.clean(dto.getPol()));
+        preparedStatement.setObject(31, DbSanitizer.clean(dto.getPod()));
+        preparedStatement.setObject(32, context.getCompanyId());
+        preparedStatement.setObject(33, dto.getId());
     }
 
 }
