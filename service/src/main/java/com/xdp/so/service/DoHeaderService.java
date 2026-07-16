@@ -31,6 +31,7 @@ import com.xdp.so.repository.*;
 import com.xdp.so.service.base.BaseRefUsageService;
 import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.BusinessType;
 import com.xdp.so.utils.ApplicationConstants.ODOO;
@@ -85,6 +86,7 @@ public class DoHeaderService
 
     final SiteClient siteClient;
     final WarehouseClient warehouseClient;
+    final EntityReferenceResolver entityReferenceResolver;
 
     final TransactionProcessor transactionProcessor;
     final InventoryProcess inventoryProcess;
@@ -261,12 +263,12 @@ public class DoHeaderService
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        siteCode = Optional.ofNullable(siteCode).orElse("#");
+        Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
 
         return doHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
-                siteCode,
+                siteId,
                 remainingStock,
                 pageable
         );
@@ -1133,7 +1135,7 @@ public class DoHeaderService
             );
         }
 
-        ItemDTO itemDTO = itemByCode.get(transaction.getItemCode());
+        ItemDTO itemDTO = itemByCode.get(dto.getItemCode());
         if (ObjectUtils.isEmpty(itemDTO)) {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.do_transaction_not_found_item_code
@@ -1155,20 +1157,20 @@ public class DoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_unit);
         }
 
-        transaction.setItemCode(itemDTO.getCode());
+        transaction.setItemId(itemDTO.getId());
         transaction.setItemName(itemDTO.getName());
-        transaction.setWarehouseCode(warehouse.getCode());
-        transaction.setSiteCode(site.getCode());
+        transaction.setWarehouseId(warehouse.getId());
+        transaction.setSiteId(site.getId());
 
         // Check ton kho
-        checkItemWarehouseQuantity(header, transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
+        checkItemWarehouseQuantity(header, dto, checkExceedItemWarehouse, itemWarehouseDTOMap);
 
         return transaction;
     }
 
     private void checkItemWarehouseQuantity(
             DoHeader header,
-            DoTransaction transaction,
+            DoTransactionDTO transaction,
             Map<String, BigDecimal> checkExceedItemWarehouse,
             Map<String, ItemWarehouseDTO> itemWarehouseDTOMap
     ) {

@@ -12,11 +12,29 @@ public interface BaseTransactionInfo {
     String getHeaderCode();
 
     /* Info Item */
+    Long getItemId();
     String getItemCode();
     String getItemName();
 
+    /* Info Site */
+    Long getSiteId();
     String getSiteCode();
+    String getSiteName();
+
+    /* Info Warehouse */
+    Long getWarehouseId();
     String getWarehouseCode();
+    String getWarehouseName();
+
+    /* Info Location */
+    Long getLocationId();
+    String getLocationCode();
+    String getLocationName();
+
+    /* Info Lot */
+    Long getLotId();
+    String getLotCode();
+    String getLotName();
 
     String getUnit();
     BigDecimal getQuantity();

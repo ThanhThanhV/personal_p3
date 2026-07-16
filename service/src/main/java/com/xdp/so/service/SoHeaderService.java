@@ -31,6 +31,7 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.dto.response.CreditCheckResult;
 import com.xdp.so.intergration.CreditLimitException;
 import com.xdp.so.utils.ApplicationConstants;
@@ -79,6 +80,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final ItemClient itemClient;
     final CreditLimitCheckService creditLimitCheckService;
+    final EntityReferenceResolver entityReferenceResolver;
 
     private TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -292,13 +294,13 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        siteCode = Optional.ofNullable(siteCode).orElse("#");
+        Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
 
         return soHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 context.getRequester(),
                 keyword,
-                siteCode,
+                siteId,
                 customerCode,
                 remainingStock,
                 pageable
@@ -311,10 +313,17 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 ? ApplicationConstants.STATUS_APPROVED
                 : search.getStatus();
 
+        Long itemId = search.getItemId();
+        if (itemId == null && StringUtils.isNotEmpty(search.getItemCode()) && !search.getItemCode().equals("#")) {
+            Map<String, ItemDTO> map = itemClient.getMapByCodes(context, Set.of(search.getItemCode()));
+            ItemDTO i = map.get(search.getItemCode());
+            if (i != null) itemId = i.getId();
+        }
+
         Page<SoTransactionDTO> page = soTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getItemCode(),
+                itemId,
                 status,
                 pageable
         );

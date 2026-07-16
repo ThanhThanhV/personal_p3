@@ -5,13 +5,17 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.client.SiteClient;
+import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
+
 import com.xdp.so.dto.response.RefTransactionResponse;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import jakarta.annotation.PreDestroy;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +34,15 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
     protected ItemClient itemClient;
+
+    @Autowired
+    protected SiteClient siteClient;
+
+    @Autowired
+    protected WarehouseClient warehouseClient;
+
+    @Autowired
+    protected EntityReferenceResolver entityReferenceResolver;
 
     @Autowired
     @Qualifier("ioPool")
@@ -78,6 +91,11 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             return infoMessages;
         }
 
+        // 0, Phân giải Code và ID (ưu tiên Code trước) qua resolver dùng chung
+        if (records != null) {
+            entityReferenceResolver.resolveItemSiteWarehouse(context, records);
+        }
+
         // 1, Gom danh sach ID (itemCode, warehouseCode, siteCode...)
         IdCollector idCollector = collectAllIds(records);
 
@@ -111,14 +129,14 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         return infoMessages;
     }
 
-    // Gom du lieu IDs
+    // Gom du lieu IDs (Dùng stream thường để đảm bảo Thread-safe cho IdCollector)
     protected IdCollector collectAllIds(List<Z> records) {
         if (ObjectUtils.isEmpty(records)) {
             return new IdCollector();
         }
 
         IdCollector idCollector = new IdCollector();
-        records.parallelStream().forEach(record -> {
+        records.forEach(record -> {
             idCollector.addRecordId(record.getId());
             idCollector.addItemCode(record.getItemCode());
             idCollector.addWarehouseCode(record.getWarehouseCode());

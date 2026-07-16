@@ -1,7 +1,6 @@
 package com.xdp.scm_so.sdk.dto;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
-import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,47 +16,55 @@ import java.util.List;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@Schema(description = "Thông tin bảng giá sản phẩm")
 public class ItemPriceDTO {
+
+    @Schema(description = "ID bảng giá")
     private Long id;
+
+    @Schema(description = "Mã hàng hóa")
     private String itemCode;
+
+    @Schema(description = "Tên hàng hóa")
     private String itemName;
+
+    @Schema(description = "Loại tiền tệ")
     private String currency;
+
+    @Schema(description = "Giá bán")
     private BigDecimal price;
+
+    @Schema(description = "Loại bảng giá")
     private String type;
 
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
-    Instant fromDate;
+    @Schema(description = "Ngày hiệu lực từ ngày")
+    private Instant fromDate;
 
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
-    Instant toDate;
+    @Schema(description = "Ngày hiệu lực đến ngày")
+    private Instant toDate;
 
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
-    Instant createDate;
+    @Schema(description = "Ngày tạo")
+    private Instant createDate;
 
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
-    Instant modifiedDate;
+    @Schema(description = "Ngày cập nhật")
+    private Instant modifiedDate;
 
+    @Schema(description = "Phiên bản dữ liệu")
     private Long version;
+
+    @Schema(description = "Trạng thái bảng giá")
     private Integer status;
+
+    @Schema(description = "ID công ty")
     private Long companyId;
+
+    @Schema(description = "Người tạo")
     private String createBy;
+
+    @Schema(description = "Người cập nhật")
     private String updateBy;
+
+    @Schema(description = "Danh sách quy tắc khuyến mãi đi kèm")
     private List<PromotionRulePricingDTO> promotionRules;
 
     private ItemPriceDTO(Long id, String itemCode, String currency, BigDecimal price, Instant fromDate, Instant toDate) {

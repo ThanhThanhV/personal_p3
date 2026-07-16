@@ -1,7 +1,6 @@
 package com.xdp.scm_so.sdk.dto;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -19,109 +18,141 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Don ban hang
+@Schema(description = "Thông tin chung đơn bán hàng (SDK)")
 public class SoHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "Mã đơn bán hàng")
     String code;
 
+    @Schema(description = "Tên đơn bán hàng")
     String name;
 
+    @Schema(description = "Loại đơn bán hàng")
     String type;
 
-    // Nhom ban hang
+    @Schema(description = "ID nhóm bán hàng")
     Long saleGroupId;
 
-    // Co cau to chuc ban hang
+    @Schema(description = "ID cơ cấu tổ chức bán hàng")
     Long saleOrgId;
 
-    // Kieu ban hang
+    @Schema(description = "Kiểu bán hàng")
     String salesStyle;
 
-    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Schema(description = "Mã loại giao dịch")
     String transCode;
 
-    // Loai giao dich lay tu MD transactionType lay truong Type
+    @Schema(description = "Loại giao dịch")
     String transType;
 
+    @Schema(description = "Nghiệp vụ giao dịch")
     String transaction;
 
-    // Ma khach hang (Lay tu MD Category Nha cung cap)
+    @Schema(description = "Mã khách hàng")
     String customerCode;
 
+    @Schema(description = "Ngày chứng từ")
     Instant documentDate;
 
-    // So hop dong
+    @Schema(description = "Số hợp đồng")
     String contractNo;
 
-    // Han muc cong no
+    @Schema(description = "Hạn mức công nợ")
     String debtLimit;
 
-    // Bang gia ap dung
+    @Schema(description = "Bảng giá áp dụng")
     String applicablePrice;
 
-    // Loai tien te
+    @Schema(description = "Loại tiền tệ")
     String currency;
 
-    // ===== SAP integration fields (Ticket #19) =====
+    @Schema(description = "Mã chứng từ SAP SO")
     String sapSoDoc;
+
+    @Schema(description = "ID kênh phân phối")
     Long distributionChannelId;
+
+    @Schema(description = "ID bộ phận bán hàng")
     Long divisionId;
+
+    @Schema(description = "ID văn phòng bán hàng")
     Long saleOfficeId;
+
+    @Schema(description = "ID người môi giới")
     Long brokerId;
+
+    @Schema(description = "ID địa điểm giao hàng")
     Long shipToId;
+
+    @Schema(description = "Phương thức thanh toán")
     String paymentMethod;
+
+    @Schema(description = "ID điều khoản thanh toán")
     Long paymentTermId;
+
+    @Schema(description = "Phiên bản Incoterm")
     String incotermVersion;
+
+    @Schema(description = "Điều khoản Incoterm")
     String incoterm;
+
+    @Schema(description = "Cảng xếp hàng (POL)")
     String pol;
+
+    @Schema(description = "Cảng dỡ hàng (POD)")
     String pod;
 
-    // Loai ty gia (Lay tu MD Category Loai ty gia)
+    @Schema(description = "Loại tỷ giá")
     String exchangeType;
 
-    // Ngay hieu luc ty gia
+    @Schema(description = "Ngày hiệu lực tỷ giá")
     Instant exchangeRateEffectDate;
 
-    // Ti gia
+    @Schema(description = "Tỷ giá")
     BigDecimal exchangeRate;
 
-    // Ky han thanh toan
-
+    @Schema(description = "Hạn thanh toán")
     Instant paymentDeadline;
 
-    // Ngay giao hang
+    @Schema(description = "Ngày giao hàng")
     Instant shippingDate;
 
-    // Ngay huy hoa don
+    @Schema(description = "Ngày hủy hóa đơn")
     Instant invoiceCancelDate;
 
-    // Tong tien truoc thue
+    @Schema(description = "Tổng tiền trước thuế")
     BigDecimal totalAmountBeforeTax;
 
-    // Tong tien sau thue
+    @Schema(description = "Tổng tiền sau thuế")
     BigDecimal totalAmountAfterTax;
 
-    // Nguoi yeu cau
+    @Schema(description = "Người yêu cầu")
     String requester;
 
-    // Trang thai don hang
+    @Schema(description = "Trạng thái đơn hàng")
     String orderStatus;
 
+    @Schema(description = "Diễn giải")
     String description;
 
-    // Nguoi phu trach
+    @Schema(description = "ID người phụ trách")
     String responsibleId;
 
+    @Schema(description = "Dữ liệu mở rộng")
     Map<String, Object> data;
 
+    @Schema(description = "Cấu hình cấu trúc")
     Map<String, Object> configs;
 
+    @Schema(description = "Cấu hình quy trình phê duyệt")
     @Builder.Default
     Map<String, Object> workflowConfig = new HashMap<>();
 
+    @Schema(description = "Dữ liệu mở rộng khác")
     @Builder.Default
     Map<String, Object> extData = new HashMap<>();
 
+    @Schema(description = "Danh sách dòng hàng hóa chi tiết")
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
