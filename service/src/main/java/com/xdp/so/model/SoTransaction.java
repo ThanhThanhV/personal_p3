@@ -23,8 +23,8 @@ import java.util.Map;
         indexes = {
                 @Index(name = "so_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "so_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "so_transaction_idx_item", columnList = "companyId, itemCode"),
-                @Index(name = "so_transaction_idx_site_warehouse", columnList = "companyId, warehouseCode, siteCode"),
+                @Index(name = "so_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "so_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
         }
 )
 @IdClass(Identity.class)
@@ -48,17 +48,28 @@ public class SoTransaction extends PersistableEntity<Long> {
     @Column(length = 50)
     String headerCode;
 
-    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    String itemCode;
+    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Column(name = "item_id")
+    Long itemId;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    String siteCode;
+    // ID Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    @Column(name = "site_id")
+    Long siteId;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    String warehouseCode;
+    // ID Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    @Column(name = "warehouse_id")
+    Long warehouseId;
+
+    // ID vi tri
+    @Column(name = "location_id")
+    Long locationId;
+
+    // ID so lo
+    @Column(name = "lot_id")
+    Long lotId;
 
     // Don vi tinh
     @Column(nullable = false, length = 15)

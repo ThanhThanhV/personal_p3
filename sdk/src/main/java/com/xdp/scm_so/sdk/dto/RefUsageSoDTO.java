@@ -1,5 +1,6 @@
 package com.xdp.scm_so.sdk.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -12,42 +13,46 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Bang tham chieu so luong giua cac loai
+@Schema(description = "Thông tin sử dụng tham chiếu chéo số lượng (SDK)")
 public class RefUsageSoDTO extends XDPBaseDTO {
 
-    // Loai Nguon tham chieu PR
+    @Schema(description = "Loại nguồn tham chiếu (ví dụ: SO)")
     String sourceType;
 
-    // Ma header cua giao dich Nguon
+    @Schema(description = "Mã chứng từ nguồn")
     String sourceCode;
 
-    // ID cua giao dich Nguon
+    @Schema(description = "ID dòng giao dịch nguồn")
     Long sourceTransId;
 
-    // Loai Dich tham chieu PO
+    @Schema(description = "Loại đích tham chiếu (ví dụ: DO)")
     String targetType;
 
-    // ID cua giao dich Dich
+    @Schema(description = "Mã chứng từ đích")
     String targetCode;
 
-    // ID cua giao dich Dich
+    @Schema(description = "ID dòng giao dịch đích")
     Long targetTransId;
 
+    @Schema(description = "ID hàng hóa của đích")
     Long targetItemId;
 
+    @Schema(description = "Mã hàng hóa của đích")
     String targetItemCode;
 
+    @Schema(description = "Số lượng tham chiếu sử dụng")
     BigDecimal quantity;
 
+    @Schema(description = "Số lượng còn lại")
     BigDecimal remainQuantity;
 
-    // Don vi hien tai
+    @Schema(description = "Đơn vị tính")
     String unit;
 
-    // So luong co so da quy doi
+    @Schema(description = "Số lượng quy đổi theo đơn vị cơ sở")
     BigDecimal baseQuantity;
 
-    // Don vi co so
+    @Schema(description = "Đơn vị tính cơ sở")
     String baseUnit;
 
     public String buildUsageKey() {

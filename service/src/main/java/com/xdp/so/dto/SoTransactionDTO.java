@@ -16,6 +16,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 
+
+
 @Setter
 @Getter
 @SuperBuilder
@@ -40,6 +42,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Mã đơn bán hàng")
     String headerCode;
 
+    @Schema(description = "ID hàng hóa")
+    Long itemId;
+
     @Schema(description = "Mã hàng hóa")
     String itemCode;
 
@@ -47,10 +52,40 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     String itemName;
 
     @Schema(description = "ID nhà máy/xưởng")
+    Long siteId;
+
+    @Schema(description = "Mã nhà máy/xưởng")
     String siteCode;
 
+    @Schema(description = "Tên nhà máy/xưởng")
+    String siteName;
+
     @Schema(description = "ID kho hàng")
+    Long warehouseId;
+
+    @Schema(description = "Mã kho hàng")
     String warehouseCode;
+
+    @Schema(description = "Tên kho hàng")
+    String warehouseName;
+
+    @Schema(description = "ID vị trí")
+    Long locationId;
+
+    @Schema(description = "Mã vị trí")
+    String locationCode;
+
+    @Schema(description = "Tên vị trí")
+    String locationName;
+
+    @Schema(description = "ID số lô")
+    Long lotId;
+
+    @Schema(description = "Mã số lô")
+    String lotCode;
+
+    @Schema(description = "Tên số lô")
+    String lotName;
 
     @Schema(description = "Đơn vị tính", example = "PCS")
     String unit;
@@ -91,26 +126,24 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Tổng tiền sau thuế = Tổng tiền trước thuế + Tiền thuế", example = "2090000")
     BigDecimal totalAmountAfterTax;
 
-    // @Schema(description = "Tổng tiền trước chiết khấu = đơn giá × số lượng")
-    // BigDecimal totalAmount;
-
-    // @Schema(description = "Thành tiền sau chiết khấu")
-    // BigDecimal totalAmountDiscount;
-
     @Schema(description = "Diễn giải")
     String description;
 
-    // ===== SAP integration fields (Ticket #19) =====
     @Schema(description = "Mã PO liên kết (10+5 chars)")
     String poItem;
+
     @Schema(description = "Ngày giao đầu tiên")
-    java.time.Instant firstDeliveryDate;
+    Instant firstDeliveryDate;
+
     @Schema(description = "Ngày giao cuối cùng")
-    java.time.Instant lastDeliveryDate;
+    Instant lastDeliveryDate;
+
     @Schema(description = "Ngày ship cuối cùng")
-    java.time.Instant latestShippingDate;
+    Instant latestShippingDate;
+
     @Schema(description = "Cảng đi (item-level)")
     String pol;
+
     @Schema(description = "Cảng đến (item-level)")
     String pod;
 
@@ -133,15 +166,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         return extData;
     }
 
-    /*public BigDecimal getTotalAmount() {
-        BigDecimal quantity = Optional.ofNullable(this.getQuantity())
-                .map(BigDecimal::valueOf)
-                .orElse(BigDecimal.ZERO);
-
-        BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
-        return quantity.multiply(unitCost);
-    }*/
-
     public static SoTransactionDTO toDTO(SoTransactionProjection p) {
         RemainingInfoDTO remaining = RemainingInfoDTO.builder()
                 .totalQuantity(p.getTotalQuantity())
@@ -161,10 +185,21 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .code(p.getCode())
                 .headerId(p.getHeaderId())
                 .headerCode(p.getHeaderCode())
+                .itemId(p.getItemId())
                 .itemCode(p.getItemCode())
                 .itemName(p.getItemName())
+                .siteId(p.getSiteId())
                 .siteCode(p.getSiteCode())
+                .siteName(p.getSiteName())
+                .warehouseId(p.getWarehouseId())
                 .warehouseCode(p.getWarehouseCode())
+                .warehouseName(p.getWarehouseName())
+                .locationId(p.getLocationId())
+                .locationCode(p.getLocationCode())
+                .locationName(p.getLocationName())
+                .lotId(p.getLotId())
+                .lotCode(p.getLotCode())
+                .lotName(p.getLotName())
                 .unit(p.getUnit())
                 .taxCode(p.getTaxCode())
                 .taxRate(p.getTaxRate())
@@ -178,10 +213,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .discountPrice(p.getDiscountPrice())
                 .totalAmountBeforeTax(p.getTotalAmountBeforeTax())
                 .totalAmountAfterTax(p.getTotalAmountAfterTax())
-                //.totalAmount(p.getTotalAmount())
-                //.totalAmountDiscount(p.getTotalAmountDiscount())
                 .description(p.getDescription())
-                // Info Audit
                 .companyId(p.getCompanyId())
                 .createBy(p.getCreateBy())
                 .createDate(p.getCreateDate())
@@ -195,18 +227,18 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     }
 
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
-                            String itemCode, String itemName,
-                            String siteCode, String warehouseCode, String unit,
+                            Long itemId, String itemName,
+                            Long siteId, Long warehouseId, String unit,
                             BigDecimal quantity, Map<String, Object> data, Integer status
     ) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
         this.headerCode = headerCode;
-        this.itemCode = itemCode;
+        this.itemId = itemId;
         this.itemName = itemName;
-        this.siteCode = siteCode;
-        this.warehouseCode = warehouseCode;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
         this.data = data;
@@ -214,8 +246,8 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     }
 
     public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
-                            String itemCode, String itemName,
-                            String siteCode, String warehouseCode, String unit, String taxCode, BigDecimal taxRate,
+                            Long itemId, String itemName,
+                            Long siteId, Long warehouseId, String unit, String taxCode, BigDecimal taxRate,
                             BigDecimal quantity, BigDecimal unitCost,
                             Long priceRuleId, BigDecimal sellingPrice, Long discountRuleId,
                             BigDecimal discountValue, BigDecimal discountAmount, BigDecimal discountPrice,
@@ -227,10 +259,10 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.code = code;
         this.headerId = headerId;
         this.headerCode = headerCode;
-        this.itemCode = itemCode;
+        this.itemId = itemId;
         this.itemName = itemName;
-        this.siteCode = siteCode;
-        this.warehouseCode = warehouseCode;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
         this.unit = unit;
         this.taxCode = taxCode;
         this.taxRate = taxRate;
@@ -244,8 +276,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.discountPrice = discountPrice;
         this.totalAmountBeforeTax = totalAmountBeforeTax;
         this.totalAmountAfterTax = totalAmountAfterTax;
-        //this.totalAmount = totalAmount;
-        //this.totalAmountDiscount = totalAmountDiscount;
         this.description = description;
         this.data = data;
 
@@ -262,10 +292,21 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .code(code)
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
+                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
+                .siteId(dto.getSiteId())
                 .siteCode(dto.getSiteCode())
+                .siteName(dto.getSiteName())
+                .warehouseId(dto.getWarehouseId())
                 .warehouseCode(dto.getWarehouseCode())
+                .warehouseName(dto.getWarehouseName())
+                .locationId(dto.getLocationId())
+                .locationCode(dto.getLocationCode())
+                .locationName(dto.getLocationName())
+                .lotId(dto.getLotId())
+                .lotCode(dto.getLotCode())
+                .lotName(dto.getLotName())
                 .unit(dto.getUnit())
                 .taxCode(dto.getTaxCode())
                 .taxRate(dto.getTaxRate())
@@ -279,8 +320,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .discountPrice(dto.getDiscountPrice())
                 .totalAmountBeforeTax(dto.getTotalAmountBeforeTax())
                 .totalAmountAfterTax(dto.getTotalAmountAfterTax())
-                //.totalAmount(dto.getTotalAmount())
-                //.totalAmountDiscount(dto.getTotalAmountDiscount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createDate(now)
@@ -297,14 +336,16 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, SoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
+        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
+        this.setSiteId(dto.getSiteId());
         this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseId(dto.getWarehouseId());
         this.setWarehouseCode(dto.getWarehouseCode());
         this.setUnit(dto.getUnit());
         this.setTaxCode(dto.getTaxCode());
         this.setTaxRate(dto.getTaxRate());
-        this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
         this.setPriceRuleId(dto.getPriceRuleId());
@@ -315,8 +356,6 @@ public class SoTransactionDTO extends BaseTransactionDTO {
         this.setDiscountPrice(dto.getDiscountPrice());
         this.setTotalAmountBeforeTax(dto.getTotalAmountBeforeTax());
         this.setTotalAmountAfterTax(dto.getTotalAmountAfterTax());
-        //this.setTotalAmount(dto.getTotalAmount());
-        //this.setTotalAmountDiscount(dto.getTotalAmountDiscount());
         this.setDescription(dto.getDescription());
         this.setData(dto.getData());
         this.setExtData(dto.getExtData());

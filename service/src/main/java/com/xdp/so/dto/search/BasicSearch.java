@@ -22,12 +22,12 @@ import java.util.Set;
 public class BasicSearch {
 
     // ===== Default constants =====
-    static final String DEFAULT_STRING = "#";
-    static final Long DEFAULT_LONG = -1L;
-    static final Integer DEFAULT_INT = -1;
-    static final Set<String> DEFAULT_STRING_SET = Set.of(DEFAULT_STRING);
-    static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
-    static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
+    public static final String DEFAULT_STRING = "#";
+    public static final Long DEFAULT_LONG = -1L;
+    public static final Integer DEFAULT_INT = -1;
+    public static final Set<String> DEFAULT_STRING_SET = Set.of(DEFAULT_STRING);
+    public static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
+    public static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
 
     Set<Long> ids;
 
@@ -88,6 +88,25 @@ public class BasicSearch {
     @Builder.Default
     boolean remainingStock = false;
 
+    // ===== Item / Site / Warehouse ID & Code parameters =====
+    @Builder.Default
+    Long itemId = DEFAULT_LONG;
+
+    @Builder.Default
+    String itemCode = DEFAULT_STRING;
+
+    @Builder.Default
+    Long siteId = DEFAULT_LONG;
+
+    @Builder.Default
+    String siteCode = DEFAULT_STRING;
+
+    @Builder.Default
+    Long warehouseId = DEFAULT_LONG;
+
+    @Builder.Default
+    String warehouseCode = DEFAULT_STRING;
+
     public void setKeyword(String keyword) {
         this.keyword = ObjectUtils.isEmpty(keyword) ? DEFAULT_STRING : keyword;
     }
@@ -135,6 +154,30 @@ public class BasicSearch {
                 .orElseGet(() ->
                         ObjectUtils.isNotEmpty(taskStatuses) ? taskStatuses : DEFAULT_INT_SET
                 );
+    }
+
+    public void setItemId(Long itemId) {
+        this.itemId = itemId == null ? DEFAULT_LONG : itemId;
+    }
+
+    public void setItemCode(String itemCode) {
+        this.itemCode = ObjectUtils.isEmpty(itemCode) ? DEFAULT_STRING : itemCode;
+    }
+
+    public void setSiteId(Long siteId) {
+        this.siteId = siteId == null ? DEFAULT_LONG : siteId;
+    }
+
+    public void setSiteCode(String siteCode) {
+        this.siteCode = ObjectUtils.isEmpty(siteCode) ? DEFAULT_STRING : siteCode;
+    }
+
+    public void setWarehouseId(Long warehouseId) {
+        this.warehouseId = warehouseId == null ? DEFAULT_LONG : warehouseId;
+    }
+
+    public void setWarehouseCode(String warehouseCode) {
+        this.warehouseCode = ObjectUtils.isEmpty(warehouseCode) ? DEFAULT_STRING : warehouseCode;
     }
 
     private Set<Integer> mapTaskStatus(Integer statusWork) {

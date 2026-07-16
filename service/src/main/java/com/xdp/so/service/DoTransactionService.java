@@ -6,9 +6,13 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_inv.sdk.api.SharedInvTransactionAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.client.SiteClient;
+import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
@@ -24,6 +28,7 @@ import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.service.base.BaseTransactionService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -56,23 +61,31 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     final TransactionProcessor transactionProcessor;
 
     final ItemClient itemClient;
+    final SiteClient siteClient;
+    final WarehouseClient warehouseClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedInvTransactionAPI sharedInvTransactionAPI;
 
+    final EntityReferenceResolver entityReferenceResolver;
+
     @Transactional(readOnly = true)
     public Page<DoTransactionDTO> search(RequestContext context, DoTransactionSearch search, Pageable pageable) {
+        Long itemId = entityReferenceResolver.resolveItemId(context, search.getItemId(), search.getItemCode());
+        Long siteId = entityReferenceResolver.resolveSiteId(context, search.getSiteId(), search.getSiteCode());
+        Long warehouseId = entityReferenceResolver.resolveWarehouseId(context, search.getWarehouseId(), search.getWarehouseCode());
+
         Page<DoTransactionDTO> page = doTransactionRepo.search(
                 context.getCompanyId(),
                 search.getDoHeaderId(),
-                search.getItemCode(),
-                search.getSiteCode(),
-                search.getWarehouseCode(),
+                itemId,
+                siteId,
+                warehouseId,
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
 
-        List<DoTransactionDTO> list = page.stream().toList();
+        List<DoTransactionDTO> list = page.getContent();
 
         if (ObjectUtils.isEmpty(list)) {
             return new PageImpl<>(list, pageable, 0);
@@ -89,12 +102,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     ) {
         DoHeaderDTO doHeaderDTO = doHeaderService.getById(context, headerId);
 
-        // Chi xoa duoc khi DO Header o trang thai MOI
         if (!Objects.equals(doHeaderDTO.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
         }
 
-        // Xu ly luu du lieu
         Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.DO.getValue(), doHeaderDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
@@ -105,25 +116,6 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
         return response;
     }
-
-    /*@Transactional
-    public DoTransaction create(RequestContext context, Long doHeaderId, DoTransactionDTO dto) {
-        validate(context, null, dto);
-
-        DoHeader doHeader = doHeaderService.findById(context, doHeaderId);
-        soHeaderService.getByCode(context, dto.getRefHeaderCode());
-
-        DoTransaction entity = DoTransaction.create(context, doHeader, dto);
-        return doTransactionRepo.save(entity);
-    }*/
-
-    /*@Transactional
-    public DoTransaction update(RequestContext context, Long id, DoTransactionDTO dto) {
-        DoTransaction entity = getById(context, id);
-        validate(context, entity, dto);
-        entity.update(context, dto);
-        return doTransactionRepo.save(entity);
-    }*/
 
     @Transactional
     public void delete(RequestContext context, Long id) {
@@ -145,21 +137,27 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     @Transactional(readOnly = true)
     public DoTransactionDTO getByCode(RequestContext context, String code) {
-        return doTransactionRepo.getByCode(context.getCompanyId(), code)
+        DoTransactionDTO dto = doTransactionRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(DoTransactionDTO.class, code));
+        entityReferenceResolver.fillCodesAndNames(context, List.of(dto));
+        return dto;
     }
 
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByCodes(context.getCompanyId(), codes)) {
-            return stream.toList();
+            List<DoTransactionDTO> list = stream.toList();
+            entityReferenceResolver.fillCodesAndNames(context, list);
+            return list;
         }
     }
 
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByIds(context.getCompanyId(), ids)) {
-            return stream.toList();
+            List<DoTransactionDTO> list = stream.toList();
+            entityReferenceResolver.fillCodesAndNames(context, list);
+            return list;
         }
     }
 
@@ -174,62 +172,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByHeaderCode(RequestContext context, String doHeaderCode) {
-        return doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
+        List<DoTransactionDTO> transactions = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
+        entityReferenceResolver.fillCodesAndNames(context, transactions);
+        return transactions;
     }
-
-    /*private void validateConfirm(
-            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
-            Long id, DoTransactionDTO dto
-    ) {
-        if (ObjectUtils.isEmpty(dto.getHeaderId())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "doHeaderId",
-                    ValidationCode.do_transaction_not_blank_do_header_id
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "soHeaderId",
-                    ValidationCode.do_transaction_not_blank_so_header_id
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getRefId())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "soTransactionId",
-                    ValidationCode.do_transaction_not_blank_so_transaction_id
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "item",
-                    ValidationCode.do_transaction_not_blank_item_code
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "site",
-                    ValidationCode.do_transaction_not_blank_site_code
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "warehouse",
-                    ValidationCode.do_transaction_not_blank_warehouse_code
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getUnit())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "unit",
-                    ValidationCode.do_transaction_not_blank_unit
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getQuantity())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "quantity",
-                    ValidationCode.do_transaction_not_blank_quantity
-            );
-        }
-    }*/
 
     private void validate(RequestContext context, DoTransaction entity, DoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
@@ -266,30 +212,14 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         validateBase(dto);
     }
 
-    /*private void validate(DoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getHeaderId())) {
-            throw new BusinessException(ValidationCode.do_transaction_not_blank_do_header_id);
-        }
-
-        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
-            throw new BusinessException(ValidationCode.do_transaction_not_blank_so_header_id);
-        }
-
-        if (ObjectUtils.isEmpty(dto.getRefId())) {
-            throw new BusinessException(ValidationCode.do_transaction_not_blank_so_transaction_id);
-        }
-
-        validateBase(dto);
-    }*/
-
     private void validateBase(DoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getItemCode())) {
+        if (ObjectUtils.isEmpty(dto.getItemCode()) && dto.getItemId() == null) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_item_code);
         }
-        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
+        if (ObjectUtils.isEmpty(dto.getSiteCode()) && dto.getSiteId() == null) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_site_code);
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode()) && dto.getWarehouseId() == null) {
             throw new BusinessException(ValidationCode.do_transaction_not_blank_warehouse_code);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
@@ -315,7 +245,8 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return transactions;
         }
 
-        // Collect refCodes 1 lan
+        entityReferenceResolver.fillCodesAndNames(context, transactions);
+
         Set<String> refCodes = transactions.stream()
                 .map(DoTransactionDTO::getRefCode)
                 .filter(Objects::nonNull)
@@ -325,7 +256,6 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return transactions;
         }
 
-        // Build search cho Inventory
         com.xdp.scm_inv.sdk.dto.search.BasicSearch invSearch =
                 new com.xdp.scm_inv.sdk.dto.search.BasicSearch();
         invSearch.setTransaction(InventoryType.GI.name());
@@ -344,7 +274,6 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                                 (a, b) -> a
                         ));
 
-        // Gan du lieu
         transactions.forEach(tx -> tx.setQuantitySummaryDTO(quantityMap.get(tx.getRefCode())));
 
         return transactions;
@@ -366,12 +295,20 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     @Override
     protected List<DoTransactionDTO> listByHeaderIds(Long companyId, String siteCode, Set<Long> headerIds) {
-        return doTransactionRepo.getListDataByHeaderIds(companyId, siteCode, headerIds).toList();
+        RequestContext context = RequestContext.builder().companyId(companyId).build();
+        Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
+        List<DoTransactionDTO> list = doTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+        entityReferenceResolver.fillCodesAndNames(context, list);
+        return list;
     }
 
     @Override
     protected List<DoTransactionDTO> listByTransactionIds(Long companyId, String siteCode, Set<Long> transactionIds) {
-        return doTransactionRepo.getListDataByTransactionIds(companyId, siteCode, transactionIds).toList();
+        RequestContext context = RequestContext.builder().companyId(companyId).build();
+        Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
+        List<DoTransactionDTO> list = doTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+        entityReferenceResolver.fillCodesAndNames(context, list);
+        return list;
     }
 
     @Override
@@ -395,6 +332,9 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return;
         }
 
+        // 1. Fill ID-to-Code mapping first via shared resolver
+        entityReferenceResolver.fillCodesAndNames(context, list);
+
         Set<String> itemCodes = new HashSet<>();
         Map<String, InfoExchangeDTO> exchangeRequestMap = new HashMap<>();
 
@@ -406,7 +346,6 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             }
 
             String itemCode = dto.getItemCode();
-
             if (itemCode != null) {
                 itemCodes.add(itemCode);
             }

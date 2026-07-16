@@ -311,10 +311,17 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 ? ApplicationConstants.STATUS_APPROVED
                 : search.getStatus();
 
+        Long itemId = search.getItemId();
+        if (itemId == null && StringUtils.isNotEmpty(search.getItemCode()) && !search.getItemCode().equals("#")) {
+            Map<String, ItemDTO> map = itemClient.getMapByCodes(context, Set.of(search.getItemCode()));
+            ItemDTO i = map.get(search.getItemCode());
+            if (i != null) itemId = i.getId();
+        }
+
         Page<SoTransactionDTO> page = soTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getItemCode(),
+                itemId,
                 status,
                 pageable
         );

@@ -4,7 +4,9 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
@@ -13,6 +15,7 @@ import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.response.RefTransactionResponse;
 import com.xdp.so.handler.transaction.BaseTransactionHandler;
 import com.xdp.so.handler.transaction.BusinessHandler;
+import com.xdp.so.repository.DoHeaderRepo;
 import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
@@ -28,10 +31,7 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -40,28 +40,30 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, DoTransactionDTO> {
 
-    final SoHeaderRepo soHeaderRepo;
-    final SoTransactionRepo soTransactionRepo;
+    final DoHeaderRepo doHeaderRepo;
     final DoHeaderCustomRepo doHeaderCustomRepo;
     final DoTransactionRepo doTransactionRepo;
     final DoTransactionCustomRepo doTransactionCustomRepo;
+
+    final SoHeaderRepo soHeaderRepo;
+    final SoTransactionRepo soTransactionRepo;
 
     protected DoTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(DoTransactionBusiness.class);
     }
 
     protected DoTransactionHandler(
-            SoHeaderRepo soHeaderRepo,
-            SoTransactionRepo soTransactionRepo,
-            DoHeaderCustomRepo doHeaderCustomRepo,
+            DoHeaderRepo doHeaderRepo, DoHeaderCustomRepo doHeaderCustomRepo,
             DoTransactionRepo doTransactionRepo,
-            DoTransactionCustomRepo doTransactionCustomRepo
+            DoTransactionCustomRepo doTransactionCustomRepo,
+            SoHeaderRepo soHeaderRepo, SoTransactionRepo soTransactionRepo
     ) {
-        this.soHeaderRepo = soHeaderRepo;
-        this.soTransactionRepo = soTransactionRepo;
+        this.doHeaderRepo = doHeaderRepo;
         this.doHeaderCustomRepo = doHeaderCustomRepo;
         this.doTransactionRepo = doTransactionRepo;
         this.doTransactionCustomRepo = doTransactionCustomRepo;
+        this.soHeaderRepo = soHeaderRepo;
+        this.soTransactionRepo = soTransactionRepo;
     }
 
     @Override
@@ -73,6 +75,8 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
     public List<String> getTypes() {
         return List.of(BusinessType.DO.getValue());
     }
+
+
 
     @Override
     protected void enrichReferences(
@@ -91,7 +95,7 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
         Set<String> refHeaderCodes = ConcurrentHashMap.newKeySet();
         Set<Long> refIds = ConcurrentHashMap.newKeySet();
 
-        records.parallelStream().forEach(record -> {
+        records.forEach(record -> {
             if (ObjectUtils.isNotEmpty(record.getRefHeaderCode())) {
                 refHeaderCodes.add(record.getRefHeaderCode());
             }
@@ -120,8 +124,8 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
     }
 
     @Override
-    protected void persistAll(RequestContext context, DoHeaderDTO poHeaderDTO, RefTransactionResponse<DoTransactionDTO> response, Set<Long> deleteIds) {
-        List<DoTransactionDTO> doTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+    protected void persistAll(RequestContext context, DoHeaderDTO doHeaderDTO, RefTransactionResponse<DoTransactionDTO> response, Set<Long> deleteIds) {
+        List<DoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -134,15 +138,12 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
                 doTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(doTransactionDTOs)) {
-                doTransactionCustomRepo.processSaveAll(connection, context, doTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                doTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
 
-            // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(doTransactionDTOs);
-            poHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
-            // Luu SoHeader
-            doHeaderCustomRepo.updateAmount(connection, context, poHeaderDTO);
+            // Luu DoHeader
+            doHeaderCustomRepo.processSaveAll(connection, context, List.of(doHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);

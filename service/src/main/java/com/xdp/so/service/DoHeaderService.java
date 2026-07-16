@@ -1133,7 +1133,7 @@ public class DoHeaderService
             );
         }
 
-        ItemDTO itemDTO = itemByCode.get(transaction.getItemCode());
+        ItemDTO itemDTO = itemByCode.get(dto.getItemCode());
         if (ObjectUtils.isEmpty(itemDTO)) {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.do_transaction_not_found_item_code
@@ -1155,20 +1155,20 @@ public class DoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_unit);
         }
 
-        transaction.setItemCode(itemDTO.getCode());
+        transaction.setItemId(itemDTO.getId());
         transaction.setItemName(itemDTO.getName());
-        transaction.setWarehouseCode(warehouse.getCode());
-        transaction.setSiteCode(site.getCode());
+        transaction.setWarehouseId(warehouse.getId());
+        transaction.setSiteId(site.getId());
 
         // Check ton kho
-        checkItemWarehouseQuantity(header, transaction, checkExceedItemWarehouse, itemWarehouseDTOMap);
+        checkItemWarehouseQuantity(header, dto, checkExceedItemWarehouse, itemWarehouseDTOMap);
 
         return transaction;
     }
 
     private void checkItemWarehouseQuantity(
             DoHeader header,
-            DoTransaction transaction,
+            DoTransactionDTO transaction,
             Map<String, BigDecimal> checkExceedItemWarehouse,
             Map<String, ItemWarehouseDTO> itemWarehouseDTOMap
     ) {

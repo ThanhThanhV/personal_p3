@@ -9,6 +9,7 @@ import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.projection.DoTransactionProjection;
 import com.xdp.so.utils.ApplicationConstants;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -18,94 +19,140 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+
+
 @Setter
 @Getter
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich xuat kho ban hang (Delivery Order)
+@Schema(description = "Thông tin dòng hàng hóa của lệnh giao hàng")
 public class DoTransactionDTO extends BaseTransactionDTO {
 
+    @Schema(description = "ID giao dịch")
     Long id;
 
+    @Schema(description = "Loại giao dịch")
     String type;
 
+    @Schema(description = "Mã giao dịch")
     String code;
 
-    // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
+    @Schema(description = "ID lệnh giao hàng")
     Long headerId;
 
-    // Ma phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
+    @Schema(description = "Mã lệnh giao hàng")
     String headerCode;
 
-    // ID tham chieu Giao dich
+    @Schema(description = "ID tham chiếu giao dịch")
     Long refId;
 
-    // Ma tham chieu Giao dich
+    @Schema(description = "Mã tham chiếu giao dịch")
     String refCode;
 
-    // Ma tham chieu cua Phieu
+    @Schema(description = "Mã tham chiếu của phiếu")
     String refHeaderCode;
 
+    @Schema(description = "ID giao dịch đơn bán hàng liên kết")
     Long soTransactionId;
 
-    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "ID hàng hóa")
+    Long itemId;
+
+    @Schema(description = "Mã hàng hóa")
     String itemCode;
 
-    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "Tên hàng hóa")
     String itemName;
 
+    @Schema(description = "ID tài khoản hàng hóa")
     String itemAccountId;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    @Schema(description = "ID nhà máy/xưởng")
+    Long siteId;
+
+    @Schema(description = "Mã nhà máy/xưởng")
     String siteCode;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    @Schema(description = "Tên nhà máy/xưởng")
+    String siteName;
+
+    @Schema(description = "ID kho hàng")
+    Long warehouseId;
+
+    @Schema(description = "Mã kho hàng")
     String warehouseCode;
 
-    // Don vi tinh
+    @Schema(description = "Tên kho hàng")
+    String warehouseName;
+
+    @Schema(description = "ID vị trí")
+    Long locationId;
+
+    @Schema(description = "Mã vị trí")
+    String locationCode;
+
+    @Schema(description = "Tên vị trí")
+    String locationName;
+
+    @Schema(description = "ID số lô")
+    Long lotId;
+
+    @Schema(description = "Mã số lô")
+    String lotCode;
+
+    @Schema(description = "Tên số lô")
+    String lotName;
+
+    @Schema(description = "Đơn vị tính", example = "PCS")
     String unit;
 
-    // So luong
+    @Schema(description = "Số lượng", example = "100")
     BigDecimal quantity;
 
-    // So luong da dung tai thoi diem
+    @Schema(description = "Số lượng đã dùng tại thời điểm")
     @Builder.Default
     BigDecimal usedQtyAtTime = BigDecimal.ZERO;
 
-    // So luong con lai tai thoi diem
+    @Schema(description = "Số lượng còn lại tại thời điểm")
     @Builder.Default
     BigDecimal remainQtyAtTime = BigDecimal.ZERO;
 
-    // Don gia
+    @Schema(description = "Đơn giá", example = "150000")
     BigDecimal unitCost;
 
-    // Thue
+    @Schema(description = "Mã loại thuế áp dụng")
     String taxCode;
 
-    // Gia truoc thue
+    @Schema(description = "Giá trị trước thuế")
     BigDecimal amountBeforeTax;
 
-    // Gia sau thue
+    @Schema(description = "Giá trị sau thuế")
     BigDecimal amountAfterTax;
 
-    // Giam gia, chiet khau
+    @Schema(description = "Giảm giá, chiết khấu")
     BigDecimal discount;
 
-    // Tong tien = unitCost * quantity
+    @Schema(description = "Tổng tiền = unitCost * quantity")
     BigDecimal totalAmount;
 
+    @Schema(description = "Tổng tiền thuế")
     BigDecimal totalTaxAmount;
 
+    @Schema(description = "Diễn giải")
     String description;
 
+    @Schema(description = "Khóa định danh dòng")
     String key;
 
+    @Schema(description = "Thông tin số lượng còn lại")
     RemainingInfoDTO remainingInfo;
 
+    @Schema(description = "Thông tin tóm tắt số lượng")
     QuantitySummaryDTO quantitySummaryDTO;
 
+    @Schema(description = "Danh sách thông tin trao đổi")
     List<InfoExchangeDTO> infoExchanges;
 
     public BigDecimal getTotalAmount() {
@@ -138,10 +185,21 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .refId(p.getRefId())
                 .refCode(p.getRefCode())
                 .refHeaderCode(p.getRefHeaderCode())
+                .itemId(p.getItemId())
                 .itemCode(p.getItemCode())
                 .itemName(p.getItemName())
+                .siteId(p.getSiteId())
                 .siteCode(p.getSiteCode())
+                .siteName(p.getSiteName())
+                .warehouseId(p.getWarehouseId())
                 .warehouseCode(p.getWarehouseCode())
+                .warehouseName(p.getWarehouseName())
+                .locationId(p.getLocationId())
+                .locationCode(p.getLocationCode())
+                .locationName(p.getLocationName())
+                .lotId(p.getLotId())
+                .lotCode(p.getLotCode())
+                .lotName(p.getLotName())
                 .unit(p.getUnit())
                 .quantity(p.getQuantity())
                 .usedQtyAtTime(p.getUsedQtyAtTime())
@@ -154,7 +212,6 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(p.getTotalAmount())
                 .totalTaxAmount(p.getTotalTaxAmount())
                 .description(p.getDescription())
-                // Info Audit
                 .companyId(p.getCompanyId())
                 .createBy(p.getCreateBy())
                 .createDate(p.getCreateDate())
@@ -168,7 +225,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
-                            String itemCode, String itemName, String siteCode, String warehouseCode, String unit,
+                            Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
                             BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime,
                             BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
                             BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
@@ -181,10 +238,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemCode = itemCode;
+        this.itemId = itemId;
         this.itemName = itemName;
-        this.siteCode = siteCode;
-        this.warehouseCode = warehouseCode;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
         this.usedQtyAtTime = usedQtyAtTime;
@@ -214,10 +271,21 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
+                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
+                .siteId(dto.getSiteId())
                 .siteCode(dto.getSiteCode())
+                .siteName(dto.getSiteName())
+                .warehouseId(dto.getWarehouseId())
                 .warehouseCode(dto.getWarehouseCode())
+                .warehouseName(dto.getWarehouseName())
+                .locationId(dto.getLocationId())
+                .locationCode(dto.getLocationCode())
+                .locationName(dto.getLocationName())
+                .lotId(dto.getLotId())
+                .lotCode(dto.getLotCode())
+                .lotName(dto.getLotName())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
@@ -242,9 +310,12 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, DoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
+        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
+        this.setSiteId(dto.getSiteId());
         this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseId(dto.getWarehouseId());
         this.setWarehouseCode(dto.getWarehouseCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
