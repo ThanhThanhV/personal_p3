@@ -1,5 +1,6 @@
 package com.xdp.so.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,19 +16,25 @@ import java.util.Optional;
 @SuperBuilder
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Thong tin con lai
+@Schema(description = "Thông tin số lượng còn lại của dòng giao dịch")
 public class RemainingInfoDTO {
 
+    @Schema(description = "Tổng số lượng")
     BigDecimal totalQuantity;
 
+    @Schema(description = "Số lượng nháp")
     BigDecimal draftQuantity;
 
+    @Schema(description = "Số lượng đã sử dụng")
     BigDecimal usedQuantity;
 
+    @Schema(description = "Số lượng nháp của các chứng từ khác")
     BigDecimal otherDraftQuantity;
 
+    @Schema(description = "Số lượng đã sử dụng bởi các chứng từ khác")
     BigDecimal otherUsedQuantity;
 
+    @Schema(description = "Số lượng còn lại khả dụng")
     BigDecimal remainingQuantity;
 
     public RemainingInfoDTO(BigDecimal totalQuantity, BigDecimal draftQuantity, BigDecimal usedQuantity) {

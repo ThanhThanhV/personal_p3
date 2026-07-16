@@ -374,12 +374,12 @@ public class RefUsageSoService {
 
         List<SoTransaction> transactions = soTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<String> itemCodes = transactions.stream().map(SoTransaction::getItemCode).collect(Collectors.toSet());
+        Set<Long> itemIds = transactions.stream().map(SoTransaction::getItemId).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemMap = itemClient.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
 
         for (SoTransaction transaction : transactions) {
-            ItemDTO item = itemMap.get(transaction.getItemCode());
+            ItemDTO item = itemMap.get(transaction.getItemId());
 
             Map<String, BigDecimal> exchange =
                     UnitConverter.convertAll(item, transaction.getUnit(), transaction.getQuantity());
@@ -394,7 +394,7 @@ public class RefUsageSoService {
                             BusinessType.SO.getValue(),
                             transaction.getHeaderCode(),
                             transaction.getId(),
-                            transaction.getItemCode(),
+                            item.getCode(),
                             baseQty,
                             baseUnit
                     )
@@ -417,12 +417,12 @@ public class RefUsageSoService {
 
         List<DoTransaction> transactions = doTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<String> itemCodes = transactions.stream().map(DoTransaction::getItemCode).collect(Collectors.toSet());
+        Set<Long> itemIds = transactions.stream().map(DoTransaction::getItemId).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemMap = itemClient.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
 
         for (DoTransaction transaction : transactions) {
-            ItemDTO item = itemMap.get(transaction.getItemCode());
+            ItemDTO item = itemMap.get(transaction.getItemId());
 
             Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, transaction.getUnit(), transaction.getQuantity());
             String baseUnit = item.getUnit();
@@ -435,7 +435,7 @@ public class RefUsageSoService {
                             BusinessType.DO.getValue(),
                             transaction.getHeaderCode(),
                             transaction.getId(),
-                            transaction.getItemCode(),
+                            item.getCode(),
                             baseQty,
                             baseUnit
                     )

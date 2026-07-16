@@ -3,6 +3,7 @@ package com.xdp.so.dto.response;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.so.dto.SoHeaderDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,7 +13,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Map;
 
 @Setter
 @Getter
@@ -21,13 +21,22 @@ import java.util.Map;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Phản hồi thông tin khi lưu đơn bán hàng")
 public class SoResponse extends BaseResponse<SoHeaderDTO, InfoResponse> {
 
-    // FR-013: kết quả credit warning, null nếu không phải WARNING response
+    @Schema(description = "Trạng thái kiểm tra tín dụng (WARNING / BLOCK)")
     String creditCheckStatus;
+
+    @Schema(description = "Giá trị đơn hàng quy đổi")
     BigDecimal convertedValue;
+
+    @Schema(description = "Hạn mức tín dụng còn lại")
     BigDecimal remainingCredit;
+
+    @Schema(description = "Số tiền vượt hạn mức")
     BigDecimal overLimitAmount;
+
+    @Schema(description = "Đơn vị tiền tệ của hạn mức")
     String creditLimitCurrency;
 
     @SuppressWarnings("unchecked")
@@ -48,4 +57,5 @@ public class SoResponse extends BaseResponse<SoHeaderDTO, InfoResponse> {
         this.creditLimitCurrency = result.getCreditLimitCurrency();
         return this;
     }
+
 }

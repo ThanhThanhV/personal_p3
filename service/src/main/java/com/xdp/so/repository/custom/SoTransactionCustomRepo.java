@@ -35,13 +35,13 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(30, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(38, "?") + ")";
         sql.append("INSERT INTO {db_schema}.so_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, header_id, header_code, item_code, item_name, site_code, warehouse_code, \n");
-        sql.append("unit, tax_code, tax_rate, quantity, unit_cost, price_rule_id, selling_price, discount_rule_id, \n");
+        sql.append("id, code, header_id, header_code, item_id, item_name, site_id, warehouse_id, \n");
+        sql.append("lot_id, location_id, unit, tax_code, tax_rate, quantity, unit_cost, price_rule_id, selling_price, discount_rule_id, \n");
         sql.append("discount_value, discount_amount, discount_price, total_amount_before_tax, total_amount_after_tax, \n");
-        sql.append("description, data) \n");
+        sql.append("description, data, po_item, first_delivery_date, last_delivery_date, latest_shipping_date, pol, pod) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -52,10 +52,10 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.so_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_code = ?, item_name = ?, site_code = ?, warehouse_code = ?, unit = ?, quantity = ?, \s
+                item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, lot_id = ?, location_id = ?, unit = ?, quantity = ?, \s
                 tax_code = ?, tax_rate = ?, unit_cost = ?, price_rule_id = ?, selling_price = ?, discount_rule_id = ?, \s
                 discount_value = ?, discount_amount = ?, discount_price = ?, total_amount_before_tax = ?, total_amount_after_tax = ?, \s
-                description = ?, data = ? \s
+                description = ?, data = ?, po_item = ?, first_delivery_date = ?, last_delivery_date = ?, latest_shipping_date = ?, pol = ?, pod = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -98,7 +98,6 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         );
     }
 
-
     private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, SoTransactionDTO dto) throws SQLException {
         Timestamp createdAt = new Timestamp(System.currentTimeMillis());
         Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
@@ -114,25 +113,33 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(9, DbSanitizer.clean(dto.getCode()));
         preparedStatement.setObject(10, dto.getHeaderId());
         preparedStatement.setObject(11, DbSanitizer.clean(dto.getHeaderCode()));
-        preparedStatement.setObject(12, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(12, dto.getItemId());
         preparedStatement.setObject(13, DbSanitizer.clean(dto.getItemName()));
-        preparedStatement.setObject(14, DbSanitizer.clean(dto.getSiteCode()));
-        preparedStatement.setObject(15, DbSanitizer.clean(dto.getWarehouseCode()));
-        preparedStatement.setObject(16, DbSanitizer.clean(dto.getUnit()));
-        preparedStatement.setObject(17, DbSanitizer.clean(dto.getTaxCode()));
-        preparedStatement.setObject(18, dto.getTaxRate());
-        preparedStatement.setObject(19, dto.getQuantity());
-        preparedStatement.setObject(20, dto.getUnitCost());
-        preparedStatement.setObject(21, dto.getPriceRuleId());
-        preparedStatement.setObject(22, dto.getSellingPrice());
-        preparedStatement.setObject(23, dto.getDiscountRuleId());
-        preparedStatement.setObject(24, dto.getDiscountValue());
-        preparedStatement.setObject(25, dto.getDiscountAmount());
-        preparedStatement.setObject(26, dto.getDiscountPrice());
-        preparedStatement.setObject(27, dto.getTotalAmountBeforeTax());
-        preparedStatement.setObject(28, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(29, DbSanitizer.clean(dto.getDescription()));
-        setJson(preparedStatement, 30, dto.getData());
+        preparedStatement.setObject(14, dto.getSiteId());
+        preparedStatement.setObject(15, dto.getWarehouseId());
+        preparedStatement.setObject(16, dto.getLotId());
+        preparedStatement.setObject(17, dto.getLocationId());
+        preparedStatement.setObject(18, DbSanitizer.clean(dto.getUnit()));
+        preparedStatement.setObject(19, DbSanitizer.clean(dto.getTaxCode()));
+        preparedStatement.setObject(20, dto.getTaxRate());
+        preparedStatement.setObject(21, dto.getQuantity());
+        preparedStatement.setObject(22, dto.getUnitCost());
+        preparedStatement.setObject(23, dto.getPriceRuleId());
+        preparedStatement.setObject(24, dto.getSellingPrice());
+        preparedStatement.setObject(25, dto.getDiscountRuleId());
+        preparedStatement.setObject(26, dto.getDiscountValue());
+        preparedStatement.setObject(27, dto.getDiscountAmount());
+        preparedStatement.setObject(28, dto.getDiscountPrice());
+        preparedStatement.setObject(29, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(30, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(31, DbSanitizer.clean(dto.getDescription()));
+        setJson(preparedStatement, 32, dto.getData());
+        preparedStatement.setObject(33, DbSanitizer.clean(dto.getPoItem()));
+        preparedStatement.setObject(34, dto.getFirstDeliveryDate() == null ? null : Timestamp.from(dto.getFirstDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(35, dto.getLastDeliveryDate() == null ? null : Timestamp.from(dto.getLastDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(36, dto.getLatestShippingDate() == null ? null : Timestamp.from(dto.getLatestShippingDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(37, DbSanitizer.clean(dto.getPol()));
+        preparedStatement.setObject(38, DbSanitizer.clean(dto.getPod()));
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, SoTransactionDTO dto) throws SQLException {
@@ -142,27 +149,35 @@ public class SoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(2, now, Types.TIMESTAMP);
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(5, dto.getItemId());
         preparedStatement.setObject(6, DbSanitizer.clean(dto.getItemName()));
-        preparedStatement.setObject(7, DbSanitizer.clean(dto.getSiteCode()));
-        preparedStatement.setObject(8, DbSanitizer.clean(dto.getWarehouseCode()));
-        preparedStatement.setObject(9, DbSanitizer.clean(dto.getUnit()));
-        preparedStatement.setObject(10, dto.getQuantity());
-        preparedStatement.setObject(11, DbSanitizer.clean(dto.getTaxCode()));
-        preparedStatement.setObject(12, dto.getTaxRate());
-        preparedStatement.setObject(13, dto.getUnitCost());
-        preparedStatement.setObject(14, dto.getPriceRuleId());
-        preparedStatement.setObject(15, dto.getSellingPrice());
-        preparedStatement.setObject(16, dto.getDiscountRuleId());
-        preparedStatement.setObject(17, dto.getDiscountValue());
-        preparedStatement.setObject(18, dto.getDiscountAmount());
-        preparedStatement.setObject(19, dto.getDiscountPrice());
-        preparedStatement.setObject(20, dto.getTotalAmountBeforeTax());
-        preparedStatement.setObject(21, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(22, DbSanitizer.clean(dto.getDescription()));
-        setJson(preparedStatement, 23, dto.getData());
-        preparedStatement.setObject(24, context.getCompanyId());
-        preparedStatement.setObject(25, dto.getId());
+        preparedStatement.setObject(7, dto.getSiteId());
+        preparedStatement.setObject(8, dto.getWarehouseId());
+        preparedStatement.setObject(9, dto.getLotId());
+        preparedStatement.setObject(10, dto.getLocationId());
+        preparedStatement.setObject(11, DbSanitizer.clean(dto.getUnit()));
+        preparedStatement.setObject(12, dto.getQuantity());
+        preparedStatement.setObject(13, DbSanitizer.clean(dto.getTaxCode()));
+        preparedStatement.setObject(14, dto.getTaxRate());
+        preparedStatement.setObject(15, dto.getUnitCost());
+        preparedStatement.setObject(16, dto.getPriceRuleId());
+        preparedStatement.setObject(17, dto.getSellingPrice());
+        preparedStatement.setObject(18, dto.getDiscountRuleId());
+        preparedStatement.setObject(19, dto.getDiscountValue());
+        preparedStatement.setObject(20, dto.getDiscountAmount());
+        preparedStatement.setObject(21, dto.getDiscountPrice());
+        preparedStatement.setObject(22, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(23, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(24, DbSanitizer.clean(dto.getDescription()));
+        setJson(preparedStatement, 25, dto.getData());
+        preparedStatement.setObject(26, DbSanitizer.clean(dto.getPoItem()));
+        preparedStatement.setObject(27, dto.getFirstDeliveryDate() == null ? null : Timestamp.from(dto.getFirstDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(28, dto.getLastDeliveryDate() == null ? null : Timestamp.from(dto.getLastDeliveryDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(29, dto.getLatestShippingDate() == null ? null : Timestamp.from(dto.getLatestShippingDate()), Types.TIMESTAMP);
+        preparedStatement.setObject(30, DbSanitizer.clean(dto.getPol()));
+        preparedStatement.setObject(31, DbSanitizer.clean(dto.getPod()));
+        preparedStatement.setObject(32, context.getCompanyId());
+        preparedStatement.setObject(33, dto.getId());
     }
 
 }

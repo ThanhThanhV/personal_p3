@@ -248,7 +248,7 @@ public interface DiscountRuleRepo extends JpaRepository<DiscountRule, Long> {
               AND r.status = 1
               AND r.id <> :id
               AND r.path <@ (
-                  SELECT p.path
+                  SELECT d.path
                   FROM {h-schema}discount_rule d
                   WHERE d.company_id = :companyId
                     AND d.id = :id

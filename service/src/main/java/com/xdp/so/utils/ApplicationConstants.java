@@ -530,6 +530,9 @@ public class ApplicationConstants extends Constants {
         so_transaction_not_change_so_header_id("4200", "so_transaction.validate.not_change.so_header_id", "so_transaction.validate.not_blank.so_header_id"),
         so_transaction_not_change_code("4201", "so_transaction.validate.not_change.code", "so_transaction.validate.not_blank.code"),
         so_transaction_check_exceed_delivered_quantity("4300", "so_transaction.validate.check_exceed.delivered_quantity", "so_transaction.validate.check_exceed.delivered_quantity"),
+        so_transaction_not_found_item_warehouse("4301", "so_transaction.validate.not_found.item_warehouse", "so_transaction.validate.not_found.item_warehouse"),
+        so_transaction_check_value_quantity_exceed_item_warehouse("4302", "so_transaction.check_value.quantity.exceed.item_warehouse", "so_transaction.check_value.quantity.exceed.item_warehouse"),
+        so_transaction_stock_check_service_unavailable("4303", "so_transaction.stock_check.service_unavailable", "so_transaction.stock_check.service_unavailable"),
         // DO Header
         do_header_not_found("5000", "do_header.validate.not_found", "do_header.validate.not_found"),
         do_header_validate_not_found_transaction("5001", "do_header.validate.not_found.transaction", "do_header.validate.not_found.transaction"),
