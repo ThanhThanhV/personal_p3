@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.StaticContextAccessor;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
@@ -109,7 +110,12 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> toMap(Object obj) {
-        return mapper.convertValue(obj, new TypeReference<>() {
+        // Dùng Spring's ObjectMapper (đã có InstantValueSerializer từ ns-lib
+        // JacksonConfig) để xuất Instant theo format DATE_FORMAT env — khớp
+        // với MDM InstantValueDeserializer khi mapTo DTO.
+        ObjectMapper springMapper = StaticContextAccessor.getBean(ObjectMapper.class);
+        ObjectMapper m = springMapper != null ? springMapper : mapper;
+        return m.convertValue(obj, new TypeReference<>() {
         });
     }
 
