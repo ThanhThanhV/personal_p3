@@ -37,13 +37,13 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(36, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(50, "?") + ")";
         sql.append("INSERT INTO {db_schema}.so_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, name, type, sale_group_id, sale_org_id, sales_style, trans_code, trans_type, \n");
-        sql.append("transaction, customer_code, document_date, contract_no, debt_limit, applicable_price, currency, exchange_type, \n");
-        sql.append("exchange_rate_effect_date, exchange_rate, payment_deadline, shipping_date, invoice_cancel_date, \n");
-        sql.append("total_amount_before_tax, total_amount_after_tax, requester, order_status, description, data, configs) \n");
+        sql.append("transaction, customer_code, customer_id, document_date, contract_no, debt_limit, applicable_price, currency, sap_so_doc, \n");
+        sql.append("distribution_channel_id, division_id, sale_office_id, broker_id, ship_to_id, payment_method, payment_term_id, \n        incoterm_version, incoterm, pol, pod, exchange_type, exchange_rate_effect_date, exchange_rate, payment_deadline, shipping_date, invoice_cancel_date, \n");
+        sql.append("total_amount_before_tax, total_amount_after_tax, requester, order_status, description, responsible_id, data, configs) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -55,10 +55,11 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
                 UPDATE {db_schema}.so_header SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 name = ?, type = ?, sale_group_id = ?, sale_org_id = ?, sales_style = ?, trans_code = ?, trans_type = ?, \s
-                transaction = ?, customer_code = ?, document_date = ?, contract_no = ?, debt_limit = ?, applicable_price = ?, currency = ?, \s
-                exchange_type = ?, exchange_rate_effect_date = ?, exchange_rate = ?, payment_deadline = ?, shipping_date = ?, \s
+                transaction = ?, customer_code = ?, customer_id = ?, document_date = ?, contract_no = ?, debt_limit = ?, applicable_price = ?, currency = ?, sap_so_doc = ?, \s
+                distribution_channel_id = ?, division_id = ?, sale_office_id = ?, broker_id = ?, ship_to_id = ?, payment_method = ?, payment_term_id = ?, \s
+                incoterm_version = ?, incoterm = ?, pol = ?, pod = ?, exchange_type = ?, exchange_rate_effect_date = ?, exchange_rate = ?, payment_deadline = ?, shipping_date = ?, \s
                 invoice_cancel_date = ?, total_amount_before_tax = ?, total_amount_after_tax = ?, requester = ?, \s
-                order_status = ?, description = ?, data = ?, configs = ? \s
+                order_status = ?, description = ?, responsible_id = ?, data = ?, configs = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -133,24 +134,38 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
         preparedStatement.setObject(16, DbSanitizer.clean(dto.getTransType()));
         preparedStatement.setObject(17, DbSanitizer.clean(dto.getTransaction()));
         preparedStatement.setObject(18, DbSanitizer.clean(dto.getCustomerCode()));
-        preparedStatement.setObject(19, DateUtils.toTimestamp(dto.getDocumentDate()));
-        preparedStatement.setObject(20, DbSanitizer.clean(dto.getContractNo()));
-        preparedStatement.setObject(21, DbSanitizer.clean(dto.getDebtLimit()));
-        preparedStatement.setObject(22, DbSanitizer.clean(dto.getApplicablePrice()));
-        preparedStatement.setObject(23, DbSanitizer.clean(dto.getCurrency()));
-        preparedStatement.setObject(24, DbSanitizer.clean(dto.getExchangeType()));
-        preparedStatement.setObject(25, DateUtils.toTimestamp(dto.getExchangeRateEffectDate()));
-        preparedStatement.setObject(26, dto.getExchangeRate());
-        preparedStatement.setObject(27, DateUtils.toTimestamp(dto.getPaymentDeadline()));
-        preparedStatement.setObject(28, DateUtils.toTimestamp(dto.getShippingDate()));
-        preparedStatement.setObject(29, DateUtils.toTimestamp(dto.getInvoiceCancelDate()));
-        preparedStatement.setObject(30, dto.getTotalAmountBeforeTax());
-        preparedStatement.setObject(31, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(32, DbSanitizer.clean(dto.getRequester()));
-        preparedStatement.setObject(33, DbSanitizer.clean(dto.getOrderStatus()));
-        preparedStatement.setObject(34, DbSanitizer.clean(dto.getDescription()));
-        setJson(preparedStatement, 35, dto.getData());
-        setJson(preparedStatement, 36, dto.getConfigs());
+        preparedStatement.setObject(19, dto.getCustomerId());
+        preparedStatement.setObject(20, DateUtils.toTimestamp(dto.getDocumentDate()));
+        preparedStatement.setObject(21, DbSanitizer.clean(dto.getContractNo()));
+        preparedStatement.setObject(22, DbSanitizer.clean(dto.getDebtLimit()));
+        preparedStatement.setObject(23, DbSanitizer.clean(dto.getApplicablePrice()));
+        preparedStatement.setObject(24, DbSanitizer.clean(dto.getCurrency()));
+        preparedStatement.setObject(25, DbSanitizer.clean(dto.getSapSoDoc()));
+        preparedStatement.setObject(26, dto.getDistributionChannelId());
+        preparedStatement.setObject(27, dto.getDivisionId());
+        preparedStatement.setObject(28, dto.getSaleOfficeId());
+        preparedStatement.setObject(29, dto.getBrokerId());
+        preparedStatement.setObject(30, dto.getShipToId());
+        preparedStatement.setObject(31, DbSanitizer.clean(dto.getPaymentMethod()));
+        preparedStatement.setObject(32, dto.getPaymentTermId());
+        preparedStatement.setObject(33, DbSanitizer.clean(dto.getIncotermVersion()));
+        preparedStatement.setObject(34, DbSanitizer.clean(dto.getIncoterm()));
+        preparedStatement.setObject(35, DbSanitizer.clean(dto.getPol()));
+        preparedStatement.setObject(36, DbSanitizer.clean(dto.getPod()));
+        preparedStatement.setObject(37, DbSanitizer.clean(dto.getExchangeType()));
+        preparedStatement.setObject(38, DateUtils.toTimestamp(dto.getExchangeRateEffectDate()));
+        preparedStatement.setObject(39, dto.getExchangeRate());
+        preparedStatement.setObject(40, DateUtils.toTimestamp(dto.getPaymentDeadline()));
+        preparedStatement.setObject(41, DateUtils.toTimestamp(dto.getShippingDate()));
+        preparedStatement.setObject(42, DateUtils.toTimestamp(dto.getInvoiceCancelDate()));
+        preparedStatement.setObject(43, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(44, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(45, DbSanitizer.clean(dto.getRequester()));
+        preparedStatement.setObject(46, DbSanitizer.clean(dto.getOrderStatus()));
+        preparedStatement.setObject(47, DbSanitizer.clean(dto.getDescription()));
+        preparedStatement.setObject(48, DbSanitizer.clean(dto.getResponsibleId()));
+        setJson(preparedStatement, 49, dto.getData());
+        setJson(preparedStatement, 50, dto.getConfigs());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, SoHeaderDTO dto) throws SQLException {
@@ -169,25 +184,39 @@ public class SoHeaderCustomRepo extends BaseHeaderCustomRepo<SoHeaderDTO> {
         preparedStatement.setObject(11, DbSanitizer.clean(dto.getTransType()));
         preparedStatement.setObject(12, DbSanitizer.clean(dto.getTransaction()));
         preparedStatement.setObject(13, DbSanitizer.clean(dto.getCustomerCode()));
-        preparedStatement.setObject(14, DateUtils.toTimestamp(dto.getDocumentDate()));
-        preparedStatement.setObject(15, DbSanitizer.clean(dto.getContractNo()));
-        preparedStatement.setObject(16, DbSanitizer.clean(dto.getDebtLimit()));
-        preparedStatement.setObject(17, DbSanitizer.clean(dto.getApplicablePrice()));
-        preparedStatement.setObject(18, DbSanitizer.clean(dto.getCurrency()));
-        preparedStatement.setObject(19, DbSanitizer.clean(dto.getExchangeType()));
-        preparedStatement.setObject(20, DateUtils.toTimestamp(dto.getExchangeRateEffectDate()));
-        preparedStatement.setObject(21, dto.getExchangeRate());
-        preparedStatement.setObject(22, DateUtils.toTimestamp(dto.getPaymentDeadline()));
-        preparedStatement.setObject(23, DateUtils.toTimestamp(dto.getShippingDate()));
-        preparedStatement.setObject(24, DateUtils.toTimestamp(dto.getInvoiceCancelDate()));
-        preparedStatement.setObject(25, dto.getTotalAmountBeforeTax());
-        preparedStatement.setObject(26, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(27, DbSanitizer.clean(dto.getRequester()));
-        preparedStatement.setObject(28, DbSanitizer.clean(dto.getOrderStatus()));
-        preparedStatement.setObject(29, DbSanitizer.clean(dto.getDescription()));
-        setJson(preparedStatement, 30, dto.getData());
-        setJson(preparedStatement, 31, dto.getConfigs());
-        preparedStatement.setObject(32, context.getCompanyId());
-        preparedStatement.setObject(33, dto.getId());
+        preparedStatement.setObject(14, dto.getCustomerId());
+        preparedStatement.setObject(15, DateUtils.toTimestamp(dto.getDocumentDate()));
+        preparedStatement.setObject(16, DbSanitizer.clean(dto.getContractNo()));
+        preparedStatement.setObject(17, DbSanitizer.clean(dto.getDebtLimit()));
+        preparedStatement.setObject(18, DbSanitizer.clean(dto.getApplicablePrice()));
+        preparedStatement.setObject(19, DbSanitizer.clean(dto.getCurrency()));
+        preparedStatement.setObject(20, DbSanitizer.clean(dto.getSapSoDoc()));
+        preparedStatement.setObject(21, dto.getDistributionChannelId());
+        preparedStatement.setObject(22, dto.getDivisionId());
+        preparedStatement.setObject(23, dto.getSaleOfficeId());
+        preparedStatement.setObject(24, dto.getBrokerId());
+        preparedStatement.setObject(25, dto.getShipToId());
+        preparedStatement.setObject(26, DbSanitizer.clean(dto.getPaymentMethod()));
+        preparedStatement.setObject(27, dto.getPaymentTermId());
+        preparedStatement.setObject(28, DbSanitizer.clean(dto.getIncotermVersion()));
+        preparedStatement.setObject(29, DbSanitizer.clean(dto.getIncoterm()));
+        preparedStatement.setObject(30, DbSanitizer.clean(dto.getPol()));
+        preparedStatement.setObject(31, DbSanitizer.clean(dto.getPod()));
+        preparedStatement.setObject(32, DbSanitizer.clean(dto.getExchangeType()));
+        preparedStatement.setObject(33, DateUtils.toTimestamp(dto.getExchangeRateEffectDate()));
+        preparedStatement.setObject(34, dto.getExchangeRate());
+        preparedStatement.setObject(35, DateUtils.toTimestamp(dto.getPaymentDeadline()));
+        preparedStatement.setObject(36, DateUtils.toTimestamp(dto.getShippingDate()));
+        preparedStatement.setObject(37, DateUtils.toTimestamp(dto.getInvoiceCancelDate()));
+        preparedStatement.setObject(38, dto.getTotalAmountBeforeTax());
+        preparedStatement.setObject(39, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(40, DbSanitizer.clean(dto.getRequester()));
+        preparedStatement.setObject(41, DbSanitizer.clean(dto.getOrderStatus()));
+        preparedStatement.setObject(42, DbSanitizer.clean(dto.getDescription()));
+        preparedStatement.setObject(43, DbSanitizer.clean(dto.getResponsibleId()));
+        setJson(preparedStatement, 44, dto.getData());
+        setJson(preparedStatement, 45, dto.getConfigs());
+        preparedStatement.setObject(46, context.getCompanyId());
+        preparedStatement.setObject(47, dto.getId());
     }
 }

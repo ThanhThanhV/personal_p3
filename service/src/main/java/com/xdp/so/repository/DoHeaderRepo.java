@@ -141,6 +141,16 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             AND wi.role = 'responsible'
                             AND wi.involve_id = :uid
                     ))
+                    OR (EXISTS (
+                         SELECT 1
+                         FROM {h-schema}workflow_task wt
+                         INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                         INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                         WHERE wt.root_id = doh.id
+                            AND wi.involve_type = 'group'
+                            AND wi.role = 'responsible'
+                            AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                    ))
               )
             ORDER BY doh.create_date DESC
             """,
@@ -199,18 +209,34 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR (:statusWork = 0 AND doh.createBy = :uid)
                     OR (
                       :statusWork IN (1, 2)
-                        AND EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = doh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
-                                AND (
-                                  (:statusWork = 1 AND wt.status IN (0, 1))
-                                  OR (:statusWork = 2 AND wt.status IN (2, 3))
-                              )
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = doh.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND (
+                                      (:statusWork = 1 AND wt.status = 0)
+                                      OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                  )
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                WHERE wt.rootId = doh.id
+                                    AND wi.involveType = 'group'
+                                    AND wi.role = 'responsible'
+                                    AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                    AND (
+                                      (:statusWork = 1 AND wt.status = 0)
+                                      OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                  )
+                            )
                         )
                     )
                  )
@@ -258,7 +284,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             AND ru.sourceType = 'DO'
                             AND ru.targetType = 'INV-GI'
                       WHERE dot.headerId = doh.id
-                        AND ('#' = :siteCode OR dot.siteCode = :siteCode)
+                        AND (:siteId IS NULL OR dot.siteId = :siteId)
                         AND (
                             :remainingStock = FALSE
                             OR (dot.quantity - COALESCE(ru.quantity, 0)) > 0
@@ -269,7 +295,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
     Page<DoHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
@@ -395,6 +421,16 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             AND wi.role = 'responsible'
                             AND wi.involve_id = :uid
                     ))
+                    OR (EXISTS (
+                        SELECT 1
+                        FROM {h-schema}workflow_task wt
+                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                        INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                        WHERE wt.root_id = doh.id
+                            AND wi.involve_type = 'group'
+                            AND wi.role = 'responsible'
+                            AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                    ))
               )
             ORDER BY doh.create_date DESC
             """,
@@ -452,18 +488,34 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                     OR (:statusWork = 0 AND doh.createBy = :uid)
                     OR (
                       :statusWork IN (1, 2)
-                        AND EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = doh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
-                                AND (
-                                  (:statusWork = 1 AND wt.status IN (0, 1))
-                                  OR (:statusWork = 2 AND wt.status IN (2, 3))
-                              )
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = doh.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND (
+                                      (:statusWork = 1 AND wt.status = 0)
+                                      OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                  )
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                WHERE wt.rootId = doh.id
+                                    AND wi.involveType = 'group'
+                                    AND wi.role = 'responsible'
+                                    AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                    AND (
+                                      (:statusWork = 1 AND wt.status = 0)
+                                      OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                  )
+                            )
                         )
                     )
                  )
@@ -516,7 +568,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 COUNT(doh.id) AS countAll,
             
                 SUM(
-                    CASE 
+                    CASE
                         WHEN EXISTS (
                             SELECT 1
                             FROM {h-schema}workflow_task wt
@@ -526,12 +578,22 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                 AND wi.role = 'responsible'
                                 AND wi.involve_id = :uid
                                 AND wt.status IN (0, 1)
+                        ) OR EXISTS (
+                            SELECT 1
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                            WHERE wt.root_id = doh.id
+                                AND wi.involve_type = 'group'
+                                AND wi.role = 'responsible'
+                                AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                AND wt.status IN (0, 1)
                         )
                     THEN 1 ELSE 0 END
                 ) AS countPending,
-            
+
                 SUM(
-                    CASE 
+                    CASE
                         WHEN EXISTS (
                             SELECT 1
                             FROM {h-schema}workflow_task wt
@@ -540,6 +602,16 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                                 AND wi.involve_type = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involve_id = :uid
+                                AND wt.status IN (2, 3)
+                        ) OR EXISTS (
+                            SELECT 1
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                            WHERE wt.root_id = doh.id
+                                AND wi.involve_type = 'group'
+                                AND wi.role = 'responsible'
+                                AND array_position(wg.involve_ids, :uid) IS NOT NULL
                                 AND wt.status IN (2, 3)
                         )
                     THEN 1 ELSE 0 END
@@ -615,6 +687,16 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                             AND wi.involve_type = 'user'
                             AND wi.role = 'responsible'
                             AND wi.involve_id = :uid
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM {h-schema}workflow_task wt
+                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                        INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                        WHERE wt.root_id = doh.id
+                            AND wi.involve_type = 'group'
+                            AND wi.role = 'responsible'
+                            AND array_position(wg.involve_ids, :uid) IS NOT NULL
                     )
               )
             """,

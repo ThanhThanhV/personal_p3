@@ -43,8 +43,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
                  AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
@@ -54,18 +54,34 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                   	OR (:statusWork = 0 AND soh.createBy = :uid)
                   	OR (
                         :statusWork IN (1, 2)
-                  		AND EXISTS (
-                  			SELECT 1
-                  			FROM WorkflowTask wt
-                  			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                  			WHERE wt.rootId = soh.id
-                  				AND wi.involveType = 'user'
-                  				AND wi.role = 'responsible'
-                  				AND wi.involveId = :uid
-                  				AND (
-                                    (:statusWork = 1 AND wt.status IN (0, 1))
-                                    OR (:statusWork = 2 AND wt.status IN (2, 3))
-                                )
+                  		AND (
+                  			EXISTS (
+                  				SELECT 1
+                  				FROM WorkflowTask wt
+                  				INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                  				WHERE wt.rootId = soh.id
+                  					AND wi.involveType = 'user'
+                  					AND wi.role = 'responsible'
+                  					AND wi.involveId = :uid
+                  					AND (
+                                        (:statusWork = 1 AND wt.status = 0)
+                                        OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                    )
+                  			)
+                  			OR EXISTS (
+                  				SELECT 1
+                  				FROM WorkflowTask wt
+                  				INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                  				INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                  				WHERE wt.rootId = soh.id
+                  					AND wi.involveType = 'group'
+                  					AND wi.role = 'responsible'
+                  					AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                  					AND (
+                                        (:statusWork = 1 AND wt.status = 0)
+                                        OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                    )
+                  			)
                   		)
                   	 )
                  )
@@ -108,8 +124,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
                  AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
@@ -145,6 +161,16 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             AND wi.involveType = 'user'
                             AND wi.role = 'responsible'
                             AND wi.involveId = :uid
+                    ))
+                    OR (EXISTS (
+                         SELECT 1
+                         FROM WorkflowTask wt
+                         INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                         INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                         WHERE wt.rootId = soh.id
+                            AND wi.involveType = 'group'
+                            AND wi.role = 'responsible'
+                            AND function('array_position', wg.involveIds, :uid) IS NOT NULL
                     ))
                  )
             ORDER BY soh.createDate DESC
@@ -220,7 +246,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             FROM {h-schema}so_transaction sot
                             WHERE sot.company_id = :cid
                                 AND sot.header_id = soh.id
-                                AND (:siteCode = '#' OR sot.site_code = :siteCode)
+                                AND (:siteId IS NULL OR sot.site_id = :siteId)
                                 AND (
                                     :remainingStock = false
                                     OR (
@@ -271,7 +297,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
             @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
@@ -297,8 +323,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
                  AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
@@ -308,18 +334,34 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                     OR (:statusWork = 0 AND soh.createBy = :uid)
                     OR (
                         :statusWork IN (1, 2)
-                        AND EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = soh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
-                                AND (
-                                    (:statusWork = 1 AND wt.status IN (0, 1))
-                                    OR (:statusWork = 2 AND wt.status IN (2, 3))
-                              )
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = soh.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND (
+                                        (:statusWork = 1 AND wt.status = 0)
+                                        OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                  )
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                WHERE wt.rootId = soh.id
+                                    AND wi.involveType = 'group'
+                                    AND wi.role = 'responsible'
+                                    AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                    AND (
+                                        (:statusWork = 1 AND wt.status = 0)
+                                        OR (:statusWork = 2 AND wt.status IN (1, 3))
+                                  )
+                            )
                         )
                     )
                  )
@@ -361,8 +403,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
                  AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
                  AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
@@ -399,6 +441,16 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             AND wi.role = 'responsible'
                             AND wi.involveId = :uid
                     ))
+                    OR (EXISTS (
+                         SELECT 1
+                         FROM WorkflowTask wt
+                         INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                         INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                         WHERE wt.rootId = soh.id
+                            AND wi.involveType = 'group'
+                            AND wi.role = 'responsible'
+                            AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                    ))
                  )
             ORDER BY soh.createDate DESC
             """)
@@ -432,11 +484,21 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                         AND wi.role = 'responsible'
                                         AND wi.involve_id = :uid
                                         AND wt.status IN (0, 1)
+                                ) OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = soh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                        AND wt.status IN (0, 1)
                                 )
                                 THEN 1 ELSE 0
                             END
                         ) AS countPending,
-                    
+
                         SUM(
                             CASE
                                 WHEN EXISTS (
@@ -447,6 +509,16 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                         AND wi.involve_type = 'user'
                                         AND wi.role = 'responsible'
                                         AND wi.involve_id = :uid
+                                        AND wt.status IN (2, 3)
+                                ) OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = soh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
                                         AND wt.status IN (2, 3)
                                 )
                                 THEN 1 ELSE 0
@@ -492,6 +564,16 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                 AND wi.involve_type = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involve_id = :uid
+                       )
+                       OR EXISTS (
+                            SELECT 1
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                            WHERE wt.root_id = soh.id
+                                AND wi.involve_type = 'group'
+                                AND wi.role = 'responsible'
+                                AND array_position(wg.involve_ids, :uid) IS NOT NULL
                        )
                     )
                     """,
@@ -700,8 +782,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                       )
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
              AND (-1 IN :statuses OR soh.status IN :statuses)
              ORDER BY soh.createDate DESC
         """)
@@ -734,8 +816,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                       )
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
-                 AND (soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
-                 AND (soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
+                 AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
              AND (-1 IN :statuses OR soh.status IN :statuses)
              ORDER BY soh.createDate DESC
         """)

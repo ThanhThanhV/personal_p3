@@ -1,5 +1,6 @@
 package com.xdp.scm_so.sdk.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -12,72 +13,112 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich xuat kho ban hang (Delivery Order)
+@Schema(description = "Thông tin dòng hàng hóa của lệnh giao hàng (SDK)")
 public class DoTransactionDTO extends XDPBaseDTO {
 
+    @Schema(description = "ID giao dịch")
     Long id;
 
+    @Schema(description = "Loại giao dịch")
     String type;
 
+    @Schema(description = "Mã giao dịch")
     String code;
 
-    // ID phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
+    @Schema(description = "ID lệnh giao hàng")
     Long headerId;
 
-    // Ma phieu giao hang (Phieu xuat hang) (Lay tu Yeu cau mua hang trong so_service.do_header)
+    @Schema(description = "Mã lệnh giao hàng")
     String headerCode;
 
-    // ID tham chieu Giao dich
+    @Schema(description = "ID tham chiếu giao dịch")
     Long refId;
 
-    // Ma tham chieu Giao dich
+    @Schema(description = "Mã tham chiếu giao dịch")
     String refCode;
 
-    // Ma tham chieu cua Phieu
+    @Schema(description = "Mã tham chiếu của phiếu")
     String refHeaderCode;
 
-    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "ID hàng hóa")
+    Long itemId;
+
+    @Schema(description = "Mã hàng hóa")
     String itemCode;
 
-    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "Tên hàng hóa")
     String itemName;
 
+    @Schema(description = "ID tài khoản hàng hóa")
     String itemAccountId;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    @Schema(description = "ID nhà máy/xưởng")
+    Long siteId;
+
+    @Schema(description = "Mã nhà máy/xưởng")
     String siteCode;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    @Schema(description = "Tên nhà máy/xưởng")
+    String siteName;
+
+    @Schema(description = "ID kho hàng")
+    Long warehouseId;
+
+    @Schema(description = "Mã kho hàng")
     String warehouseCode;
 
-    // Don vi tinh
+    @Schema(description = "Tên kho hàng")
+    String warehouseName;
+
+    @Schema(description = "ID vị trí")
+    Long locationId;
+
+    @Schema(description = "Mã vị trí")
+    String locationCode;
+
+    @Schema(description = "Tên vị trí")
+    String locationName;
+
+    @Schema(description = "ID số lô")
+    Long lotId;
+
+    @Schema(description = "Mã số lô")
+    String lotCode;
+
+    @Schema(description = "Tên số lô")
+    String lotName;
+
+    @Schema(description = "Đơn vị tính", example = "PCS")
     String unit;
 
-    // So luong
+    @Schema(description = "Số lượng", example = "100")
     BigDecimal quantity;
 
-    // Don gia
+    @Schema(description = "Đơn giá", example = "150000")
     BigDecimal unitCost;
 
-    // Thue
+    @Schema(description = "Mã loại thuế áp dụng")
     String taxCode;
 
-    // Gia truoc thue
+    @Schema(description = "Giá trị trước thuế")
     BigDecimal amountBeforeTax;
 
-    // Gia sau thue
+    @Schema(description = "Giá trị sau thuế")
     BigDecimal amountAfterTax;
 
-    // Giam gia, chiet khau
+    @Schema(description = "Giảm giá, chiết khấu")
     BigDecimal discount;
 
-    // Tong tien = unitCost * quantity
+    @Schema(description = "Tổng tiền = unitCost * quantity")
     BigDecimal totalAmount;
 
+    @Schema(description = "Tổng tiền thuế")
     BigDecimal totalTaxAmount;
 
+    @Schema(description = "Diễn giải")
     String description;
 
+    @Schema(description = "Khóa định danh dòng")
     String key;
 
 }

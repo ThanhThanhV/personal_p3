@@ -4,6 +4,9 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
@@ -26,10 +29,7 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -113,9 +113,6 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
                 ext.afterSaveAll(context, soHeaderDTO.getId(), transactionDTOs);
             }
 
-            // Tinh tong
-            // TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            // soHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu SoHeader
             soHeaderCustomRepo.processSaveAll(connection, context, List.of(soHeaderDTO));
 

@@ -26,8 +26,8 @@ import java.util.Optional;
         name = "do_transaction",
         indexes = {
                 @Index(name = "do_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "do_transaction_idx_item", columnList = "companyId, itemCode"),
-                @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseCode, siteCode"),
+                @Index(name = "do_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "do_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
                 @Index(name = "do_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "do_transaction_idx_ref_id", columnList = "companyId, refId"),
                 @Index(name = "do_transaction_idx_ref_code", columnList = "companyId, refCode"),
@@ -64,17 +64,28 @@ public class DoTransaction extends PersistableEntity<Long> {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
-    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    String itemCode;
+    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Column(name = "item_id")
+    Long itemId;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    String siteCode;
+    // ID Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    @Column(name = "site_id")
+    Long siteId;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    String warehouseCode;
+    // ID Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    @Column(name = "warehouse_id")
+    Long warehouseId;
+
+    // ID vi tri
+    @Column(name = "location_id")
+    Long locationId;
+
+    // ID so lo
+    @Column(name = "lot_id")
+    Long lotId;
 
     // Don vi tinh
     @Column(nullable = false, length = 15)
@@ -134,10 +145,12 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .code(code)
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                .itemCode(transaction.getItemCode())
+                .itemId(transaction.getItemId())
                 .itemName(transaction.getItemName())
-                .siteCode(transaction.getSiteCode())
-                .warehouseCode(transaction.getWarehouseCode())
+                .siteId(transaction.getSiteId())
+                .warehouseId(transaction.getWarehouseId())
+                .lotId(transaction.getLotId())
+                .locationId(transaction.getLocationId())
                 .unit(transaction.getUnit())
                 .quantity(transaction.getQuantity())
                 .unitCost(transaction.getUnitCost())

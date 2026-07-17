@@ -1,7 +1,7 @@
 package com.xdp.so.dto;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -14,43 +14,34 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Logs: Dong bo du lieu
+@Schema(description = "Thông tin nhật ký đồng bộ dữ liệu")
 public class LogSyncDataDTO extends XDPBaseDTO {
 
-    // Ma phieu header cua cac loai
+    @Schema(description = "Mã chứng từ")
     String code;
 
-    // Loai
+    @Schema(description = "Loại chứng từ đồng bộ")
     String type;
 
-    // Ngay bat dau
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Ngày bắt đầu đồng bộ")
     Instant startDate;
 
-    // Ngay ket thuc
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Ngày kết thúc đồng bộ")
     Instant endDate;
 
-    // Thoi gian dong bo
+    @Schema(description = "Thời gian thực hiện đồng bộ (giây)")
     Double timeSync;
 
-    // Ten ham
+    @Schema(description = "Tên phương thức/hàm xử lý")
     String method;
 
-    // Thong tin loi
+    @Schema(description = "Thông báo lỗi ngắn")
     String messageError;
 
-    // Thong tin loi cu the
+    @Schema(description = "Chi tiết lỗi stack trace")
     String stackTrace;
 
+    @Schema(description = "Trạng thái đồng bộ")
     String state;
 
 }

@@ -1,7 +1,6 @@
 package com.xdp.scm_so.sdk.request;
 
-// import com.fasterxml.jackson.annotation.JsonFormat;
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -14,32 +13,29 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Tham số tìm kiếm đơn bán hàng cũ")
 public class SaleOrderSearch {
 
     @Builder.Default
+    @Schema(description = "Từ khóa tìm kiếm")
     String keyword = "#";
 
     @Builder.Default
+    @Schema(description = "Danh sách loại đơn hàng")
     List<String> soTypes = List.of("#");
 
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Tìm từ ngày")
     Instant fromDate;
 
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Tìm đến ngày")
     Instant toDate;
 
     @Builder.Default
+    @Schema(description = "Danh sách trạng thái đơn hàng cần lọc")
     List<Integer> statuses = List.of(-1);
 
     @Builder.Default
+    @Schema(description = "Trạng thái xử lý công việc")
     Integer statusWork = -1;
 
 }

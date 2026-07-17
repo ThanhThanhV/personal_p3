@@ -1,5 +1,6 @@
 package com.xdp.scm_so.sdk.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -13,97 +14,82 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Don ban hang
+@Schema(description = "Thông tin chung lệnh giao hàng (SDK)")
 public class DoHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "Mã lệnh giao hàng")
     String code;
 
+    @Schema(description = "Tên lệnh giao hàng")
     String name;
 
+    @Schema(description = "Loại lệnh giao hàng")
     String type;
 
-    // Kieu ban hang
+    @Schema(description = "Kiểu bán hàng")
     String salesStyle;
 
-    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Schema(description = "Mã loại giao dịch")
     String transCode;
 
-    // Loai giao dich lay tu MD transactionType lay truong Type
+    @Schema(description = "Loại giao dịch")
     String transType;
 
+    @Schema(description = "Nghiệp vụ giao dịch")
     String transaction;
 
-    // Ma khach hang (Lay tu MD Category Nha cung cap)
+    @Schema(description = "Mã khách hàng")
     String customerCode;
 
-    // So hop dong
+    @Schema(description = "Số hợp đồng")
     String contractNo;
 
-    // Han muc cong no
+    @Schema(description = "Hạn mức công nợ")
     String debtLimit;
 
-    // Bang gia ap dung
+    @Schema(description = "Bảng giá áp dụng")
     String applicablePrice;
 
-    // Loai tien te
+    @Schema(description = "Loại tiền tệ")
     String currency;
 
-    // Loai ty gia (Lay tu MD Category Loai ty gia)
+    @Schema(description = "Loại tỷ giá")
     String exchangeType;
 
-    // Ngay hieu luc ty gia
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Ngày hiệu lực tỷ giá")
     Instant exchangeRateEffectDate;
 
-    // Ti gia
+    @Schema(description = "Tỷ giá")
     BigDecimal exchangeRate;
 
-    // Ky han thanh toan
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Hạn thanh toán")
     Instant paymentDeadline;
 
-    // Ngay giao hang
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Ngày giao hàng")
     Instant shippingDate;
 
-    // Ngay huy hoa don
-    /*@JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )*/
+    @Schema(description = "Ngày hủy hóa đơn")
     Instant invoiceCancelDate;
 
-    // Tong tien don ban hang (Tong cac giao dich chi tiet)
+    @Schema(description = "Tổng giá trị đơn hàng")
     BigDecimal totalOrderAmount;
 
-    // Tong gia tri giam gia (Tong cac giao dich chi tiet)
+    @Schema(description = "Tổng chiết khấu, giảm giá")
     BigDecimal totalDiscountValue;
 
-    // Tong tien = totalOrderAmount - totalDiscountValue
+    @Schema(description = "Tổng tiền thanh toán")
     BigDecimal totalAmount;
 
-    // Nguoi yeu cau
+    @Schema(description = "Người yêu cầu")
     String requester;
 
-    // Trang thai don hang
+    @Schema(description = "Trạng thái đơn hàng")
     String orderStatus;
 
+    @Schema(description = "Diễn giải")
     String description;
 
-    // Nguoi phu trach
+    @Schema(description = "ID người phụ trách")
     String responsibleId;
 
 }

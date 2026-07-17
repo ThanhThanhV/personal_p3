@@ -1,25 +1,45 @@
 package com.xdp.so.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
 
-/**
- * Kết quả kiểm tra hạn mức tín dụng (FR-013).
- */
 @Data
 @Builder
+@Schema(description = "Kết quả kiểm tra hạn mức tín dụng tài khoản khách hàng")
 public class CreditCheckResult {
 
-    public enum Status { PASS, WARNING, BLOCK }
+    @Schema(description = "Trạng thái kiểm tra tín dụng")
+    public enum Status { 
+        @Schema(description = "Vượt qua kiểm tra")
+        PASS, 
+        
+        @Schema(description = "Cảnh báo vượt hạn mức")
+        WARNING, 
+        
+        @Schema(description = "Chặn do vượt hạn mức")
+        BLOCK 
+    }
 
+    @Schema(description = "Trạng thái tín dụng (PASS, WARNING, BLOCK)")
     private Status status;
+
+    @Schema(description = "Giá trị đơn hàng quy đổi")
     private BigDecimal convertedValue;
+
+    @Schema(description = "Hạn mức tín dụng còn lại")
     private BigDecimal remainingCredit;
-    private BigDecimal overLimitAmount;     // null khi PASS
+
+    @Schema(description = "Số tiền vượt quá hạn mức")
+    private BigDecimal overLimitAmount;
+
+    @Schema(description = "Mã tiền tệ của hạn mức")
     private String creditLimitCurrency;
-    private String blockReason;             // null khi PASS/WARNING
+
+    @Schema(description = "Lý do chặn đơn hàng")
+    private String blockReason;
 
     public static CreditCheckResult pass() {
         return CreditCheckResult.builder().status(Status.PASS).build();
@@ -52,4 +72,5 @@ public class CreditCheckResult {
                 .blockReason(reason)
                 .build();
     }
+
 }

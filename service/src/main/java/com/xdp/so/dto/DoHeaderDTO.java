@@ -1,6 +1,5 @@
 package com.xdp.so.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
@@ -25,95 +24,102 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Phieu xuat kho ban hang (Delivery Order)
+@Schema(description = "Thông tin chung lệnh giao hàng (Service)")
 public class DoHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "Mã lệnh giao hàng")
     String code;
 
+    @Schema(description = "Tên lệnh giao hàng")
     String name;
 
+    @Schema(description = "Loại lệnh giao hàng")
     String type;
 
+    @Schema(description = "Mã chứng từ tham chiếu")
     String refCode;
 
+    @Schema(description = "Chứng từ liên quan")
     String relatedRef;
 
-    // Nhom ban hang
+    @Schema(description = "ID nhóm bán hàng")
     Long saleGroupId;
 
-    // Co cau to chuc ban hang
+    @Schema(description = "ID cơ cấu tổ chức bán hàng")
     Long saleOrgId;
 
-    // Kieu ban hang
+    @Schema(description = "Kiểu bán hàng")
     String salesStyle;
 
-    // Loai giao dich lay tu MD transactionType lay truong Code
     @Column(length = 15)
+    @Schema(description = "Mã loại giao dịch")
     String transCode;
 
-    // Loai giao dich lay tu MD transactionType lay truong Type
     @Column(length = 15)
+    @Schema(description = "Loại giao dịch")
     String transType;
 
-    // Ngay giao dich
-
+    @Schema(description = "Ngày giao dịch")
     Instant transDate;
 
+    @Schema(description = "Nghiệp vụ giao dịch")
     String transaction;
 
-    // Ky ke toan
+    @Schema(description = "Kỳ kế toán")
     String period;
 
-    // Ma khach hang (Lay tu MD Category Nha cung cap)
+    @Schema(description = "Mã khách hàng")
     String customerCode;
 
-    // So hop dong
+    @Schema(description = "Số hợp đồng")
     String contractNo;
 
-    // So chung tu
+    @Schema(description = "Số chứng từ")
     String documentNo;
 
-    // Ngay chung tu
-
+    @Schema(description = "Ngày chứng từ")
     Instant documentDate;
 
-    // Loai tien te
+    @Schema(description = "Loại tiền tệ")
     String currency;
 
-    // Loai ty gia (Lay tu MD Category Loai ty gia)
+    @Schema(description = "Loại tỷ giá")
     String exchangeType;
 
-    // Ngay hieu luc ty gia
-
+    @Schema(description = "Ngày hiệu lực tỷ giá")
     Instant exchangeRateEffectDate;
 
-    // Ti gia
+    @Schema(description = "Tỷ giá")
     BigDecimal exchangeRate;
 
-    // Tong tien
+    @Schema(description = "Tổng số tiền")
     BigDecimal totalAmount;
 
-    // Nguoi yeu cau
+    @Schema(description = "Người yêu cầu")
     String requester;
 
-    // Trang thai giao hang
+    @Schema(description = "Trạng thái giao hàng")
     String deliveryStatus;
 
+    @Schema(description = "Diễn giải")
     String description;
 
-    // Nguoi phu trach
+    @Schema(description = "ID người phụ trách")
     String responsibleId;
 
     @Builder.Default
+    @Schema(description = "Cấu hình tự động đồng bộ")
     boolean syncAuto = false;
 
     @Builder.Default
+    @Schema(description = "Chứng từ từ Odoo")
     boolean odoo = false;
 
-    @Schema(description = "Workflow Config")
+    @Schema(description = "Cấu hình quy trình phê duyệt")
     @Builder.Default
     Map<String, Object> workflowConfig = new HashMap<>();
 
+    @Schema(description = "Danh sách dòng hàng hóa chi tiết")
     List<DoTransactionDTO> transactions;
 
     public void buildConfigWorkflow() {
