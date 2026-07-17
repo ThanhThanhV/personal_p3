@@ -2,6 +2,8 @@ package com.xdp.scm_so.sdk.utils;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.xdp.lib.utils.Constants;
 import org.apache.commons.lang3.ObjectUtils;
 
@@ -140,7 +142,9 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         return null;
     }
 
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper mapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     public static String toJsonValue(Object value) {
         try {
