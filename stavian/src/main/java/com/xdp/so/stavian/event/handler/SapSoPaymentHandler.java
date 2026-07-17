@@ -2,6 +2,7 @@ package com.xdp.so.stavian.event.handler;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.StaticContextAccessor;
@@ -11,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -51,33 +53,59 @@ public class SapSoPaymentHandler extends AbstractHandler<Map<String, Object>> {
             StaticContextAccessor.getBean(TenantManager.class).setCurrentTenant(String.valueOf(cid));
         } catch (Exception ex) {
             log.error("sap-so-payment: tenant {}: {}", cid, ex.getMessage());
+            publishAck(cid, 0, "FAILED", "TENANT_NOT_FOUND: " + ex.getMessage());
             return null;
         }
 
         StaSoPaymentExtRepo repo = StaticContextAccessor.getBean(StaSoPaymentExtRepo.class);
         Instant now = Instant.now();
         int upserted = 0;
-        for (Object it : items) {
-            if (!(it instanceof Map<?, ?> im)) continue;
-            Map<String, Object> i = (Map<String, Object>) im;
-            String docNo = str(i.get("documentNumber"));
-            if (docNo == null) continue;
+        try {
+            for (Object it : items) {
+                if (!(it instanceof Map<?, ?> im)) continue;
+                Map<String, Object> i = (Map<String, Object>) im;
+                String docNo = str(i.get("documentNumber"));
+                if (docNo == null) continue;
 
-            StaSoPaymentExt entity = repo.findByCompanyIdAndDocumentNumberAndStatus(cid, docNo, 1)
-                    .orElseGet(() -> StaSoPaymentExt.builder()
-                            .id(SnowflakeId.getInstance().nextId())
-                            .companyId(cid)
-                            .status(1)
-                            .createBy("sap-sync")
-                            .createDate(now)
-                            .documentNumber(docNo)
-                            .build());
-            apply(entity, i, now);
-            repo.save(entity);
-            upserted++;
+                StaSoPaymentExt entity = repo.findByCompanyIdAndDocumentNumberAndStatus(cid, docNo, 1)
+                        .orElseGet(() -> StaSoPaymentExt.builder()
+                                .id(SnowflakeId.getInstance().nextId())
+                                .companyId(cid)
+                                .status(1)
+                                .createBy("sap-sync")
+                                .createDate(now)
+                                .documentNumber(docNo)
+                                .build());
+                apply(entity, i, now);
+                repo.save(entity);
+                upserted++;
+            }
+            log.info("sap-so-payment: upserted {} row(s) cid={}", upserted, cid);
+            publishAck(cid, upserted, "SUCCESS", null);
+        } catch (Exception ex) {
+            log.error("sap-so-payment failed cid={}: {}", cid, ex.getMessage(), ex);
+            publishAck(cid, upserted, "FAILED", ex.getMessage());
         }
-        log.info("sap-so-payment: upserted {} row(s) cid={}", upserted, cid);
         return null;
+    }
+
+    /** Publish ACK ngược lên topic {@code scm-so-service-sap-so-payment-acked} cho SI cập nhật sync_log. */
+    private void publishAck(Long cid, int upsertedCount, String status, String detail) {
+        if (cid == null) return;
+        try {
+            EventRequest<HashMap<String, Object>> req = new EventRequest<>();
+            HashMap<String, Object> payload = new HashMap<>();
+            payload.put("upsertedCount", upsertedCount);
+            payload.put("status", status);
+            payload.put("detail", detail);
+            req.setPayload(payload);
+            req.setCompanyId(cid);
+            req.setEvent("sap-so-payment-acked");
+            StaticContextAccessor.getBean(EventPublish.class)
+                    .publish("scm-so-service-sap-so-payment-acked", cid, req);
+        } catch (Exception ex) {
+            log.warn("sap-so-payment publishAck failed cid={} status={}: {}", cid, status, ex.getMessage());
+        }
     }
 
     private void apply(StaSoPaymentExt e, Map<String, Object> i, Instant now) {
