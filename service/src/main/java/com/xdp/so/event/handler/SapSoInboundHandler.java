@@ -2,6 +2,7 @@ package com.xdp.so.event.handler;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
@@ -32,6 +33,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +87,10 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         if (StringUtils.isEmpty(dto.getSalesStyle())) dto.setSalesStyle("DOMESTIC");
         if (dto.getExchangeRate() == null) dto.setExchangeRate(BigDecimal.ONE);
 
+        String sapSoDoc = dto.getSapSoDoc();
+        String soCode = dto.getCode();
+        Long soId = null;
+        String action = null;
         try {
             StaticContextAccessor.getBean(TenantManager.class).setCurrentTenant(String.valueOf(cid));
             SoHeaderService service = StaticContextAccessor.getBean(SoHeaderService.class);
@@ -95,15 +101,41 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
             SoHeader savedHeader = existing.isPresent()
                     ? service.update(ctx, existing.get().getId(), dto)
                     : service.create(ctx, dto);
+            soId = savedHeader.getId();
+            soCode = savedHeader.getCode();
+            action = existing.isPresent() ? "UPDATE" : "CREATE";
             log.info("sap-so-upsert {} cid={} soId={} code={} sap_so={}",
-                    existing.isPresent() ? "UPDATE" : "CREATE",
-                    cid, savedHeader.getId(), savedHeader.getCode(), dto.getSapSoDoc());
+                    action, cid, soId, soCode, sapSoDoc);
 
             persistItems(ctx, savedHeader, payload);
+            publishAck(cid, soId, sapSoDoc, soCode, "SUCCESS", action);
         } catch (Exception ex) {
             log.error("sap-so-upsert failed: {}", ex.getMessage(), ex);
+            publishAck(cid, soId, sapSoDoc, soCode, "FAILED", ex.getMessage());
         }
         return null;
+    }
+
+    /** Publish ACK ngược lên topic {@code scm-so-service-sap-so-inbound-acked} cho SI cập nhật sync_log. */
+    private void publishAck(Long cid, Long soId, String sapSoDoc, String soCode,
+                            String status, String detail) {
+        if (cid == null) return;
+        try {
+            EventRequest<HashMap<String, Object>> req = new EventRequest<>();
+            HashMap<String, Object> payload = new HashMap<>();
+            payload.put("soId", soId);
+            payload.put("sapSoDoc", sapSoDoc);
+            payload.put("code", soCode);
+            payload.put("status", status);
+            payload.put("detail", detail);
+            req.setPayload(payload);
+            req.setCompanyId(cid);
+            req.setEvent("sap-so-inbound-acked");
+            StaticContextAccessor.getBean(EventPublish.class)
+                    .publish("scm-so-service-sap-so-inbound-acked", cid, req);
+        } catch (Exception ex) {
+            log.warn("sap-so-upsert publishAck failed cid={} status={}: {}", cid, status, ex.getMessage());
+        }
     }
 
     private Optional<SoHeader> findExisting(SoHeaderRepo repo, Long cid, SoHeaderDTO dto) {
