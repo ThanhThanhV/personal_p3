@@ -139,7 +139,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public DoTransactionDTO getByCode(RequestContext context, String code) {
         DoTransactionDTO dto = doTransactionRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(DoTransactionDTO.class, code));
-        entityReferenceResolver.fillCodesAndNames(context, List.of(dto));
+        processBindData(context, List.of(dto), false);
         return dto;
     }
 
@@ -147,7 +147,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public List<DoTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByCodes(context.getCompanyId(), codes)) {
             List<DoTransactionDTO> list = stream.toList();
-            entityReferenceResolver.fillCodesAndNames(context, list);
+            processBindData(context, list, false);
             return list;
         }
     }
@@ -156,7 +156,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public List<DoTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByIds(context.getCompanyId(), ids)) {
             List<DoTransactionDTO> list = stream.toList();
-            entityReferenceResolver.fillCodesAndNames(context, list);
+            processBindData(context, list, false);
             return list;
         }
     }
@@ -173,7 +173,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByHeaderCode(RequestContext context, String doHeaderCode) {
         List<DoTransactionDTO> transactions = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
-        entityReferenceResolver.fillCodesAndNames(context, transactions);
+        processBindData(context, transactions, false);
         return transactions;
     }
 
@@ -245,7 +245,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return transactions;
         }
 
-        entityReferenceResolver.fillCodesAndNames(context, transactions);
+        processBindData(context, transactions, false);
 
         Set<String> refCodes = transactions.stream()
                 .map(DoTransactionDTO::getRefCode)
@@ -298,7 +298,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         RequestContext context = RequestContext.builder().companyId(companyId).build();
         Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
         List<DoTransactionDTO> list = doTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
-        entityReferenceResolver.fillCodesAndNames(context, list);
+        processBindData(context, list, false);
         return list;
     }
 
@@ -307,7 +307,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         RequestContext context = RequestContext.builder().companyId(companyId).build();
         Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
         List<DoTransactionDTO> list = doTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
-        entityReferenceResolver.fillCodesAndNames(context, list);
+        processBindData(context, list, false);
         return list;
     }
 
@@ -332,10 +332,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return;
         }
 
-        // 1. Fill ID-to-Code mapping first via shared resolver
-        entityReferenceResolver.fillCodesAndNames(context, list);
-
-        Set<String> itemCodes = new HashSet<>();
+        // Collect all IDs cần resolve (1 pass duy nhất, không double-call)
+        Set<Long> itemIds = new HashSet<>();
+        Set<Long> siteIds = new HashSet<>();
+        Set<Long> warehouseIds = new HashSet<>();
         Map<String, InfoExchangeDTO> exchangeRequestMap = new HashMap<>();
 
         for (DoTransactionDTO dto : list) {
@@ -344,12 +344,56 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
+            if (dto.getItemId() != null) itemIds.add(dto.getItemId());
+            if (dto.getSiteId() != null) siteIds.add(dto.getSiteId());
+            if (dto.getWarehouseId() != null) warehouseIds.add(dto.getWarehouseId());
+        }
 
-            String itemCode = dto.getItemCode();
-            if (itemCode != null) {
-                itemCodes.add(itemCode);
+        // Gọi mỗi client đúng 1 lần
+        Map<Long, ItemDTO> itemById = itemIds.isEmpty()
+                ? Collections.emptyMap()
+                : itemClient.getMapByIds(context, itemIds);
+
+        Map<Long, SiteDTO> siteById = siteIds.isEmpty()
+                ? Collections.emptyMap()
+                : siteClient.getMapByIds(context, siteIds);
+
+        Map<Long, WarehouseDTO> warehouseById = warehouseIds.isEmpty()
+                ? Collections.emptyMap()
+                : warehouseClient.getMapByIds(context, warehouseIds);
+
+        // Fill code/name/accountId và build exchangeRequestMap trong một pass
+        for (DoTransactionDTO dto : list) {
+            // Item: fill code + name + accountId từ itemId
+            if (dto.getItemId() != null) {
+                ItemDTO item = itemById.get(dto.getItemId());
+                if (item != null) {
+                    dto.setItemCode(item.getCode());
+                    dto.setItemName(item.getName());
+                    dto.setItemAccountId(item.getAccountId());
+                }
             }
 
+            // Site: fill code + name từ siteId
+            if (dto.getSiteId() != null) {
+                SiteDTO site = siteById.get(dto.getSiteId());
+                if (site != null) {
+                    dto.setSiteCode(site.getCode());
+                    dto.setSiteName(site.getName());
+                }
+            }
+
+            // Warehouse: fill code + name từ warehouseId
+            if (dto.getWarehouseId() != null) {
+                WarehouseDTO wh = warehouseById.get(dto.getWarehouseId());
+                if (wh != null) {
+                    dto.setWarehouseCode(wh.getCode());
+                    dto.setWarehouseName(wh.getName());
+                }
+            }
+
+            // Build exchange request key (sau khi đã có đủ code)
+            String itemCode = dto.getItemCode();
             if (dto.getSiteCode() != null
                     && dto.getWarehouseCode() != null
                     && itemCode != null) {
@@ -371,10 +415,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             }
         }
 
-        Map<String, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemCodes)
-                ? itemClient.getMapByCodes(context, itemCodes)
-                : Collections.emptyMap();
-
+        // Lấy thông tin exchange (lot/location/unit...)
         List<InfoExchangeDTO> infoExchangeDTOs = ObjectUtils.isNotEmpty(exchangeRequestMap)
                 ? sharedItemWarehouseAPI.getInfoExchanges(
                 context,
@@ -392,20 +433,11 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
                 ));
 
         for (DoTransactionDTO dto : list) {
-            ItemDTO itemDTO = itemDTOMap.get(dto.getItemCode());
-
-            if (itemDTO != null) {
-                dto.setItemCode(itemDTO.getCode());
-                dto.setItemName(itemDTO.getName());
-                dto.setItemAccountId(itemDTO.getAccountId());
-            }
-
             String key = StringUtils.buildMultiKey(
                     dto.getSiteCode(),
                     dto.getWarehouseCode(),
                     dto.getItemCode()
             );
-
             dto.setInfoExchanges(
                     infoExchangeMap.getOrDefault(key, Collections.emptyList())
             );
