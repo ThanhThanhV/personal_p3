@@ -1,11 +1,21 @@
 package com.xdp.scm_so.sdk.utils;
 
+import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.xdp.lib.utils.Constants;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -140,7 +150,30 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         return null;
     }
 
-    private static final ObjectMapper mapper = new ObjectMapper();
+    // Format Instant khớp với MDM ns-lib InstantValueDeserializer
+    // (DATE_FORMAT env = yyyy-MM-dd'T'HH:mm:ssZ, TZ = Asia/Ho_Chi_Minh).
+    // Nếu để JavaTimeModule default → xuất ISO nanos 2026-07-17T04:33:02.980833652Z
+    // → MDM DateTimeFormatter.parse throw "Error deserialize date".
+    private static final DateTimeFormatter XDP_INSTANT_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
+                    .withZone(ZoneId.of(System.getenv().getOrDefault("TZ", "Asia/Ho_Chi_Minh")));
+
+    private static final JsonSerializer<Instant> XDP_INSTANT_SERIALIZER = new JsonSerializer<>() {
+        @Override
+        public void serialize(Instant value, JsonGenerator gen, SerializerProvider p) throws IOException {
+            if (value == null) {
+                gen.writeNull();
+                return;
+            }
+            gen.writeString(XDP_INSTANT_FORMAT.format(value));
+        }
+    };
+
+    private static final ObjectMapper mapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .registerModule(new SimpleModule("XdpInstantModule")
+                    .addSerializer(Instant.class, XDP_INSTANT_SERIALIZER))
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     public static String toJsonValue(Object value) {
         try {
