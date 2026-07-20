@@ -95,8 +95,10 @@ public class DistributionChannelService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BaseDistributionChannel> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
+    public List<BaseDistributionChannel> findByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<BaseDistributionChannel> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -142,7 +144,10 @@ public class DistributionChannelService {
     public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<DistributionChannelRequest> distributionChannelRequests) throws Exception {
         List<DistributionChannel> distributionChannels = new ArrayList<>();
         Map<String, DistributionChannelRequest> groupByCode = distributionChannelRequests.stream().filter(item -> item.getCode() != null).collect(Collectors.toMap(DistributionChannelRequest::getCode, item -> item));
-        Map<String, DistributionChannel> exitsList = repo.getDistributionChannelByCodes(requestContext.getCompanyId(), type, groupByCode.keySet()).collect(Collectors.toMap(DistributionChannel::getCode, dc -> dc));
+        Map<String, DistributionChannel> exitsList;
+        try (Stream<DistributionChannel> stream = repo.getDistributionChannelByCodes(requestContext.getCompanyId(), type, groupByCode.keySet())) {
+            exitsList = stream.collect(Collectors.toMap(DistributionChannel::getCode, dc -> dc));
+        }
         Map<String, Object> errors = validate(requestContext, forceUpdate, distributionChannelRequests, exitsList);
         if (errors != null && !errors.isEmpty()) {
             return Map.of("errors", errors);

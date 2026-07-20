@@ -95,8 +95,10 @@ public class DivisionService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BaseSoGroup> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
+    public List<BaseSoGroup> findByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<BaseSoGroup> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -132,7 +134,10 @@ public class DivisionService {
     public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<DivisionRequest> divisionRequests) throws Exception {
         List<Division> divisions = new ArrayList<>();
         Map<String, DivisionRequest> groupByCode = divisionRequests.stream().filter(item -> item.getCode() != null).collect(Collectors.toMap(DivisionRequest::getCode, item -> item));
-        Map<String, Division> exitsList = repo.getDivisionByCodes(requestContext.getCompanyId(), type, groupByCode.keySet()).collect(Collectors.toMap(Division::getCode, dc -> dc));
+        Map<String, Division> exitsList;
+        try (Stream<Division> stream = repo.getDivisionByCodes(requestContext.getCompanyId(), type, groupByCode.keySet())) {
+            exitsList = stream.collect(Collectors.toMap(Division::getCode, dc -> dc));
+        }
         Map<String, Object> errors = validate(requestContext, forceUpdate, divisionRequests, exitsList);
         if (errors != null && !errors.isEmpty()) {
             return Map.of("errors", errors);

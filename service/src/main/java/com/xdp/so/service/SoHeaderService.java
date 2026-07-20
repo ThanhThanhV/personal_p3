@@ -25,6 +25,7 @@ import com.xdp.so.factory.SoHeaderExtensionFactory;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoGroup;
 import com.xdp.so.model.SoHeader;
+import com.xdp.so.model.SoTransaction;
 import com.xdp.so.provider.ISoHeaderExtension;
 import com.xdp.so.repository.SoGroupRepo;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -93,7 +94,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     @Override
     @Transactional(readOnly = true)
     public List<SoHeaderDTO> getList(RequestContext context, SoHeaderSearch search) {
-        return soHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
+        try (Stream<SoHeaderDTO> stream = soHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus())) {
+            return stream.toList();
+        }
     }
 
     @Override
@@ -105,10 +108,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         Set<Long> headerIds = search.getIds();
 
         if (ObjectUtils.isNotEmpty(headerIds)) {
-            headers = soHeaderRepo.getByIds(cid, headerIds).toList();
+            try (Stream<SoHeaderDTO> stream = soHeaderRepo.getByIds(cid, headerIds)) {
+                headers = stream.toList();
+            }
         } else {
             if (search.getStatusWork() == -1) {
-                headers = soHeaderRepo.listAll(
+                try (Stream<SoHeaderDTO> stream = soHeaderRepo.listAll(
                         cid, uid,
                         search.getKeyword(),
                         search.getTransCodes(),
@@ -120,9 +125,11 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                         search.getToTotalAmount(),
                         search.getCreators(),
                         search.getStatuses()
-                ).toList();
+                )) {
+                    headers = stream.toList();
+                }
             } else {
-                headers = soHeaderRepo.listWithTask(
+                try (Stream<SoHeaderDTO> stream = soHeaderRepo.listWithTask(
                         cid, uid,
                         search.getKeyword(),
                         search.getTransCodes(),
@@ -135,9 +142,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                         search.getCreators(),
                         search.getStatuses(),
                         search.getStatusWork()
-                ).toList();
+                )) {
+                    headers = stream.toList();
+                }
             }
-
             headerIds = headers.stream()
                     .map(SoHeaderDTO::getId)
                     .collect(Collectors.toSet());
@@ -174,7 +182,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     public SoHeaderDTO getByCode(RequestContext context, String code) {
         SoHeaderDTO dto = soHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, code));
-        dto.setTransactions(soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), code, -1).toList());
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), code, -1)) {
+            dto.setTransactions(stream.toList());
+        }
         return dto;
     }
 
@@ -337,7 +347,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
 
         // Lay header va build map
-        Map<Long, SoHeaderDTO> headerMap = getByIds(context, transactionsByHeaderId.keySet())
+        Map<Long, SoHeaderDTO> headerMap = getByIds(context, transactionsByHeaderId.keySet()).stream()
                 .collect(Collectors.toMap(SoHeaderDTO::getId, Function.identity()));
 
         // Ghep header + items, giu nguyen thu theo goc
@@ -372,7 +382,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public List<SoHeaderDTO> getListByForInvoice(RequestContext context, SoHeaderSearch search) {
-        List<SoTransactionDTO> list = getListBy(context, search).toList();
+        List<SoTransactionDTO> list;
+        try (Stream<SoTransactionDTO> stream = getListBy(context, search)) {
+            list = stream.toList();
+        }
 
         if (list.isEmpty()) {
             return Collections.emptyList();
@@ -383,12 +396,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .stream()
                 .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
 
-        return soHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet())
-                .peek(header -> {
-                    List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
-                    header.setTransactions(transactions);
-                })
-                .toList();
+        try (Stream<SoHeaderDTO> stream = soHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet())) {
+            return stream.peek(header -> {
+                List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                header.setTransactions(transactions);
+            }).toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -430,12 +443,12 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                             Collectors.toList()
                     ));
 
-            return soHeaderRepo.getByIdsForProd(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
-                    .peek(header -> {
-                        List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
-                        header.setTransactions(transactions);
-                    })
-                    .toList();
+            try (Stream<SoHeaderDTO> headerStream = soHeaderRepo.getByIdsForProd(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)) {
+                return headerStream.peek(header -> {
+                    List<SoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                    header.setTransactions(transactions);
+                }).toList();
+            }
         }
     }
 
@@ -484,13 +497,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         dto.put("divisionCode", lookup.lookupDivisionCode(cid, uid, header.getDivisionId()));
         dto.put("paymentTermCode", lookup.lookupTermCode(cid, uid, header.getPaymentTermId()));
         // Items
-        var itemDtos = soTransactionRepo.findByCompanyIdAndHeaderId(cid, id)
-                .map(it -> {
-                    @SuppressWarnings("unchecked")
-                    java.util.Map<String, Object> m = om.convertValue(it, java.util.Map.class);
-                    // TODO: lookup plant_code, sloc_code, profit_center từ MDM nếu cần
-                    return m;
-                }).toList();
+        List<Map<String, Object>> itemDtos;
+        try (Stream<SoTransaction> stream = soTransactionRepo.findByCompanyIdAndHeaderId(cid, id)) {
+            itemDtos = stream.<Map<String, Object>>map(it -> {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> m = om.convertValue(it, Map.class);
+                return m;
+            }).toList();
+        }
         dto.put("items", itemDtos);
         return dto;
     }
@@ -625,8 +639,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     @Transactional(readOnly = true)
-    public Stream<SoHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return soHeaderRepo.getByIds(context.getCompanyId(), ids);
+    public List<SoHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<SoHeaderDTO> stream = soHeaderRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional
@@ -673,7 +689,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         ValidateUtils.validateStatus(entity.getStatus());
 
         // Giao dich
-        List<SoTransactionDTO> soTransactionDTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id).toList();
+        List<SoTransactionDTO> soTransactionDTOs;
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
+            soTransactionDTOs = stream.toList();
+        }
         if (ObjectUtils.isEmpty(soTransactionDTOs)) {
             throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
         }
@@ -788,7 +807,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         soHeaderExtensionFactory.get(context.getCompanyId()).afterCancel(context, entity.getId(), processStatus);
 
         // Giao dich
-        List<SoTransactionDTO> DTOs = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), rootId).toList();
+        List<SoTransactionDTO> DTOs;
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), rootId)) {
+            DTOs = stream.toList();
+        }
         if (ObjectUtils.isNotEmpty(DTOs)) {
             // Xu ly ton kho
             processSoTransactionWithWarehouse(context, entity, DTOs, true);
@@ -905,16 +927,19 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     @Transactional(readOnly = true)
     public List<SoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
-        List<SoHeaderDTO> soHeaderDTOS = soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
-                .toList();
+        List<SoHeaderDTO> soHeaderDTOS;
+        try (Stream<SoHeaderDTO> stream = soHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))) {
+            soHeaderDTOS = stream.toList();
+        }
         Set<Long> headerIds = soHeaderDTOS.stream()
                 .map(SoHeaderDTO::getId)
                 .collect(Collectors.toSet());
 
         // Lấy transactions theo danh sách headerIds
-        Map<Long, List<SoTransactionDTO>> transactionByHeaderId = soTransactionRepo
-                .getByHeaderIds(context.getCompanyId(), headerIds)
-                .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+        Map<Long, List<SoTransactionDTO>> transactionByHeaderId;
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getByHeaderIds(context.getCompanyId(), headerIds)) {
+            transactionByHeaderId = stream.collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+        }
 
         // Gán transactions vào từng header
         soHeaderDTOS.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));

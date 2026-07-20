@@ -124,8 +124,10 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BaseCategory> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
+    public List<BaseCategory> findByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<BaseCategory> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     /**
@@ -206,7 +208,10 @@ public class CategoryService {
     public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<CategoryRequest> categoryRequests) throws Exception {
         List<Category> categories = new ArrayList<>();
         Map<String, CategoryRequest> groupByCode = categoryRequests.stream().filter(item -> item.getCode() != null).collect(Collectors.toMap(CategoryRequest::getCode, item -> item));
-        Map<String, Category> exitsList = categoryRepo.getCategoryByCodes(requestContext.getCompanyId(), type, groupByCode.keySet()).collect(Collectors.toMap(Category::getCode, ctg -> ctg));
+        Map<String, Category> exitsList;
+        try (Stream<Category> stream = categoryRepo.getCategoryByCodes(requestContext.getCompanyId(), type, groupByCode.keySet())) {
+            exitsList = stream.collect(Collectors.toMap(Category::getCode, ctg -> ctg));
+        }
         Map<String, Object> errors = validate(requestContext, forceUpdate, categoryRequests, exitsList);
         if (errors != null && !errors.isEmpty()) {
             return Map.of("errors", errors);

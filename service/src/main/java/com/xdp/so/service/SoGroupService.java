@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -113,12 +114,16 @@ public class SoGroupService {
 
     @Transactional(readOnly = true)
     public List<SoGroup> getListByUser(RequestContext context) {
-        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+        try (Stream<SoGroup> stream = repo.getListByUser(context.getCompanyId(), context.getRequester())) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
     public List<SaleGroupResponse> getListBy(RequestContext context) {
-        return repo.getListBy(context.getCompanyId()).toList();
+        try (Stream<SaleGroupResponse> stream = repo.getListBy(context.getCompanyId())) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -131,7 +136,9 @@ public class SoGroupService {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.findByIds(context.getCompanyId(), ids).collect(Collectors.toList());
+        try (Stream<BaseSoGroup> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.collect(Collectors.toList());
+        }
     }
 
 
@@ -148,7 +155,9 @@ public class SoGroupService {
         if (codes == null || codes.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.getGroupByCodes(context.getCompanyId(), type, codes).collect(Collectors.toList());
+        try (Stream<SoGroup> stream = repo.getGroupByCodes(context.getCompanyId(), type, codes)) {
+            return stream.collect(Collectors.toList());
+        }
     }
 
 

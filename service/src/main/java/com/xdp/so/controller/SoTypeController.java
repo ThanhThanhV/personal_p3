@@ -113,7 +113,7 @@ public class SoTypeController {
             @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soTypeService.findByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(soTypeService.findByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

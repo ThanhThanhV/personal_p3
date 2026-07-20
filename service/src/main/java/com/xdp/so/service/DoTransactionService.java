@@ -172,7 +172,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getByHeaderCode(RequestContext context, String doHeaderCode) {
-        List<DoTransactionDTO> transactions = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1).toList();
+        List<DoTransactionDTO> transactions;
+        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1)) {
+            transactions = stream.toList();
+        }
         processBindData(context, transactions, false);
         return transactions;
     }
@@ -236,10 +239,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return Collections.emptyList();
         }
 
-        List<DoTransactionDTO> transactions =
-                doTransactionRepo
-                        .getByRefCodes(context.getCompanyId(), search.getRefCodes(), STATUS_APPROVED)
-                        .toList();
+        List<DoTransactionDTO> transactions;
+        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByRefCodes(context.getCompanyId(), search.getRefCodes(), STATUS_APPROVED)) {
+            transactions = stream.toList();
+        }
 
         if (transactions.isEmpty()) {
             return transactions;
@@ -297,7 +300,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     protected List<DoTransactionDTO> listByHeaderIds(Long companyId, String siteCode, Set<Long> headerIds) {
         RequestContext context = RequestContext.builder().companyId(companyId).build();
         Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
-        List<DoTransactionDTO> list = doTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+        List<DoTransactionDTO> list;
+        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds)) {
+            list = stream.toList();
+        }
         processBindData(context, list, false);
         return list;
     }
@@ -306,7 +312,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     protected List<DoTransactionDTO> listByTransactionIds(Long companyId, String siteCode, Set<Long> transactionIds) {
         RequestContext context = RequestContext.builder().companyId(companyId).build();
         Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
-        List<DoTransactionDTO> list = doTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+        List<DoTransactionDTO> list;
+        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds)) {
+            list = stream.toList();
+        }
         processBindData(context, list, false);
         return list;
     }

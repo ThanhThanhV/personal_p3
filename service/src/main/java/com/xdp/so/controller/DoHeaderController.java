@@ -193,7 +193,7 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
             @Parameter(description = "Payload IDs") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(doHeaderService.getByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
