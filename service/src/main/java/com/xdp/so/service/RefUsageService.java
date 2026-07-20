@@ -87,10 +87,10 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         Map<String, H> sourceMap = mapBy(request.getSourceTransactions(), H::getId, request.getSourceType());
         Map<String, Z> targetMap = mapBy(request.getTargetTransactions(), Z::getHeaderCode, Z::getId, request.getTargetType());
 
-        // Load Item
-        Set<String> itemCodes = collectItemCodes(request.getSourceTransactions(), request.getTargetTransactions());
-        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemCodes)
-                ? itemClient.getMapByCodes(context, itemCodes)
+        // Load Item theo itemId (entity luu item_id, khong co item_code)
+        Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemIds)
+                ? itemClient.getMapByIds(context, itemIds)
                 : new HashMap<>();
 
         // Load RefUsage tu DB
@@ -134,13 +134,12 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 continue;
             }
 
-
             if (ObjectUtils.isEmpty(target.getRefHeaderCode())) {
                 handleInfoMessages(showError, infoMessages, checkId, "targetCode", ValidationCode.ref_usage_validate_not_blank_target_code);
                 continue;
             }
 
-            ItemDTO itemDTO = itemDTOByMap.get(target.getItemCode());
+            ItemDTO itemDTO = itemDTOByMap.get(target.getItemId());
             if (ObjectUtils.isEmpty(itemDTO)) {
                 handleInfoMessages(showError, infoMessages, checkId, "item", ValidationCode.ref_usage_validate_not_found_item);
                 continue;
@@ -235,10 +234,10 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         }
     }
 
-    private Set<String> collectItemCodes(List<H> source, List<Z> target) {
+    private Set<Long> collectItemIds(List<H> source, List<Z> target) {
         return Stream.concat(
-                        source.stream().map(H::getItemCode),
-                        target.stream().map(Z::getItemCode)
+                        source.stream().map(H::getItemId),
+                        target.stream().map(Z::getItemId)
                 )
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());

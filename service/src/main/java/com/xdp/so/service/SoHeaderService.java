@@ -448,7 +448,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // validateAndBindTransactionType(context, dto);
         SoHeader entity = SoHeader.create(context, dto);
         SoHeader saved = soHeaderRepo.save(entity);
-        sendToSapKafka(saved, "CREATE", context.getRequester());
+        // KHÔNG push SAP ở create() — theo BA v0.1-12: chỉ push khi SO status=APPROVED sau workflow.
+        // Push moved to finishRequest() khi workflow engine callback với status=APPROVED.
         return saved;
     }
 
@@ -458,7 +459,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         validate(dto, entity);
         entity.update(context, dto);
         SoHeader saved = soHeaderRepo.save(entity);
-        sendToSapKafka(saved, "UPDATE", context.getRequester());
+        // KHÔNG push SAP ở update() — theo BA v0.1-12: chỉ push khi APPROVED. Push moved to finishRequest().
         return saved;
     }
 
@@ -809,7 +810,14 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, rootId));
 
         entity.setStatus(status);
-        soHeaderRepo.save(entity);
+        SoHeader saved = soHeaderRepo.save(entity);
+
+        // Push SAP CHỈ khi workflow finish với status=APPROVED (theo BA v0.1-12 flow
+        // "Tạo và phê duyệt SO trên CRM → Đồng bộ sang SAP"). CREATE nếu chưa có sap_so_doc, else UPDATE.
+        if (Objects.equals(status, STATUS_APPROVED)) {
+            String action = StringUtils.isBlank(saved.getSapSoDoc()) ? "CREATE" : "UPDATE";
+            sendToSapKafka(saved, action, context.getRequester());
+        }
     }
 
     private void validate(SoHeaderDTO dto) {
