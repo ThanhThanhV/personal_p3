@@ -330,11 +330,10 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     public ResponseEntity<?> listForJobfile(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Search payload") @RequestBody SoForJobfileSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Search payload") @RequestBody SoForJobfileSearch search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soHeaderService.listForJobfile(RequestContext.of(cid, uid), search, pageable));
+            return ResponseUtils.handlerSuccess(soHeaderService.listForJobfile(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

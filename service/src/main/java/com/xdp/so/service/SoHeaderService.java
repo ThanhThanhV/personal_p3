@@ -1108,22 +1108,20 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     @Transactional(readOnly = true)
-    public Page<SoForJobfileDto> listForJobfile(RequestContext context, SoForJobfileSearch search, Pageable pageable) {
+    public List<SoForJobfileDto> listForJobfile(RequestContext context, SoForJobfileSearch search) {
         String keyword = (search.getKeyword() == null || search.getKeyword().isBlank()) ? null : search.getKeyword();
-        Page<SoHeader> page = soHeaderRepo.searchForJobfile(
+        return soHeaderRepo.findAllForJobfile(
                 context.getCompanyId(),
                 ApplicationConstants.STATUS_APPROVED,
-                keyword,
-                pageable
-        );
-        return page.map(soh -> SoForJobfileDto.builder()
+                keyword
+        ).stream().map(soh -> SoForJobfileDto.builder()
                 .id(soh.getId())
                 .code(soh.getCode())
                 .name(soh.getName())
                 .customerCode(soh.getCustomerCode())
                 .documentDate(soh.getDocumentDate())
                 .totalAmountAfterTax(soh.getTotalAmountAfterTax())
-                .build());
+                .build()).toList();
     }
 
 

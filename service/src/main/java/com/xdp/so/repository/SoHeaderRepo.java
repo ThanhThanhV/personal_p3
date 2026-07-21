@@ -868,10 +868,9 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                OR LOWER(COALESCE(s.name, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
         ORDER BY s.createDate DESC
         """)
-    Page<SoHeader> searchForJobfile(
+    List<SoHeader> findAllForJobfile(
             @Param("cid") Long cid,
             @Param("status") Integer status,
-            @Param("keyword") String keyword,
-            Pageable pageable
+            @Param("keyword") String keyword
     );
 }
