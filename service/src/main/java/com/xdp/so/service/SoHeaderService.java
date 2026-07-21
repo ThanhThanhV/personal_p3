@@ -17,7 +17,9 @@ import com.xdp.so.dto.projection.SoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.SoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
+import com.xdp.so.dto.response.SoForJobfileDto;
 import com.xdp.so.dto.response.SoResponse;
+import com.xdp.so.dto.search.SoForJobfileSearch;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
@@ -1103,6 +1105,25 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             }
             return true;
         };
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SoForJobfileDto> listForJobfile(RequestContext context, SoForJobfileSearch search, Pageable pageable) {
+        String keyword = (search.getKeyword() == null || search.getKeyword().isBlank()) ? null : search.getKeyword();
+        Page<SoHeader> page = soHeaderRepo.searchForJobfile(
+                context.getCompanyId(),
+                ApplicationConstants.STATUS_APPROVED,
+                keyword,
+                pageable
+        );
+        return page.map(soh -> SoForJobfileDto.builder()
+                .id(soh.getId())
+                .code(soh.getCode())
+                .name(soh.getName())
+                .customerCode(soh.getCustomerCode())
+                .documentDate(soh.getDocumentDate())
+                .totalAmountAfterTax(soh.getTotalAmountAfterTax())
+                .build());
     }
 
 

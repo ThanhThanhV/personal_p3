@@ -858,4 +858,20 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("status") Integer status,
             @Param("currency") String currency,
             @Param("excludeId") Long excludeId);
+
+    @Query("""
+        SELECT s FROM SoHeader s
+        WHERE s.companyId = :cid
+          AND s.status = :status
+          AND (COALESCE(:keyword, '#') = '#'
+               OR LOWER(s.code) LIKE LOWER(CONCAT('%', :keyword, '%'))
+               OR LOWER(COALESCE(s.name, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
+        ORDER BY s.createDate DESC
+        """)
+    Page<SoHeader> searchForJobfile(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
 }
