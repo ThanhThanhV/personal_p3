@@ -56,4 +56,8 @@ public class StaSoHeaderExt extends PersistableEntity<Long> {
     /** #4 — Công thức giá bán (sell price formula) — biểu thức string, mirror strategy. */
     @Column(columnDefinition = "text")
     String sellPriceFormula;
+
+    /** #7/#8 — liên kết BID nguồn: bidId = Quote.id (sale-service), bidCode = Quote.quoteNumber. */
+    Long bidId;
+    String bidCode;
 }
