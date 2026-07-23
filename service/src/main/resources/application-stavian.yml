@@ -203,6 +203,10 @@ nspace:
       cache:
         expires: 5
         expiresAfter: write
+    sap-integration:
+      # Connector Stavian (client-stavian ns) — gọi trực tiếp k8s svc, không qua gateway. Live stock (GET_STOCK_QUOTATION) cho SO.
+      key: ${API_KEY}
+      URL: ${SAP_INTEGRATION_URL:http://sap-integration-service.client-stavian.svc.cluster.local:8080}
     bpc-md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
