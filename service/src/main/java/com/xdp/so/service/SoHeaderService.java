@@ -1121,6 +1121,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .customerCode(soh.getCustomerCode())
                 .documentDate(soh.getDocumentDate())
                 .totalAmountAfterTax(soh.getTotalAmountAfterTax())
+                .currency(soh.getCurrency())
                 .build()).toList();
     }
 
