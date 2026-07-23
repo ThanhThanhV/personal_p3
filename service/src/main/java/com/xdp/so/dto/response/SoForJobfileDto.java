@@ -21,4 +21,5 @@ public class SoForJobfileDto {
     Instant documentDate;
     BigDecimal totalAmountAfterTax;
     String currency;
+    Instant createDate;
 }
