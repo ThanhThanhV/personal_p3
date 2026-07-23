@@ -4,6 +4,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -18,4 +20,9 @@ public class StaSoHeaderExtData {
     Instant firstDeliveryDate;
     Instant lastDeliveryDate;
     Instant latestShippingDate;
+
+    // #4 — strategy-like pricing block trên SO header (copy từ BID, editable).
+    Map<String, Object> conditionGroups;
+    List<Map<String, Object>> componentStructure;
+    String sellPriceFormula;
 }
