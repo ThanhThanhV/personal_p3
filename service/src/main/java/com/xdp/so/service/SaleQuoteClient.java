@@ -28,10 +28,13 @@ public class SaleQuoteClient {
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> getQuote(Long cid, String uid, Long quoteId) {
-        if (saleUrl == null || saleUrl.isBlank()) return null;
+        if (saleUrl == null || saleUrl.isBlank()) {
+            throw new IllegalStateException("nspace.service.crm-sale.URL chưa cấu hình trên scm-so — không gọi được sale-service");
+        }
+        String target = saleUrl + "/quote/" + quoteId;
         try {
             Map<String, Object> body = restClient.get()
-                    .uri(saleUrl + "/quote/" + quoteId)
+                    .uri(target)
                     .header("cid", String.valueOf(cid))
                     .header("uid", uid == null ? "system" : uid)
                     .header("key", saleKey)
@@ -40,8 +43,11 @@ public class SaleQuoteClient {
             Object data = body == null ? null : body.get("data");
             return data instanceof Map ? (Map<String, Object>) data : null;
         } catch (Exception ex) {
-            log.warn("SaleQuoteClient getQuote {} failed: {}", quoteId, ex.getMessage());
-            return null;
+            // Bề mặt hoá lý do thật (HTTP status / kết nối) để chẩn đoán không cần đào log pod.
+            log.warn("SaleQuoteClient getQuote {} failed [{}]: {} — URL {}",
+                    quoteId, ex.getClass().getSimpleName(), ex.getMessage(), target);
+            throw new IllegalStateException("Đọc Quote " + quoteId + " từ sale-service lỗi ["
+                    + ex.getClass().getSimpleName() + "]: " + ex.getMessage() + " — URL: " + target, ex);
         }
     }
 
