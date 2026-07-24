@@ -522,6 +522,21 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
+    /**
+     * #7 — Duyệt SO + đẩy SAP NGAY (luồng tạo SO từ BID có bật đồng bộ, #7.3): set APPROVED + publish CREATE,
+     * bỏ qua workflow (finishRequest). sapSoDoc null → CREATE, ngược lại UPDATE.
+     */
+    @Transactional
+    public void approveAndSyncToSap(RequestContext context, Long soId) {
+        SoHeader entity = soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), soId)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, soId));
+        entity.setStatus(STATUS_APPROVED);
+        entity.setUpdateBy(context.getRequester());
+        SoHeader saved = soHeaderRepo.save(entity);
+        String action = StringUtils.isBlank(saved.getSapSoDoc()) ? "CREATE" : "UPDATE";
+        sendToSapKafka(saved, action, context.getRequester());
+    }
+
     @Transactional
     public SoResponse createV2(RequestContext context, SoRequest request) {
         if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {

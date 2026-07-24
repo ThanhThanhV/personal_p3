@@ -1,0 +1,38 @@
+package com.xdp.so.controller;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.so.service.SoFromBidService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+// #7 — Tạo SO từ BID (Quote). Nút "Tạo SO từ BID" trên màn Báo giá (ui-crm-v3) gọi endpoint này.
+// syncToSap=false → SO nháp (NEW, #7.2); true → duyệt + đẩy SAP ngay (APPROVED, #7.3).
+@RestController
+@RequestMapping("/so-header")
+@RequiredArgsConstructor
+@Tag(name = "SoFromBid")
+public class SoFromBidController {
+
+    private final SoFromBidService service;
+
+    @PostMapping("/create-from-bid")
+    public ResponseEntity<?> createFromBid(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestParam("bidId") Long bidId,
+            @RequestParam(value = "syncToSap", defaultValue = "false") boolean syncToSap) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createFromBid(RequestContext.of(cid, uid), bidId, syncToSap));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+}
