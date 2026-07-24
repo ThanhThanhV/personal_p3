@@ -57,7 +57,11 @@ public class StaSoHeaderExt extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String sellPriceFormula;
 
-    /** #7/#8 — liên kết BID nguồn: bidId = Quote.id (sale-service), bidCode = Quote.quoteNumber. */
+    /** #7/#8 — liên kết BID nguồn: bidId = Quote.id (sale-service), bidCode = Quote.quoteNumber. 1 BID ↔ 1 SO. */
     Long bidId;
     String bidCode;
+
+    /** #8 — liên kết PO: mỗi BID/SO gắn ĐÚNG 1 PO (1 PO có thể phục vụ nhiều BID/SO). poCode = mã PO CRM. */
+    Long poId;
+    String poCode;
 }

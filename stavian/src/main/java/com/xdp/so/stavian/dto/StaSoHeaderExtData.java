@@ -26,7 +26,9 @@ public class StaSoHeaderExtData {
     List<Map<String, Object>> componentStructure;
     String sellPriceFormula;
 
-    // #7/#8 — liên kết BID nguồn.
+    // #7/#8 — liên kết BID nguồn (1 BID ↔ 1 SO) + PO (1 BID/SO ↔ 1 PO).
     Long bidId;
     String bidCode;
+    Long poId;
+    String poCode;
 }
