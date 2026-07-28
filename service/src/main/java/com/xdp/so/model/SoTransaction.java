@@ -91,6 +91,9 @@ public class SoTransaction extends PersistableEntity<Long> {
     // ID quy tac gia
     Long priceRuleId;
 
+    // Gia goc truoc khi ap price rule - dung tinh gia von cho bao cao tong hop SO
+    BigDecimal originalPrice;
+
     // Gia ban
     BigDecimal sellingPrice;
 
