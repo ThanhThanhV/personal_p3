@@ -59,6 +59,10 @@ public class SoFromBidService {
         SoHeaderDTO header = new SoHeaderDTO();
         header.setName(str(quote, "quoteName"));
         header.setContractNo(str(quote, "quoteNumber")); // tham chiếu BID
+        // Currency: TODO(dev) resolve từ quote.currencyId qua md-service. First-cut default VND.
+        String currency = str(quote, "currency");
+        if (currency == null || currency.isBlank()) currency = "VND";
+        header.setCurrency(currency);
         // TODO(dev): setType (SO type mặc định); setCustomerCode/setCustomerId (accountId -> code md_service);
         // TODO(dev): dịch org ids md_service -> scm qua CODE: saleOrg/saleGroup/saleOffice/channel/division/paymentTerm/incoterm/pol/pod
 
