@@ -209,6 +209,7 @@ nspace:
       URL: ${SAP_INTEGRATION_URL:http://sap-integration-service.client-stavian.svc.cluster.local:8080}
     crm-sale:
       # sale-service-v3 (BID/Quote) — đọc Quote để tạo SO từ BID (#7).
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/crm/sale-service-v3
     bpc-md:
