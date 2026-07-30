@@ -20,4 +20,6 @@ public class SoForJobfileDto {
     String customerCode;
     Instant documentDate;
     BigDecimal totalAmountAfterTax;
+    String currency;
+    Instant createDate;
 }
