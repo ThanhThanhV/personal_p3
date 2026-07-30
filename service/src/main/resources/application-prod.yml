@@ -219,6 +219,10 @@ nspace:
       cache:
         expires: 5
         expiresAfter: write
+    crm-sale:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/crm/sale-service-v3
     bpc-md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}

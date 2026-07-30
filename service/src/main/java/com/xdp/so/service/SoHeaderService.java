@@ -17,7 +17,9 @@ import com.xdp.so.dto.projection.SoHeaderProjection;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.SoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
+import com.xdp.so.dto.response.SoForJobfileDto;
 import com.xdp.so.dto.response.SoResponse;
+import com.xdp.so.dto.search.SoForJobfileSearch;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
@@ -518,6 +520,21 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         } catch (Exception ex) {
             log.error("Failed publish sap-so-changed soId={}: {}", entity.getId(), ex.getMessage(), ex);
         }
+    }
+
+    /**
+     * #7 — Duyệt SO + đẩy SAP NGAY (luồng tạo SO từ BID có bật đồng bộ, #7.3): set APPROVED + publish CREATE,
+     * bỏ qua workflow (finishRequest). sapSoDoc null → CREATE, ngược lại UPDATE.
+     */
+    @Transactional
+    public void approveAndSyncToSap(RequestContext context, Long soId) {
+        SoHeader entity = soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), soId)
+                .orElseThrow(() -> new EntityNotFoundException(SoHeader.class, soId));
+        entity.setStatus(STATUS_APPROVED);
+        entity.setUpdateBy(context.getRequester());
+        SoHeader saved = soHeaderRepo.save(entity);
+        String action = StringUtils.isBlank(saved.getSapSoDoc()) ? "CREATE" : "UPDATE";
+        sendToSapKafka(saved, action, context.getRequester());
     }
 
     @Transactional
@@ -1103,6 +1120,25 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             }
             return true;
         };
+    }
+
+    @Transactional(readOnly = true)
+    public List<SoForJobfileDto> listForJobfile(RequestContext context, SoForJobfileSearch search) {
+        String keyword = (search.getKeyword() == null || search.getKeyword().isBlank()) ? null : search.getKeyword();
+        return soHeaderRepo.findAllForJobfile(
+                context.getCompanyId(),
+                ApplicationConstants.STATUS_APPROVED,
+                keyword
+        ).stream().map(soh -> SoForJobfileDto.builder()
+                .id(soh.getId())
+                .code(soh.getCode())
+                .name(soh.getName())
+                .customerCode(soh.getCustomerCode())
+                .documentDate(soh.getDocumentDate())
+                .totalAmountAfterTax(soh.getTotalAmountAfterTax())
+                .currency(soh.getCurrency())
+                .createDate(soh.getCreateDate())
+                .build()).toList();
     }
 
 
