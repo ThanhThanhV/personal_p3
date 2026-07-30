@@ -31,7 +31,7 @@ public class SaleQuoteClient {
         if (saleUrl == null || saleUrl.isBlank()) {
             throw new IllegalStateException("nspace.service.crm-sale.URL chưa cấu hình trên scm-so — không gọi được sale-service");
         }
-        String target = saleUrl + "/quote/" + quoteId;
+        String target = saleUrl + "/quote/" + quoteId + "/raw";
         try {
             Map<String, Object> body = restClient.get()
                     .uri(target)
