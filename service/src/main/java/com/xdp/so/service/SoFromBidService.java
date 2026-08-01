@@ -59,9 +59,9 @@ public class SoFromBidService {
         SoHeaderDTO header = new SoHeaderDTO();
         header.setName(str(quote, "quoteName"));
         header.setContractNo(str(quote, "quoteNumber")); // tham chiếu BID
-        // Currency + exchangeRate: TODO(dev) resolve từ quote.currencyId + currencyExchangeRateId qua md-service.
-        // First-cut: default VND @ 1.0.
-        String currency = str(quote, "currency");
+        // Currency: đọc quote.currencyCode (sale-service đã resolve từ currencyExchangeRateId, default VND).
+        // exchangeRate: quote.exchangeRate (snapshot BID), fallback 1.0.
+        String currency = str(quote, "currencyCode");
         if (currency == null || currency.isBlank()) currency = "VND";
         header.setCurrency(currency);
         BigDecimal exchangeRate = dec(quote, "exchangeRate");
