@@ -862,7 +862,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
     @Query("""
         SELECT s FROM SoHeader s
         WHERE s.companyId = :cid
-          AND s.status = :status
           AND (COALESCE(:keyword, '#') = '#'
                OR LOWER(s.code) LIKE LOWER(CONCAT('%', :keyword, '%'))
                OR LOWER(COALESCE(s.name, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
@@ -870,7 +869,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
         """)
     List<SoHeader> findAllForJobfile(
             @Param("cid") Long cid,
-            @Param("status") Integer status,
             @Param("keyword") String keyword
     );
 }
