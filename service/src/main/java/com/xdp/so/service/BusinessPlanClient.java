@@ -31,7 +31,7 @@ public class BusinessPlanClient {
         if (mdUrl == null || mdUrl.isBlank()) {
             throw new IllegalStateException("nspace.service.crm.url chưa cấu hình trên scm-so — không gọi được md-service");
         }
-        String target = mdUrl + "/business-plan/" + businessPlanId;
+        String target = mdUrl + "/business-plan/" + businessPlanId + "/raw"; // /raw = S2S bỏ qua phân quyền record
         try {
             Map<String, Object> body = restClient.get()
                     .uri(target)
