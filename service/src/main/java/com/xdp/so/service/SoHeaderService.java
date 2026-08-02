@@ -1127,7 +1127,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         String keyword = (search.getKeyword() == null || search.getKeyword().isBlank()) ? null : search.getKeyword();
         return soHeaderRepo.findAllForJobfile(
                 context.getCompanyId(),
-                ApplicationConstants.STATUS_APPROVED,
                 keyword
         ).stream().map(soh -> SoForJobfileDto.builder()
                 .id(soh.getId())
