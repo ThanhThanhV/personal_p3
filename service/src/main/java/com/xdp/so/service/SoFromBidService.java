@@ -1,6 +1,8 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
@@ -14,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * #7 — Tạo SO (scm-so) từ BID (Quote sale-service). Fetch Quote + items cross-service → build SoRequest →
@@ -34,6 +38,7 @@ public class SoFromBidService {
     private final SaleQuoteClient saleQuoteClient;
     private final BusinessPlanClient businessPlanClient;
     private final SoHeaderService soHeaderService;
+    private final ItemClient itemClient; // productId (CRM = scm_inv item id) -> itemCode/itemName cho SO transaction
 
     // SO TỪ PAKD (mới, song song với SO-from-BID): dòng hàng lấy từ business_plan_revenue (nguồn tin cậy),
     // header thương mại vẫn lấy từ Quote gắn PAKD (giữ quote làm SoT commercial như hiện tại).
@@ -50,7 +55,7 @@ public class SoFromBidService {
         Map<String, Object> headerSrc = quote != null ? quote : bp; // fallback nếu PAKD chưa gắn quote
         List<Map<String, Object>> revenues = asList(bp.get("revenues"));
 
-        SoRequest request = buildSoRequest(headerSrc, revenues, quoteId);
+        SoRequest request = buildSoRequest(context, headerSrc, revenues, quoteId);
         if (request.getHeader() != null && request.getHeader().getExtData() != null) {
             request.getHeader().getExtData().put("businessPlanId", businessPlanId);
             request.getHeader().getExtData().put("businessPlanCode", str(bp, "code"));
@@ -75,7 +80,7 @@ public class SoFromBidService {
         }
         List<Map<String, Object>> quoteItems = saleQuoteClient.getQuoteItems(context.getCompanyId(), context.getRequester(), bidId);
 
-        SoRequest request = buildSoRequest(quote, quoteItems, bidId);
+        SoRequest request = buildSoRequest(context, quote, quoteItems, bidId);
         SoResponse response = soHeaderService.createV2(context, request);
 
         Long soId = response != null && response.getHeader() != null ? response.getHeader().getId() : null;
@@ -88,7 +93,7 @@ public class SoFromBidService {
         return response;
     }
 
-    private SoRequest buildSoRequest(Map<String, Object> quote, List<Map<String, Object>> quoteItems, Long bidId) {
+    private SoRequest buildSoRequest(RequestContext context, Map<String, Object> quote, List<Map<String, Object>> quoteItems, Long bidId) {
         SoHeaderDTO header = new SoHeaderDTO();
         header.setName(str(quote, "quoteName"));
         header.setContractNo(str(quote, "quoteNumber")); // tham chiếu BID
@@ -109,12 +114,35 @@ public class SoFromBidService {
         // TODO(dev): seed #4 — fetch PriceStrategy theo quote.strategyId -> extData.conditionGroups + componentStructure + sellPriceFormula
         header.setExtData(extData);
 
+        // productId (CRM product = scm_inv item id, dùng chung id trên dev) -> itemCode/itemName.
+        // SO processor phân giải dòng hàng theo itemCode (BaseTransactionHandler.getMapByCodes ->
+        // SoTransactionBusiness getItemDTOMap().getOrDefault(itemCode,...)); thiếu itemCode => 0 dòng hợp lệ
+        // => "Hàng hóa không được để trống". Batch-resolve id->ItemDTO trước để lấy code.
+        Set<Long> productIds = new HashSet<>();
+        for (Map<String, Object> qi : quoteItems) {
+            Long pid = num(qi.get("productId"));
+            if (pid != null) productIds.add(pid);
+        }
+        Map<Long, ItemDTO> itemById = productIds.isEmpty()
+                ? Map.of()
+                : itemClient.getMapByIds(context, productIds);
+
         List<SoTransactionDTO> items = new ArrayList<>();
         for (Map<String, Object> qi : quoteItems) {
             SoTransactionDTO it = new SoTransactionDTO();
             it.setQuantity(dec(qi, "quantity"));
             it.setSellingPrice(dec(qi, "salePrice"));
-            // TODO(dev): productId -> itemCode/itemName; site/warehouse/lot; per-item ZPRxx conditions cho SAP push (#4)
+            Long pid = num(qi.get("productId"));
+            ItemDTO item = pid == null ? null : itemById.get(pid);
+            if (item != null) {
+                it.setItemId(item.getId());
+                it.setItemCode(item.getCode());
+                it.setItemName(item.getName());
+            } else if (pid != null) {
+                it.setItemId(pid); // fallback: giữ id để resolver id->code (nếu có) vẫn xử lý được
+                log.warn("SO-from-BID/PAKD: productId {} không tìm thấy trong scm_inv item — dòng có thể bị bỏ", pid);
+            }
+            // TODO(dev): site/warehouse/lot; per-item ZPRxx conditions cho SAP push (#4)
             Map<String, Object> itExt = new HashMap<>();
             itExt.put("_bidQuoteItem", qi); // snapshot BID item để dev map field
             it.setExtData(itExt);
