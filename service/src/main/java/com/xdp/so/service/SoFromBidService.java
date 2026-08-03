@@ -32,7 +32,40 @@ import java.util.Map;
 public class SoFromBidService {
 
     private final SaleQuoteClient saleQuoteClient;
+    private final BusinessPlanClient businessPlanClient;
     private final SoHeaderService soHeaderService;
+
+    // SO TỪ PAKD (mới, song song với SO-from-BID): dòng hàng lấy từ business_plan_revenue (nguồn tin cậy),
+    // header thương mại vẫn lấy từ Quote gắn PAKD (giữ quote làm SoT commercial như hiện tại).
+    @Transactional
+    public SoResponse createFromPakd(RequestContext context, Long businessPlanId, boolean syncToSap) {
+        Map<String, Object> bp = businessPlanClient.getBusinessPlan(context.getCompanyId(), context.getRequester(), businessPlanId);
+        if (bp == null) {
+            throw new IllegalArgumentException("PAKD (business_plan) không tồn tại hoặc không đọc được: " + businessPlanId);
+        }
+        Long quoteId = num(bp.get("quoteId"));
+        Map<String, Object> quote = quoteId != null
+                ? saleQuoteClient.getQuote(context.getCompanyId(), context.getRequester(), quoteId)
+                : null;
+        Map<String, Object> headerSrc = quote != null ? quote : bp; // fallback nếu PAKD chưa gắn quote
+        List<Map<String, Object>> revenues = asList(bp.get("revenues"));
+
+        SoRequest request = buildSoRequest(headerSrc, revenues, quoteId);
+        if (request.getHeader() != null && request.getHeader().getExtData() != null) {
+            request.getHeader().getExtData().put("businessPlanId", businessPlanId);
+            request.getHeader().getExtData().put("businessPlanCode", str(bp, "code"));
+        }
+        SoResponse response = soHeaderService.createV2(context, request);
+
+        Long soId = response != null && response.getHeader() != null ? response.getHeader().getId() : null;
+        if (syncToSap && soId != null) {
+            soHeaderService.approveAndSyncToSap(context, soId);
+            log.info("SO tạo từ PAKD {} (quote {}) -> soId {} + đẩy SAP ngay", businessPlanId, quoteId, soId);
+        } else {
+            log.info("SO tạo từ PAKD {} (quote {}) -> soId {} (nháp, chưa đồng bộ SAP)", businessPlanId, quoteId, soId);
+        }
+        return response;
+    }
 
     @Transactional
     public SoResponse createFromBid(RequestContext context, Long bidId, boolean syncToSap) {
@@ -59,9 +92,9 @@ public class SoFromBidService {
         SoHeaderDTO header = new SoHeaderDTO();
         header.setName(str(quote, "quoteName"));
         header.setContractNo(str(quote, "quoteNumber")); // tham chiếu BID
-        // Currency + exchangeRate: TODO(dev) resolve từ quote.currencyId + currencyExchangeRateId qua md-service.
-        // First-cut: default VND @ 1.0.
-        String currency = str(quote, "currency");
+        // Currency: đọc quote.currencyCode (sale-service đã resolve từ currencyExchangeRateId, default VND).
+        // exchangeRate: quote.exchangeRate (snapshot BID), fallback 1.0.
+        String currency = str(quote, "currencyCode");
         if (currency == null || currency.isBlank()) currency = "VND";
         header.setCurrency(currency);
         BigDecimal exchangeRate = dec(quote, "exchangeRate");
@@ -109,5 +142,20 @@ public class SoFromBidService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private static Long num(Object v) {
+        if (v == null) return null;
+        if (v instanceof Number) return ((Number) v).longValue();
+        try {
+            return Long.valueOf(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> asList(Object v) {
+        return v instanceof List ? (List<Map<String, Object>>) v : List.of();
     }
 }
