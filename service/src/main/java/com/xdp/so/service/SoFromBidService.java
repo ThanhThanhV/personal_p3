@@ -138,6 +138,7 @@ public class SoFromBidService {
                 it.setItemId(item.getId());
                 it.setItemCode(item.getCode());
                 it.setItemName(item.getName());
+                it.setUnit(item.getUnit()); // ĐVT gốc của item (vd "CHAI") — validateBase bắt buộc unit
             } else if (pid != null) {
                 it.setItemId(pid); // fallback: giữ id để resolver id->code (nếu có) vẫn xử lý được
                 log.warn("SO-from-BID/PAKD: productId {} không tìm thấy trong scm_inv item — dòng có thể bị bỏ", pid);
