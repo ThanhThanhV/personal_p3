@@ -63,7 +63,7 @@ public class ItemPriceService {
         valid(context, request, null);
 
         // Gan lai ID item
-        // processItem(context, request);
+        processItem(context, request);
 
         request.setCompanyId(context.getCompanyId());
         request.setId(SnowflakeId.getInstance().nextId());
@@ -89,6 +89,7 @@ public class ItemPriceService {
         itemPrice.setType(request.getType());
         itemPrice.setFromDate(request.getFromDate());
         itemPrice.setToDate(request.getToDate());
+        itemPrice.setItemId(request.getItemId());
         itemPrice.setModifiedDate(now);
         itemPrice.setUpdateBy(context.getRequester());
         valid(context, itemPrice, id);
@@ -115,6 +116,7 @@ public class ItemPriceService {
         if (ObjectUtils.isNotEmpty(itemDTOs)) {
             ItemDTO itemDTO = itemDTOs.getFirst();
             entity.setItemCode(itemDTO.getCode());
+            entity.setItemId(itemDTO.getId());
         }
     }
 

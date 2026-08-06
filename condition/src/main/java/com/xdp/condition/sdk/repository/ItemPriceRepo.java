@@ -89,7 +89,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             SELECT i
             FROM ItemPrice i
             WHERE i.companyId = :cid
-              AND ('#' IN :itemCodes OR i.itemCode IN :itemCodes)
+              AND (-1 IN :itemIds OR i.itemId IN :itemIds)
               AND (:type = '#' OR i.type = :type)
               AND (:currency = '#' OR i.currency = :currency)
               AND (:status = -1 OR i.status = :status)
@@ -97,7 +97,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             """)
     Page<ItemPrice> search(
             @Param("cid") Long cid,
-            @Param("itemCodes") List<Long> itemCodes,
+            @Param("itemIds") List<Long> itemIds,
             @Param("type") String type,
             @Param("currency") String currency,
             @Param("status") Integer status,
@@ -109,7 +109,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             SELECT *
             FROM {h-schema}item_price i
             WHERE i.company_id = :cid
-              AND ('#' IN (:itemCodes) OR i.item_code IN (:itemCodes))
+              AND (-1 IN (:itemIds) OR i.item_id IN (:itemIds))
               AND (:type = '#' OR i.type = :type)
               AND (
                     i.type = 'fix'
@@ -127,7 +127,7 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             """, nativeQuery = true)
     List<ItemPrice> getList(
             @Param("cid") Long cid,
-            @Param("itemCodes") List<Long> itemCodes,
+            @Param("itemIds") List<Long> itemIds,
             @Param("type") String type,
             @Param("date") Instant date
     );
