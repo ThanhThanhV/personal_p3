@@ -114,6 +114,8 @@ public class SoFromBidService {
         BigDecimal exchangeRate = dec(quote, "exchangeRate");
         if (exchangeRate == null) exchangeRate = BigDecimal.ONE;
         header.setExchangeRate(exchangeRate);
+        // #15: Đối tác bảo hiểm tự động flow từ báo giá/PAKD (quote.insuranceVendorId) xuống SO.
+        header.setInsuranceVendorId(num(quote.get("insuranceVendorId")));
         // TODO(dev): setType (SO type mặc định); setCustomerCode/setCustomerId (accountId -> code md_service);
         // TODO(dev): dịch org ids md_service -> scm qua CODE: saleOrg/saleGroup/saleOffice/channel/division/paymentTerm/incoterm/pol/pod
 
