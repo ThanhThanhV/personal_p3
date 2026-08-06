@@ -43,7 +43,7 @@ public class SoFromBidService {
     // SO TỪ PAKD (mới, song song với SO-from-BID): dòng hàng lấy từ business_plan_revenue (nguồn tin cậy),
     // header thương mại vẫn lấy từ Quote gắn PAKD (giữ quote làm SoT commercial như hiện tại).
     @Transactional
-    public SoResponse createFromPakd(RequestContext context, Long businessPlanId, boolean syncToSap) {
+    public SoResponse createFromPakd(RequestContext context, Long businessPlanId, boolean syncToSap, Set<Long> selectedProductIds) {
         Map<String, Object> bp = businessPlanClient.getBusinessPlan(context.getCompanyId(), context.getRequester(), businessPlanId);
         if (bp == null) {
             throw new IllegalArgumentException("PAKD (business_plan) không tồn tại hoặc không đọc được: " + businessPlanId);
@@ -54,6 +54,15 @@ public class SoFromBidService {
                 : null;
         Map<String, Object> headerSrc = quote != null ? quote : bp; // fallback nếu PAKD chưa gắn quote
         List<Map<String, Object>> revenues = asList(bp.get("revenues"));
+
+        // #14: chỉ tạo SO với hàng hóa người dùng chọn (checkbox theo productId). null/rỗng = lấy tất cả.
+        if (selectedProductIds != null && !selectedProductIds.isEmpty()) {
+            List<Map<String, Object>> picked = new ArrayList<>();
+            for (Map<String, Object> r : revenues) {
+                if (selectedProductIds.contains(num(r.get("productId")))) picked.add(r);
+            }
+            revenues = picked;
+        }
 
         SoRequest request = buildSoRequest(context, headerSrc, revenues, quoteId);
         if (request.getHeader() != null && request.getHeader().getExtData() != null) {
