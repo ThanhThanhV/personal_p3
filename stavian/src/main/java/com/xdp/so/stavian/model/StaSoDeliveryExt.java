@@ -32,7 +32,8 @@ public class StaSoDeliveryExt extends PersistableEntity<Long> {
 
     @Id Long id;
 
-    @Column(nullable = false, length = 20) String sapSoDoc;
+    // SAP trả field format "CODE - Description" — length tăng để accommodate. Xem StaSoPaymentExt.
+    @Column(nullable = false, length = 40) String sapSoDoc;
     Integer sapSoItem;
     Long headerId;
     Long transactionId;
@@ -43,9 +44,9 @@ public class StaSoDeliveryExt extends PersistableEntity<Long> {
     BigDecimal doNotPgiQuantity;
 
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant contractDate;
-    @Column(length = 50) String contractNo;
+    @Column(length = 100) String contractNo;
 
-    @Column(length = 30) String paymentStatus;
+    @Column(length = 100) String paymentStatus;
     BigDecimal downPaymentAmount;
     BigDecimal balanceAmount;
     BigDecimal depositAmount;

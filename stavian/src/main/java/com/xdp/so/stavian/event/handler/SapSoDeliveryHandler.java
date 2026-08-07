@@ -171,11 +171,15 @@ public class SapSoDeliveryHandler extends AbstractHandler<Map<String, Object>> {
     private static Instant asInstant(Object v) {
         if (v == null) return null;
         String s = String.valueOf(v).trim();
-        if (s.isEmpty()) return null;
-        try { return Instant.parse(s); } catch (Exception ex) { /* try yyyymmdd */ }
+        if (s.isEmpty() || "0000-00-00".equals(s)) return null;
+        // SAP có thể trả 3 format: ISO_INSTANT, ISO_LOCAL_DATE (2022-08-03), ISO_LOCAL_DATE_TIME.
+        try { return Instant.parse(s); } catch (Exception ignore) { /* try next */ }
         try {
-            return JsonObject.mapFrom(Map.of("d", s)).getInstant("d");
-        } catch (Exception ex) {
+            return java.time.LocalDate.parse(s).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        } catch (Exception ignore) { /* try next */ }
+        try {
+            return java.time.LocalDateTime.parse(s).atZone(java.time.ZoneOffset.UTC).toInstant();
+        } catch (Exception ignore) {
             return null;
         }
     }
