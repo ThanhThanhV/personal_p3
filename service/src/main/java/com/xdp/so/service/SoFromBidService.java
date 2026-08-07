@@ -36,9 +36,31 @@ import java.util.Set;
 public class SoFromBidService {
 
     private final SaleQuoteClient saleQuoteClient;
+    private final SaleLeadClient saleLeadClient;
     private final BusinessPlanClient businessPlanClient;
     private final SoHeaderService soHeaderService;
     private final ItemClient itemClient; // productId (CRM = scm_inv item id) -> itemCode/itemName cho SO transaction
+
+    /**
+     * Nguồn dựng header SO. Cùng endpoint /create-from-bid phục vụ 2 quy trình: root=Quote (báo giá)
+     * và root=Lead (tạo SO thẳng từ Lead). Khác nhau ở tên field header + khoá extData tham chiếu.
+     */
+    private enum Source {
+        BID("quoteName", "quoteNumber", "bidId", "bidCode"),
+        LEAD("leadName", "leadCode", "leadId", "leadCode");
+
+        final String nameKey;
+        final String codeKey;
+        final String extIdKey;
+        final String extCodeKey;
+
+        Source(String nameKey, String codeKey, String extIdKey, String extCodeKey) {
+            this.nameKey = nameKey;
+            this.codeKey = codeKey;
+            this.extIdKey = extIdKey;
+            this.extCodeKey = extCodeKey;
+        }
+    }
 
     // SO TỪ PAKD (mới, song song với SO-from-BID): dòng hàng lấy từ business_plan_revenue (nguồn tin cậy),
     // header thương mại vẫn lấy từ Quote gắn PAKD (giữ quote làm SoT commercial như hiện tại).
@@ -55,7 +77,7 @@ public class SoFromBidService {
         Map<String, Object> headerSrc = quote != null ? quote : bp; // fallback nếu PAKD chưa gắn quote
         List<Map<String, Object>> revenues = asList(bp.get("revenues"));
 
-        SoRequest request = buildSoRequest(context, headerSrc, revenues, quoteId);
+        SoRequest request = buildSoRequest(context, headerSrc, revenues, quoteId, Source.BID);
         if (request.getHeader() != null && request.getHeader().getExtData() != null) {
             request.getHeader().getExtData().put("businessPlanId", businessPlanId);
             request.getHeader().getExtData().put("businessPlanCode", str(bp, "code"));
@@ -72,33 +94,52 @@ public class SoFromBidService {
         return response;
     }
 
+    /**
+     * Endpoint dùng chung cho 2 quy trình. {@code bidId} thử đọc Quote trước; không có Quote nào mang id đó
+     * thì coi là Lead (quy trình BID root=Lead, dòng hàng từ lead_item) — sale-service trả data=null cho
+     * id không tồn tại nên phân biệt được mà không cần thêm param nguồn.
+     */
     @Transactional
     public SoResponse createFromBid(RequestContext context, Long bidId, boolean syncToSap) {
         Map<String, Object> quote = saleQuoteClient.getQuote(context.getCompanyId(), context.getRequester(), bidId);
-        if (quote == null) {
-            throw new IllegalArgumentException("BID (Quote) không tồn tại hoặc không đọc được: " + bidId);
-        }
-        List<Map<String, Object>> quoteItems = saleQuoteClient.getQuoteItems(context.getCompanyId(), context.getRequester(), bidId);
 
-        SoRequest request = buildSoRequest(context, quote, quoteItems, bidId);
+        Source source;
+        Map<String, Object> headerSrc;
+        List<Map<String, Object>> items;
+        if (quote != null) {
+            source = Source.BID;
+            headerSrc = quote;
+            items = saleQuoteClient.getQuoteItems(context.getCompanyId(), context.getRequester(), bidId);
+        } else {
+            Map<String, Object> lead = saleLeadClient.getLead(context.getCompanyId(), context.getRequester(), bidId);
+            if (lead == null) {
+                throw new IllegalArgumentException(
+                        "Nguồn tạo SO không tồn tại hoặc không đọc được (không phải Quote/BID lẫn Lead): " + bidId);
+            }
+            source = Source.LEAD;
+            headerSrc = lead;
+            items = saleLeadClient.getLeadItems(context.getCompanyId(), context.getRequester(), bidId);
+        }
+
+        SoRequest request = buildSoRequest(context, headerSrc, items, bidId, source);
         SoResponse response = soHeaderService.createV2(context, request);
 
         Long soId = response != null && response.getHeader() != null ? response.getHeader().getId() : null;
         if (syncToSap && soId != null) {
             soHeaderService.approveAndSyncToSap(context, soId);
-            log.info("SO tạo từ BID {} -> soId {} + đẩy SAP ngay", bidId, soId);
+            log.info("SO tạo từ {} {} -> soId {} + đẩy SAP ngay", source, bidId, soId);
         } else {
-            log.info("SO tạo từ BID {} -> soId {} (nháp, chưa đồng bộ SAP)", bidId, soId);
+            log.info("SO tạo từ {} {} -> soId {} (nháp, chưa đồng bộ SAP)", source, bidId, soId);
         }
         return response;
     }
 
-    private SoRequest buildSoRequest(RequestContext context, Map<String, Object> quote, List<Map<String, Object>> quoteItems, Long bidId) {
+    private SoRequest buildSoRequest(RequestContext context, Map<String, Object> quote, List<Map<String, Object>> quoteItems, Long bidId, Source source) {
         SoHeaderDTO header = new SoHeaderDTO();
-        header.setName(str(quote, "quoteName"));
-        header.setContractNo(str(quote, "quoteNumber")); // tham chiếu BID
+        header.setName(str(quote, source.nameKey));
+        header.setContractNo(str(quote, source.codeKey)); // tham chiếu nguồn
         // Currency: đọc quote.currencyCode (sale-service đã resolve từ currencyExchangeRateId, default VND).
-        // exchangeRate: quote.exchangeRate (snapshot BID), fallback 1.0.
+        // Lead chưa có cột tiền tệ → rơi về VND / 1.0.
         String currency = str(quote, "currencyCode");
         if (currency == null || currency.isBlank()) currency = "VND";
         header.setCurrency(currency);
@@ -109,8 +150,8 @@ public class SoFromBidService {
         // TODO(dev): dịch org ids md_service -> scm qua CODE: saleOrg/saleGroup/saleOffice/channel/division/paymentTerm/incoterm/pol/pod
 
         Map<String, Object> extData = new HashMap<>();
-        extData.put("bidId", bidId);
-        extData.put("bidCode", str(quote, "quoteNumber"));
+        extData.put(source.extIdKey, bidId);
+        extData.put(source.extCodeKey, str(quote, source.codeKey));
         // TODO(dev): seed #4 — fetch PriceStrategy theo quote.strategyId -> extData.conditionGroups + componentStructure + sellPriceFormula
         header.setExtData(extData);
 
