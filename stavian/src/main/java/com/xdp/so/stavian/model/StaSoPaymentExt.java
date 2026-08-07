@@ -33,19 +33,22 @@ public class StaSoPaymentExt extends PersistableEntity<Long> {
 
     @Id Long id;
 
-    @Column(nullable = false, length = 20) String documentNumber;
-    @Column(length = 10) String documentType;
-    @Column(length = 20) String salesOrder;
+    // SAP trả các field format "CODE - Full Description" (VD "1001 - Công ty cổ phần Stavian Hóa Chất"
+    // hoặc "T014 - 100% After 10 days from baseline date"). Length tăng lên 255 để accommodate.
+    // Data ASCII code-only sẽ ngắn (dưới 20 chars) nhưng field description Việt Nam có thể ~50-80 chars.
+    @Column(nullable = false, length = 40) String documentNumber;
+    @Column(length = 100) String documentType;
+    @Column(length = 40) String salesOrder;
     Integer sapSoItem;
     Long headerId;
 
-    @Column(length = 20) String profitCenter;
-    @Column(length = 20) String salesOfficeCode;
-    @Column(length = 20) String salesGroupCode;
-    @Column(length = 20) String customerAccount;
-    @Column(length = 20) String accountNumber;
-    @Column(length = 50) String searchTerm2;
-    @Column(length = 50) String customerReference;
+    @Column(length = 255) String profitCenter;
+    @Column(length = 100) String salesOfficeCode;
+    @Column(length = 100) String salesGroupCode;
+    @Column(length = 255) String customerAccount;
+    @Column(length = 100) String accountNumber;
+    @Column(length = 100) String searchTerm2;
+    @Column(length = 100) String customerReference;
 
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant documentDate;
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant postingDate;
@@ -53,10 +56,10 @@ public class StaSoPaymentExt extends PersistableEntity<Long> {
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant paymentDate;
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE") Instant netDueDateOriginal;
 
-    @Column(length = 10) String paymentTerm;
-    @Column(length = 10) String currency;
-    @Column(length = 10) String localCurrency;
-    @Column(length = 10) String netDueDateSymbol;
+    @Column(length = 255) String paymentTerm;
+    @Column(length = 20) String currency;
+    @Column(length = 20) String localCurrency;
+    @Column(length = 50) String netDueDateSymbol;
     Integer daysOverdue;
     BigDecimal baseAmountDocCurrency;
     BigDecimal baseAmountLocalCurrency;

@@ -152,7 +152,19 @@ public class SapSoPaymentHandler extends AbstractHandler<Map<String, Object>> {
     private static Instant asInstant(Object v) {
         if (v == null) return null;
         String s = String.valueOf(v).trim();
-        if (s.isEmpty()) return null;
-        try { return Instant.parse(s); } catch (Exception ex) { return null; }
+        if (s.isEmpty() || "0000-00-00".equals(s)) return null;
+        // SAP có thể trả 3 format:
+        //   ISO_INSTANT     "2022-08-03T00:00:00Z"       (chuẩn)
+        //   ISO_LOCAL_DATE  "2022-08-03"                 (SAP date-only fields VD POSTING_DATE)
+        //   ISO_DATE_TIME   "2022-08-03T10:30:00"        (không có Z)
+        try { return Instant.parse(s); } catch (Exception ignore) { /* thử format khác */ }
+        try {
+            return java.time.LocalDate.parse(s).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        } catch (Exception ignore) { /* thử format khác */ }
+        try {
+            return java.time.LocalDateTime.parse(s).atZone(java.time.ZoneOffset.UTC).toInstant();
+        } catch (Exception ignore) {
+            return null;
+        }
     }
 }
