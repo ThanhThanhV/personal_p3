@@ -154,7 +154,12 @@ public class SoFromBidService {
                 it.setItemId(pid); // fallback: giữ id để resolver id->code (nếu có) vẫn xử lý được
                 log.warn("SO-from-BID/PAKD: productId {} không tìm thấy trong scm_inv item — dòng có thể bị bỏ", pid);
             }
-            // TODO(dev): site/warehouse/lot; per-item ZPRxx conditions cho SAP push (#4)
+            // Kích thước tồn kho từ PAKD (plant/sloc/lot = mã, seed từ màn Stock) → mã site/warehouse/lot trên SO.
+            // Resolver id-từ-code là việc downstream (SO processor / SAP push) — ở đây mang CODE.
+            it.setSiteCode(str(qi, "plant"));
+            it.setWarehouseCode(str(qi, "sloc"));
+            it.setLotCode(str(qi, "lot"));
+            // TODO(dev): per-item ZPRxx conditions cho SAP push (#4)
             Map<String, Object> itExt = new HashMap<>();
             itExt.put("_bidQuoteItem", qi); // snapshot BID item để dev map field
             it.setExtData(itExt);
