@@ -53,6 +53,19 @@ public class SoFromBidService {
                 ? saleQuoteClient.getQuote(context.getCompanyId(), context.getRequester(), quoteId)
                 : null;
         Map<String, Object> headerSrc = quote != null ? quote : bp; // fallback nếu PAKD chưa gắn quote
+
+        // TASK-007361 — trường SO tạo OPTIONAL trên PAKD; kiểm tra bắt buộc ở BƯỚC TẠO SO này, báo lỗi RÕ RÀNG
+        // (liệt kê đúng field còn thiếu) để user biết cần bổ sung gì trên PAKD. TODO(TASK-006869): thay bằng
+        // require-config theo SO type. Tạm thời: Loại đơn hàng (SO type) là tối thiểu bắt buộc.
+        List<String> missing = new ArrayList<>();
+        if (str(headerSrc, "soTypeCode") == null || str(headerSrc, "soTypeCode").isBlank())
+            missing.add("Loại đơn hàng (SO type)");
+        if (!missing.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Không tạo được SO — thiếu thông tin bắt buộc: " + String.join(", ", missing)
+                + ". Vui lòng bổ sung trên PAKD rồi tạo lại SO.");
+        }
+
         List<Map<String, Object>> revenues = asList(bp.get("revenues"));
 
         // #14: chỉ tạo SO với hàng hóa người dùng chọn (checkbox theo productId). null/rỗng = lấy tất cả.
@@ -116,12 +129,20 @@ public class SoFromBidService {
         header.setExchangeRate(exchangeRate);
         // #15: Đối tác bảo hiểm tự động flow từ báo giá/PAKD (quote.insuranceVendorId) xuống SO.
         header.setInsuranceVendorId(num(quote.get("insuranceVendorId")));
-        // TODO(dev): setType (SO type mặc định); setCustomerCode/setCustomerId (accountId -> code md_service);
+        // TASK-007361 — trường SO bổ sung từ BID (header) → SO header.
+        header.setType(str(quote, "soTypeCode"));                 // Loại đơn hàng
+        header.setShipToId(num(quote.get("shipToAccountId")));    // Khách hàng nhận (FK CRM account)
+        // TODO(dev): setCustomerCode/setCustomerId (accountId -> code md_service);
         // TODO(dev): dịch org ids md_service -> scm qua CODE: saleOrg/saleGroup/saleOffice/channel/division/paymentTerm/incoterm/pol/pod
 
         Map<String, Object> extData = new HashMap<>();
         extData.put("bidId", bidId);
         extData.put("bidCode", str(quote, "quoteNumber"));
+        // TASK-007361 — ngày giao + địa chỉ giao (header) → extData (Stavian SO ext đọc: first/last delivery, latest shipping, delivery address).
+        extData.put("firstDeliveryDate", quote.get("firstDeliveryDate"));
+        extData.put("lastDeliveryDate", quote.get("lastDeliveryDate"));
+        extData.put("latestShippingDate", quote.get("latestShippingDate"));
+        extData.put("deliveryAddressId", quote.get("accountShippingAddressId"));
         // TODO(dev): seed #4 — fetch PriceStrategy theo quote.strategyId -> extData.conditionGroups + componentStructure + sellPriceFormula
         header.setExtData(extData);
 
@@ -159,8 +180,19 @@ public class SoFromBidService {
             it.setSiteCode(str(qi, "plant"));
             it.setWarehouseCode(str(qi, "sloc"));
             it.setLotCode(str(qi, "lot"));
+            // TASK-007361 — trường SO per-dòng từ BID. taxCode là mã (core); còn lại là id → extData
+            // (id-space MDM; resolver id→code là downstream/ext + SAP push).
+            it.setTaxCode(str(qi, "taxCode"));
             // TODO(dev): per-item ZPRxx conditions cho SAP push (#4)
             Map<String, Object> itExt = new HashMap<>();
+            itExt.put("taxClassificationId", qi.get("taxClassificationId"));
+            itExt.put("taxId", qi.get("taxId"));
+            itExt.put("itemCategoryId", qi.get("itemCategoryId"));
+            itExt.put("polId", qi.get("pol"));
+            itExt.put("podId", qi.get("pod"));
+            itExt.put("firstDeliveryDate", qi.get("firstDeliveryDate"));
+            itExt.put("lastDeliveryDate", qi.get("lastDeliveryDate"));
+            itExt.put("latestShippingDate", qi.get("latestShippingDate"));
             itExt.put("_bidQuoteItem", qi); // snapshot BID item để dev map field
             it.setExtData(itExt);
             items.add(it);
