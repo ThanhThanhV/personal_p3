@@ -111,6 +111,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Cảng dỡ hàng (POD)")
     String pod;
 
+    @Schema(description = "ID Đối tác bảo hiểm (Vendor md-core, ratingCode=insurance) — flow từ PAKD/Quote")
+    Long insuranceVendorId;
+
     @Schema(description = "Loại tỷ giá")
     String exchangeType;
 
