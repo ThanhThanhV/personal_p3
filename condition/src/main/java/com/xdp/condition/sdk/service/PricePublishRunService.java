@@ -229,9 +229,9 @@ public class PricePublishRunService {
                 continue;
             }
             // Dimension chỉ có khi key nằm trong joinField
-            // FORMULA: itemId không phải source of truth (xem FormulaCalculationService) → lookup vẫn theo itemCode
+            // itemId đã được resolve từ itemCode trong FormulaCalculationService → lookup/ghi giá theo itemId
             if (persistCalculatedItem(companyId, policyId, policy, rule, runCode, publishMode,
-                    currency, null, r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(),
+                    currency, r.itemId(), r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(),
                     r.price(), r.trace(), r.resolvedVariables(),
                     approveDate, requester, now, lines)) {
                 successCount++;
@@ -256,8 +256,8 @@ public class PricePublishRunService {
                                           List<PricePublishRunLine> lines) {
         String inputJsonStr = toJson(resolvedVariables);
 
-        // Query giá đang active hiện tại theo itemId + currency (bất kỳ policy) — đồng bộ với preview
-        // FORMULA không có itemId đáng tin cậy (xem FormulaCalculationService) → fallback theo itemCode
+        // Query giá đang active hiện tại theo itemId + currency (bất kỳ policy)
+        // itemId là source of truth; chỉ fallback theo itemCode khi nguồn dữ liệu không trả về itemId
         Optional<ItemPrice> existingOpt = (itemId != null
                 ? itemPriceRepo.findActivePricesByItemId(companyId, List.of(itemId), List.of(currency), Instant.now())
                 : itemPriceRepo.findActivePrices(companyId, List.of(itemCode), List.of(currency), Instant.now())
