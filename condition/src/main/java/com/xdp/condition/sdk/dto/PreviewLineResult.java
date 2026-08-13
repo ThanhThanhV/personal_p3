@@ -16,6 +16,8 @@ import java.util.Map;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PreviewLineResult {
 
+    Long itemId;
+
     String itemCode;
 
     String itemName;
