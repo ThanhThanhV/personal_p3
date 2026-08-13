@@ -183,7 +183,7 @@ public class PricePublishRunService {
 
             // Persist + apply publishMode (logic dùng chung với FORMULA)
             if (persistCalculatedItem(companyId, policyId, policy, rule, runCode, publishMode,
-                    currency, itemCode, itemGroupId, categoryId, brandId,
+                    currency, itemId, itemCode, itemGroupId, categoryId, brandId,
                     calc.price(), calc.trace(), calc.resolvedVariables(),
                     approveDate, requester, now, lines)) {
                 successCount++;
@@ -229,8 +229,9 @@ public class PricePublishRunService {
                 continue;
             }
             // Dimension chỉ có khi key nằm trong joinField
+            // FORMULA: itemId không phải source of truth (xem FormulaCalculationService) → lookup vẫn theo itemCode
             if (persistCalculatedItem(companyId, policyId, policy, rule, runCode, publishMode,
-                    currency, r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(),
+                    currency, null, r.itemCode(), r.itemGroupId(), r.categoryId(), r.brandId(),
                     r.price(), r.trace(), r.resolvedVariables(),
                     approveDate, requester, now, lines)) {
                 successCount++;
@@ -249,16 +250,18 @@ public class PricePublishRunService {
      */
     private boolean persistCalculatedItem(Long companyId, Long policyId, PricePolicy policy, PricePolicyRule rule,
                                           String runCode, String publishMode, String currency,
-                                          String itemCode, Long itemGroupId, Long categoryId, Long brandId,
+                                          Long itemId, String itemCode, Long itemGroupId, Long categoryId, Long brandId,
                                           BigDecimal resultPrice, String trace, Map<String, Object> resolvedVariables,
                                           LocalDate approveDate, String requester, Instant now,
                                           List<PricePublishRunLine> lines) {
         String inputJsonStr = toJson(resolvedVariables);
 
-        // Query giá đang active hiện tại theo itemCode + currency (bất kỳ policy) — đồng bộ với preview
-        Optional<ItemPrice> existingOpt = itemPriceRepo
-                .findActivePrices(companyId, List.of(itemCode), List.of(currency), Instant.now())
-                .stream().findFirst();
+        // Query giá đang active hiện tại theo itemId + currency (bất kỳ policy) — đồng bộ với preview
+        // FORMULA không có itemId đáng tin cậy (xem FormulaCalculationService) → fallback theo itemCode
+        Optional<ItemPrice> existingOpt = (itemId != null
+                ? itemPriceRepo.findActivePricesByItemId(companyId, List.of(itemId), List.of(currency), Instant.now())
+                : itemPriceRepo.findActivePrices(companyId, List.of(itemCode), List.of(currency), Instant.now())
+        ).stream().findFirst();
 
         // Resolve effective dates per item (priority chain)
         PricePolicyItemEffectiveDTO effectiveDto =
@@ -286,7 +289,7 @@ public class PricePublishRunService {
 
         try {
             String lineStatus = applyPublishMode(
-                    companyId, policyId, policy, itemCode, currency, itemPriceType,
+                    companyId, policyId, policy, itemId, itemCode, currency, itemPriceType,
                     resultPrice, runCode, publishMode, existingOpt, requester, now,
                     itemPeriodCode, dateRange);
 
@@ -344,7 +347,7 @@ public class PricePublishRunService {
     // ─────────────────────────────────────────────────────
 
     private String applyPublishMode(Long companyId, Long policyId, PricePolicy policy,
-                                    String itemCode, String currency, String priceType,
+                                    Long itemId, String itemCode, String currency, String priceType,
                                     BigDecimal result, String runCode, String publishMode,
                                     Optional<ItemPrice> existingOpt, String requester, Instant now,
                                     String periodCode, EffectiveDateHelper.DateRange dateRange) {
@@ -353,14 +356,14 @@ public class PricePublishRunService {
         switch (publishMode) {
             case ConditionConstants.PUBLISH_MODE_SKIP_EXISTING -> {
                 if (exists) return ConditionConstants.LINE_STATUS_SKIPPED;
-                insertItemPrice(companyId, policyId, policy, itemCode,
+                insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now, "INSERT", (ItemPrice) null,
                         periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
             }
             case ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS -> {
                 if (exists) return ConditionConstants.LINE_STATUS_ERROR;
-                insertItemPrice(companyId, policyId, policy, itemCode,
+                insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now, "INSERT", (ItemPrice) null,
                         periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
@@ -386,7 +389,7 @@ public class PricePublishRunService {
                             "UPDATE", snapshot.getPrice(), result, findDiff(snapshot, saved), requester, now));
                     return ConditionConstants.LINE_STATUS_SUCCESS;
                 }
-                insertItemPrice(companyId, policyId, policy, itemCode,
+                insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now, "INSERT", (ItemPrice) null,
                         periodCode, dateRange);
                 return ConditionConstants.LINE_STATUS_SUCCESS;
@@ -400,7 +403,7 @@ public class PricePublishRunService {
                     expiredItem.setUpdateBy(requester);
                     itemPriceRepo.save(expiredItem);
                 }
-                insertItemPrice(companyId, policyId, policy, itemCode,
+                insertItemPrice(companyId, policyId, policy, itemId, itemCode,
                         currency, priceType, result, runCode, requester, now,
                         exists ? "EXPIRE_AND_INSERT" : "INSERT", expiredItem,
                         periodCode, dateRange);
@@ -419,7 +422,7 @@ public class PricePublishRunService {
     }
 
     private void insertItemPrice(Long companyId, Long policyId, PricePolicy policy,
-                                 String itemCode, String currency, String priceType,
+                                 Long itemId, String itemCode, String currency, String priceType,
                                  BigDecimal price, String runCode,
                                  String requester, Instant now,
                                  String historyActionType, ItemPrice oldItemPrice,
@@ -437,6 +440,7 @@ public class PricePublishRunService {
         ItemPrice ip = ItemPrice.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(companyId)
+                .itemId(itemId)
                 .itemCode(itemCode)
                 .currency(currency)
                 .price(price)
