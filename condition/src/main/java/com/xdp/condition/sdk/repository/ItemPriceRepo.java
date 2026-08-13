@@ -255,4 +255,35 @@ public interface ItemPriceRepo extends JpaRepository<ItemPrice, Long> {
             @Param("documentDate") Instant documentDate
     );
 
+    @Query("""
+            SELECT p
+            FROM ItemPrice p
+            WHERE p.companyId = :cid
+              AND p.status = 1
+              AND p.itemId IN :itemIds
+              AND ('#' IN :currencies OR p.currency IN :currencies)
+              AND (
+                    p.type = 'fix'
+                    OR (
+                        p.type = 'period'
+                        AND p.fromDate <= :documentDate
+                        AND (p.toDate IS NULL OR p.toDate >= :documentDate)
+                    )
+                  )
+            ORDER BY
+                CASE
+                    WHEN p.type = 'period' THEN 1
+                    WHEN p.type = 'fix' THEN 2
+                    ELSE 3
+                END,
+                p.fromDate DESC NULLS LAST,
+                p.id DESC
+            """)
+    List<ItemPrice> findActivePricesByItemId(
+            @Param("cid") Long cid,
+            @Param("itemIds") Collection<Long> itemIds,
+            @Param("currencies") Collection<String> currencies,
+            @Param("documentDate") Instant documentDate
+    );
+
 }
