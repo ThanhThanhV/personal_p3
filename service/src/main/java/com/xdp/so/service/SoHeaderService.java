@@ -609,7 +609,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
 
         ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
-        ext.validate(context, exists, dto.getExtData());
+        // validate extension theo header ĐANG lưu (dto), không phải bản cũ (exists) — để required-by-type
+        // (Stavian) soi đúng giá trị mới; Core validate là no-op nên không ảnh hưởng.
+        ext.validate(context, dto, dto.getExtData());
 
         validate(dto, exists);
         validateSaleGroupMembership(context, dto);
