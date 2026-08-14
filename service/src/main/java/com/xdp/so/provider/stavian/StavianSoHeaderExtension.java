@@ -23,6 +23,9 @@ public class StavianSoHeaderExtension implements ISoHeaderExtension {
 
     @Override
     public void validate(RequestContext context, SoHeaderDTO header, Map<String, Object> extData) {
+        // Yêu cầu riêng Stavian: field bắt buộc theo Loại đơn bán hàng (SO type ZOR*).
+        StavianSoRequiredRule.validate(header, extData);
+
         // FR-007 BRU-002: incotermTermId phải thuộc incotermVersionId đã chọn
         Long versionId = (Long) extData.get("incotermVersionId");
         Long termId = (Long) extData.get("incotermTermId");
