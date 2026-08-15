@@ -77,7 +77,21 @@ public class SoFromBidService {
             revenues = picked;
         }
 
-        SoRequest request = buildSoRequest(context, headerSrc, revenues, quoteId);
+        // Thành phần giá KHÔNG có trên business_plan_revenue — lấy từ báo giá (quote item.priceSnapshot)
+        // theo productId để kế thừa (read-only) xuống dòng SO. Chỉ luồng PAKD làm việc này.
+        Map<Long, Map<String, Object>> priceSnapshotByProduct = new HashMap<>();
+        if (quoteId != null) {
+            for (Map<String, Object> qi : saleQuoteClient.getQuoteItems(context.getCompanyId(), context.getRequester(), quoteId)) {
+                Long pid = num(qi.get("productId"));
+                Object ps = qi.get("priceSnapshot");
+                if (pid != null && ps instanceof Map) {
+                    //noinspection unchecked
+                    priceSnapshotByProduct.put(pid, (Map<String, Object>) ps);
+                }
+            }
+        }
+
+        SoRequest request = buildSoRequest(context, headerSrc, revenues, quoteId, priceSnapshotByProduct);
         if (request.getHeader() != null && request.getHeader().getExtData() != null) {
             request.getHeader().getExtData().put("businessPlanId", businessPlanId);
             request.getHeader().getExtData().put("businessPlanCode", str(bp, "code"));
@@ -102,7 +116,7 @@ public class SoFromBidService {
         }
         List<Map<String, Object>> quoteItems = saleQuoteClient.getQuoteItems(context.getCompanyId(), context.getRequester(), bidId);
 
-        SoRequest request = buildSoRequest(context, quote, quoteItems, bidId);
+        SoRequest request = buildSoRequest(context, quote, quoteItems, bidId, null); // BID không kế thừa thành phần giá (chỉ PAKD)
         SoResponse response = soHeaderService.createV2(context, request);
 
         Long soId = response != null && response.getHeader() != null ? response.getHeader().getId() : null;
@@ -115,7 +129,8 @@ public class SoFromBidService {
         return response;
     }
 
-    private SoRequest buildSoRequest(RequestContext context, Map<String, Object> quote, List<Map<String, Object>> quoteItems, Long bidId) {
+    private SoRequest buildSoRequest(RequestContext context, Map<String, Object> quote, List<Map<String, Object>> quoteItems, Long bidId,
+                                     Map<Long, Map<String, Object>> priceSnapshotByProduct) {
         SoHeaderDTO header = new SoHeaderDTO();
         header.setName(str(quote, "quoteName"));
         header.setContractNo(str(quote, "quoteNumber")); // tham chiếu BID
@@ -195,6 +210,15 @@ public class SoFromBidService {
             itExt.put("latestShippingDate", qi.get("latestShippingDate"));
             itExt.put("_bidQuoteItem", qi); // snapshot BID item để dev map field
             it.setExtData(itExt);
+            // Thành phần giá kế thừa từ báo giá (theo productId) -> data.priceSnapshot; hiển thị read-only trên SO.
+            if (priceSnapshotByProduct != null && pid != null) {
+                Map<String, Object> ps = priceSnapshotByProduct.get(pid);
+                if (ps != null && !ps.isEmpty()) {
+                    Map<String, Object> data = it.getData() != null ? it.getData() : new HashMap<>();
+                    data.put("priceSnapshot", ps);
+                    it.setData(data);
+                }
+            }
             items.add(it);
         }
         TransactionRequest<SoTransactionDTO> item = new TransactionRequest<>();
