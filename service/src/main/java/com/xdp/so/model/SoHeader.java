@@ -114,6 +114,9 @@ public class SoHeader extends PersistableEntity<Long> {
     @Column(length = 255) String pol;              // Port of Loading
     @Column(length = 255) String pod;              // Port of Discharge
 
+    // #15 Đối tác bảo hiểm — Vendor md-core (ratingCode=insurance). Tự động flow từ PAKD/Quote xuống SO.
+    Long insuranceVendorId;         // -> insurance_vendor_id
+
     // Loai ty gia (Lay tu MD Category Loai ty gia)
     String exchangeType;
 
@@ -225,6 +228,7 @@ public class SoHeader extends PersistableEntity<Long> {
                 .incoterm(dto.getIncoterm())
                 .pol(dto.getPol())
                 .pod(dto.getPod())
+                .insuranceVendorId(dto.getInsuranceVendorId())   // #15 Đối tác bảo hiểm
                 .build();
     }
 
@@ -275,6 +279,7 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setIncoterm(dto.getIncoterm());
         this.setPol(dto.getPol());
         this.setPod(dto.getPod());
+        this.setInsuranceVendorId(dto.getInsuranceVendorId());   // #15 Đối tác bảo hiểm
 
         // Cap nhap Data
         this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());
