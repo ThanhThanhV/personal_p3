@@ -9,6 +9,7 @@ import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.request.SoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.response.SoResponse;
+import com.xdp.so.dto.search.SoForJobfileSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.intergration.CreditLimitException;
 import org.springframework.http.HttpStatus;
@@ -319,6 +320,20 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         try {
             soHeaderService.finishRequest(RequestContext.of(cid, uid), status, request);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/list-for-jobfile")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> listForJobfile(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Search payload") @RequestBody SoForJobfileSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soHeaderService.listForJobfile(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

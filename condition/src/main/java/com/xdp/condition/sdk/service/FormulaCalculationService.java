@@ -53,10 +53,11 @@ public class FormulaCalculationService {
         String versionCode = rule.getFormulaVersion();
         List<String> joinField = rule.getJoinField();
 
-        // [0] joinField bắt buộc chứa itemCode — khóa dẫn dắt duy nhất; itemId không còn là source of truth
-        if (joinField == null || !joinField.contains("itemCode")) {
+        // [0] joinField bắt buộc chứa itemId — khóa join duy nhất và là source of truth.
+        //     itemCode chỉ là thuộc tính hiển thị, lấy từ ItemClient ở [7].
+        if (joinField == null || !joinField.contains("itemId")) {
             return List.of(FormulaItemResult.error(null, "JOIN_FIELD_INVALID",
-                    "joinField phải chứa 'itemCode'"));
+                    "joinField phải chứa 'itemId'"));
         }
 
         // [1] Pin version theo rule.formulaVersion
@@ -132,19 +133,19 @@ public class FormulaCalculationService {
             }
         }
 
-        // [7] Tra item theo itemCode (batch, cache) — xác thực item tồn tại; itemId chỉ là kết quả lookup
-        Set<String> codes = new LinkedHashSet<>();
+        // [7] Tra item theo itemId (batch, cache) — xác thực item tồn tại + lấy itemCode để hiển thị
+        Set<Long> itemIds = new LinkedHashSet<>();
         for (String key : joinedKeys) {
-            String code = asString(rowByKey.get(key).get("itemCode"));
-            if (code != null) {
-                codes.add(code);
+            Long id = asLong(rowByKey.get(key).get("itemId"));
+            if (id != null) {
+                itemIds.add(id);
             }
         }
-        Map<String, ItemDTO> itemByCode;
+        Map<Long, ItemDTO> itemById;
         try {
-            itemByCode = itemClient.getMapByCodes(ctx, codes);
+            itemById = itemClient.getMapByID(ctx, itemIds);
         } catch (Exception e) {
-            log.error("---> FORMULA tra item theo itemCode lỗi: {}", e.getMessage(), e);
+            log.error("---> FORMULA tra item theo itemId lỗi: {}", e.getMessage(), e);
             return List.of(FormulaItemResult.error(null, "ITEM_LOOKUP_ERROR",
                     "Lỗi tra item: " + e.getMessage()));
         }
@@ -154,12 +155,14 @@ public class FormulaCalculationService {
         for (String key : joinedKeys) {
             Map<String, Object> repRow = rowByKey.get(key);
 
-            String itemCode = asString(repRow.get("itemCode"));
-            if (itemCode == null || !itemByCode.containsKey(itemCode)) {
-                results.add(FormulaItemResult.error(itemCode, "ITEM_NOT_FOUND",
-                        "Không tìm thấy item theo itemCode '" + itemCode + "'"));
+            Long itemId = asLong(repRow.get("itemId"));
+            ItemDTO item = itemId != null ? itemById.get(itemId) : null;
+            if (item == null) {
+                results.add(FormulaItemResult.error(null, "ITEM_NOT_FOUND",
+                        "Không tìm thấy item theo itemId '" + itemId + "'"));
                 continue;
             }
+            String itemCode = item.getCode();
 
             // Dimension cho resolve hiệu lực — chỉ lấy khi key nằm trong joinField (giá trị mới xác định theo join-key)
             Long itemGroupId = joinField.contains("itemGroupId") ? asLong(repRow.get("itemGroupId")) : null;
@@ -185,7 +188,7 @@ public class FormulaCalculationService {
             if (eval.getResolvedValues() != null) {
                 resolvedVars.putAll(eval.getResolvedValues());
             }
-            results.add(FormulaItemResult.success(itemCode, itemGroupId, categoryId, brandId,
+            results.add(FormulaItemResult.success(itemCode, itemId, itemGroupId, categoryId, brandId,
                     price, eval.getExpressionNormalized(), resolvedVars));
         }
         return results;
@@ -236,9 +239,5 @@ public class FormulaCalculationService {
         } catch (NumberFormatException e) {
             return null;
         }
-    }
-
-    private static String asString(Object value) {
-        return value != null ? String.valueOf(value) : null;
     }
 }

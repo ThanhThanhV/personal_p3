@@ -242,6 +242,14 @@ nspace:
       cache:
         expires: 5
         expiresAfter: write
+    crm-sale:
+      # sale-service-v3 (BID/Quote) — đọc Quote để tạo SO từ BID (#7).
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/crm/sale-service-v3
+      cache:
+        expires: 5
+        expiresAfter: write
 
 springdoc:
   api-docs:

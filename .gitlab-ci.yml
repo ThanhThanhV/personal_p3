@@ -22,7 +22,7 @@ variables:
   PROD_APPLICATION: application-prod.yml
   STAVIAN_TAG: 1.0.0
   STAVIAN_BUILD: jdk
-  STAVIAN_APPLICATION: application-stavian.yml
+  STAVIAN_APPLICATION: application-prod.yml
   KUBE_NAMESPACE: scm
   KUBE_DEPLOYMENT: scm-so-service
 

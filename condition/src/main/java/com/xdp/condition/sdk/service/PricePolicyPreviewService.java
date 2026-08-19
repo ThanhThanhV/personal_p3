@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -160,9 +161,9 @@ public class PricePolicyPreviewService {
     }
 
     private PreviewLineResult toFormulaPreviewLine(FormulaItemResult r, String method) {
-        String itemCode = r.itemCode() != null ? r.itemCode() : null;
         if (r.isSuccess()) {
             return PreviewLineResult.builder()
+                    .itemId(r.itemId())
                     .itemCode(r.itemCode())
                     .method(method)
                     .resolvedVariables(r.resolvedVariables())
@@ -172,6 +173,7 @@ public class PricePolicyPreviewService {
                     .build();
         }
         return PreviewLineResult.builder()
+                .itemId(r.itemId())
                 .itemCode(r.itemCode())
                 .method(method)
                 .lineStatus(ConditionConstants.LINE_STATUS_ERROR)
@@ -183,11 +185,13 @@ public class PricePolicyPreviewService {
     private PreviewLineResult calculateLine(Map<String, Object> row, PricePolicyRule rule) {
         String itemName = row.get("itemName") != null ? String.valueOf(row.get("itemName")) : null;
         String itemCode = row.get("itemCode") != null ? String.valueOf(row.get("itemCode")) : null;
+        Long itemId = parseLong(row.get("itemId"));
         String method = rule.getMethod();
 
         PriceCalculationEngine.CalculationResult calc = engine.calculate(row, rule);
         if (!calc.isSuccess()) {
             return PreviewLineResult.builder()
+                    .itemId(itemId)
                     .itemCode(itemCode)
                     .itemName(itemName)
                     .method(method)
@@ -197,6 +201,7 @@ public class PricePolicyPreviewService {
                     .build();
         }
         return PreviewLineResult.builder()
+                .itemId(itemId)
                 .itemCode(itemCode)
                 .itemName(itemName).method(method)
                 .resolvedVariables(calc.resolvedVariables())
@@ -211,22 +216,23 @@ public class PricePolicyPreviewService {
      * dựa trên publishMode của policy. Không ghi DB.
      */
     private void applyPublishModeWarning(PreviewLineResult line, Long companyId, String publishMode, String currency) {
-        if (line.getItemCode() == null || publishMode == null) return;
+        if (publishMode == null) return;
+        if (line.getItemId() == null && line.getItemCode() == null) return;
         // Chỉ apply warning nếu tính giá thành công
         if (ConditionConstants.LINE_STATUS_ERROR.equals(line.getLineStatus())) return;
 
-        // Query: item đã có bất kỳ giá nào chưa? (id=-1 → không loại trừ record nào)
-        boolean exists = itemPriceRepo.checkExistItemPriceFix(companyId, line.getItemCode(), -1L);
-        if (!exists) return;
-
-        // Lấy giá đang có hiệu lực theo currency của policy — period ưu tiên hơn fix
+        // Lấy giá đang có hiệu lực theo currency của policy — period ưu tiên hơn fix.
+        // Dùng đúng query như publish (PricePublishRunService.persistCalculatedItem): itemId là source of truth,
+        // chỉ fallback theo itemCode khi nguồn dữ liệu không trả về itemId.
         String effectiveCurrency = (currency != null) ? currency : "#";
-        BigDecimal existingPrice = itemPriceRepo.findActivePrices(
-                companyId,
-                List.of(line.getItemCode()),
-                List.of(effectiveCurrency),
-                Instant.now()
-        ).stream().findFirst().map(ItemPrice::getPrice).orElse(null);
+        Optional<ItemPrice> existingOpt = (line.getItemId() != null
+                ? itemPriceRepo.findActivePricesByItemId(
+                        companyId, List.of(line.getItemId()), List.of(effectiveCurrency), Instant.now())
+                : itemPriceRepo.findActivePrices(
+                        companyId, List.of(line.getItemCode()), List.of(effectiveCurrency), Instant.now())
+        ).stream().findFirst();
+        if (existingOpt.isEmpty()) return;
+        BigDecimal existingPrice = existingOpt.get().getPrice();
 
         switch (publishMode) {
             case ConditionConstants.PUBLISH_MODE_ERROR_IF_EXISTS -> {

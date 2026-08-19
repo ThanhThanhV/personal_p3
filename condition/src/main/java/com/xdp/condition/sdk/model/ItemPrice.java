@@ -28,6 +28,8 @@ public class ItemPrice extends PersistableEntity<Long> {
 
     String itemCode;
 
+    Long itemId;
+
     String currency;
 
     BigDecimal price;
