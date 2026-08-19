@@ -1099,7 +1099,7 @@ public class DoHeaderService
                 .map(DoTransactionDTO::getItemCode)
                 .collect(Collectors.toSet());
 
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByCodes(context, itemCodes);
+        List<ItemDTO> itemDTOs = sharedItemAPI.findByCodes(context, itemCodes);
 
         if (ObjectUtils.isEmpty(itemDTOs)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item);
