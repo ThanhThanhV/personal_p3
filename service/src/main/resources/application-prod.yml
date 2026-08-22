@@ -1,7 +1,8 @@
 APP_NAME: scm-so-service
 DB_SCHEMA: scm_so_service
+
 server:
-  port: 8090
+  port: 8080
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
@@ -11,6 +12,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  data:
+    elasticsearch:
+      repositories:
+        enabled: false
+  elasticsearch.uris: ${ES_URI:localhost}:9200
   main:
     allow-bean-definition-overriding: true
     banner-mode: off
@@ -30,7 +36,7 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: none
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -76,7 +82,7 @@ management:
   otlp:
     metrics:
       export:
-        enabled: false
+        enabled: true
   endpoints:
     enabled-by-default: false
     web:
@@ -95,7 +101,7 @@ management:
       enabled: true
   metrics:
     tags:
-      application: bpc-service-v2
+      application: ${APP_NAME}
     distribution:
       percentiles-histogram:
         http:
@@ -104,15 +110,13 @@ management:
 
 logging:
   level:
-    io.eventuate: info
-    io.eventuate.tram: info
-    org.springframework.orm.jpa: trace
-    org.hibernate.SQL: debug
-    org.springframework.jdbc.core: debug
-    org.hibernate.type.descriptor.sql.BasicBinder: trace
-    org.springframework.boot.actuate: off
-    logging.level.org.springframework.boot.actuate: off
-    c.x.l.l.filter.SpringLoggingFilter: debug
+    io.eventuate: ${LOG_LEVEL:info}
+    io.eventuate.tram: ${LOG_LEVEL:info}
+    org.springframework.orm.jpa: ${LOG_LEVEL:info}
+    org.hibernate.SQL: ${LOG_LEVEL:info}
+    org.springframework.jdbc.core: ${LOG_LEVEL:info}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${LOG_LEVEL:info}
+    com.xdp: ${LOG_LEVEL:info}
 
 cache:
   expires: 5
@@ -122,7 +126,6 @@ nspace:
   gateway-prefix: /xdp/scm-so
   publish-handler:
     topic-sync:
-      listen: 'scm-so-service-sync'
       inventory:
         so: 'scm-inv-service-sync-so'
   error:
@@ -144,7 +147,19 @@ nspace:
     expireAfter: write
   application: ${APP_NAME}
   security:
-    config: '{"policy":["routes"],"routes":{"allow":["/file/preview","/document/activity","/file/download","/attachment/upload","/openkm_file/download","/openkm_file/preview"]}}'
+    config: '{"policy":["routes"],"routes":{"allow":[
+        "/file/preview",
+        "/document/activity",
+        "/file/download",
+        "/attachment/upload",
+        "/openkm_file/download",
+        "/openkm_file/preview",
+        "/swagger-ui/**",
+        "/swagger-ui.html",
+        "/v3/api-docs/**",
+        "/v3/api-docs/swagger-config",
+        "/webjars/**"
+      ]}}'
   service:
     storage:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
@@ -172,6 +187,7 @@ nspace:
         expires: 5
         expiresAfter: write
     event:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/event
     event-builder:
@@ -241,13 +257,8 @@ springdoc:
     path: /swagger-ui.html
     disable-swagger-default-url: true
 
-otel:
-  service:
-    name: ${APP_NAME}
-  exporter:
-    otlp:
-      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4317}
-      metrics:
-        enabled: false
-    jaeger:
-      endpoint: http://jaeger:14250
+couchdb:
+  url: ${COUCHDB_URL:http://dev-couchdb.xdp.vn}
+  username: ${COUCHDB_USERNAME:admin}
+  password: ${COUCHDB_PASSWORD:admin}
+  application: ${APP_NAME}
