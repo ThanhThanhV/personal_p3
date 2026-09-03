@@ -102,6 +102,36 @@ public class SoTransactionService {
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
+    /**
+     * scm-po-service gọi qua SDK để tìm dòng SO theo item cho field "Đơn bán hàng" (popup Thông tin
+     * bổ sung). Tìm cross toàn bộ SO header đã duyệt, khác {@link #searchForDO} vốn chỉ tìm trong 1
+     * header. KHÔNG phân trang — đây là truy vấn "lấy toàn bộ candidate cho dropdown", trả thẳng List.
+     */
+    @Transactional(readOnly = true)
+    public List<SoTransactionDTO> searchForRefPO(RequestContext context, SoTransactionSearch search) {
+        Long itemId = entityReferenceResolver.resolveItemId(context, search.getItemId(), search.getItemCode());
+
+        List<SoTransactionProjection> rows = soTransactionRepo.searchForRefPO(
+                context.getCompanyId(),
+                itemId,
+                ApplicationConstants.STATUS_APPROVED,
+                search.isRemainingStock(),
+                search.getStatus()
+        );
+
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+
+        List<SoTransactionDTO> list = rows.stream()
+                .map(SoTransactionDTO::toDTO)
+                .toList();
+
+        entityReferenceResolver.fillCodesAndNames(context, list);
+
+        return list;
+    }
+
     public InfoResponse processSave(
             RequestContext context, Long headerId,
             TransactionRequest<SoTransactionDTO> request

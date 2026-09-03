@@ -338,6 +338,122 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("status") Integer status
     );
 
+    /**
+     * tìm dòng SO theo item, chỉ SO header đã duyệt, kèm remainingQuantity để scm-po-service gắn "Đơn bán hàng"
+     * vào 1 dòng PO. Khác {@link #searchForDO}: KHÔNG có khái niệm "nháp" (draft_total/draft_other)
+     * vì đó là khái niệm riêng của luồng Giao hàng (do_transaction/do_header), không áp dụng cho PO —
+     * remainingQuantity ở đây chỉ trừ đi phần đã dùng qua ref_usage (target_type='PO').
+     * Tìm CROSS toàn bộ SO header (không giới hạn theo 1 headerId) — khác searchForDO vốn chỉ tìm
+     * trong 1 SO header cụ thể.
+     * KHÔNG phân trang (đây là truy vấn "lấy toàn bộ candidate cho dropdown popup", không phải
+     * danh sách UI cần phân trang) — trả thẳng List, theo đúng pattern {@link #getListForProd}/
+     * {@link #getSoTransactionDTOsBy}, không dùng size=9999 giả lấy-hết qua Pageable.
+     */
+    @Query(
+            value = """
+                    WITH
+                    /* === 1) SO line thuộc header đã duyệt, đúng item === */
+                    base_so AS (
+                        SELECT sot.id
+                        FROM {h-schema}so_transaction sot
+                        JOIN {h-schema}so_header soh ON soh.id = sot.header_id AND soh.company_id = sot.company_id
+                        WHERE sot.company_id = :cid
+                          AND soh.status = :approvedStatus
+                          AND (:itemId IS NULL OR sot.item_id = :itemId)
+                          AND (:status = -1 OR sot.status = :status)
+                    ),
+
+                    /* === 2) Tổng SL đã bị PO khác phân bổ (ref_usage: SO -> PO) === */
+                    used_total AS (
+                        SELECT
+                            ru.source_trans_id AS ref_id,
+                            SUM(ru.quantity) AS total_used
+                        FROM {h-schema}ref_usage ru
+                        WHERE ru.source_type = 'SO'
+                          AND ru.target_type = 'PO'
+                          AND ru.source_trans_id IN (SELECT id FROM base_so)
+                        GROUP BY ru.source_trans_id
+                    )
+
+                    SELECT
+                        sot.id AS id,
+                        sot.code AS code,
+                        sot.header_id AS headerId,
+                        sot.header_code AS headerCode,
+
+                        sot.item_id AS itemId,
+                        sot.item_name AS itemName,
+
+                        sot.site_id AS siteId,
+                        sot.warehouse_id AS warehouseId,
+                        sot.location_id AS locationId,
+                        sot.lot_id AS lotId,
+
+                        sot.unit AS unit,
+                        sot.tax_code AS taxCode,
+                        sot.tax_rate AS taxRate,
+                        sot.quantity AS quantity,
+                        sot.unit_cost AS unitCost,
+
+                        sot.price_rule_id AS priceRuleId,
+                        sot.selling_price AS sellingPrice,
+                        sot.discount_rule_id AS discountRuleId,
+                        sot.discount_value AS discountValue,
+                        sot.discount_amount AS discountAmount,
+                        sot.discount_price AS discountPrice,
+                        sot.total_amount_before_tax AS totalAmountBeforeTax,
+                        sot.total_amount_after_tax AS totalAmountAfterTax,
+
+                        sot.description AS description,
+
+                        sot.company_id AS companyId,
+                        sot.create_date AS createDate,
+                        sot.create_by AS createBy,
+                        sot.modified_date AS modifiedDate,
+                        sot.update_by AS updateBy,
+                        sot.version AS version,
+                        sot.status AS status,
+
+                        /* Remaining Info — chỉ totalQuantity/usedQuantity là số thật, dùng để tính remainingQuantity.
+                         * draftQuantity/otherDraftQuantity/otherUsedQuantity LUÔN LUÔN = 0 (literal, không SELECT
+                         * từ CTE/bảng nào) — giữ 3 cột này chỉ để khớp shape SoTransactionProjection/RemainingInfo
+                         * dùng chung với searchForDO (nơi chúng có ý nghĩa thật: SL "nháp" từ do_transaction/
+                         * do_header status=5). Luồng PO không có khái niệm "nháp" nên không tính, đừng nhầm là bug
+                         * hay input để migrate logic — không có data nào làm 3 cột này khác 0 ở query này. */
+                        sot.quantity AS totalQuantity,
+                        0 AS draftQuantity,
+                        COALESCE(u_t.total_used, 0) AS usedQuantity,
+                        0 AS otherDraftQuantity,
+                        0 AS otherUsedQuantity,
+
+                        /* remaining = SL trên SO - SL đã bị PO khác phân bổ */
+                        sot.quantity - COALESCE(u_t.total_used, 0)
+                            AS remainingQuantity
+
+                    FROM {h-schema}so_transaction sot
+                    JOIN {h-schema}so_header soh ON soh.id = sot.header_id AND soh.company_id = sot.company_id
+                    LEFT JOIN used_total u_t ON u_t.ref_id = sot.id
+
+                    WHERE sot.company_id = :cid
+                      AND soh.status = :approvedStatus
+                      AND (:itemId IS NULL OR sot.item_id = :itemId)
+                      AND (:status = -1 OR sot.status = :status)
+                      AND (
+                            :remainingStock = FALSE OR
+                            (sot.quantity - COALESCE(u_t.total_used, 0)) > 0
+                      )
+                    ORDER BY sot.id
+                    """,
+            nativeQuery = true
+    )
+    List<SoTransactionProjection> searchForRefPO(
+            @Param("cid") Long cid,
+            @Param("itemId") Long itemId,
+            @Param("approvedStatus") Integer approvedStatus,
+            @Param("remainingStock") boolean remainingStock,
+            @Param("status") Integer status
+    );
+
     Optional<SoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<SoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
