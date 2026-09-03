@@ -116,4 +116,9 @@ public class SoTransactionDTO extends XDPBaseDTO {
     @Schema(description = "Cảng đến (item-level)")
     String pod;
 
+    // chỉ có giá trị khi gọi qua
+    // SharedSoTransactionAPI.searchForRefPO, các API khác của SDK này không set field này.
+    @Schema(description = "SL còn phải mua (đã trừ SL bị PO khác phân bổ) — chỉ có ở searchForRefPO")
+    BigDecimal remainingQuantity;
+
 }
