@@ -116,9 +116,13 @@ public class SoTransactionDTO extends XDPBaseDTO {
     @Schema(description = "Cảng đến (item-level)")
     String pod;
 
-    // chỉ có giá trị khi gọi qua
-    // SharedSoTransactionAPI.searchForRefPO, các API khác của SDK này không set field này.
-    @Schema(description = "SL còn phải mua (đã trừ SL bị PO khác phân bổ) — chỉ có ở searchForRefPO")
-    BigDecimal remainingQuantity;
+    // BUG ĐÃ SỬA (TASK-007946): field phẳng remainingQuantity KHÔNG BAO GIỜ khớp response thật —
+    // SoTransactionService.searchForRefPO() dùng chung com.xdp.so.dto.SoTransactionDTO.toDTO()
+    // (helper CÓ SẴN, cũng dùng cho searchForDO), method này LUÔN bọc số liệu remaining vào field
+    // lồng "remainingInfo" (RemainingInfoDTO), không phải field phẳng. Field cũ đã bị xoá, dùng
+    // remainingInfo.getRemainingQuantity() thay thế — đã xác nhận qua curl thật (response server
+    // trả remainingInfo.remainingQuantity, không có remainingQuantity ở top-level).
+    @Schema(description = "Thông tin số lượng còn lại — chỉ có giá trị khi gọi qua SharedSoTransactionAPI.searchForRefPO")
+    RemainingInfoDTO remainingInfo;
 
 }
