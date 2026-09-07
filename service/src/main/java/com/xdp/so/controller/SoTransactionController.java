@@ -59,6 +59,24 @@ public class SoTransactionController {
         }
     }
 
+    /**
+     * scm-po-service gọi qua SDK (SharedSoTransactionAPI) để tìm dòng SO theo item cho field
+     * "Đơn bán hàng". KHÔNG phân trang — trả thẳng List toàn bộ candidate cho dropdown.
+     */
+    @PostMapping("/search-for-po")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchForRefPO(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody SoTransactionSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soTransactionService.searchForRefPO(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/process-save/{soHeaderId}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> processSave(
