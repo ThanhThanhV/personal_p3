@@ -246,7 +246,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                             FROM {h-schema}so_transaction sot
                             WHERE sot.company_id = :cid
                                 AND sot.header_id = soh.id
-                                AND (:siteId IS NULL OR sot.site_id = :siteId)
                                 AND (
                                     :remainingStock = false
                                     OR (
@@ -270,25 +269,29 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                                     ) > 0
                                 )
                         )
-                        AND EXISTS (
-                            SELECT 1
-                            FROM {h-schema}involve i
-                            JOIN {h-schema}so_group sg ON sg.id = i.entity_id
-                            WHERE i.company_id = :cid
-                                AND i.entity = 'SoGroup'
-                                AND i.involve_id = :uid
-                                AND i.entity_id = soh.sale_group_id
-                                AND (
-                                    i.role = 'admin'
-                                    OR (
-                                        i.role = 'member'
-                                        AND (
-                                            (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
-                                            OR (sg.permission = 'READ_GROUP')
-                                        )
-                                   )
-                                )
-                      )
+                        AND (
+                            soh.requester = :uid
+                            OR soh.create_by = :uid
+                            OR EXISTS (
+                                SELECT 1
+                                FROM {h-schema}involve i
+                                JOIN {h-schema}so_group sg ON sg.id = i.entity_id
+                                WHERE i.company_id = :cid
+                                    AND i.entity = 'SoGroup'
+                                    AND i.involve_id = :uid
+                                    AND i.entity_id = soh.sale_group_id
+                                    AND (
+                                        i.role = 'admin'
+                                        OR (
+                                            i.role = 'member'
+                                            AND (
+                                                (sg.permission = 'READ_ONLY' AND soh.create_by = :uid)
+                                                OR (sg.permission = 'READ_GROUP')
+                                            )
+                                       )
+                                    )
+                            )
+                        )
                     ORDER BY soh.create_date DESC
                     """,
             nativeQuery = true
@@ -297,7 +300,6 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
             @Param("customerCode") String customerCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
