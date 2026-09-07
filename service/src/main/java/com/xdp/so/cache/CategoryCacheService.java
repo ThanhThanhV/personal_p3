@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Redis Cache Service cho BaseCategory
@@ -138,8 +139,10 @@ public class CategoryCacheService {
             log.debug("Cache miss for {} categories, fetching from DB: {}", missingIds.size(), missingIds);
             
             try {
-                List<BaseCategory> fromDb = categoryRepo.findByIds(companyId, missingIds)
-                        .collect(Collectors.toList());
+                List<BaseCategory> fromDb;
+                try (Stream<BaseCategory> stream = categoryRepo.findByIds(companyId, missingIds)) {
+                    fromDb = stream.collect(Collectors.toList());
+                }
                 
                 result.addAll(fromDb);
                 
@@ -248,8 +251,10 @@ public class CategoryCacheService {
         try {
             log.info("Warming up category cache for company: {} with {} categories", companyId, categoryIds.size());
             
-            List<BaseCategory> categories = categoryRepo.findByIds(companyId, categoryIds)
-                    .collect(Collectors.toList());
+            List<BaseCategory> categories;
+            try (Stream<BaseCategory> stream = categoryRepo.findByIds(companyId, categoryIds)) {
+                categories = stream.collect(Collectors.toList());
+            }
             
             if (!categories.isEmpty()) {
                 putMultipleToCache(companyId, categories);

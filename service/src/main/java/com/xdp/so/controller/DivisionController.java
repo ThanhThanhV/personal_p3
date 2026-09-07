@@ -117,7 +117,7 @@ public class DivisionController {
             @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(divisionService.findByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(divisionService.findByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

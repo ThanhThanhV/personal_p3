@@ -32,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Stream;
 
 import static com.xdp.so.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.so.utils.ApplicationConstants.ValidationCode;
@@ -173,14 +174,20 @@ public class SoTransactionService {
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getByHeaderId(RequestContext context, Long soHeaderId) {
-        List<SoTransactionDTO> transactions = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<SoTransactionDTO> transactions;
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderId, Set.of(-1L), Set.of(-1L), -1)) {
+            transactions = stream.toList();
+        }
         entityReferenceResolver.fillCodesAndNames(context, transactions);
         return withExtraFields(context, transactions);
     }
 
     @Transactional(readOnly = true)
     public List<SoTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
-        List<SoTransactionDTO> transactions = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1).toList();
+        List<SoTransactionDTO> transactions;
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), headerCode, -1)) {
+            transactions = stream.toList();
+        }
         entityReferenceResolver.fillCodesAndNames(context, transactions);
         return withExtraFields(context, transactions);
     }

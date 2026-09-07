@@ -273,7 +273,7 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
             @Parameter(description = "Payload IDs") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(soHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(soHeaderService.getByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

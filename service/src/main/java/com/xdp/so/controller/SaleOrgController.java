@@ -172,7 +172,7 @@ public class SaleOrgController {
             @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(saleOrgService.findByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(saleOrgService.findByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

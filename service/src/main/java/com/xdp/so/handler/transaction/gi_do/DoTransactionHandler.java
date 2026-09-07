@@ -34,6 +34,7 @@ import java.sql.Connection;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -108,18 +109,24 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, DoTransactionDTO> poTransactionByMap = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderDTO.getId(), refResponse.getDeleteIds())
-                .collect(Collectors.toMap(DoTransactionDTO::getId, transaction -> transaction));
+        Map<Long, DoTransactionDTO> poTransactionByMap;
+        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderDTO.getId(), refResponse.getDeleteIds())) {
+            poTransactionByMap = stream.collect(Collectors.toMap(DoTransactionDTO::getId, transaction -> transaction));
+        }
         refResponse.setTransactionDTOMap(poTransactionByMap);
 
         // Lay du lieu SoHeader theo soHeaderCodes
-        Map<String, SoHeaderDTO> soHeaderDTOByMap = soHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)
-                .collect(Collectors.toMap(SoHeaderDTO::getCode, header -> header));
+        Map<String, SoHeaderDTO> soHeaderDTOByMap;
+        try (Stream<SoHeaderDTO> stream = soHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)) {
+            soHeaderDTOByMap = stream.collect(Collectors.toMap(SoHeaderDTO::getCode, header -> header));
+        }
         refResponse.setSoHeaderDTOMap(soHeaderDTOByMap);
 
         // Lay du lieu SoTransaction theo soTransactionIds
-        Map<Long, SoTransactionDTO> soTransasctionDTOByMap = soTransactionRepo.getByIds(context.getCompanyId(), refIds)
-                .collect(Collectors.toMap(SoTransactionDTO::getId, transaction -> transaction));
+        Map<Long, SoTransactionDTO> soTransasctionDTOByMap;
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getByIds(context.getCompanyId(), refIds)) {
+            soTransasctionDTOByMap = stream.collect(Collectors.toMap(SoTransactionDTO::getId, transaction -> transaction));
+        }
         refResponse.setSoTransactionDTOMap(soTransasctionDTOByMap);
     }
 

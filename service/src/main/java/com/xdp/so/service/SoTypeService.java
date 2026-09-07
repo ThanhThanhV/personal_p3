@@ -111,8 +111,10 @@ public class SoTypeService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BaseType> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
+    public List<BaseType> findByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<BaseType> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -148,7 +150,10 @@ public class SoTypeService {
     public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, List<TypeRequest> soTypeRequests) throws Exception {
         List<SoType> soTypes = new ArrayList<>();
         Map<String, TypeRequest> groupByCode = soTypeRequests.stream().filter(item -> item.getCode() != null).collect(Collectors.toMap(TypeRequest::getCode, item -> item));
-        Map<String, SoType> exitsList = repo.getTypeByCodes(requestContext.getCompanyId(), groupByCode.keySet()).collect(Collectors.toMap(SoType::getCode, st -> st));
+        Map<String, SoType> exitsList;
+        try (Stream<SoType> stream = repo.getTypeByCodes(requestContext.getCompanyId(), groupByCode.keySet())) {
+            exitsList = stream.collect(Collectors.toMap(SoType::getCode, st -> st));
+        }
         Map<String, Object> errors = validate(requestContext, forceUpdate, soTypeRequests, exitsList);
         if (errors != null && !errors.isEmpty()) {
             return Map.of("errors", errors);

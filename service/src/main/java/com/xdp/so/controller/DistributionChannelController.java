@@ -147,7 +147,7 @@ public class DistributionChannelController {
             @Parameter(description = "Request Ids") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(distributionChannelService.findByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(distributionChannelService.findByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
