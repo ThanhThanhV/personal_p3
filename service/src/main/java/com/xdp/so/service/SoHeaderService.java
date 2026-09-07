@@ -955,10 +955,29 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .collect(Collectors.toSet());
 
         // Lấy transactions theo danh sách headerIds
-        Map<Long, List<SoTransactionDTO>> transactionByHeaderId;
+        List<SoTransactionDTO> transactions;
         try (Stream<SoTransactionDTO> stream = soTransactionRepo.getByHeaderIds(context.getCompanyId(), headerIds)) {
-            transactionByHeaderId = stream.collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
+            transactions = stream.toList();
         }
+
+        // Query transaction chỉ trả itemId, load item theo batch để map thêm itemCode
+        Set<Long> itemIds = transactions.stream()
+                .map(SoTransactionDTO::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, ItemDTO> itemById = itemIds.isEmpty()
+                ? Collections.emptyMap()
+                : itemClient.getMapByIds(context, itemIds);
+
+        transactions.forEach(transaction -> {
+            ItemDTO item = itemById.get(transaction.getItemId());
+            if (item != null) {
+                transaction.setItemCode(item.getCode());
+            }
+        });
+
+        Map<Long, List<SoTransactionDTO>> transactionByHeaderId = transactions.stream()
+                .collect(Collectors.groupingBy(SoTransactionDTO::getHeaderId));
 
         // Gán transactions vào từng header
         soHeaderDTOS.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
