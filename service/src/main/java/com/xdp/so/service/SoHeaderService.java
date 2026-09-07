@@ -34,7 +34,6 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
 import com.xdp.so.service.support.SupportService;
-import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.dto.response.CreditCheckResult;
 import com.xdp.so.intergration.CreditLimitException;
 import com.xdp.so.utils.ApplicationConstants;
@@ -83,7 +82,6 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final ItemClient itemClient;
     final CreditLimitCheckService creditLimitCheckService;
-    final EntityReferenceResolver entityReferenceResolver;
 
     private TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -300,19 +298,16 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     public Page<SoHeaderProjection> searchForRef(
             RequestContext context,
             String keyword,
-            String siteCode,
             String customerCode,
             boolean remainingStock,
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
 
         return soHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 context.getRequester(),
                 keyword,
-                siteId,
                 customerCode,
                 remainingStock,
                 pageable
