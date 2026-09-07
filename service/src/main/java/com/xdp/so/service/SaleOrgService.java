@@ -104,8 +104,10 @@ public class SaleOrgService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BaseSoOrg> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
+    public List<BaseSoOrg> findByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<BaseSoOrg> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -120,12 +122,16 @@ public class SaleOrgService {
 
     @Transactional(readOnly = true)
     public List<SaleOrgResponse> getListByUser(RequestContext context) {
-        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+        try (Stream<SaleOrgResponse> stream = repo.getListByUser(context.getCompanyId(), context.getRequester())) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
     public List<SaleOrgResponse> getListBy(RequestContext context) {
-        return repo.getListBy(context.getCompanyId()).toList();
+        try (Stream<SaleOrgResponse> stream = repo.getListBy(context.getCompanyId())) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -161,7 +167,10 @@ public class SaleOrgService {
     public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<SaleOrgRequest> saleOrgRequests) throws Exception {
         List<SaleOrg> saleOrgs = new ArrayList<>();
         Map<String, SaleOrgRequest> groupByCode = saleOrgRequests.stream().filter(item -> item.getCode() != null).collect(Collectors.toMap(SaleOrgRequest::getCode, item -> item));
-        Map<String, SaleOrg> exitsList = repo.getSaleOrgByCodes(requestContext.getCompanyId(), type, groupByCode.keySet()).collect(Collectors.toMap(SaleOrg::getCode, so -> so));
+        Map<String, SaleOrg> exitsList;
+        try (Stream<SaleOrg> stream = repo.getSaleOrgByCodes(requestContext.getCompanyId(), type, groupByCode.keySet())) {
+            exitsList = stream.collect(Collectors.toMap(SaleOrg::getCode, so -> so));
+        }
         Map<String, Object> errors = validate(requestContext, forceUpdate, saleOrgRequests, exitsList);
         if (errors != null && !errors.isEmpty()) {
             return Map.of("errors", errors);

@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Consume SAP→CRM realtime SO event (Ticket #19).
@@ -174,11 +175,12 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         // @Transactional trên private method bị Spring AOP proxy bypass → dùng TransactionTemplate.
         int[] persisted = {0};
         tx.executeWithoutResult(status -> {
-            repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())
-                    .forEach(t -> {
-                        t.setStatus(0);
-                        repo.save(t);
-                    });
+            try (Stream<SoTransaction> stream = repo.findByCompanyIdAndHeaderId(ctx.getCompanyId(), header.getId())) {
+                stream.forEach(t -> {
+                    t.setStatus(0);
+                    repo.save(t);
+                });
+            }
             int seq = 0;
             for (Object it : items) {
                 if (!(it instanceof Map<?, ?> im)) continue;

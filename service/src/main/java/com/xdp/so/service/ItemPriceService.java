@@ -112,7 +112,7 @@ public class ItemPriceService {
     }
 
     private void processItem(RequestContext context, ItemPrice entity) {
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByCodes(context, Set.of(entity.getItemCode()));
+        List<ItemDTO> itemDTOs = sharedItemAPI.findByCodes(context, Set.of(entity.getItemCode()));
         if (ObjectUtils.isNotEmpty(itemDTOs)) {
             ItemDTO itemDTO = itemDTOs.getFirst();
             entity.setItemCode(itemDTO.getCode());
@@ -136,7 +136,7 @@ public class ItemPriceService {
         // ZHH/FERT chưa có category goods-type trên MDM). Cần fix upstream:
         //  1) Add categories goods-type mapping SAP types HOẶC
         //  2) scm-inv API relax filter (chấp nhận null goods_type_id).
-        List<ItemDTO> items = sharedItemAPI.getByCodes(context, Set.of(itemCode));
+        List<ItemDTO> items = sharedItemAPI.findByCodes(context, Set.of(itemCode));
         if (ObjectUtils.isEmpty(items)) return null;
         Long itemId = items.getFirst().getId();
 

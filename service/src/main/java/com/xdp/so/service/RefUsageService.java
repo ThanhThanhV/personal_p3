@@ -50,12 +50,12 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
     final DataSource dataSource;
 
     public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<H, Z> request) {
-        return refUsageRepo
-                .getListBy(context.getCompanyId(), request.getSourceType(), request.getSourceTransIds(), request.getTargetType())
-                .collect(Collectors.toMap(
-                        r -> key(request.getSourceType(), r.getSourceCode(), r.getSourceTransId()),
-                        r -> r
-                ));
+        try (Stream<RefUsageDTO> stream = refUsageRepo.getListBy(context.getCompanyId(), request.getSourceType(), request.getSourceTransIds(), request.getTargetType())) {
+            return stream.collect(Collectors.toMap(
+                    r -> key(request.getSourceType(), r.getSourceCode(), r.getSourceTransId()),
+                    r -> r
+            ));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -105,15 +105,15 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         Map<String, RefUsageDTO> processRefUsageDTOByMap = new HashMap<>();
         Map<String, RefUsageDTO> refUsageDTOByMap = new HashMap<>();
         Map<String, BigDecimal> usedQuantityByMap = new HashMap<>();
-        refUsageCustomRepo
-                .getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())
-                .forEach(record -> {
-                    String key1 = key(request.getTargetType(), record.getTargetCode(), record.getTargetTransId());
-                    refUsageDTOByMap.put(key1, record);
+        try (Stream<RefUsageDTO> stream = refUsageCustomRepo.getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())) {
+            stream.forEach(record -> {
+                String key1 = key(request.getTargetType(), record.getTargetCode(), record.getTargetTransId());
+                refUsageDTOByMap.put(key1, record);
 
-                    String key2 = key(request.getSourceType(), record.getSourceTransId());
-                    usedQuantityByMap.merge(key2, record.getQuantity(), BigDecimal::add);
-                });
+                String key2 = key(request.getSourceType(), record.getSourceTransId());
+                usedQuantityByMap.merge(key2, record.getQuantity(), BigDecimal::add);
+            });
+        }
 
         for (Map.Entry<String, Z> entry : targetMap.entrySet()) {
             String targetKey = entry.getKey();
