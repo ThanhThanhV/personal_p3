@@ -163,7 +163,7 @@ public class EntityReferenceResolver {
      * Phân giải Site Code -> ID khi tìm kiếm.
      */
     public Long resolveSiteId(RequestContext context, Long siteId, String siteCode) {
-        if (siteId != null) return siteId;
+        if (siteId != null && siteId != -1L) return siteId;
         if (siteCode != null && !siteCode.isEmpty() && !siteCode.equals("#")) {
             Map<String, SiteDTO> map = sharedSiteAPI.getMapByCodes(context, Set.of(siteCode));
             SiteDTO s = map.get(siteCode);
@@ -176,7 +176,7 @@ public class EntityReferenceResolver {
      * Phân giải Warehouse Code -> ID khi tìm kiếm.
      */
     public Long resolveWarehouseId(RequestContext context, Long warehouseId, String warehouseCode) {
-        if (warehouseId != null) return warehouseId;
+        if (warehouseId != null && warehouseId != -1L) return warehouseId;
         if (warehouseCode != null && !warehouseCode.isEmpty() && !warehouseCode.equals("#")) {
             Map<String, WarehouseDTO> map = sharedWarehouseAPI.getMapByCodes(context, Set.of(warehouseCode));
             WarehouseDTO w = map.get(warehouseCode);
@@ -189,7 +189,7 @@ public class EntityReferenceResolver {
      * Phân giải Item Code -> ID khi tìm kiếm.
      */
     public Long resolveItemId(RequestContext context, Long itemId, String itemCode) {
-        if (itemId != null) return itemId;
+        if (itemId != null && itemId != -1L) return itemId;
         if (itemCode != null && !itemCode.isEmpty() && !itemCode.equals("#")) {
             Map<String, ItemDTO> map = sharedItemAPI.getMapByCodes(context, Set.of(itemCode));
             ItemDTO i = map.get(itemCode);
