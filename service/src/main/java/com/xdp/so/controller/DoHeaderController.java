@@ -59,12 +59,11 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param Site ID") @RequestParam(value = "siteCode", defaultValue = "-1") String siteCode,
             @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(doHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(doHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
