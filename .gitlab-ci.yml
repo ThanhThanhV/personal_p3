@@ -8,25 +8,28 @@ variables:
   PROJECT_NAME: "scm-so-service-v3"
   # Tên module
   MODULE: service
-  #IMAGE TAG 
+  # IMAGE TAG 
   DEV_TAG: 1.0.0
   QAS_TAG: 1.0.0 
-  #Build jdk/native
-  BETA_BUILD: jdk
-  BETA_APPLICATION: application-prod.yml
+  # Build jdk/native
+  # DEV
   DEV_BUILD: jdk
   DEV_APPLICATION: application-prod.yml
+  # QAS
   QAS_BUILD: jdk
   QAS_APPLICATION: application-prod.yml
+  # PROD
   PROD_BUILD: jdk
   PROD_APPLICATION: application-prod.yml
+  # STAVIAN
   STAVIAN_TAG: 1.0.0
   STAVIAN_BUILD: jdk
-  STAVIAN_APPLICATION: application-prod.yml
+  STAVIAN_APPLICATION: application-stavian.yml # Đổi lại nếu dùng profile stavian
+  # KUBE
   KUBE_NAMESPACE: scm
   KUBE_DEPLOYMENT: scm-so-service
 
-  #Build BETA
+  # Build BETA
   BETA_TAG: 4.0.0
   BETA_BUILD: jdk
   BETA_APPLICATION: application-prod.yml
