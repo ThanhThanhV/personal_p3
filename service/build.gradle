@@ -4,7 +4,7 @@ compileJava { options.encoding = "UTF-8" }
 
 dependencies {
     // Lib Core
-    implementation 'com.xdp:config-share'
+    //    implementation 'com.xdp:config-share'
     implementation 'com.xdp:md-sdk'
     implementation 'com.xdp:notice-share'
     implementation 'com.xdp:ns-cache'
@@ -24,6 +24,7 @@ dependencies {
     implementation project(":sdk")
 
     // Spring Boot
+    implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation "org.springframework.boot:spring-boot-kafka"
     implementation 'org.springframework.kafka:spring-kafka'

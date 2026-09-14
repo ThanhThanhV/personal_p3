@@ -1,6 +1,5 @@
 package com.xdp.so.dto;
 
-import com.xdp.config.share.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -302,7 +301,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .status(Constants.ENTITY_ACTIVE)
+                .status(ApplicationConstants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();
     }

@@ -2,7 +2,7 @@ version '4.1.3'
 apply plugin: 'maven-publish'
 
 dependencies {
-    implementation 'com.xdp:config-share'
+    //    implementation 'com.xdp:config-share'
     implementation 'com.xdp:md-sdk'
     implementation 'com.xdp:notice-share'
     implementation 'com.xdp:ns-cache'
