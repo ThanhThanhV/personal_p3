@@ -57,4 +57,7 @@ public class SoHeaderSearch {
     @Schema(description = "Trạng thái công việc")
     Integer statusWork = -1;
 
+    @Schema(description = "ID loại dòng tiền")
+    Long cashflowTypeId;
+
 }
