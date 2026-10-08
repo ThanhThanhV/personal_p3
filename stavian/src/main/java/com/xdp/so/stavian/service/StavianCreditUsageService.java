@@ -12,6 +12,8 @@ import java.math.BigDecimal;
 // TASK-006242 (FR-013) — Stavian: tính usedCredit = Σ SO approved − Σ SO payment SAP.
 // Đặt trong module stavian/ vì SoPayment là bảng chỉ dùng cho SAP integration Stavian.
 // Query dùng native SQL vì stavian/ không depend service/ (circular dep constraint).
+// Phải ghi rõ schema: hibernate.default_schema không áp cho native query, search_path
+// trên Stavian là "$user", public nên so_header không resolve được.
 @Service
 @RequiredArgsConstructor
 public class StavianCreditUsageService {
@@ -23,13 +25,13 @@ public class StavianCreditUsageService {
     public CreditUsageDTO computeForCustomer(Long companyId, String customerCode) {
         BigDecimal approved = queryScalar(
                 "SELECT COALESCE(SUM(COALESCE(total_amount_after_tax, total_amount_before_tax, 0)), 0) " +
-                        "FROM so_header " +
+                        "FROM scm_so_service.so_header " +
                         "WHERE company_id = :cid AND status = 1 AND customer_code = :code",
                 companyId, customerCode);
 
         BigDecimal paid = queryScalar(
                 "SELECT COALESCE(SUM(base_amount_doc_currency), 0) " +
-                        "FROM sta_so_payment " +
+                        "FROM scm_so_service.sta_so_payment " +
                         "WHERE company_id = :cid AND status = 1 " +
                         "  AND (customer_account = :code OR account_number = :code)",
                 companyId, customerCode);
