@@ -39,6 +39,9 @@ public class SoResponse extends BaseResponse<SoHeaderDTO, InfoResponse> {
     @Schema(description = "Đơn vị tiền tệ của hạn mức")
     String creditLimitCurrency;
 
+    @Schema(description = "Lý do chặn đơn hàng (chỉ có khi BLOCK)")
+    String blockReason;
+
     @SuppressWarnings("unchecked")
     public SoResponse buildCreditWarning(CreditCheckResult result) {
         this.creditCheckStatus = "WARNING";
@@ -55,6 +58,7 @@ public class SoResponse extends BaseResponse<SoHeaderDTO, InfoResponse> {
         this.remainingCredit = result.getRemainingCredit();
         this.overLimitAmount = result.getOverLimitAmount();
         this.creditLimitCurrency = result.getCreditLimitCurrency();
+        this.blockReason = result.getBlockReason();
         return this;
     }
 

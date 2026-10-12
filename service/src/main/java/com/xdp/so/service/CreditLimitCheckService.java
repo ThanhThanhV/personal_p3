@@ -78,7 +78,8 @@ public class CreditLimitCheckService {
         } else {
             Optional<BigDecimal> rateOpt = mdmExchangeRateClient.getExchangeRate(ctx, soCurrency, creditCurrency);
             if (rateOpt.isEmpty()) {
-                return CreditCheckResult.blockReason(
+                // Chưa quy đổi được nên không có convertedValue; vẫn trả remaining + currency để FE hiển thị
+                return CreditCheckResult.block(null, remaining, creditCurrency,
                         "Không tìm thấy tỷ giá quy đổi để kiểm tra hạn mức (" + soCurrency + " → " + creditCurrency + ")");
             }
             exchangeRate = rateOpt.get();
