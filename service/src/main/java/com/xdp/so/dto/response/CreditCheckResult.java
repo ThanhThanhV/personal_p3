@@ -66,11 +66,4 @@ public class CreditCheckResult {
                 .build();
     }
 
-    public static CreditCheckResult blockReason(String reason) {
-        return CreditCheckResult.builder()
-                .status(Status.BLOCK)
-                .blockReason(reason)
-                .build();
-    }
-
 }
