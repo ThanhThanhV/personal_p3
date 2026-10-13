@@ -8,6 +8,7 @@ import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.request.DoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.search.DoHeaderSearch;
+import com.xdp.so.service.DoDeliveryInfoService;
 import com.xdp.so.service.DoHeaderService;
 import com.xdp.so.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,11 +32,28 @@ import java.util.Set;
 public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHeaderSearch> {
 
     final DoHeaderService doHeaderService;
+    final DoDeliveryInfoService doDeliveryInfoService;
 
     @Autowired
-    public DoHeaderController(DoHeaderService doHeaderService) {
+    public DoHeaderController(DoHeaderService doHeaderService, DoDeliveryInfoService doDeliveryInfoService) {
         super(doHeaderService);
         this.doHeaderService = doHeaderService;
+        this.doDeliveryInfoService = doDeliveryInfoService;
+    }
+
+    /** Tab Thông tin giao hàng: xem trước dữ liệu thừa hưởng (đã gom nhóm) từ danh sách mã SO. Không ghi DB. */
+    @PostMapping("/delivery-info/inherit")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> inheritDeliveryInfo(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách mã SO") @RequestBody Set<String> soCodes
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(doDeliveryInfoService.inheritFromSo(RequestContext.of(cid, uid), soCodes));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
     }
 
     @PostMapping("/search")

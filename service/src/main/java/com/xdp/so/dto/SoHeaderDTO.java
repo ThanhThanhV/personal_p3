@@ -168,6 +168,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
+    @Schema(description = "Tab Thông tin giao hàng (bảng so_delivery_info). Null khi lưu = giữ nguyên dữ liệu cũ")
+    SoDeliveryInfoDTO deliveryInfo;
+
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
             workflowConfig = new HashMap<>();

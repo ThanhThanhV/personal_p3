@@ -89,6 +89,8 @@ public class DoHeaderService
 
     final TransactionProcessor transactionProcessor;
     final InventoryProcess inventoryProcess;
+    final DoDeliveryInfoService doDeliveryInfoService;
+    final DoTransportInfoService doTransportInfoService;
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
@@ -210,6 +212,8 @@ public class DoHeaderService
         DoHeaderDTO dto = doHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeaderDTO.class, id));
         dto.buildConfigWorkflow();
+        dto.setDeliveryInfos(doDeliveryInfoService.getByDoHeaderId(context, id));
+        dto.setTransportInfo(doTransportInfoService.getByDoHeaderId(context, id));
         return dto;
     }
 
@@ -553,6 +557,8 @@ public class DoHeaderService
                 dto,
                 request.getItem()
         );
+        dto.setDeliveryInfos(doDeliveryInfoService.save(context, dto.getId(), dto.getDeliveryInfos()));
+        dto.setTransportInfo(doTransportInfoService.save(context, dto.getId(), dto.getTransportInfo()));
 
         return new DoResponse().buildInfoResponse(dto, infoMessages);
     }
@@ -575,6 +581,8 @@ public class DoHeaderService
                 exists,
                 request.getItem()
         );
+        exists.setDeliveryInfos(doDeliveryInfoService.save(context, exists.getId(), dto.getDeliveryInfos()));
+        exists.setTransportInfo(doTransportInfoService.save(context, exists.getId(), dto.getTransportInfo()));
 
         return new DoResponse().buildInfoResponse(exists, infoMessages);
     }
