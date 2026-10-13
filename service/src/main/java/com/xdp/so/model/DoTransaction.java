@@ -1,7 +1,6 @@
 package com.xdp.so.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.config.share.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -166,7 +165,7 @@ public class DoTransaction extends PersistableEntity<Long> {
                 .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .status(Constants.ENTITY_ACTIVE)
+                .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
     }
 

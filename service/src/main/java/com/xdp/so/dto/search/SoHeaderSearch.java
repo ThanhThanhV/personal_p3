@@ -45,6 +45,8 @@ public class SoHeaderSearch extends BasicSearch {
     @Builder.Default
     BigDecimal toTotalAmount = BigDecimal.valueOf(-1);
 
+    Long cashflowTypeId;
+
     public void setCustomerCodes(Set<String> customerCodes) {
         this.customerCodes = ObjectUtils.isEmpty(customerCodes) ? Set.of("#") : customerCodes;
     }
