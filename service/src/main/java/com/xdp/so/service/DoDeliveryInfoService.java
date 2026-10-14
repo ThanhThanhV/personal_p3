@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  * Tab "Thông tin giao hàng" của DO (bảng do_delivery_info).
  * <ul>
  *   <li>Thừa hưởng: lấy so_delivery_info của các SO mà DO tham chiếu (do_transaction.refHeaderCode).</li>
- *   <li>Gom nhóm: cùng địa chỉ giao + kho xuất + điều kiện giao hàng → 1 dòng (xem {@link DoDeliveryInfoDTO#groupKey()}).</li>
+ *   <li>Gom nhóm: cùng địa chỉ giao + kho xuất + phương thức vận chuyển → 1 dòng (xem {@link DoDeliveryInfoDTO#groupKey()}).</li>
  *   <li>Người dùng được thêm / sửa / xoá dòng.</li>
  * </ul>
  */

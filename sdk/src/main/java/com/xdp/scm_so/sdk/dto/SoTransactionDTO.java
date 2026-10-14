@@ -7,6 +7,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -124,5 +125,49 @@ public class SoTransactionDTO extends XDPBaseDTO {
     // trả remainingInfo.remainingQuantity, không có remainingQuantity ở top-level).
     @Schema(description = "Thông tin số lượng còn lại — chỉ có giá trị khi gọi qua SharedSoTransactionAPI.searchForRefPO")
     RemainingInfoDTO remainingInfo;
+
+    // ─── Các field dưới đồng bộ với com.xdp.so.dto.SoTransactionDTO để SharedSoHeaderAPI.createV2 gửi đủ dữ liệu ───
+
+    @Schema(description = "Mã thuế")
+    String taxCode;
+
+    @Schema(description = "Thuế suất")
+    BigDecimal taxRate;
+
+    @Schema(description = "ID quy tắc giá")
+    Long priceRuleId;
+
+    @Schema(description = "Giá gốc")
+    BigDecimal originalPrice;
+
+    @Schema(description = "Giá bán")
+    BigDecimal sellingPrice;
+
+    @Schema(description = "ID quy tắc chiết khấu")
+    Long discountRuleId;
+
+    @Schema(description = "Giá trị chiết khấu")
+    BigDecimal discountValue;
+
+    @Schema(description = "Số tiền chiết khấu")
+    BigDecimal discountAmount;
+
+    @Schema(description = "Giá sau chiết khấu")
+    BigDecimal discountPrice;
+
+    @Schema(description = "Tổng tiền trước thuế")
+    BigDecimal totalAmountBeforeTax;
+
+    @Schema(description = "Tổng tiền sau thuế")
+    BigDecimal totalAmountAfterTax;
+
+    @Schema(description = "Dữ liệu mở rộng")
+    Map<String, Object> data;
+
+    @Schema(description = "Thông tin số lượng")
+    Map<String, Object> qtyInfo;
+
+    @Schema(description = "Dữ liệu mở rộng khác")
+    Map<String, Object> extData;
 
 }

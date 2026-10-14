@@ -3,12 +3,15 @@ package com.xdp.scm_so.sdk.api;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.scm_so.sdk.dto.SoResponse;
 import com.xdp.scm_so.sdk.request.SoHeaderSearch;
+import com.xdp.scm_so.sdk.request.SoRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.ObjectMapper;
@@ -17,6 +20,8 @@ import java.util.*;
 
 @Service
 public class SharedSoHeaderAPI extends XDPAbstractApiClient {
+
+    private static final int HTTP_UNPROCESSABLE = 422;
 
     @Value("${nspace.service.scm-so.URL:nothing}")
     private String scmSoServiceURL;
@@ -68,6 +73,45 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
         return result.stream()
                 .map(item -> objectMapper.convertValue(item, SoHeaderDTO.class))
                 .toList();
+    }
+
+    /**
+     * Tạo SO (gọi {@code POST /so-header/create}) cho các phân hệ khác.
+     * SO tạo ra ở trạng thái Khởi tạo / nháp (status = 5), giống tạo trên màn hình.
+     * <ul>
+     *   <li>Thành công / lỗi dòng hàng / WARNING hạn mức: trả về {@link SoResponse} (HTTP 200).</li>
+     *   <li>BLOCK hạn mức tín dụng (HTTP 422): KHÔNG ném lỗi, trả {@link SoResponse} với
+     *       {@code creditCheckStatus = BLOCK} + {@code blockReason} để caller tự xử lý.</li>
+     *   <li>Lỗi khác: ném {@link RuntimeException} kèm message từ scm-so-service.</li>
+     * </ul>
+     * Dùng {@link SoResponse#isSuccess()} để kiểm tra SO đã được lưu.
+     */
+    public SoResponse createV2(RequestContext context, SoRequest request) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/so-header/create")
+                .toUriString();
+
+        try {
+            BaseResponse<SoResponse> base = restClient
+                    .post()
+                    .uri(URI)
+                    .headers(h -> h.addAll(createHeader(context)))
+                    .body(request)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<BaseResponse<SoResponse>>() {});
+            return base == null ? null : base.getData();
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().value() == HTTP_UNPROCESSABLE) {
+                // FR-013 BLOCK: body là SoResponse trực tiếp (không bọc BaseResponse)
+                return e.getResponseBodyAs(SoResponse.class);
+            }
+            logError(URI, e);
+            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+        } catch (Exception e) {
+            logError(URI, e);
+            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+        }
     }
 
     public List<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search) {

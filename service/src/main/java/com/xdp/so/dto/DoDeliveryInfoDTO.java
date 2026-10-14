@@ -65,13 +65,14 @@ public class DoDeliveryInfoDTO {
     }
 
     /**
-     * Khoá gom nhóm: cùng Địa chỉ giao hàng + cùng Kho xuất + cùng Điều kiện giao hàng → 1 dòng.
+     * Khoá gom nhóm: cùng Địa chỉ giao hàng + cùng Kho xuất + cùng Phương thức vận chuyển → 1 dòng.
      */
     public String groupKey() {
         String address = deliveryAddressId != null ? String.valueOf(deliveryAddressId) : normalize(deliveryAddressCode);
         String warehouse = warehouseId != null ? String.valueOf(warehouseId) : normalize(warehouseCode);
+        String shippingMethod = shippingMethodId != null ? String.valueOf(shippingMethodId) : normalize(shippingMethodCode);
         return String.join("#", Objects.toString(address, ""), Objects.toString(warehouse, ""),
-                Objects.toString(normalize(deliveryCondition), ""));
+                Objects.toString(shippingMethod, ""));
     }
 
     private static String normalize(String value) {
@@ -79,16 +80,17 @@ public class DoDeliveryInfoDTO {
     }
 
     /**
-     * Chỉ thừa hưởng các trường thuộc khoá gom nhóm (địa chỉ giao, kho xuất, điều kiện giao hàng).
-     * Địa chỉ xuất hoá đơn + Phương thức vận chuyển để trống cho người dùng tự nhập trên DO.
+     * Chỉ thừa hưởng các trường thuộc khoá gom nhóm (địa chỉ giao, kho xuất, phương thức vận chuyển).
+     * Điều kiện giao hàng + Địa chỉ xuất hoá đơn để trống cho người dùng tự nhập trên DO.
      */
     public static DoDeliveryInfoDTO fromSo(SoDeliveryInfoDTO so, String soCode) {
         DoDeliveryInfoDTO dto = DoDeliveryInfoDTO.builder()
-                .deliveryCondition(so.getDeliveryCondition())
                 .warehouseId(so.getWarehouseId())
                 .warehouseCode(so.getWarehouseCode())
                 .deliveryAddressId(so.getDeliveryAddressId())
                 .deliveryAddressCode(so.getDeliveryAddressCode())
+                .shippingMethodId(so.getShippingMethodId())
+                .shippingMethodCode(so.getShippingMethodCode())
                 .inherited(true)
                 .build();
         dto.getSourceSoCodes().add(soCode);
