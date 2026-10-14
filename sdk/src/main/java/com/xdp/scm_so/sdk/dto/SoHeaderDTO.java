@@ -51,6 +51,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Mã khách hàng")
     String customerCode;
 
+    @Schema(description = "ID khách hàng CRM (dùng cho kiểm tra hạn mức tín dụng)")
+    Long customerId;
+
     @Schema(description = "Ngày chứng từ")
     Instant documentDate;
 
@@ -158,5 +161,11 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "ID loại dòng tiền", example = "1")
     Long cashflowTypeId;
+
+    @Schema(description = "ID Đối tác bảo hiểm (Vendor md-core, ratingCode=insurance)")
+    Long insuranceVendorId;
+
+    @Schema(description = "Tab Thông tin giao hàng. Null khi lưu = giữ nguyên dữ liệu cũ")
+    SoDeliveryInfoDTO deliveryInfo;
 
 }

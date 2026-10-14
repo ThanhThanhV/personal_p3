@@ -228,7 +228,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
                 documentDate, contractNo, debtLimit, applicablePrice, currency, exchangeType, exchangeRateEffectDate,
                 exchangeRate, paymentDeadline, shippingDate, invoiceCancelDate, totalAmountBeforeTax, totalAmountAfterTax,
                 requester, orderStatus, responsibleId, companyId, createDate, createBy, modifiedDate, updateBy, version,
-                status, data, configs, null);
+                status, data, configs, null, null, null);
     }
 
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
@@ -240,7 +240,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
                        String requester, String orderStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status, Map<String, Object> data, Map<String, Object> configs,
-                       Long cashflowTypeId) {
+                       Long cashflowTypeId, String paymentMethod, Long paymentTermId) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -271,6 +271,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.data = data;
         this.configs = configs;
         this.cashflowTypeId = cashflowTypeId;
+        this.paymentMethod = paymentMethod;
+        this.paymentTermId = paymentTermId;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -312,6 +314,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
         this.setExchangeRate(dto.getExchangeRate());
         this.setPaymentDeadline(dto.getPaymentDeadline());
+        this.setPaymentMethod(dto.getPaymentMethod());
+        this.setPaymentTermId(dto.getPaymentTermId());
         this.setShippingDate(dto.getShippingDate());
         this.setInvoiceCancelDate(dto.getInvoiceCancelDate());
         this.setOrderStatus(dto.getOrderStatus());
