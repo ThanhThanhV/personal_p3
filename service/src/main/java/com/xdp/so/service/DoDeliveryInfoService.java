@@ -2,28 +2,25 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.so.dto.DoDeliveryInfoDTO;
-import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.model.DoDeliveryInfo;
 import com.xdp.so.model.SoDeliveryInfo;
 import com.xdp.so.repository.DoDeliveryInfoRepo;
-import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.SoDeliveryInfoRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Tab "Thông tin giao hàng" của DO (bảng do_delivery_info).
  * <ul>
- *   <li>Thừa hưởng: lấy so_delivery_info của các SO mà DO tham chiếu (do_transaction.refHeaderCode).</li>
+ *   <li>Thừa hưởng: FE gọi {@link #inheritFromSo} với danh sách mã SO để lấy so_delivery_info (đã gom nhóm),
+ *       đổ vào tab rồi gửi lên khi Lưu. Backend không tự thừa hưởng khi lưu.</li>
  *   <li>Gom nhóm: cùng địa chỉ giao + kho xuất + phương thức vận chuyển → 1 dòng (xem {@link DoDeliveryInfoDTO#groupKey()}).</li>
  *   <li>Người dùng được thêm / sửa / xoá dòng.</li>
  * </ul>
@@ -35,7 +32,6 @@ public class DoDeliveryInfoService {
 
     final DoDeliveryInfoRepo doDeliveryInfoRepo;
     final SoDeliveryInfoRepo soDeliveryInfoRepo;
-    final DoTransactionRepo doTransactionRepo;
 
     @Transactional(readOnly = true)
     public List<DoDeliveryInfoDTO> getByDoHeaderId(RequestContext context, Long doHeaderId) {
@@ -60,27 +56,19 @@ public class DoDeliveryInfoService {
      * Lưu tab giao hàng sau khi DO + transactions đã được ghi.
      * <ul>
      *   <li>{@code dtos != null}: FE gửi lên toàn bộ danh sách → ghi đúng như vậy (thêm / sửa / xoá dòng).</li>
-     *   <li>{@code dtos == null}: giữ dòng hiện có, tự thừa hưởng thêm các SO mà DO đang tham chiếu
-     *       nhưng chưa có trong dòng nào (tạo DO mới, hoặc bổ sung SO mà FE không gửi tab giao hàng).</li>
+     *   <li>{@code dtos == null}: FE không gửi tab giao hàng → giữ nguyên dòng hiện có.</li>
      * </ul>
+     * Dữ liệu thừa hưởng từ SO do FE lấy qua {@link #inheritFromSo} rồi gửi lên trong {@code dtos}.
      */
     @Transactional
     public List<DoDeliveryInfoDTO> save(RequestContext context, Long doHeaderId, List<DoDeliveryInfoDTO> dtos) {
+        if (dtos == null) {
+            return getByDoHeaderId(context, doHeaderId);
+        }
         List<DoDeliveryInfo> existing = doDeliveryInfoRepo
                 .findByCompanyIdAndDoHeaderIdOrderByLineNoAscCreateDateAsc(context.getCompanyId(), doHeaderId);
 
-        List<DoDeliveryInfoDTO> target;
-        if (dtos != null) {
-            target = new ArrayList<>(dtos.stream().filter(Objects::nonNull).toList());
-        } else {
-            target = new ArrayList<>(existing.stream().map(DoDeliveryInfo::toDTO).toList());
-            Set<String> coveredSoCodes = target.stream()
-                    .flatMap(d -> d.getSourceSoCodes().stream())
-                    .collect(Collectors.toSet());
-            Set<String> newSoCodes = getRefSoCodes(context, doHeaderId);
-            newSoCodes.removeAll(coveredSoCodes);
-            merge(target, loadFromSo(context, newSoCodes));
-        }
+        List<DoDeliveryInfoDTO> target = new ArrayList<>(dtos.stream().filter(Objects::nonNull).toList());
         renumber(target);
 
         Map<Long, DoDeliveryInfo> existingById = existing.stream()
@@ -101,15 +89,6 @@ public class DoDeliveryInfoService {
             doDeliveryInfoRepo.deleteAll(existingById.values());
         }
         return doDeliveryInfoRepo.saveAll(toSave).stream().map(DoDeliveryInfo::toDTO).toList();
-    }
-
-    /** Mã SO mà DO đang tham chiếu qua do_transaction.refHeaderCode. */
-    private Set<String> getRefSoCodes(RequestContext context, Long doHeaderId) {
-        try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByHeaderId(context.getCompanyId(), doHeaderId)) {
-            return stream.map(DoTransactionDTO::getRefHeaderCode)
-                    .filter(StringUtils::isNotBlank)
-                    .collect(Collectors.toCollection(LinkedHashSet::new));
-        }
     }
 
     private List<DoDeliveryInfoDTO> loadFromSo(RequestContext context, Collection<String> soCodes) {

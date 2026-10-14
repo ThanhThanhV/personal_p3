@@ -122,7 +122,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Danh sách dòng hàng hóa chi tiết")
     List<DoTransactionDTO> transactions;
 
-    @Schema(description = "Tab Thông tin giao hàng (bảng do_delivery_info). Null khi lưu = giữ dòng cũ + tự thừa hưởng SO mới")
+    @Schema(description = "Tab Thông tin giao hàng (bảng do_delivery_info). Null khi lưu = giữ nguyên dòng cũ")
     List<DoDeliveryInfoDTO> deliveryInfos;
 
     @Schema(description = "Phương tiện & Lái xe (bảng do_transport_info). Null khi lưu = giữ nguyên dữ liệu cũ")
