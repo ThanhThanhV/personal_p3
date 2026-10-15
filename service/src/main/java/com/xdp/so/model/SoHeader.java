@@ -171,6 +171,9 @@ public class SoHeader extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     Map<String, Object> configs;
 
+    @Column(name = "cashflow_type_id")
+    Long cashflowTypeId;
+
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
         Instant now = context.getRequestTime();
 
@@ -229,6 +232,7 @@ public class SoHeader extends PersistableEntity<Long> {
                 .pol(dto.getPol())
                 .pod(dto.getPod())
                 .insuranceVendorId(dto.getInsuranceVendorId())   // #15 Đối tác bảo hiểm
+                .cashflowTypeId(dto.getCashflowTypeId())
                 .build();
     }
 
@@ -280,6 +284,7 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setPol(dto.getPol());
         this.setPod(dto.getPod());
         this.setInsuranceVendorId(dto.getInsuranceVendorId());   // #15 Đối tác bảo hiểm
+        this.setCashflowTypeId(dto.getCashflowTypeId());
 
         // Cap nhap Data
         this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());

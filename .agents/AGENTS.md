@@ -9,7 +9,7 @@
 
 **scm-so-service** (Supply Chain Management - Sales Order Service) là dịch vụ chịu trách nhiệm quản lý quy trình bán hàng, từ lập đơn bán hàng (SO), tạo lệnh giao hàng (DO), theo dõi giao hàng thực tế (GI) đến phối hợp ghi nhận doanh thu bán hàng trong hệ thống ERP.
 
-*   **Ngôn ngữ & Framework**: Java 21, Spring Boot (hỗ trợ cả Webflux và JPA).
+*   **Ngôn ngữ & Framework**: Java 21, Spring Boot (Spring MVC (Tomcat) và JPA).
 *   **Quản lý mã nguồn**: Gradle (Dự án Multi-module: `sdk`, `service`, `condition`).
 *   **Cơ sở dữ liệu**: PostgreSQL (Schema: `scm_so_service`), kết nối qua JPA và JDBC Connection thuần cho ghi batch.
 *   **Messaging & Integration**: Kafka (dùng để đồng bộ dữ liệu sự kiện bán hàng, giao hàng với SO, INV, GL, Invoice, SAP).

@@ -82,6 +82,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     final ItemClient itemClient;
     final CreditLimitCheckService creditLimitCheckService;
+    final SoDeliveryInfoService soDeliveryInfoService;
 
     private TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -174,6 +175,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         dto.buildConfigWorkflow();
         ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
         dto.getExtData().putAll(ext.loadExtraFields(context, dto.getId()));
+        dto.setDeliveryInfo(soDeliveryInfoService.getBySoHeaderId(context, dto.getId()));
         return dto;
     }
 
@@ -585,6 +587,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         );
 
         dto.getExtData().putAll(ext.loadExtraFields(context, dto.getId()));
+        dto.setDeliveryInfo(soDeliveryInfoService.save(context, dto.getId(), dto.getDeliveryInfo()));
 
         return new SoResponse().buildInfoResponse(dto, infoMessages);
     }
@@ -635,6 +638,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         );
 
         exists.getExtData().putAll(ext.loadExtraFields(context, exists.getId()));
+        exists.setDeliveryInfo(soDeliveryInfoService.save(context, exists.getId(), dto.getDeliveryInfo()));
 
         return new SoResponse().buildInfoResponse(exists, infoMessages);
     }

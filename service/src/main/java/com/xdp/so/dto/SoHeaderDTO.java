@@ -168,6 +168,12 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
+    @Schema(description = "Tab Thông tin giao hàng (bảng so_delivery_info). Null khi lưu = giữ nguyên dữ liệu cũ")
+    SoDeliveryInfoDTO deliveryInfo;
+
+    @Schema(description = "ID loại dòng tiền", example = "1")
+    Long cashflowTypeId;
+
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
             workflowConfig = new HashMap<>();
@@ -218,6 +224,23 @@ public class SoHeaderDTO extends XDPBaseDTO {
                        String requester, String orderStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status, Map<String, Object> data, Map<String, Object> configs) {
+        this(id, code, name, type, saleGroupId, saleOrgId, salesStyle, transCode, transType, transaction, customerCode,
+                documentDate, contractNo, debtLimit, applicablePrice, currency, exchangeType, exchangeRateEffectDate,
+                exchangeRate, paymentDeadline, shippingDate, invoiceCancelDate, totalAmountBeforeTax, totalAmountAfterTax,
+                requester, orderStatus, responsibleId, companyId, createDate, createBy, modifiedDate, updateBy, version,
+                status, data, configs, null, null, null);
+    }
+
+    public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
+                       String salesStyle, String transCode, String transType, String transaction, String customerCode,
+                       Instant documentDate, String contractNo, String debtLimit, String applicablePrice, String currency,
+                       String exchangeType, Instant exchangeRateEffectDate, BigDecimal exchangeRate, Instant paymentDeadline,
+                       Instant shippingDate, Instant invoiceCancelDate,
+                       BigDecimal totalAmountBeforeTax, BigDecimal totalAmountAfterTax,
+                       String requester, String orderStatus, String responsibleId,
+                       Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                       String updateBy, Long version, Integer status, Map<String, Object> data, Map<String, Object> configs,
+                       Long cashflowTypeId, String paymentMethod, Long paymentTermId) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -247,6 +270,9 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.data = data;
         this.configs = configs;
+        this.cashflowTypeId = cashflowTypeId;
+        this.paymentMethod = paymentMethod;
+        this.paymentTermId = paymentTermId;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -288,6 +314,8 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
         this.setExchangeRate(dto.getExchangeRate());
         this.setPaymentDeadline(dto.getPaymentDeadline());
+        this.setPaymentMethod(dto.getPaymentMethod());
+        this.setPaymentTermId(dto.getPaymentTermId());
         this.setShippingDate(dto.getShippingDate());
         this.setInvoiceCancelDate(dto.getInvoiceCancelDate());
         this.setOrderStatus(dto.getOrderStatus());
@@ -295,6 +323,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
         this.setData(dto.getData());
+        this.setCashflowTypeId(dto.getCashflowTypeId());
 
         // Cap nhap Data
         this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());
