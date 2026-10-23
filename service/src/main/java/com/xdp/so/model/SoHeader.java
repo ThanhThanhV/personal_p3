@@ -174,6 +174,10 @@ public class SoHeader extends PersistableEntity<Long> {
     @Column(name = "cashflow_type_id")
     Long cashflowTypeId;
 
+    /** Tham chiếu số hóa đơn/chứng từ (nhập text) */
+    @Column(length = 255)
+    String referenceDocument;
+
     public static SoHeader create(RequestContext context, SoHeaderDTO dto) {
         Instant now = context.getRequestTime();
 
@@ -233,6 +237,7 @@ public class SoHeader extends PersistableEntity<Long> {
                 .pod(dto.getPod())
                 .insuranceVendorId(dto.getInsuranceVendorId())   // #15 Đối tác bảo hiểm
                 .cashflowTypeId(dto.getCashflowTypeId())
+                .referenceDocument(dto.getReferenceDocument())
                 .build();
     }
 
@@ -285,6 +290,7 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setPod(dto.getPod());
         this.setInsuranceVendorId(dto.getInsuranceVendorId());   // #15 Đối tác bảo hiểm
         this.setCashflowTypeId(dto.getCashflowTypeId());
+        this.setReferenceDocument(dto.getReferenceDocument());
 
         // Cap nhap Data
         this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());

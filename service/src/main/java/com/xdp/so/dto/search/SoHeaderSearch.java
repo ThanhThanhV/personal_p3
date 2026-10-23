@@ -47,8 +47,26 @@ public class SoHeaderSearch extends BasicSearch {
 
     Long cashflowTypeId;
 
+    /** Lọc theo Loại đơn hàng (so_header.type) */
+    @Builder.Default
+    Set<String> types = Set.of("#");
+
+    public void setTypes(Set<String> types) {
+        this.types = ObjectUtils.isEmpty(types) ? Set.of("#") : types;
+    }
+
+    /** FE gửi 1 giá trị (Select đơn) */
+    public void setType(String type) {
+        this.types = ObjectUtils.isEmpty(type) ? Set.of("#") : Set.of(type);
+    }
+
     public void setCustomerCodes(Set<String> customerCodes) {
         this.customerCodes = ObjectUtils.isEmpty(customerCodes) ? Set.of("#") : customerCodes;
+    }
+
+    /** FE gửi 1 giá trị (Select đơn) */
+    public void setCustomerCode(String customerCode) {
+        this.customerCodes = ObjectUtils.isEmpty(customerCode) ? Set.of("#") : Set.of(customerCode);
     }
 
     public void setSoHeaderCodes(Set<String> soHeaderCodes) {

@@ -31,7 +31,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -41,12 +41,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         OR :keyword = '#'
                       )
                  AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
+                 AND ('#' IN :types OR soh.type IN :types)
+                 AND ('#' IN :customerCodes OR soh.customerCode IN :customerCodes)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountAfterTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountAfterTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
@@ -92,6 +94,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
+            @Param("types") Set<String> types,
+            @Param("customerCodes") Set<String> customerCodes,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
             @Param("fromShippingDate") Instant fromShippingDate,
@@ -112,7 +116,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -122,12 +126,14 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         OR :keyword = '#'
                       )
                  AND ('#' IN :transCodes OR soh.transCode IN :transCodes)
+                 AND ('#' IN :types OR soh.type IN :types)
+                 AND ('#' IN :customerCodes OR soh.customerCode IN :customerCodes)
                  AND (soh.createDate >= COALESCE(:fromDate, soh.createDate))
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountAfterTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountAfterTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
@@ -180,6 +186,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
+            @Param("types") Set<String> types,
+            @Param("customerCodes") Set<String> customerCodes,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
             @Param("fromShippingDate") Instant fromShippingDate,
@@ -313,7 +321,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -327,8 +335,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountAfterTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountAfterTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
@@ -393,7 +401,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -407,8 +415,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                  AND (soh.createDate <= COALESCE(:toDate, soh.createDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate >= COALESCE(:fromShippingDate, soh.shippingDate))
                  AND (soh.shippingDate IS NULL OR soh.shippingDate <= COALESCE(:toShippingDate, soh.shippingDate))
-                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountBeforeTax >= :fromTotalAmount)
-                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountBeforeTax <= :toTotalAmount)
+                 AND (:fromTotalAmount IS NULL OR :fromTotalAmount = -1 OR soh.totalAmountAfterTax >= :fromTotalAmount)
+                 AND (:toTotalAmount IS NULL OR :toTotalAmount = -1 OR soh.totalAmountAfterTax <= :toTotalAmount)
                  AND ('#' IN :creators OR soh.createBy IN :creators)
                  AND (-1 IN :statuses OR soh.status IN :statuses)
                  AND (
@@ -600,7 +608,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -625,7 +633,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -644,7 +652,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -660,7 +668,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -676,7 +684,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -695,7 +703,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -773,7 +781,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
             soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
             soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
         )
         FROM SoHeader soh
         WHERE soh.companyId = :cid
@@ -807,7 +815,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
             soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
             soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId
+            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
         )
         FROM SoHeader soh
         WHERE soh.companyId = :cid
