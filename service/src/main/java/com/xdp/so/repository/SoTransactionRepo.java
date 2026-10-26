@@ -5,6 +5,7 @@ import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoTransactionProjection;
 import com.xdp.so.dto.response.SalesByCustomerReportRow;
 import com.xdp.so.dto.response.SalesBySalespersonReportRow;
+import com.xdp.so.dto.response.SoExecutionReportRow;
 import com.xdp.so.model.SoTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -639,6 +640,80 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("toDate") Instant toDate,
             @Param("customerCodes") Set<String> customerCodes,
             @Param("currencies") Set<String> currencies
+    );
+
+    /**
+     * Báo cáo thực hiện đơn bán hàng — 1 dòng / 1 dòng hàng SO.
+     * issuedQuantity = tổng SL các dòng DO có refId = dòng SO và DO đã duyệt (status = 1 → đã sync kho, hàng đã xuất).
+     * Lọc Tiến độ dựa trên cùng subquery issuedQuantity.
+     */
+    @Query("""
+            SELECT NEW com.xdp.so.dto.response.SoExecutionReportRow(
+                soh.id, soh.code, soh.documentDate, soh.type, soh.customerCode,
+                soh.currency, soh.exchangeRate, soh.status,
+                sot.id, sot.itemId, sot.itemName, sot.warehouseId, sot.unit, sot.quantity,
+                (SELECT COALESCE(SUM(dot.quantity), 0)
+                   FROM DoTransaction dot JOIN DoHeader doh ON doh.id = dot.headerId AND doh.companyId = dot.companyId
+                  WHERE dot.companyId = :cid AND dot.refId = sot.id AND doh.status = 1)
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON soh.id = sot.headerId AND soh.companyId = sot.companyId
+            WHERE sot.companyId = :cid
+              AND (soh.documentDate >= COALESCE(:fromDate, soh.documentDate))
+              AND (soh.documentDate <= COALESCE(:toDate, soh.documentDate))
+              AND (-1 IN :warehouseIds OR sot.warehouseId IN :warehouseIds)
+              AND ('#' IN :types OR soh.type IN :types)
+              AND ('#' IN :customerCodes OR soh.customerCode IN :customerCodes)
+              AND ('#' IN :currencies OR soh.currency IN :currencies)
+              AND (-1 IN :itemIds OR sot.itemId IN :itemIds)
+              AND ('#' IN :progresses
+                   OR ('NOT_ISSUED' IN :progresses AND
+                        (SELECT COALESCE(SUM(d1.quantity), 0)
+                           FROM DoTransaction d1 JOIN DoHeader h1 ON h1.id = d1.headerId AND h1.companyId = d1.companyId
+                          WHERE d1.companyId = :cid AND d1.refId = sot.id AND h1.status = 1) = 0)
+                   OR ('PARTIAL' IN :progresses AND
+                        (SELECT COALESCE(SUM(d2.quantity), 0)
+                           FROM DoTransaction d2 JOIN DoHeader h2 ON h2.id = d2.headerId AND h2.companyId = d2.companyId
+                          WHERE d2.companyId = :cid AND d2.refId = sot.id AND h2.status = 1) > 0
+                        AND
+                        (SELECT COALESCE(SUM(d3.quantity), 0)
+                           FROM DoTransaction d3 JOIN DoHeader h3 ON h3.id = d3.headerId AND h3.companyId = d3.companyId
+                          WHERE d3.companyId = :cid AND d3.refId = sot.id AND h3.status = 1) < COALESCE(sot.quantity, 0))
+                   OR ('COMPLETED' IN :progresses AND
+                        (SELECT COALESCE(SUM(d4.quantity), 0)
+                           FROM DoTransaction d4 JOIN DoHeader h4 ON h4.id = d4.headerId AND h4.companyId = d4.companyId
+                          WHERE d4.companyId = :cid AND d4.refId = sot.id AND h4.status = 1) >= COALESCE(sot.quantity, 0)
+                        AND COALESCE(sot.quantity, 0) > 0)
+              )
+            ORDER BY soh.documentDate DESC, soh.code DESC, sot.id ASC
+            """)
+    List<SoExecutionReportRow> soExecutionReport(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("types") Set<String> types,
+            @Param("customerCodes") Set<String> customerCodes,
+            @Param("currencies") Set<String> currencies,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("progresses") Set<String> progresses
+    );
+
+    /**
+     * DO tham chiếu các dòng SO: [soTransactionId, doHeaderId, doHeaderCode] — bỏ DO đã từ chối (3) / huỷ (4).
+     */
+    @Query("""
+            SELECT DISTINCT dot.refId, doh.id, doh.code
+            FROM DoTransaction dot
+            JOIN DoHeader doh ON doh.id = dot.headerId AND doh.companyId = dot.companyId
+            WHERE dot.companyId = :cid
+              AND dot.refId IN :soTransactionIds
+              AND (doh.status IS NULL OR doh.status NOT IN (3, 4))
+            ORDER BY doh.code
+            """)
+    List<Object[]> findDoRefsBySoTransactionIds(
+            @Param("cid") Long cid,
+            @Param("soTransactionIds") Set<Long> soTransactionIds
     );
 
 }
