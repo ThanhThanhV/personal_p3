@@ -34,6 +34,11 @@ final class StavianSoRequiredRule {
     private static final List<String> HEADER_SHIPPING = List.of(
             "incotermTermId", "originPointId", "destinationPointId");
 
+    // Đơn nguồn CRM đã xác thực: nới paymentMethod, paymentDeadline, incotermTermId, originPointId, destinationPointId
+    // Vẫn bắt buộc: saleGroupId, requester, currency, documentDate (và exchangeRate ở SoHeaderService)
+    private static final List<String> HEADER_COMMON_CRM = List.of(
+            "saleGroupId", "requester", "currency", "documentDate");
+
     private static final Map<String, List<String>> HEADER_BY_TYPE = new HashMap<>();
 
     static {
@@ -57,10 +62,15 @@ final class StavianSoRequiredRule {
             Map.entry("destinationPointId", "Điểm nhận"));
 
     static void validate(SoHeaderDTO header, Map<String, Object> extData) {
-        List<String> headerReq = HEADER_BY_TYPE.get(header.getType());
-        if (headerReq == null) {
+        if (header == null) {
+            return;
+        }
+        List<String> defaultReq = HEADER_BY_TYPE.get(header.getType());
+        if (defaultReq == null) {
             return; // SO type ngoài spec
         }
+
+        List<String> headerReq = header.isTrustedCrmSource() ? HEADER_COMMON_CRM : defaultReq;
 
         Set<String> missing = new LinkedHashSet<>();
         for (String field : headerReq) {
