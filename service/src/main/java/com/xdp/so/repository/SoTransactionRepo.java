@@ -3,6 +3,7 @@ package com.xdp.so.repository;
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.SoTransactionProjection;
+import com.xdp.so.dto.response.SalesByCustomerReportRow;
 import com.xdp.so.dto.response.SalesBySalespersonReportRow;
 import com.xdp.so.model.SoTransaction;
 import org.springframework.data.domain.Page;
@@ -607,6 +608,36 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
             @Param("requesters") Set<String> requesters,
+            @Param("currencies") Set<String> currencies
+    );
+
+    /**
+     * Báo cáo doanh số theo khách hàng: SO đã duyệt (status = 1) trong khoảng Ngày chứng từ,
+     * nhóm theo Khách hàng > Mặt hàng (+ ĐVT) > Loại tiền, cộng dồn Số lượng và Doanh số.
+     */
+    @Query("""
+            SELECT NEW com.xdp.so.dto.response.SalesByCustomerReportRow(
+                soh.customerCode, sot.itemId, MAX(sot.itemName), sot.unit, soh.currency,
+                SUM(COALESCE(sot.quantity, 0)),
+                SUM(COALESCE(sot.totalAmountAfterTax, 0)),
+                SUM(COALESCE(sot.totalAmountAfterTax, 0) * COALESCE(soh.exchangeRate, 1))
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON soh.id = sot.headerId AND soh.companyId = sot.companyId
+            WHERE sot.companyId = :cid
+              AND soh.status = 1
+              AND (soh.documentDate >= COALESCE(:fromDate, soh.documentDate))
+              AND (soh.documentDate <= COALESCE(:toDate, soh.documentDate))
+              AND ('#' IN :customerCodes OR soh.customerCode IN :customerCodes)
+              AND ('#' IN :currencies OR soh.currency IN :currencies)
+            GROUP BY soh.customerCode, sot.itemId, sot.unit, soh.currency
+            ORDER BY soh.customerCode, sot.itemId, sot.unit, soh.currency
+            """)
+    List<SalesByCustomerReportRow> salesByCustomerReport(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("customerCodes") Set<String> customerCodes,
             @Param("currencies") Set<String> currencies
     );
 
