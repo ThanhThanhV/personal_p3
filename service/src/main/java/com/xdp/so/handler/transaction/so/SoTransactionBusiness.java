@@ -20,6 +20,8 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,8 +62,48 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
         // SO không được check tồn kho
         //ext.checkWarehouseStock(context, header, request.getTransactions(), request.isShowError(), infoMessages);
-        ext.validateAll(context, request.getTransactions(), request.isShowError(), infoMessages);
+        ext.validateAll(context, header, request.getTransactions(), request.isShowError(), infoMessages);
         super.processBusiness(context, header, request, refResponse, infoMessages);
+    }
+
+    @Override
+    protected void validateCommon(
+            SoHeaderDTO header,
+            SoTransactionDTO record,
+            boolean showError,
+            RefTransactionResponse<SoTransactionDTO> refResponse,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        Long checkId = record.getCheckId();
+        if (ObjectUtils.isEmpty(checkId)) {
+            checkId = record.getId();
+        }
+
+        if (ObjectUtils.isEmpty(record.getItemCode())) {
+            handleInfoMessages(
+                    showError, infoMessages, checkId, "item",
+                    ApplicationConstants.ValidationCode.do_transaction_not_blank_item_code
+            );
+        }
+        if (ObjectUtils.isEmpty(record.getUnit())) {
+            handleInfoMessages(
+                    showError, infoMessages, checkId, "unit",
+                    ApplicationConstants.ValidationCode.do_transaction_not_blank_unit
+            );
+        }
+        if (ObjectUtils.isEmpty(record.getQuantity())) {
+            handleInfoMessages(
+                    showError, infoMessages, checkId, "quantity",
+                    ApplicationConstants.ValidationCode.do_transaction_not_blank_quantity
+            );
+        } else if (record.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
+            if (header == null || !header.isTrustedCrmSource()) {
+                handleInfoMessages(
+                        showError, infoMessages, checkId, "quantity",
+                        ApplicationConstants.ValidationCode.do_transaction_not_blank_quantity
+                );
+            }
+        }
     }
 
     @Override
@@ -81,7 +123,7 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         }
         String itemCode = record.getItemCode();
 
-        if (ObjectUtils.isEmpty(record.getSellingPrice())) {
+        if (ObjectUtils.isEmpty(record.getSellingPrice()) && (prHeaderDTO == null || !prHeaderDTO.isTrustedCrmSource())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "sellingPrice",
                     ApplicationConstants.ValidationCode.so_transaction_not_blank_selling_price);
         }
