@@ -1,5 +1,6 @@
 package com.xdp.so.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
@@ -176,6 +177,35 @@ public class SoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Tham chiếu số hóa đơn/chứng từ")
     String referenceDocument;
+
+    @Schema(description = "Hệ thống nguồn tạo đơn (VD: CRM)")
+    String sourceSystem;
+
+    /** Cờ nội bộ đã được xác thực bởi server ERP, không deserialize từ JSON của caller */
+    @JsonIgnore
+    @Builder.Default
+    boolean trustedCrmSource = false;
+
+    public boolean isTrustedCrmSource() {
+        return trustedCrmSource;
+    }
+
+    public void setTrustedCrmSource(boolean trustedCrmSource) {
+        this.trustedCrmSource = trustedCrmSource;
+    }
+
+    public boolean claimsCrmSource() {
+        if ("CRM".equalsIgnoreCase(sourceSystem)) {
+            return true;
+        }
+        if (data != null && "CRM".equalsIgnoreCase(String.valueOf(data.get("sourceSystem")))) {
+            return true;
+        }
+        if (extData != null && "CRM".equalsIgnoreCase(String.valueOf(extData.get("sourceSystem")))) {
+            return true;
+        }
+        return false;
+    }
 
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {

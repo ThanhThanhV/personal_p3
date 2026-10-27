@@ -32,6 +32,17 @@ public interface ISoTransactionExtension {
     /** Gọi trước khi lưu — validate riêng của module theo batch (tránh N+1 khi cần tra cứu dữ liệu ngoài) */
     void validateAll(RequestContext context, List<SoTransactionDTO> transactions, boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages);
 
+    /** Gọi trước khi lưu có context Header — cho phép kiểm tra chọn lọc theo nguồn SO */
+    default void validateAll(
+            RequestContext context,
+            SoHeaderDTO header,
+            List<SoTransactionDTO> transactions,
+            boolean showError,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        validateAll(context, transactions, showError, infoMessages);
+    }
+
     /**
      * Gọi sau khi cả batch SoTransaction (Core) của 1 header đã được lưu — nơi ghi dữ liệu mở rộng.
      * Nhận theo batch (không phải từng dòng) để tránh N+1 khi đọc dữ liệu mặc định từ header/side-car.

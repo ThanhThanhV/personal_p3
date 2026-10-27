@@ -559,6 +559,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
 
         SoHeaderDTO dto = request.getHeader();
+        if (StringUtils.isNotBlank(request.getSourceSystem()) && StringUtils.isBlank(dto.getSourceSystem())) {
+            dto.setSourceSystem(request.getSourceSystem());
+        }
         dto.init(context);
         dto.setCode(generateCode(context, dto));
 

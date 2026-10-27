@@ -168,4 +168,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Tab Thông tin giao hàng. Null khi lưu = giữ nguyên dữ liệu cũ")
     SoDeliveryInfoDTO deliveryInfo;
 
+    @Schema(description = "Hệ thống nguồn tạo đơn (VD: CRM)")
+    String sourceSystem;
+
 }

@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.stavian.service.StaSoTransactionExtService;
@@ -30,6 +31,14 @@ public class StavianSoTransactionExtension implements ISoTransactionExtension {
     @Override
     public String getModuleCode() {
         return "STAVIAN";
+    }
+
+    @Override
+    public void validateAll(RequestContext context, SoHeaderDTO header, List<SoTransactionDTO> transactions, boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages) {
+        if (header != null && header.isTrustedCrmSource()) {
+            return; // Nới kiểm tra lotId ở site bắt buộc lô cho đơn nguồn CRM đã xác thực
+        }
+        validateAll(context, transactions, showError, infoMessages);
     }
 
     @Override

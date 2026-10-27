@@ -35,6 +35,9 @@ public class SoRequest {
     @Schema(description = "Xác nhận vượt hạn mức tín dụng khi lưu đơn")
     boolean confirmCreditOverLimit;
 
+    @Schema(description = "Hệ thống nguồn tạo đơn (VD: CRM)")
+    String sourceSystem;
+
     @Setter
     @Getter
     @Builder
