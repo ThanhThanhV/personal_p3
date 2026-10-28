@@ -121,4 +121,7 @@ public class DoTransactionDTO extends XDPBaseDTO {
     @Schema(description = "Khóa định danh dòng")
     String key;
 
+    @Schema(description = "Số lượng còn lại DO → GI, theo đơn vị DO")
+    RemainingInfoDTO remainingInfo;
+
 }

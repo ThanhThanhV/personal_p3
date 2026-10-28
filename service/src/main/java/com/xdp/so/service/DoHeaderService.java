@@ -9,7 +9,6 @@ import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
@@ -79,7 +78,6 @@ public class DoHeaderService
     final WorkflowService workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
     final SharedItemAPI sharedItemAPI;
     final TransactionTypeSharedService transactionTypeSharedService;
     final MasterDataService masterDataService;
@@ -282,7 +280,7 @@ public class DoHeaderService
                 keyword,
                 remainingStock,
                 pageable
-        );
+        ).map(DoHeaderDTO::toDTO);
     }
 
     @Transactional(readOnly = true)
@@ -607,42 +605,26 @@ public class DoHeaderService
         }
     }
 
-    @Transactional
+    /**
+     * Chặn entry point cũ: DO chỉ phân bổ số lượng tham chiếu SO–DO, không giữ/nhả tồn kho.
+     * Giữ hàng thuộc SO; GI nhận trực tiếp phần giữ SO khi gửi duyệt và trả SO khi hủy gửi.
+     * Giữ chữ ký để caller cũ không vô tình khôi phục luồng giữ DO khi được gọi lại.
+     */
+    @Deprecated
     public void processDoTransactionWithWarehouse(
             RequestContext context,
             DoHeader entity,
             List<DoTransactionDTO> DTOs,
             boolean cancel
     ) {
-        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(entity)) {
-            return;
-        }
-
-        List<BaseTransactionDTO> baseDTOs = DTOs.stream()
-                .map(t -> {
-                    BaseTransactionDTO baseDTO = new BaseTransactionDTO();
-                    baseDTO.setHeaderCode(entity.getCode());
-                    baseDTO.setHeaderId(entity.getId());
-                    baseDTO.setId(t.getId());
-                    baseDTO.setCode(t.getCode());
-                    baseDTO.setRefHeaderCode(t.getRefHeaderCode());
-                    baseDTO.setRefId(t.getRefId());
-                    baseDTO.setRefCode(t.getRefCode());
-                    baseDTO.setItemCode(t.getItemCode());
-                    baseDTO.setSiteCode(t.getSiteCode());
-                    baseDTO.setWarehouseCode(t.getWarehouseCode());
-                    baseDTO.setQuantity(t.getQuantity());
-                    baseDTO.setUnit(t.getUnit());
-                    return baseDTO;
-                })
-                .toList();
-        if (cancel) {
-            sharedItemWarehouseAllocationAPI.processCancelDO(context, baseDTOs);
-        } else {
-            sharedItemWarehouseAllocationAPI.processDO(context, baseDTOs);
-        }
+        // Cố ý không gọi Inventory ở cả hai chiều; dữ liệu giữ DO lịch sử phải đối soát riêng.
     }
 
+    /**
+     * Gửi duyệt DO chỉ khởi tạo workflow và usage SO–DO rồi lưu PENDING; không gọi Kho giữ hoặc tạo GI.
+     * Usage SO–DO biểu diễn lượng đã lập lệnh giao, tách khỏi usage DO–GI chỉ ghi khi xuất thực tế.
+     * Khi bước sau thất bại, bù workflow/usage đã tạo; không nhả giữ SO vì giữ đó chưa chuyển qua DO.
+     */
     @Transactional
     public DoHeader startRequest(RequestContext context, Long id) {
         // Lay entity
@@ -675,7 +657,6 @@ public class DoHeaderService
 
         boolean workflowStarted = false;
         boolean refUsageCreated;
-        boolean warehouseProcessed;
 
         // 1. Start Workflow
         try {
@@ -691,6 +672,7 @@ public class DoHeaderService
                     entity.getName(),
                     variables
             );
+            workflowStarted = true;
         } catch (Exception ex) {
             log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
@@ -714,29 +696,11 @@ public class DoHeaderService
             throw new BusinessException(ex.getMessage());
         }
 
-        // 3. Process Warehouse
-        try {
-            processDoTransactionWithWarehouse(
-                    context,
-                    entity,
-                    transactionDTOs,
-                    false
-            );
-            warehouseProcessed = true;
-        } catch (Exception ex) {
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Process Item Warehouse FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 4. Update Status
+        // 3. DO không chuyển giữ SO sang DO. Chỉ chốt workflow và lượng tham chiếu SO–DO.
         try {
             entity.setStatus(ApplicationConstants.STATUS_PENDING);
             entity = doHeaderRepo.save(entity);
         } catch (Exception ex) {
-            rollbackWarehouse(context, entity, transactionDTOs, warehouseProcessed);
             rollbackRefUsage(context, entity, refUsageCreated);
             rollbackWorkflow(context, entity, entityName, workflowStarted);
 
@@ -744,7 +708,7 @@ public class DoHeaderService
             throw new BusinessException(ex.getMessage());
         }
 
-        // 5. Update Remain
+        // 4. Update Remain
         try {
             if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
                 int countUpdateRemain = doTransactionRepo.updateUsedRemainQtyAtTime(
@@ -759,7 +723,6 @@ public class DoHeaderService
                 );
             }
         } catch (Exception ex) {
-            rollbackWarehouse(context, entity, transactionDTOs, warehouseProcessed);
             rollbackRefUsage(context, entity, refUsageCreated);
             rollbackWorkflow(context, entity, entityName, workflowStarted);
 
@@ -812,29 +775,6 @@ public class DoHeaderService
     }
 
     @Transactional
-    public void rollbackWarehouse(
-            RequestContext context,
-            DoHeader entity,
-            List<DoTransactionDTO> transactionDTOs,
-            boolean warehouseProcessed
-    ) {
-        if (!warehouseProcessed) {
-            return;
-        }
-
-        try {
-            processDoTransactionWithWarehouse(
-                    context,
-                    entity,
-                    transactionDTOs,
-                    true
-            );
-        } catch (Exception ex) {
-            log.error("---> Rollback Item Warehouse FAILED: {}", ex.getMessage(), ex);
-        }
-    }
-
-    @Transactional
     public DoHeader cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
@@ -862,21 +802,14 @@ public class DoHeaderService
 
             // Workflow cancel
             String entityName = StringUtils.toEntityName(DoHeader.class);
-            workflowService.cancelRequest(context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.DO.name());
+            workflowService.cancelRequest(
+                    context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.DO.name());
 
             // Cap nhap du lieu
             entity.setStatus(processStatus);
             doHeaderRepo.save(entity);
 
-            // Huy bo giu trong kho
-            List<DoTransactionDTO> DTOs;
-            try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByHeaderId(context.getCompanyId(), rootId)) {
-                DTOs = stream.toList();
-            }
-            if (ObjectUtils.isNotEmpty(DTOs)) {
-                // Xu ly ton kho
-                processDoTransactionWithWarehouse(context, entity, DTOs, true);
-            }
+            // Hủy DO chỉ hoàn lượng tham chiếu SO–DO, không nhả giữ SO hoặc gọi kho.
 
             return entity;
         } catch (Exception e) {
@@ -894,19 +827,11 @@ public class DoHeaderService
         DoHeader entity = doHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(DoHeader.class, rootId));
 
-        Integer previousStatus = entity.getStatus();
-
         try {
             entity.setStatus(status);
 
-            if (shouldSyncInventory(entity, status)) {
-                boolean syncSuccess = syncInventoryWithLog(context, entity);
-                // log.info("---> DoHeaderService.finishRequest() ---> SyncSuccess: {}", syncSuccess);
-                if (!syncSuccess) {
-                    log.error("---> DoHeaderService.finishRequest() ---> Error rollback status: {}", previousStatus);
-                    entity.setStatus(previousStatus);
-                }
-            }
+            // DO được duyệt chỉ trở thành nguồn tham chiếu. Kho tự lập GI và kiểm
+            // DO → SO → lượng giữ/tồn khi lưu, gửi duyệt; không tự sinh GI ở callback này.
 
             doHeaderRepo.save(entity);
 
@@ -914,12 +839,6 @@ public class DoHeaderService
             log.error("---> DoHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
-    }
-
-    private boolean shouldSyncInventory(DoHeader entity, Integer status) {
-        boolean approved = CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED);
-        boolean ignoreType = Objects.equals(ODOO.VALUE_ODOO.getValue(), entity.getTransType());
-        return approved && !ignoreType;
     }
 
     @Transactional
