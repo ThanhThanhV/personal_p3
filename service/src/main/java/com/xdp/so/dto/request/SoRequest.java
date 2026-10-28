@@ -21,4 +21,7 @@ public class SoRequest extends BaseRequest<SoHeaderDTO, SoTransactionDTO> {
     @Schema(description = "Xác nhận vượt hạn mức tín dụng khi lưu đơn (true khi bấm Xác nhận ở cảnh báo)")
     boolean confirmCreditOverLimit;
 
+    @Schema(description = "Hệ thống nguồn tạo đơn (VD: CRM)")
+    String sourceSystem;
+
 }

@@ -203,6 +203,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     context.getRequester(),
                     search.getKeyword(),
                     search.getTransCodes(),
+                    search.getTypes(),
+                    search.getCustomerCodes(),
                     search.getFromDate(),
                     search.getToDate(),
                     search.getFromShippingDate(),
@@ -219,6 +221,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 context.getRequester(),
                 search.getKeyword(),
                 search.getTransCodes(),
+                search.getTypes(),
+                search.getCustomerCodes(),
                 search.getFromDate(),
                 search.getToDate(),
                 search.getFromShippingDate(),
@@ -555,6 +559,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
 
         SoHeaderDTO dto = request.getHeader();
+        if (StringUtils.isNotBlank(request.getSourceSystem()) && StringUtils.isBlank(dto.getSourceSystem())) {
+            dto.setSourceSystem(request.getSourceSystem());
+        }
         dto.init(context);
         dto.setCode(generateCode(context, dto));
 

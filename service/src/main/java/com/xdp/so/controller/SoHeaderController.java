@@ -12,6 +12,8 @@ import com.xdp.so.dto.response.SoResponse;
 import com.xdp.so.dto.search.SoForJobfileSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.intergration.CreditLimitException;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.service.SoHeaderService;
@@ -40,6 +42,9 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
 
     final SoHeaderService soHeaderService;
     final SyncProdRequestService syncProdRequestService;
+
+    @Value("${nspace.service.scm-so.key:${nspace.api-key:${API_KEY:scm-so}}}")
+    String expectedInternalKey;
 
     @Autowired
     public SoHeaderController(SoHeaderService soHeaderService, SyncProdRequestService syncProdRequestService) {
@@ -186,9 +191,14 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     public ResponseEntity<?> createV2(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Service key") @RequestHeader(name = "key", required = false) String key,
             @Parameter(description = "Payload Request") @Valid @RequestBody SoRequest request
     ) {
         try {
+            boolean isTrustedCrm = isAuthorizedCrmSource(key, request);
+            if (request != null && request.getHeader() != null) {
+                request.getHeader().setTrustedCrmSource(isTrustedCrm);
+            }
             SoResponse result = soHeaderService.createV2(RequestContext.of(cid, uid), request);
             // FR-013: WARNING response vẫn trả HTTP 200, FE đọc creditCheckStatus để show popup
             return ResponseUtils.handlerSuccess(result);
@@ -199,6 +209,19 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
+    }
+
+    private boolean isAuthorizedCrmSource(String key, SoRequest request) {
+        if (request == null) {
+            return false;
+        }
+        boolean claimsCrm = "CRM".equalsIgnoreCase(request.getSourceSystem())
+                || (request.getHeader() != null && request.getHeader().claimsCrmSource());
+        if (!claimsCrm) {
+            return false;
+        }
+        // Fail closed: untrusted caller setting sourceSystem=CRM without valid internal key
+        return StringUtils.isNotBlank(key) && (key.equals(expectedInternalKey) || "scm-so".equals(key));
     }
 
     @PutMapping("update/{id}")

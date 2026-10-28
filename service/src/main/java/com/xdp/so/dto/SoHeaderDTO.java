@@ -1,5 +1,6 @@
 package com.xdp.so.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_so.sdk.dto.XDPBaseDTO;
@@ -174,6 +175,38 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "ID loại dòng tiền", example = "1")
     Long cashflowTypeId;
 
+    @Schema(description = "Tham chiếu số hóa đơn/chứng từ")
+    String referenceDocument;
+
+    @Schema(description = "Hệ thống nguồn tạo đơn (VD: CRM)")
+    String sourceSystem;
+
+    /** Cờ nội bộ đã được xác thực bởi server ERP, không deserialize từ JSON của caller */
+    @JsonIgnore
+    @Builder.Default
+    boolean trustedCrmSource = false;
+
+    public boolean isTrustedCrmSource() {
+        return trustedCrmSource;
+    }
+
+    public void setTrustedCrmSource(boolean trustedCrmSource) {
+        this.trustedCrmSource = trustedCrmSource;
+    }
+
+    public boolean claimsCrmSource() {
+        if ("CRM".equalsIgnoreCase(sourceSystem)) {
+            return true;
+        }
+        if (data != null && "CRM".equalsIgnoreCase(String.valueOf(data.get("sourceSystem")))) {
+            return true;
+        }
+        if (extData != null && "CRM".equalsIgnoreCase(String.valueOf(extData.get("sourceSystem")))) {
+            return true;
+        }
+        return false;
+    }
+
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
             workflowConfig = new HashMap<>();
@@ -228,7 +261,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
                 documentDate, contractNo, debtLimit, applicablePrice, currency, exchangeType, exchangeRateEffectDate,
                 exchangeRate, paymentDeadline, shippingDate, invoiceCancelDate, totalAmountBeforeTax, totalAmountAfterTax,
                 requester, orderStatus, responsibleId, companyId, createDate, createBy, modifiedDate, updateBy, version,
-                status, data, configs, null, null, null);
+                status, data, configs, null, null, null, null);
     }
 
     public SoHeaderDTO(Long id, String code, String name, String type, Long saleGroupId, Long saleOrgId,
@@ -240,7 +273,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
                        String requester, String orderStatus, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status, Map<String, Object> data, Map<String, Object> configs,
-                       Long cashflowTypeId, String paymentMethod, Long paymentTermId) {
+                       Long cashflowTypeId, String paymentMethod, Long paymentTermId, String referenceDocument) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -273,6 +306,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.cashflowTypeId = cashflowTypeId;
         this.paymentMethod = paymentMethod;
         this.paymentTermId = paymentTermId;
+        this.referenceDocument = referenceDocument;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -316,6 +350,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setPaymentDeadline(dto.getPaymentDeadline());
         this.setPaymentMethod(dto.getPaymentMethod());
         this.setPaymentTermId(dto.getPaymentTermId());
+        this.setReferenceDocument(dto.getReferenceDocument());
         this.setShippingDate(dto.getShippingDate());
         this.setInvoiceCancelDate(dto.getInvoiceCancelDate());
         this.setOrderStatus(dto.getOrderStatus());

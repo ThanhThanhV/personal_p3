@@ -78,7 +78,7 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
 
         for (Z record : batch) {
             try {
-                validateCommon(record, showError, refResponse, infoMessages);
+                validateCommon(header, record, showError, refResponse, infoMessages);
                 processRecord(context, header, record, refResponse, showError, infoMessages);
             } catch (BusinessException e) {
                 throw new BusinessException(e.getMessage());
@@ -95,6 +95,16 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     );
+
+    protected void validateCommon(
+            H header,
+            Z record,
+            boolean showError,
+            RefTransactionResponse<Z> refResponse,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        validateCommon(record, showError, refResponse, infoMessages);
+    }
 
     protected void validateCommon(
             Z record,
