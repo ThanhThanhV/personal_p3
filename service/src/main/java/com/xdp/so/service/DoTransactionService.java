@@ -20,6 +20,7 @@ import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.dto.RemainingInfoDTO;
 import com.xdp.so.dto.projection.DoTransactionProjection;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.DoTransactionSearch;
@@ -27,6 +28,8 @@ import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.repository.DoTransactionRepo;
+import com.xdp.so.repository.RefUsageRepo;
+import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.service.base.BaseTransactionService;
 import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.utils.StringUtils;
@@ -41,6 +44,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.math.BigDecimal;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -67,6 +71,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     final SharedInvTransactionAPI sharedInvTransactionAPI;
 
     final EntityReferenceResolver entityReferenceResolver;
+    final RefUsageRepo refUsageRepo;
 
     @Transactional(readOnly = true)
     public Page<DoTransactionDTO> search(RequestContext context, DoTransactionSearch search, Pageable pageable) {
@@ -91,7 +96,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return new PageImpl<>(list, pageable, 0);
         }
 
-        processBindData(context, list, false);
+        enrichDoReferenceData(context, list, false, true);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
@@ -139,7 +144,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public DoTransactionDTO getByCode(RequestContext context, String code) {
         DoTransactionDTO dto = doTransactionRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(DoTransactionDTO.class, code));
-        processBindData(context, List.of(dto), false);
+        enrichDoReferenceData(context, List.of(dto), false);
         return dto;
     }
 
@@ -147,7 +152,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public List<DoTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByCodes(context.getCompanyId(), codes)) {
             List<DoTransactionDTO> list = stream.toList();
-            processBindData(context, list, false);
+            enrichDoReferenceData(context, list, false);
             return list;
         }
     }
@@ -156,7 +161,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public List<DoTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByIds(context.getCompanyId(), ids)) {
             List<DoTransactionDTO> list = stream.toList();
-            processBindData(context, list, false);
+            enrichDoReferenceData(context, list, false);
             return list;
         }
     }
@@ -165,7 +170,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     public List<DoTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         try (Stream<DoTransactionProjection> stream = doTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
             List<DoTransactionDTO> result = stream.map(DoTransactionDTO::toDTO).toList();
-            processBindData(context, result, false);
+            enrichDoReferenceData(context, result, false);
             return result;
         }
     }
@@ -176,7 +181,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderCode, -1)) {
             transactions = stream.toList();
         }
-        processBindData(context, transactions, false);
+        enrichDoReferenceData(context, transactions, false);
         return transactions;
     }
 
@@ -248,7 +253,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             return transactions;
         }
 
-        processBindData(context, transactions, false);
+        enrichDoReferenceData(context, transactions, false);
 
         Set<String> refCodes = transactions.stream()
                 .map(DoTransactionDTO::getRefCode)
@@ -298,25 +303,29 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     @Override
     protected List<DoTransactionDTO> listByHeaderIds(Long companyId, String siteCode, Set<Long> headerIds) {
+        if (headerIds.isEmpty()) {
+            return List.of();
+        }
         RequestContext context = RequestContext.builder().companyId(companyId).build();
         Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
         List<DoTransactionDTO> list;
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds)) {
             list = stream.toList();
         }
-        processBindData(context, list, false);
         return list;
     }
 
     @Override
     protected List<DoTransactionDTO> listByTransactionIds(Long companyId, String siteCode, Set<Long> transactionIds) {
+        if (transactionIds.isEmpty()) {
+            return List.of();
+        }
         RequestContext context = RequestContext.builder().companyId(companyId).build();
         Long siteId = entityReferenceResolver.resolveSiteId(context, null, siteCode);
         List<DoTransactionDTO> list;
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds)) {
             list = stream.toList();
         }
-        processBindData(context, list, false);
         return list;
     }
 
@@ -327,35 +336,71 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getListByForInv(RequestContext context, SiteRequest siteRequest) {
+        // Base chỉ gom/loại trùng dòng nguồn; enrich một lần sau khi đã có cả HEADER và TRANSACTION.
+        // Response đổi ref về DO và chỉ trừ usage đã ghi, không giữ tồn; GI vẫn phải đối soát nháp/chờ và stock.
         List<DoTransactionDTO> list = super.getListByBase(context, siteRequest);
-        processBindData(context, list, true);
-        return list;
+        enrichDoReferenceData(context, list, true, true);
+        return list.stream().filter(DoTransactionService::hasRemainingDoQuantity).toList();
     }
 
-    private void processBindData(
+    private static boolean hasRemainingDoQuantity(DoTransactionDTO line) {
+        return line.getRemainingInfo().getRemainingQuantity().signum() > 0;
+    }
+
+    private void enrichDoReferenceData(
             RequestContext context,
             List<DoTransactionDTO> list,
-            boolean hasRef
+            boolean useDoAsReference
     ) {
+        enrichDoReferenceData(context, list, useDoAsReference, false);
+    }
+
+    /**
+     * Enrich dữ liệu kéo từ DO theo batch, dùng lại các vòng hiện có để không quét thêm từng dòng.
+     * useDoAsReference đổi ref về chính DO khi trả cho Kho; API raw giữ nguyên ref DO → SO để đối soát chuỗi.
+     * includeInventoryRemaining chỉ nạp một tổng usage và gắn remainingInfo trong vòng cuối, không query từng DO.
+     */
+    private void enrichDoReferenceData(RequestContext context, List<DoTransactionDTO> list,
+                                        boolean useDoAsReference, boolean includeInventoryRemaining) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
 
-        // Collect all IDs cần resolve (1 pass duy nhất, không double-call)
+        // Gom ID cùng vòng enrich cũ; raw API không cần tập ID dùng để tính remainingInfo.
+        Set<Long> ids = new HashSet<>();
         Set<Long> itemIds = new HashSet<>();
         Set<Long> siteIds = new HashSet<>();
         Set<Long> warehouseIds = new HashSet<>();
+        Set<String> sourceCodes = new HashSet<>();
         Map<String, InfoExchangeDTO> exchangeRequestMap = new HashMap<>();
 
         for (DoTransactionDTO dto : list) {
-            if (hasRef) {
+            if (includeInventoryRemaining) {
+                ids.add(dto.getId());
+                sourceCodes.add(dto.getHeaderCode());
+            }
+            if (useDoAsReference) {
                 dto.setRefHeaderCode(dto.getHeaderCode());
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
-            if (dto.getItemId() != null) itemIds.add(dto.getItemId());
-            if (dto.getSiteId() != null) siteIds.add(dto.getSiteId());
-            if (dto.getWarehouseId() != null) warehouseIds.add(dto.getWarehouseId());
+            if (dto.getItemId() != null) {
+                itemIds.add(dto.getItemId());
+            }
+            if (dto.getSiteId() != null) {
+                siteIds.add(dto.getSiteId());
+            }
+            if (dto.getWarehouseId() != null) {
+                warehouseIds.add(dto.getWarehouseId());
+            }
+        }
+
+        Map<Long, BigDecimal> used = new HashMap<>();
+        if (includeInventoryRemaining) {
+            try (Stream<InventoryUsageSummary> stream = refUsageRepo.sumDoGiUsage(
+                    context.getCompanyId(), ids, sourceCodes)) {
+                stream.forEach(row -> used.put(row.sourceTransId(), row.quantity()));
+            }
         }
 
         // Gọi mỗi client đúng 1 lần
@@ -426,20 +471,12 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
         // Lấy thông tin exchange (lot/location/unit...)
         List<InfoExchangeDTO> infoExchangeDTOs = ObjectUtils.isNotEmpty(exchangeRequestMap)
-                ? sharedItemWarehouseAPI.getInfoExchanges(
-                context,
-                new ArrayList<>(exchangeRequestMap.values())
-        )
+                ? sharedItemWarehouseAPI.getInfoExchanges(context, new ArrayList<>(exchangeRequestMap.values()))
                 : Collections.emptyList();
 
         Map<String, List<InfoExchangeDTO>> infoExchangeMap = infoExchangeDTOs.stream()
-                .collect(Collectors.groupingBy(x ->
-                        StringUtils.buildMultiKey(
-                                x.getSiteCode(),
-                                x.getWarehouseCode(),
-                                x.getItemCode()
-                        )
-                ));
+                .collect(Collectors.groupingBy(info -> StringUtils.buildMultiKey(
+                        info.getSiteCode(), info.getWarehouseCode(), info.getItemCode())));
 
         for (DoTransactionDTO dto : list) {
             String key = StringUtils.buildMultiKey(
@@ -450,6 +487,10 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
             dto.setInfoExchanges(
                     infoExchangeMap.getOrDefault(key, Collections.emptyList())
             );
+            if (includeInventoryRemaining) {
+                dto.setRemainingInfo(new RemainingInfoDTO(dto.getQuantity(), BigDecimal.ZERO,
+                        used.getOrDefault(dto.getId(), BigDecimal.ZERO)));
+            }
         }
     }
 

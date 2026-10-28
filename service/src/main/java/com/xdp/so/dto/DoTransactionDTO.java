@@ -145,7 +145,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Khóa định danh dòng")
     String key;
 
-    @Schema(description = "Thông tin số lượng còn lại")
+    @Schema(description = "Snapshot số lượng theo đơn vị DO. Ở list-by/for-inv: totalQuantity=quantity gốc, "
+            + "usedQuantity lấy từ ref_usage DO–INV-GI, draftQuantity=0; remainingQuantity=total-used. "
+            + "GI phải kiểm thêm phiếu nháp/chờ và tồn hiện hành trước xuất.",
+            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     RemainingInfoDTO remainingInfo;
 
     @Schema(description = "Thông tin tóm tắt số lượng")
@@ -256,6 +259,21 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
+                            BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime,
+                            BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
+                            BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                            String updateBy, Long version, Integer status, Long locationId) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode,
+                itemId, itemName, siteId, warehouseId, unit, quantity, usedQtyAtTime, remainQtyAtTime,
+                unitCost, taxCode, amountBeforeTax, amountAfterTax, discount, totalAmount, totalTaxAmount,
+                description, companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+        this.locationId = locationId;
     }
 
     public static DoTransactionDTO create(RequestContext context, DoHeaderDTO headerDTO, DoTransactionDTO dto) {
