@@ -302,10 +302,11 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
-    @Operation(summary = "Gửi duyệt SO và kiểm tồn kho",
-            description = "Kiểm trạng thái/dòng và cặp hàng/Site/kho trước mở workflow. "
-                    + "AUTO gửi đúng dữ liệu sang Kho để kiểm tồn cấp kho và giữ hàng; "
-                    + "chỉ lưu PENDING khi Kho xác nhận thành công. "
+    @Operation(summary = "Gửi duyệt SO theo chính sách giữ hàng",
+            description = "Kiểm trạng thái và dữ liệu dòng nội bộ trước mở workflow. "
+                    + "NONE/MANUAL không gọi Kho, kể cả đọc master tại bước gửi duyệt. "
+                    + "AUTO kiểm cặp hàng/Site/kho rồi gửi sang Kho để kiểm tồn cấp kho và giữ hàng; "
+                    + "nhánh AUTO chỉ lưu PENDING khi Kho xác nhận thành công. "
                     + "Không dùng cờ cấu hình vị trí để thay kết quả kiểm tồn. "
                     + "Thiếu/không có tồn phù hợp trả rõ SO/dòng/hàng/Site/kho và lượng theo Accept-Language.")
     @PutMapping("/start-request/{id}")

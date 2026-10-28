@@ -673,8 +673,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     }
 
     /**
-     * Giữ thuộc SO, không thuộc DO. Query workflow chỉ có ID master, nên phải enrich mã một batch trước khi gửi Kho.
-     * Không gửi ID master thay mã liên service; thiếu mã hoặc Kho từ chối phải dừng cả gửi/hủy duyệt SO.
+     * Giữ thuộc SO, không thuộc DO. Chỉ AUTO enrich mã một batch trước khi gọi Kho; NONE/MANUAL không gọi Kho.
+     * AUTO không gửi ID master thay mã liên service; thiếu mã hoặc Kho từ chối phải dừng gửi/hủy duyệt SO.
      */
     @Transactional
     public void processSoTransactionWithWarehouse(
@@ -722,7 +722,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             throw new BusinessException(ValidationCode.so_submit_lines_missing, entity.getCode());
         }
 
-        // Chặn sai dữ liệu trước workflow; Inventory kiểm tồn đúng bucket thực tế khi AUTO giữ hàng.
+        // Kiểm dòng trước workflow; chỉ AUTO đọc master/kiểm tồn qua Kho. NONE/MANUAL đi độc lập với Kho.
         SoReservationValidator.Plan plan = reservationValidator.prepare(context, entity, soTransactionDTOs, false);
 
         // Gui Workflow (Co the fail)

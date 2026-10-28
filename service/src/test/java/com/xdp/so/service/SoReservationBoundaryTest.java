@@ -119,13 +119,11 @@ class SoReservationBoundaryTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"NONE", "MANUAL"})
-    void unreservedPoliciesValidateStorageWithoutSendingReservationCommands(String policy) {
-        stubMasterData();
+    void unreservedPoliciesNeverQueryInventoryOrSendReservationCommands(String policy) {
         service.processSoTransactionWithWarehouse(context, header(policy), List.of(line(200L)), false);
         service.processSoTransactionWithWarehouse(context, header(policy), List.of(line(200L)), true);
 
-        verifyNoInteractions(inventoryReservations);
-        verify(sites).getMapByIds(context, Set.of(20L));
+        verifyNoInteractions(items, sites, warehouses, inventoryReservations);
     }
 
     @Test
@@ -166,9 +164,11 @@ class SoReservationBoundaryTest {
             "NONE,false,rack", "MANUAL,true,", "MANUAL,true,rack", "MANUAL,false,rack"})
     void locationConfigurationDoesNotReplaceTheInventoryStockDecision(String policy, boolean siteLocations,
                                                                       String warehouseLevel) {
-        stubMasterData();
-        site.setIsLocation(siteLocations);
-        warehouse.setMaxLocationType(warehouseLevel);
+        if (policy.equals("AUTO")) {
+            stubMasterData();
+            site.setIsLocation(siteLocations);
+            warehouse.setMaxLocationType(warehouseLevel);
+        }
         SoHeader header = header(policy);
         when(soHeaderRepo.findByCompanyIdAndId(137L, 100L)).thenReturn(Optional.of(header));
         when(soTransactionRepo.getSoTransactionDTOsBy(137L, 100L)).thenReturn(Stream.of(line(200L)));
@@ -180,8 +180,33 @@ class SoReservationBoundaryTest {
         if (policy.equals("AUTO")) {
             verify(inventoryReservations).reserve(eq(context), eq("SO-001"), eq("AUTO"), anyList());
         } else {
-            verifyNoInteractions(inventoryReservations);
+            verifyNoInteractions(items, sites, warehouses, inventoryReservations);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NONE", "MANUAL"})
+    void unreservedSoStillRejectsInvalidLocalQuantityWithoutContactingInventory(String policy) {
+        SoTransactionDTO row = line(200L);
+        row.setQuantity(BigDecimal.ZERO);
+        BusinessException failure = assertThrows(BusinessException.class, () ->
+                service.processSoTransactionWithWarehouse(context, header(policy), List.of(row), false));
+        assertEquals("3209", failure.getCode());
+        verifyNoInteractions(items, sites, warehouses, inventoryReservations, workflowService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NONE", "MANUAL"})
+    void unreservedSoSaveFailureCompensatesWorkflowWithoutCallingInventory(String policy) {
+        SoHeader header = header(policy);
+        when(soHeaderRepo.findByCompanyIdAndId(137L, 100L)).thenReturn(Optional.of(header));
+        when(soTransactionRepo.getSoTransactionDTOsBy(137L, 100L)).thenReturn(Stream.of(line(200L)));
+        doThrow(new IllegalStateException("Synthetic save failure")).when(soHeaderRepo).save(header);
+
+        assertThrows(BusinessException.class, () -> service.startRequest(context, 100L));
+
+        verify(workflowService).cancelRequest(eq(context), eq(100L), anyString(), eq("SO"));
+        verifyNoInteractions(items, sites, warehouses, inventoryReservations);
     }
 
     @ParameterizedTest

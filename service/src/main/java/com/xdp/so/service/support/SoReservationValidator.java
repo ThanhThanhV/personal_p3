@@ -22,9 +22,10 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Preflight SO kiểm mã master và dữ liệu dòng trước workflow; Inventory quyết định đủ tồn theo bucket thực tế.
- * Nạp master một batch rồi kiểm trong vòng map payload; không gọi query/API/save theo từng dòng.
- * Hủy chỉ phân giải mã để trả giữ cũ, không dùng cấu hình mới chặn đường hoàn giữ.
+ * AUTO kiểm mã master và dữ liệu dòng trước workflow; Inventory quyết định đủ tồn theo bucket thực tế.
+ * NONE/MANUAL chỉ kiểm dữ liệu dòng nội bộ, không nạp master hoặc gọi Kho để kiểm/giữ hàng.
+ * AUTO nạp master một batch rồi map payload; không gọi query/API/save theo từng dòng.
+ * Hủy AUTO chỉ phân giải mã để trả giữ cũ, không dùng cấu hình mới chặn đường hoàn giữ.
  */
 @Service
 @RequiredArgsConstructor
@@ -43,7 +44,15 @@ public class SoReservationValidator {
         } catch (IllegalArgumentException exception) {
             throw new BusinessException(ValidationCode.so_inventory_policy_invalid, header.getCode(), configured);
         }
-        if (cancel && policy != AllocationPolicy.AUTO) {
+        if (policy != AllocationPolicy.AUTO) {
+            // SO không giữ phải thông qua workflow độc lập với Kho, kể cả Kho đang lỗi/mất kết nối.
+            // Chỉ quét dòng một lần để bảo vệ số lượng/đơn vị/identity nội bộ; GI sẽ kiểm DO và tồn sau.
+            if (!cancel) {
+                Set<Long> seen = new HashSet<>();
+                for (SoTransactionDTO row : rows) {
+                    validateLine(header, row, null, null, null, seen);
+                }
+            }
             return new Plan(policy, List.of());
         }
 
@@ -99,14 +108,23 @@ public class SoReservationValidator {
                     StringUtils.defaultIfBlank(row.getSiteCode(), "—"),
                     StringUtils.defaultIfBlank(row.getWarehouseCode(), "—"));
         }
+        validateLine(header, row, item, site, warehouse, seen);
+    }
+
+    /** Kiểm dòng thuần, không truy cập Kho; nhánh AUTO dùng nhãn master đã nạp để báo lỗi rõ hơn. */
+    private void validateLine(SoHeader header, SoTransactionDTO row, ItemDTO item, SiteDTO site,
+                              WarehouseDTO warehouse, Set<Long> seen) {
         if (row.getId() == null || row.getId() <= 0 || !seen.add(row.getId())
                 || row.getHeaderId() != null && !Objects.equals(row.getHeaderId(), header.getId())
                 || row.getQuantity() == null || row.getQuantity().signum() <= 0
                 || StringUtils.isBlank(row.getUnit())
                 || Objects.equals(row.getStatus(), ApplicationConstants.ENTITY_INACTIVE)) {
             throw new BusinessException(ValidationCode.so_inventory_line_invalid,
-                    header.getCode(), row.getCode(), item.getCode(), item.getName(),
-                    site.getCode(), warehouse.getCode(),
+                    header.getCode(), row.getCode(),
+                    item == null ? StringUtils.defaultIfBlank(row.getItemCode(), "—") : item.getCode(),
+                    item == null ? StringUtils.defaultIfBlank(row.getItemName(), "—") : item.getName(),
+                    site == null ? StringUtils.defaultIfBlank(row.getSiteCode(), "—") : site.getCode(),
+                    warehouse == null ? StringUtils.defaultIfBlank(row.getWarehouseCode(), "—") : warehouse.getCode(),
                     row.getQuantity(), row.getUnit());
         }
     }
