@@ -1,6 +1,7 @@
 package com.xdp.so.intergration;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
@@ -13,100 +14,146 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashMap;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
  * Client lấy tỷ giá từ MDM.
- * FR-013 — OD-002: MDM Exchange Rate API chưa confirm.
- * Phase 1: stub — cùng tiền tệ trả 1, khác tiền tệ trả empty (block SO).
- * Phase 2: thay bằng real HTTP call khi OD-002 confirmed.
+ * Cập nhật tích hợp API thực tế: /md/exchange/search
  */
 @Service
 @Slf4j
 public class MdmExchangeRateClient {
 
-    @Value("${nspace.service.crm.url}")
-    private String crmUrl;
+    @Value("${nspace.service.md.url}")
+    private String mdService;
 
-    @Value("${nspace.service.crm.headers}")
-    private String crmHeaders;
+    @Value("${nspace.service.md.headers:{}}")
+    private String mdHeaders;
 
     @Autowired
     private ObjectMapper objectMapper;
 
-    /**
-     * Lấy tỷ giá từ fromCurrency sang toCurrency.
-     * Trả Optional.empty() nếu không tìm thấy.
-     *
-     * Chỉ gọi CRM 1 lần duy nhất (/search/all) — endpoint này trả sẵn conversionRate
-     * (raw, tính theo đồng mặc định company) cho TOÀN BỘ currency, nên không cần bước
-     * 2 gọi searchExchangeRateByIds nữa. Tự tính cross-rate: rate(from→to) = raw(to)/raw(from).
-     * Cách này đúng với MỌI cặp currency, không chỉ đúng khi toCurrency = đồng mặc định
-     * (khác với công thức baseRate/item.conversionRate mà searchExchangeRateByIds dùng).
-     */
     public Optional<BigDecimal> getExchangeRate(RequestContext ctx, String fromCurrency, String toCurrency) {
-        // Case 1: cùng tiền tệ → rate = 1
-        if (fromCurrency != null && fromCurrency.equalsIgnoreCase(toCurrency)) {
+        if (fromCurrency == null || toCurrency == null) {
+            log.warn("[FR-013] MDM: fromCurrency hoặc toCurrency bị null");
+            return Optional.empty();
+        }
+
+        // Case 1: Cùng loại tiền tệ -> rate = 1
+        if (fromCurrency.equalsIgnoreCase(toCurrency)) {
             return Optional.of(BigDecimal.ONE);
         }
 
+        String from = fromCurrency.trim().toUpperCase();
+        String to = toCurrency.trim().toUpperCase();
+
         try {
-            Map<String, BigDecimal> rawRates = fetchAllRawConversionRates(ctx);
-            if (rawRates.isEmpty()) {
+            // Lấy danh sách tỷ giá theo fromUnit
+            List<Map<String, Object>> exchangeList = fetchExchangeRates(ctx, from);
+            if (exchangeList.isEmpty()) {
+                // Fallback thử tìm ngược lại từ toUnit xem có cặp allowReverse không
+                exchangeList = fetchExchangeRates(ctx, to);
+            }
+
+            if (exchangeList.isEmpty()) {
                 log.warn("[FR-013] MDM: không lấy được danh sách tỷ giá, cid={}", ctx.getCompanyId());
                 return Optional.empty();
             }
 
-            BigDecimal rawFrom = rawRates.get(fromCurrency == null ? null : fromCurrency.toUpperCase());
-            BigDecimal rawTo = rawRates.get(toCurrency == null ? null : toCurrency.toUpperCase());
-            if (rawFrom == null || rawTo == null || rawFrom.signum() == 0) {
-                log.warn("[FR-013] MDM: Không tìm thấy tỷ giá cho {}→{} (rawFrom={}, rawTo={}), cid={}",
-                        fromCurrency, toCurrency, rawFrom, rawTo, ctx.getCompanyId());
-                return Optional.empty();
+            // 1. Tìm cặp trực tiếp: fromUnit -> toUnit
+            for (Map<String, Object> item : exchangeList) {
+                if (!isActive(item)) {
+                    continue;
+                }
+
+                String itemFrom = String.valueOf(item.get("fromUnit")).toUpperCase();
+                String itemTo = String.valueOf(item.get("toUnit")).toUpperCase();
+
+                if (from.equals(itemFrom) && to.equals(itemTo)) {
+                    BigDecimal rate = extractBigDecimal(item.get("rate"));
+                    if (rate != null && rate.signum() > 0) {
+                        log.info("[FR-013] MDM Exchange Rate (Direct): {}→{} = {}", from, to, rate);
+                        return Optional.of(rate);
+                    }
+                }
             }
 
-            BigDecimal rate = rawTo.divide(rawFrom, 10, RoundingMode.HALF_UP);
-            log.info("[FR-013] MDM Exchange Rate: {}→{} = {}", fromCurrency, toCurrency, rate);
-            return Optional.of(rate);
+            // 2. Tìm cặp nghịch đảo: toUnit -> fromUnit với allowReverse = 1
+            for (Map<String, Object> item : exchangeList) {
+                if (!isActive(item)) {
+                    continue;
+                }
+
+                String itemFrom = String.valueOf(item.get("fromUnit")).toUpperCase();
+                String itemTo = String.valueOf(item.get("toUnit")).toUpperCase();
+
+                if (to.equals(itemFrom) && from.equals(itemTo)) {
+                    Object allowReverse = item.get("allowReverse");
+                    boolean canReverse = allowReverse != null && ("1".equals(allowReverse.toString()) || Boolean.parseBoolean(allowReverse.toString()));
+                    if (canReverse) {
+                        BigDecimal reverseRate = extractBigDecimal(item.get("rate"));
+                        if (reverseRate != null && reverseRate.signum() > 0) {
+                            BigDecimal calculatedRate = BigDecimal.ONE.divide(reverseRate, 10, RoundingMode.HALF_UP);
+                            log.info("[FR-013] MDM Exchange Rate (Reverse): {}→{} = {}", from, to, calculatedRate);
+                            return Optional.of(calculatedRate);
+                        }
+                    }
+                }
+            }
+
+            log.warn("[FR-013] MDM: Không tìm thấy tỷ giá phù hợp cho {}→{}, cid={}", from, to, ctx.getCompanyId());
+            return Optional.empty();
 
         } catch (Exception e) {
-            log.error("[FR-013] MDM Exchange Rate error: {}→{}: {}", fromCurrency, toCurrency, e.getMessage());
-            return Optional.empty();   // fail-open cho exchange rate: không block SO vì lỗi tỷ giá MDM
+            log.error("[FR-013] MDM Exchange Rate error: {}→{}: {}", from, to, e.getMessage(), e);
+            return Optional.empty();
         }
     }
 
-    /**
-     * Tìm ID của CurrencyExchangeRate record theo currency code.
-     * Bắt buộc truyền cid đúng theo company đang gọi vì data scope theo company_id.
-     */
-    private Map<String, BigDecimal> fetchAllRawConversionRates(RequestContext ctx) throws Exception {
-        String url = crmUrl + "/currency-exchange-rate/search/all";
-        JsonObject headers = new JsonObject(crmHeaders)
-                .put("cid", ctx.getCompanyId())
-                .put("uid", ctx.getRequester());
-        BaseResponse<?> response = HttpUtils.internalGetRequest(url, headers, List.class);
-        if (!response.isSuccess() || response.getData() == null) {
-            return Map.of();
+    private List<Map<String, Object>> fetchExchangeRates(RequestContext ctx, String fromUnit) throws Exception {
+        String encodedFromUnit = URLEncoder.encode(fromUnit, StandardCharsets.UTF_8);
+        String url = mdService + "/exchange/search?page=0&size=999&fromUnit=" + encodedFromUnit;
+
+        JsonObject headers = new JsonObject(mdHeaders != null && !mdHeaders.isBlank() ? mdHeaders : "{}")
+                .put("cid", String.valueOf(ctx.getCompanyId()))
+                .put("x-module-id", "md.dictionary-unit");
+
+        if (ctx.getRequester() != null) {
+            headers.put("uid", ctx.getRequester());
+        }
+        BaseResponse<?> response = HttpUtils.internalGetRequest(url, headers, Object.class);
+        if (response == null || !response.isSuccess() || response.getData() == null) {
+            return Collections.emptyList();
         }
 
-        List<Map<String, Object>> list = objectMapper.convertValue(
-                response.getData(), new TypeReference<List<Map<String, Object>>>() {});
-        if (list == null || list.isEmpty()) {
-            return Map.of();
+        JsonNode rootNode = objectMapper.valueToTree(response.getData());
+        JsonNode contentNode = rootNode.has("content") ? rootNode.get("content") : rootNode;
+
+        if (contentNode != null && contentNode.isArray()) {
+            return objectMapper.convertValue(contentNode, new TypeReference<List<Map<String, Object>>>() {});
         }
 
-        Map<String, BigDecimal> result = new HashMap<>();
-        for (Map<String, Object> item : list) {
-            Object codeObj = item.get("currencyCode");
-            Object rateObj = item.get("conversionRate");
-            if (codeObj == null || rateObj == null) {
-                continue;
-            }
-            result.put(String.valueOf(codeObj).toUpperCase(), new BigDecimal(rateObj.toString()));
+        return Collections.emptyList();
+    }
+
+    private boolean isActive(Map<String, Object> item) {
+        Object status = item.get("status");
+        return status != null && ("1".equals(status.toString()) || "true".equalsIgnoreCase(status.toString()));
+    }
+
+    private BigDecimal extractBigDecimal(Object val) {
+        if (val == null) {
+            return null;
         }
-        return result;
+        try {
+            return new BigDecimal(val.toString());
+        } catch (Exception e) {
+            return null;
+        }
     }
 }
