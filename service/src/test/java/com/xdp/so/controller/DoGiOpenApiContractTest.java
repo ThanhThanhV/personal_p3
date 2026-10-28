@@ -2,7 +2,9 @@ package com.xdp.so.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
+import com.xdp.so.dto.response.DoInventoryReferenceResponse;
 import com.xdp.so.dto.response.DoGiUsageValidationResponse;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +21,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DoGiOpenApiContractTest {
@@ -54,5 +57,40 @@ class DoGiOpenApiContractTest {
                 "targetTransId", "targetItemCode", "quantity", "unit", "baseQuantity", "baseUnit")) {
             assertFalse(((Schema<?>) usage.getProperties().get(field)).getDescription().isBlank());
         }
+    }
+
+    @Test
+    void inventorySelectorsHaveValidHeaderTransactionAndMixedExamples() throws Exception {
+        Method method = DoTransactionController.class.getMethod("getListByForInv", Long.class, String.class,
+                SiteRequest.class);
+        assertFalse(method.getAnnotation(Operation.class).description().isBlank());
+        assertEquals(2, method.getAnnotation(ApiResponses.class).value().length);
+        RequestBody body = method.getParameters()[2].getAnnotation(RequestBody.class);
+        assertTrue(body.required());
+        assertEquals(3, body.content()[0].examples().length);
+        ObjectMapper json = new ObjectMapper();
+        JsonNode header = json.readTree(body.content()[0].examples()[0].value());
+        JsonNode transaction = json.readTree(body.content()[0].examples()[1].value());
+        JsonNode mixed = json.readTree(body.content()[0].examples()[2].value());
+        assertEquals("HEADER", header.get("requests").get(0).get("type").asText());
+        assertEquals("TRANSACTION", transaction.get("requests").get(0).get("type").asText());
+        assertEquals(2, mixed.get("requests").size());
+        assertEquals(2, json.treeToValue(mixed, SiteRequest.class).getRequests().size());
+    }
+
+    @Test
+    void inventorySnapshotResponseDocumentsTheEnvelopeAndSourceUnitBalance() {
+        Map<String, Schema> models = ModelConverters.getInstance().readAll(DoInventoryReferenceResponse.class);
+        Schema<?> response = models.get("DoInventoryReferenceResponse");
+        assertTrue(response.getProperties().keySet().containsAll(
+                List.of("code", "success", "title", "message", "data")));
+        Schema<?> data = (Schema<?>) response.getProperties().get("data");
+        assertEquals("array", data.getType());
+        assertTrue(data.getItems().get$ref().endsWith("/DoTransactionDTO"));
+        Schema<?> line = models.get("DoTransactionDTO");
+        Schema<?> remaining = (Schema<?>) line.getProperties().get("remainingInfo");
+        assertNotNull(remaining);
+        assertNotNull(remaining.getDescription(), remaining.toString());
+        assertTrue(remaining.getDescription().contains("đơn vị DO"));
     }
 }

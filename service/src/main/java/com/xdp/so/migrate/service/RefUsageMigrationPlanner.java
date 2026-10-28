@@ -91,6 +91,11 @@ public class RefUsageMigrationPlanner {
         return new Plan(List.copyOf(rows), problems.count, List.copyOf(problems.details));
     }
 
+    /**
+     * Mỗi cặp đi theo thứ tự nguồn/trạng thái → master/phạm vi → quy đổi → precision → gom lượng theo nguồn.
+     * Chỉ thêm row khi cặp hợp lệ; gom lỗi để báo đủ cho người vận hành, không ghi một phần những row đã tính.
+     * Hàm này chỉ dùng snapshot trong bộ nhớ; không gọi repository, API hoặc tự sửa master/tham chiếu.
+     */
     private void append(MigrationDocument target, MigrationDocument source, Map<String, MigrationItem> items,
                         MigrationUnitConverter rates, List<QuantityStorage> storage,
                         List<RefUsageMigrationRow> rows, Map<SourceKey, BigDecimal> used,

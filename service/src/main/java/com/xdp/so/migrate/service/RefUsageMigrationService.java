@@ -27,6 +27,11 @@ public class RefUsageMigrationService {
     private final RefUsageMigrationPlanner planner;
     private final MigrationMessages messages;
 
+    /**
+     * Đọc luồng theo ba pha: (1) khóa nếu sync và chụp chứng từ có giới hạn; (2) planner chỉ tính/thu lỗi;
+     * (3) chỉ replace khi toàn company không có lỗi. Không dùng preview/check trước đó làm lệnh ghi.
+     * Check không ghi dữ liệu; sync có lỗi trả BLOCKED và giữ nguyên toàn bộ ledger cũ.
+     */
     @Transactional(isolation = Isolation.REPEATABLE_READ, timeout = 120)
     public RefUsageMigrationResult run(RequestContext context, RefUsageMigrationRequest request) {
         validate(context, request);

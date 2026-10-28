@@ -693,6 +693,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     private void processPreparedSoReservation(RequestContext context, SoHeader entity,
                                               SoReservationValidator.Plan plan, boolean cancel) {
+        // Plan đã kiểm dòng; guard này bảo đảm NONE/MANUAL không gọi Kho ở cả đường chính và compensation.
         if (plan.policy() != ApplicationConstants.AllocationPolicy.AUTO) {
             return;
         }
@@ -748,7 +749,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             throw new BusinessException(ex.getMessage());
         }
 
-        // 2. Process warehouse
+        // 2. Chỉ AUTO chờ Kho giữ thành công; NONE/MANUAL đi thẳng tới lưu PENDING sau workflow.
         try {
             processPreparedSoReservation(context, entity, plan, false);
             warehouseProcessed = true;

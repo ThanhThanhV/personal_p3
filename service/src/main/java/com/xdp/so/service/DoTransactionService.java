@@ -337,6 +337,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     @Transactional(readOnly = true)
     public List<DoTransactionDTO> getListByForInv(RequestContext context, SiteRequest siteRequest) {
         // Base chỉ gom/loại trùng dòng nguồn; enrich một lần sau khi đã có cả HEADER và TRANSACTION.
+        // Response đổi ref về DO và chỉ trừ usage đã ghi, không giữ tồn; GI vẫn phải đối soát nháp/chờ và stock.
         List<DoTransactionDTO> list = super.getListByBase(context, siteRequest);
         enrichDoReferenceData(context, list, true, true);
         return list.stream().filter(DoTransactionService::hasRemainingDoQuantity).toList();

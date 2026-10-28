@@ -145,7 +145,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Khóa định danh dòng")
     String key;
 
-    @Schema(description = "Thông tin số lượng còn lại")
+    @Schema(description = "Snapshot số lượng theo đơn vị DO. Ở list-by/for-inv: totalQuantity=quantity gốc, "
+            + "usedQuantity lấy từ ref_usage DO–INV-GI, draftQuantity=0; remainingQuantity=total-used. "
+            + "GI phải kiểm thêm phiếu nháp/chờ và tồn hiện hành trước xuất.",
+            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     RemainingInfoDTO remainingInfo;
 
     @Schema(description = "Thông tin tóm tắt số lượng")

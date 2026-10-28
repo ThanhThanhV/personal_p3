@@ -137,6 +137,8 @@ public class DoGiRefUsageService {
      * Tách nạp batch và tính toán: có khóa khi record, không khóa ghi khi chỉ kiểm.
      * Loại usage đúng business key trong request khỏi phần đã dùng, rồi cộng lại toàn bộ nhu cầu của batch;
      * nhờ đó GI retry hoặc GI nháp mà Inventory gửi kèm không bị tính hai lần.
+     * Nhu cầu đầu vào theo unit GI, kiểm vượt bằng baseUnit Item; quantity/unit lưu usage phải quay về đơn vị DO
+     * để search-for-ref trừ đúng. Validate không giữ nguồn; record giữ khóa DO đến commit và kiểm lại ảnh mới.
      */
     private DoGiUsageSnapshot prepareDoGiUsageSnapshot(RequestContext context, List<RefUsageSoDTO> requests,
                                                        boolean lock) {

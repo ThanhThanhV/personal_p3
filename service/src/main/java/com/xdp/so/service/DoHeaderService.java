@@ -620,6 +620,11 @@ public class DoHeaderService
         // Cố ý không gọi Inventory ở cả hai chiều; dữ liệu giữ DO lịch sử phải đối soát riêng.
     }
 
+    /**
+     * Gửi duyệt DO chỉ khởi tạo workflow và usage SO–DO rồi lưu PENDING; không gọi Kho giữ hoặc tạo GI.
+     * Usage SO–DO biểu diễn lượng đã lập lệnh giao, tách khỏi usage DO–GI chỉ ghi khi xuất thực tế.
+     * Khi bước sau thất bại, bù workflow/usage đã tạo; không nhả giữ SO vì giữ đó chưa chuyển qua DO.
+     */
     @Transactional
     public DoHeader startRequest(RequestContext context, Long id) {
         // Lay entity
