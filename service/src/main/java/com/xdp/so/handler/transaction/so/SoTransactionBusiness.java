@@ -60,8 +60,7 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
-        // SO không được check tồn kho
-        //ext.checkWarehouseStock(context, header, request.getTransactions(), request.isShowError(), infoMessages);
+        ext.checkWarehouseStock(context, header, request.getTransactions(), request.isShowError(), infoMessages);
         ext.validateAll(context, header, request.getTransactions(), request.isShowError(), infoMessages);
         super.processBusiness(context, header, request, refResponse, infoMessages);
     }
