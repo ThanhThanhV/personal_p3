@@ -114,11 +114,16 @@ public class EntityReferenceResolver {
         }
     }
 
-    /**
-     * Map ngược ID sang Code và Name để trả ra client (DTO).
-     */
-    public void fillCodesAndNames(RequestContext context, Collection<? extends BaseTransactionDTO> records) {
-        if (records == null || records.isEmpty()) return;
+    /** Snapshot master dùng lại cho enrich/validation, chỉ ba batch; vòng xử lý phía gọi không I/O. */
+    public record References(Map<Long, ItemDTO> items, Map<Long, SiteDTO> sites,
+                             Map<Long, WarehouseDTO> warehouses) {
+    }
+
+    public References loadReferencesByIds(RequestContext context,
+                                          Collection<? extends BaseTransactionDTO> records) {
+        if (records == null || records.isEmpty()) {
+            return new References(Map.of(), Map.of(), Map.of());
+        }
 
         Set<Long> itemIds = new HashSet<>();
         Set<Long> siteIds = new HashSet<>();
@@ -132,7 +137,18 @@ public class EntityReferenceResolver {
 
         Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : sharedItemAPI.getMapByIds(context, itemIds);
         Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, siteIds);
-        Map<Long, WarehouseDTO> warehouseById = warehouseIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
+        Map<Long, WarehouseDTO> warehouseById = warehouseIds.isEmpty()
+                ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
+        return new References(itemById, siteById, warehouseById);
+    }
+
+    /** Map ngược ID sang Code/Name để trả DTO; giữ API cũ, dùng chung snapshot master theo batch. */
+    public void fillCodesAndNames(RequestContext context, Collection<? extends BaseTransactionDTO> records) {
+        if (records == null || records.isEmpty()) return;
+        References snapshot = loadReferencesByIds(context, records);
+        Map<Long, ItemDTO> itemById = snapshot.items();
+        Map<Long, SiteDTO> siteById = snapshot.sites();
+        Map<Long, WarehouseDTO> warehouseById = snapshot.warehouses();
 
         for (BaseTransactionDTO d : records) {
             if (d.getItemId() != null) {

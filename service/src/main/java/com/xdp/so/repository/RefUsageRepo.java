@@ -2,6 +2,7 @@ package com.xdp.so.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.so.dto.RefUsageDTO;
+import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.model.RefUsage;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +13,56 @@ import java.util.stream.Stream;
 
 @Repository
 public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
+
+    /** Lượng đã xuất của DO trong đơn vị nguồn; một dòng tổng hợp cho mỗi DO transaction, không nhân theo GI. */
+    @Query("""
+            SELECT NEW com.xdp.so.dto.projection.InventoryUsageSummary(ru.sourceTransId, SUM(ru.quantity))
+            FROM RefUsage ru
+            JOIN DoTransaction source ON source.companyId = ru.companyId
+                AND source.id = ru.sourceTransId AND source.headerCode = ru.sourceCode
+            WHERE ru.companyId = :cid AND ru.sourceType = 'DO' AND ru.targetType = 'INV-GI'
+              AND ru.sourceTransId IN :ids AND ru.status = 1
+              AND ru.sourceCode IN :sourceCodes
+            GROUP BY ru.sourceTransId
+            """)
+    Stream<InventoryUsageSummary> sumDoGiUsage(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("sourceCodes") Set<String> sourceCodes
+    );
+
+    /** Cột nguồn giữ nguyên để tận dụng index company/type/code/transaction; không CONCAT khóa trong WHERE. */
+    @Query("""
+            SELECT ru FROM RefUsage ru
+            JOIN DoTransaction source ON source.companyId = ru.companyId
+                AND source.id = ru.sourceTransId AND source.headerCode = ru.sourceCode
+            WHERE ru.companyId = :cid AND ru.status = 1
+              AND ru.sourceType = 'DO' AND ru.targetType = 'INV-GI'
+              AND ru.sourceCode IN :sourceCodes AND ru.sourceTransId IN :sourceIds
+            """)
+    Stream<RefUsage> streamDoGiUsagesBySources(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes,
+            @Param("sourceIds") Set<Long> sourceIds
+    );
+
+    /** Hoàn usage chỉ nạp các GI đích trong batch; vòng tính vẫn đối chiếu đủ business key, không dùng cặp chéo. */
+    @Query("""
+            SELECT ru FROM RefUsage ru
+            JOIN DoTransaction source ON source.companyId = ru.companyId
+                AND source.id = ru.sourceTransId AND source.headerCode = ru.sourceCode
+            WHERE ru.companyId = :cid AND ru.status = 1
+              AND ru.sourceType = 'DO' AND ru.targetType = 'INV-GI'
+              AND ru.sourceCode IN :sourceCodes AND ru.sourceTransId IN :sourceIds
+              AND ru.targetCode IN :targetCodes AND ru.targetTransId IN :targetIds
+            """)
+    Stream<RefUsage> streamDoGiUsagesByTargets(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes,
+            @Param("sourceIds") Set<Long> sourceIds,
+            @Param("targetCodes") Set<String> targetCodes,
+            @Param("targetIds") Set<Long> targetIds
+    );
 
     @Query("""
             SELECT NEW com.xdp.so.dto.RefUsageDTO(

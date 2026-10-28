@@ -19,6 +19,7 @@ import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.service.SoHeaderService;
 import com.xdp.so.service.SyncProdRequestService;
 import com.xdp.so.utils.ApplicationPermission;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.vertx.core.json.JsonObject;
@@ -301,6 +302,12 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    @Operation(summary = "Gửi duyệt SO và kiểm tồn kho",
+            description = "Kiểm trạng thái/dòng và cặp hàng/Site/kho trước mở workflow. "
+                    + "AUTO gửi đúng dữ liệu sang Kho để kiểm tồn cấp kho và giữ hàng; "
+                    + "chỉ lưu PENDING khi Kho xác nhận thành công. "
+                    + "Không dùng cờ cấu hình vị trí để thay kết quả kiểm tồn. "
+                    + "Thiếu/không có tồn phù hợp trả rõ SO/dòng/hàng/Site/kho và lượng theo Accept-Language.")
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(

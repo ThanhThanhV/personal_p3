@@ -258,6 +258,21 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
+    public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
+                            BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime,
+                            BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
+                            BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                            String updateBy, Long version, Integer status, Long locationId) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode,
+                itemId, itemName, siteId, warehouseId, unit, quantity, usedQtyAtTime, remainQtyAtTime,
+                unitCost, taxCode, amountBeforeTax, amountAfterTax, discount, totalAmount, totalTaxAmount,
+                description, companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+        this.locationId = locationId;
+    }
+
     public static DoTransactionDTO create(RequestContext context, DoHeaderDTO headerDTO, DoTransactionDTO dto) {
         Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
