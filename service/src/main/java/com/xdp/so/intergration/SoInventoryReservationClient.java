@@ -1,5 +1,6 @@
 package com.xdp.so.intergration;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -17,6 +18,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -29,6 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SoInventoryReservationClient {
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
 
     @Value("${nspace.service.scm-inv.URL:nothing}")
     private String baseUrl;
@@ -70,12 +73,16 @@ public class SoInventoryReservationClient {
             // Chỉ chuyển thông báo nghiệp vụ 4xx; proxy/5xx không được lộ body thô hoặc stack trace.
             if (exception.getStatusCode().is4xxClientError()) {
                 try {
-                    BaseResponse<?> response = exception.getResponseBodyAs(BaseResponse.class);
+                    // RestClientConfig tự tạo RestClientResponseException, không gắn bodyConvertFunction.
+                    // Đọc JSON từ bytes bằng mapper của ứng dụng để giữ nguyên chi tiết lỗi Kho, kể cả VI/LO.
+                    // getResponseBodyAs() ở đây sẽ ném IllegalStateException và làm SO mất thông báo nghiệp vụ.
+                    BaseResponse<?> response = objectMapper.readValue(
+                            exception.getResponseBodyAsByteArray(), BaseResponse.class);
                     if (response != null && StringUtils.hasText(response.getMessage())) {
                         throw new BusinessException(ValidationCode.so_inventory_rejected,
                                 soCode, response.getMessage());
                     }
-                } catch (RestClientException ignored) {
+                } catch (IOException ignored) {
                     // HTML/JSON sai định dạng: dừng SO bằng thông báo không xác nhận được kết quả Kho.
                 }
             }
