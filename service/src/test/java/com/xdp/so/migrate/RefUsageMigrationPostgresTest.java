@@ -2,12 +2,11 @@ package com.xdp.so.migrate;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.so.migrate.dto.request.RefUsageMigrationRequest;
-import com.xdp.so.migrate.dto.response.RefUsageMigrationResult;
-import com.xdp.so.migrate.repository.RefUsageMigrationRepository;
-import com.xdp.so.migrate.service.MigrationMessages;
-import com.xdp.so.migrate.service.RefUsageMigrationPlanner;
-import com.xdp.so.migrate.service.RefUsageMigrationService;
+import com.xdp.so.migrate.dto.refusage.RefUsageMigrationRequest;
+import com.xdp.so.migrate.dto.refusage.RefUsageMigrationResult;
+import com.xdp.so.migrate.service.refusage.RefUsageMigrationRepository;
+import com.xdp.so.migrate.service.refusage.RefUsageMigrationPlanner;
+import com.xdp.so.migrate.service.refusage.RefUsageMigrationService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,11 +79,10 @@ class RefUsageMigrationPostgresTest {
                 + "from_unit text, to_unit text, rate numeric, whole_quantity_only boolean)");
         jdbc.execute("CREATE TABLE " + inventory + ".item_warehouse_history(company_id bigint, inv_header_id bigint, "
                 + "inv_transaction_id bigint, status int)");
-        MigrationMessages messages = new MigrationMessages();
         RefUsageMigrationRepository repository = new RefUsageMigrationRepository(
                 new NamedParameterJdbcTemplate(dataSource), sales, inventory);
         RefUsageMigrationService target = new RefUsageMigrationService(repository,
-                new RefUsageMigrationPlanner(messages), messages);
+                new RefUsageMigrationPlanner());
         ProxyFactory proxy = new ProxyFactory(target);
         proxy.setProxyTargetClass(true);
         TransactionInterceptor interceptor = new TransactionInterceptor();

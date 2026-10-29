@@ -1,4 +1,4 @@
-package com.xdp.so.migrate.repository;
+package com.xdp.so.migrate.service.refusage;
 
 import java.math.BigDecimal;
 import java.util.List;

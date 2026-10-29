@@ -1,11 +1,10 @@
 package com.xdp.so.migrate;
 
-import com.xdp.so.migrate.dto.RefUsageMigrationIssue;
-import com.xdp.so.migrate.repository.MigrationDocument;
-import com.xdp.so.migrate.repository.MigrationItem;
-import com.xdp.so.migrate.repository.RefUsageMigrationRepository.QuantityStorage;
-import com.xdp.so.migrate.service.MigrationMessages;
-import com.xdp.so.migrate.service.RefUsageMigrationPlanner;
+import com.xdp.so.migrate.dto.refusage.RefUsageMigrationIssue;
+import com.xdp.so.migrate.service.refusage.MigrationDocument;
+import com.xdp.so.migrate.service.refusage.MigrationItem;
+import com.xdp.so.migrate.service.refusage.RefUsageMigrationRepository.QuantityStorage;
+import com.xdp.so.migrate.service.refusage.RefUsageMigrationPlanner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -18,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RefUsageMigrationPlannerTest {
-    private final RefUsageMigrationPlanner planner = new RefUsageMigrationPlanner(new MigrationMessages());
+    private final RefUsageMigrationPlanner planner = new RefUsageMigrationPlanner();
     private final List<QuantityStorage> storage = List.of(new QuantityStorage("quantity", 38, 12),
             new QuantityStorage("base_quantity", 38, 12));
 

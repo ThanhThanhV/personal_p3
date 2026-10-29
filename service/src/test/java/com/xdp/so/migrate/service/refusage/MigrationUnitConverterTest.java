@@ -1,6 +1,5 @@
-package com.xdp.so.migrate.service;
+package com.xdp.so.migrate.service.refusage;
 
-import com.xdp.so.migrate.repository.MigrationItem;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
