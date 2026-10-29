@@ -729,10 +729,27 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Gui Workflow (Co the fail)
         String entityName = StringUtils.toEntityName(SoHeader.class);
 
-        boolean workflowStarted;
         boolean warehouseProcessed = false;
 
-        // 1. Start workflow
+        // 1. Chỉ AUTO chờ Kho giữ thành công; NONE/MANUAL đi thẳng tới lưu PENDING trước workflow.
+        try {
+            processPreparedSoReservation(context, entity, plan, false);
+            warehouseProcessed = true;
+
+            entity.setStatus(ApplicationConstants.STATUS_PENDING);
+            soHeaderRepo.save(entity);
+
+        } catch (Exception ex) {
+            rollbackWarehouse(context, entity, soTransactionDTOs, warehouseProcessed);
+
+            log.error("---> Process Warehouse/Update Status FAILED: {}", ex.getMessage(), ex);
+            if (ex instanceof BusinessException business) {
+                throw business;
+            }
+            throw new BusinessException(ex);
+        }
+
+        // 2. Start workflow (chỉ gọi khi kho và lưu PENDING đã thành công)
         try {
             Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
             workflowService.startRequest(
@@ -743,29 +760,11 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     entity.getName(),
                     variables
             );
-            workflowStarted = true;
-        } catch (Exception ex) {
-            log.error("---> Start workflow FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 2. Chỉ AUTO chờ Kho giữ thành công; NONE/MANUAL đi thẳng tới lưu PENDING sau workflow.
-        try {
-            processPreparedSoReservation(context, entity, plan, false);
-            warehouseProcessed = true;
-
-            entity.setStatus(ApplicationConstants.STATUS_PENDING);
-            soHeaderRepo.save(entity);
-
         } catch (Exception ex) {
             rollbackWarehouse(context, entity, soTransactionDTOs, warehouseProcessed);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
 
-            log.error("---> Process Warehouse/Update Status FAILED: {}", ex.getMessage(), ex);
-            if (ex instanceof BusinessException business) {
-                throw business;
-            }
-            throw new BusinessException(ex);
+            log.error("---> Start workflow FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
         }
 
         return entity;
