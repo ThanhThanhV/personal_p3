@@ -1,4 +1,4 @@
-package com.xdp.so.migrate.dto;
+package com.xdp.so.migrate.dto.refusage;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

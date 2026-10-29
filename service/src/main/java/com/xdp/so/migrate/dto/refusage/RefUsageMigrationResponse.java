@@ -1,4 +1,4 @@
-package com.xdp.so.migrate.dto.response;
+package com.xdp.so.migrate.dto.refusage;
 
 import com.xdp.lib.dto.BaseResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,7 +25,8 @@ public class RefUsageMigrationResponse extends BaseResponse<RefUsageMigrationRes
     }
 
     @Override
-    @Schema(description = "API kiểm tra đã hoàn thành; đọc data.state để biết đã sync hay bị BLOCKED", example = "true")
+    @Schema(description = "API kiểm tra đã hoàn thành; đọc data.state để biết đã sync hay bị BLOCKED",
+            example = "true")
     public boolean isSuccess() {
         return super.isSuccess();
     }

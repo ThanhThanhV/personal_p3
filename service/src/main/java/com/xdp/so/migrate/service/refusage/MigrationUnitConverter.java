@@ -1,7 +1,6 @@
-package com.xdp.so.migrate.service;
+package com.xdp.so.migrate.service.refusage;
 
-import com.xdp.so.migrate.repository.MigrationItem;
-import com.xdp.so.migrate.repository.MigrationItem.Exchange;
+import com.xdp.so.migrate.service.refusage.MigrationItem.Exchange;
 
 import java.math.BigDecimal;
 import java.util.ArrayDeque;
@@ -18,6 +17,7 @@ import java.util.Queue;
  * Hai đường/cycle cho hệ số khác nhau là lỗi cấu hình, không âm thầm chọn một đường để sửa ledger.
  */
 final class MigrationUnitConverter {
+
     private final Map<String, Map<String, List<Exchange>>> graphs = new HashMap<>();
     private final Map<Key, BigDecimal> rates = new HashMap<>();
 
@@ -38,6 +38,10 @@ final class MigrationUnitConverter {
         }
     }
 
+    /**
+     * Duyệt graph có hướng theo chiều đã cấu hình, mỗi unit chỉ đưa vào hàng đợi lần đầu.
+     * Gặp lại unit với hệ số khác là cấu hình mâu thuẫn; không chọn tùy ý một đường hoặc sinh cạnh nghịch đảo.
+     */
     private BigDecimal calculate(MigrationItem item, String unit) {
         String base = normalize(item.unit());
         Map<String, List<Exchange>> graph = graph(item);
@@ -66,6 +70,7 @@ final class MigrationUnitConverter {
     }
 
     private Map<String, List<Exchange>> graph(MigrationItem item) {
+        // Cache chỉ tồn tại trong một plan, không giữ master/quy đổi qua các lần sync khác nhau.
         return graphs.computeIfAbsent(item.code(), key -> {
             Map<String, List<Exchange>> result = new HashMap<>();
             for (Exchange exchange : item.exchanges()) {

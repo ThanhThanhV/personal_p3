@@ -16,17 +16,26 @@ import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -167,6 +176,122 @@ class DoGiRefUsageServiceTest {
                         .rate(new BigDecimal("3")).status(1).build())).build();
         when(items.getMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         assertThrows(BusinessException.class, () -> service.validateDoGiUsages(context, List.of(request("GI-001", "1"))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"4,false", "10,false", "100,false", "4,true", "10,true", "100,true"})
+    void partialSelectionsAcrossTenOrdersAndDeliveriesKeepEveryUsagePair(int selected, boolean record) {
+        ManySourceFixture fixture = manySources(selected);
+        Set<Long> ids = fixture.sources().stream().map(DoTransaction::getId).collect(Collectors.toSet());
+        Map<Long, RefUsageSoDTO> expected = fixture.requests().stream()
+                .collect(Collectors.toMap(RefUsageSoDTO::getTargetTransId, Function.identity()));
+
+        if (record) {
+            service.recordDoGiUsages(context, fixture.requests());
+
+            // Đúng một batch chứa duy nhất các dòng được chọn; không phát sinh usage cho 96 dòng còn lại.
+            verify(usages).saveAll(argThat(rows -> {
+                List<RefUsage> saved = StreamSupport.stream(rows.spliterator(), false).toList();
+                return saved.size() == selected && saved.stream().allMatch(row -> {
+                    RefUsageSoDTO requested = expected.get(row.getTargetTransId());
+                    return requested != null && requested.getSourceTransId().equals(row.getSourceTransId())
+                            && requested.getSourceCode().equals(row.getSourceCode())
+                            && row.getQuantity().multiply(BigDecimal.TEN).compareTo(requested.getQuantity()) == 0
+                            && row.getBaseQuantity().compareTo(requested.getQuantity()) == 0;
+                });
+            }));
+            verify(sources).lockApprovedDoSources(137L, ids);
+            verify(sources, never()).streamApprovedDoSources(137L, ids);
+        } else {
+            List<RefUsageSoDTO> checked = service.validateDoGiUsages(context, fixture.requests());
+
+            assertEquals(selected, checked.size());
+            for (RefUsageSoDTO row : checked) {
+                RefUsageSoDTO requested = expected.get(row.getTargetTransId());
+                assertEquals(requested.getSourceTransId(), row.getSourceTransId());
+                assertEquals(requested.getSourceCode(), row.getSourceCode());
+                assertEquals("BOX", row.getUnit());
+                assertEquals(0, row.getQuantity().multiply(BigDecimal.TEN).compareTo(requested.getQuantity()));
+                assertTrue(row.getQuantity().compareTo(BigDecimal.ONE) < 0);
+            }
+            verify(usages, never()).saveAll(any());
+            verify(sources, never()).lockApprovedDoSources(137L, ids);
+        }
+        verify(soTransactions).findByCompanyIdAndIdIn(eq(137L), anySet());
+        verify(soHeaders).findByCompanyIdAndIdIn(eq(137L), anySet());
+        verify(items).getMapByIds(context, Set.of(10L));
+    }
+
+    @Test
+    void anotherGiCannotOverdrawOneSourceInsideAHundredBranchBatch() {
+        ManySourceFixture fixture = manySources(100);
+        RefUsageSoDTO original = fixture.requests().getLast();
+        List<RefUsageSoDTO> requests = new ArrayList<>(fixture.requests());
+        requests.add(RefUsageSoDTO.builder().sourceType("DO").sourceCode(original.getSourceCode())
+                .sourceTransId(original.getSourceTransId()).targetType("INV-GI").targetCode("GI-OTHER")
+                .targetTransId(999L).targetItemCode("HH-001").quantity(new BigDecimal("5")).unit("PCS").build());
+
+        BusinessException failure = assertThrows(BusinessException.class,
+                () -> service.recordDoGiUsages(context, requests));
+
+        assertEquals("9302", failure.getCode());
+        verify(usages, never()).saveAll(any());
+    }
+
+    @Test
+    void retryingAHundredPartialUsagePairsDoesNotWriteThemAgain() {
+        ManySourceFixture fixture = manySources(100);
+        List<RefUsage> existing = service.validateDoGiUsages(context, fixture.requests()).stream()
+                .map(row -> RefUsage.of(context, row)).toList();
+        when(usages.streamDoGiUsagesBySources(eq(137L), anySet(), anySet()))
+                .thenAnswer(call -> existing.stream());
+
+        service.recordDoGiUsages(context, fixture.requests());
+
+        verify(usages, never()).saveAll(any());
+    }
+
+    private record ManySourceFixture(List<DoTransaction> sources, List<RefUsageSoDTO> requests) {
+    }
+
+    /** Chọn một phần dòng từ lưới 10 DO × 10 SO; mỗi dòng DO là 1 BOX, GI chỉ lấy 1–6 PCS/10 PCS. */
+    private ManySourceFixture manySources(int selected) {
+        List<DoTransaction> rows = new ArrayList<>();
+        List<RefUsageSoDTO> requests = new ArrayList<>();
+        Map<Long, SoTransaction> orders = new LinkedHashMap<>();
+        Map<Long, SoHeader> headers = new LinkedHashMap<>();
+        for (int index = 0; index < selected; index++) {
+            int position = selected == 4 ? List.of(0, 1, 35, 90).get(index)
+                    : selected == 10 ? index * 11 : index;
+            int delivery = position / 10 + 1;
+            int order = position % 10 + 1;
+            long sourceId = 10000L + position;
+            long soId = 30000L + order;
+            long soHeaderId = 50000L + order;
+            String doCode = "DO-" + delivery;
+            String soCode = "SO-" + order;
+            BigDecimal quantity = BigDecimal.valueOf(selected == 4 ? List.of(2, 3, 4, 1).get(index)
+                    : selected == 100 ? 6 : order % 4 + 1);
+            rows.add(DoTransaction.builder().id(sourceId).companyId(137L).headerId(20000L + delivery)
+                    .headerCode(doCode).code(doCode + "-" + order).itemId(10L).siteId(20L).warehouseId(30L)
+                    .unit("BOX").quantity(BigDecimal.ONE).status(1).refId(soId)
+                    .refHeaderCode(soCode).refCode(soCode + "-1").build());
+            orders.putIfAbsent(soId, SoTransaction.builder().id(soId).companyId(137L).headerId(soHeaderId)
+                    .headerCode(soCode).itemId(10L).siteId(20L).warehouseId(30L).status(1).build());
+            headers.putIfAbsent(soHeaderId, SoHeader.builder().id(soHeaderId).companyId(137L)
+                    .code(soCode).status(1).build());
+            requests.add(RefUsageSoDTO.builder().sourceType("DO").sourceCode(doCode).sourceTransId(sourceId)
+                    .targetType("INV-GI").targetCode("GI-001").targetTransId(index + 1L)
+                    .targetItemCode("HH-001").quantity(quantity).unit("PCS").build());
+        }
+        Set<Long> ids = rows.stream().map(DoTransaction::getId).collect(Collectors.toSet());
+        when(sources.streamApprovedDoSources(137L, ids)).thenAnswer(call -> rows.stream());
+        when(sources.lockApprovedDoSources(137L, ids)).thenReturn(rows);
+        when(soTransactions.findByCompanyIdAndIdIn(137L, orders.keySet()))
+                .thenAnswer(call -> orders.values().stream());
+        when(soHeaders.findByCompanyIdAndIdIn(137L, headers.keySet()))
+                .thenAnswer(call -> headers.values().stream());
+        return new ManySourceFixture(rows, requests);
     }
 
     private RefUsageSoDTO request(String code, String quantity) {

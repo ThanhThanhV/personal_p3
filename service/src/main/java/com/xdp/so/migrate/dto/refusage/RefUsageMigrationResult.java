@@ -1,7 +1,7 @@
-package com.xdp.so.migrate.dto.response;
+package com.xdp.so.migrate.dto.refusage;
 
-import com.xdp.so.migrate.dto.RefUsageMigrationIssue;
-import com.xdp.so.migrate.dto.RefUsageMigrationRow;
+import com.xdp.so.migrate.dto.refusage.RefUsageMigrationIssue;
+import com.xdp.so.migrate.dto.refusage.RefUsageMigrationRow;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
