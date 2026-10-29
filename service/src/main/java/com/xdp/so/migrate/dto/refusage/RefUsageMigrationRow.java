@@ -1,10 +1,11 @@
-package com.xdp.so.migrate.dto;
+package com.xdp.so.migrate.dto.refusage;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 
-@Schema(description = "Usage dự kiến sau quy đổi; quantity/unit thuộc dòng nguồn, baseQuantity/baseUnit thuộc Item Kho")
+@Schema(description = "Usage dự kiến sau quy đổi; quantity/unit thuộc dòng nguồn, "
+        + "baseQuantity/baseUnit thuộc Item Kho")
 public record RefUsageMigrationRow(
         @Schema(description = "SO hoặc DO", example = "DO")
         String sourceType,

@@ -1,5 +1,7 @@
 package com.xdp.so.migrate;
 
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.so.migrate.constant.MigrationConstants.Message;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
@@ -22,13 +24,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RefUsageMigrationMessagesTest {
     @Test
-    void isolatedMigrationBundleHasCompleteMatchingEnglishVietnameseAndLaoMessages() throws Exception {
+    void commonBundleGroupsAllMigrationMessagesWithMatchingEnglishVietnameseAndLaoPlaceholders() throws Exception {
         Properties english = load("");
-        assertEquals(13, english.size());
+        Set<String> keys = Arrays.stream(Message.values()).map(Message::key).collect(Collectors.toSet());
+        assertEquals(13, keys.size());
         for (String suffix : List.of("_vi", "_lo")) {
             Properties localized = load(suffix);
-            assertEquals(english.keySet(), localized.keySet());
-            for (String key : english.stringPropertyNames()) {
+            Set<String> migrationKeys = localized.stringPropertyNames().stream()
+                    .filter(key -> key.startsWith("migrate.")).collect(Collectors.toSet());
+            assertEquals(keys, migrationKeys);
+            Locale locale = Locale.forLanguageTag(suffix.substring(1));
+            for (String key : keys) {
                 String text = localized.getProperty(key);
                 assertFalse(text.isBlank());
                 assertNotEquals(english.getProperty(key), text, key);
@@ -37,6 +43,8 @@ class RefUsageMigrationMessagesTest {
                 Arrays.fill(args, "sample");
                 assertFalse(Pattern.compile("\\{\\d+}")
                         .matcher(new MessageFormat(text, Locale.ROOT).format(args)).find());
+                // Dùng đúng MessageContext của application, không chỉ đọc được file properties bằng tay.
+                assertNotEquals(key, MessageContext.getMessage(key, args, locale));
                 if (suffix.equals("_lo")) {
                     assertTrue(Pattern.compile("[\\u0E80-\\u0EFF]").matcher(text).find(), key);
                 }
@@ -51,7 +59,19 @@ class RefUsageMigrationMessagesTest {
 
     private Properties load(String suffix) throws Exception {
         Properties result = new Properties();
-        try (InputStream input = getClass().getResourceAsStream("/migrate/ref-usage" + suffix + ".properties")) {
+        String resource = "/language/message" + suffix + ".properties";
+        try (InputStream input = getClass().getResourceAsStream(resource)) {
+            assertNotNull(input);
+            String text = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            int common = text.indexOf("# Migration - Common");
+            int refUsage = text.indexOf("# Migration - Ref Usage SO -> DO -> Inventory GI");
+            assertTrue(common >= 0 && refUsage > common);
+            for (Message message : Message.values()) {
+                assertTrue(text.indexOf(message.key() + "=") >
+                        (message == Message.KEY_INVALID ? common : refUsage), message.key());
+            }
+        }
+        try (InputStream input = getClass().getResourceAsStream(resource)) {
             assertNotNull(input);
             result.load(new InputStreamReader(input, StandardCharsets.UTF_8));
         }

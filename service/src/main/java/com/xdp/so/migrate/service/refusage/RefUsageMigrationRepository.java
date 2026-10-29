@@ -1,8 +1,9 @@
-package com.xdp.so.migrate.repository;
+package com.xdp.so.migrate.service.refusage;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.so.migrate.dto.RefUsageMigrationRow;
+import com.xdp.so.migrate.constant.MigrationConstants.RefUsage;
+import com.xdp.so.migrate.dto.refusage.RefUsageMigrationRow;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataAccessException;
@@ -27,6 +28,7 @@ import java.util.stream.Stream;
  */
 @Repository
 public class RefUsageMigrationRepository {
+
     private static final String USAGE_SCOPE = """
             company_id = :cid AND ((source_type = 'SO' AND target_type = 'DO')
                 OR (source_type = 'DO' AND target_type = 'INV-GI'))
@@ -218,7 +220,7 @@ public class RefUsageMigrationRepository {
                     create_by, update_by, create_date, modified_date, version)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, 0)
                 """;
-        jdbc.getJdbcTemplate().batchUpdate(insert, rows, 500, (statement, row) -> {
+        jdbc.getJdbcTemplate().batchUpdate(insert, rows, RefUsage.INSERT_BATCH_SIZE, (statement, row) -> {
             statement.setLong(1, SnowflakeId.getInstance().nextId());
             statement.setLong(2, context.getCompanyId());
             statement.setString(3, row.sourceType());
