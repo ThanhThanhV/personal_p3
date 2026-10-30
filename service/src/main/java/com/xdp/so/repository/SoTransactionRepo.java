@@ -166,7 +166,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         sot.update_by AS updateBy,
                         sot.version AS version,
                         sot.status AS status,
-                        soh.configs ->> 'policy' AS soPolicy,
+                        soh.is_keep_stock AS isKeepStock,
                     
                         /* Remaining Info */
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,

@@ -31,7 +31,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -116,7 +116,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -237,7 +237,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.update_by,
                         soh.version,
                         soh.status,
-                        soh.configs ->> 'policy' AS policy
+                        soh.is_keep_stock AS isKeepStock
                     FROM {h-schema}so_header soh
                     WHERE soh.company_id = :cid
                         AND (
@@ -322,7 +322,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -402,7 +402,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -609,7 +609,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -634,7 +634,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -653,7 +653,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -669,7 +669,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -685,7 +685,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -704,7 +704,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                 soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
                 soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
                 soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+                soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
             )
             FROM SoHeader soh
             WHERE soh.companyId = :cid
@@ -782,7 +782,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
             soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
             soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
         )
         FROM SoHeader soh
         WHERE soh.companyId = :cid
@@ -816,7 +816,7 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
             soh.exchangeRateEffectDate, soh.exchangeRate, soh.paymentDeadline, soh.shippingDate, soh.invoiceCancelDate,
             soh.totalAmountBeforeTax, soh.totalAmountAfterTax, soh.requester, soh.orderStatus, soh.responsibleId,
             soh.companyId, soh.createDate, soh.createBy, soh.modifiedDate,
-            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument
+            soh.updateBy, soh.version, soh.status, soh.data, soh.configs, soh.cashflowTypeId, soh.paymentMethod, soh.paymentTermId, soh.referenceDocument, soh.isKeepStock
         )
         FROM SoHeader soh
         WHERE soh.companyId = :cid

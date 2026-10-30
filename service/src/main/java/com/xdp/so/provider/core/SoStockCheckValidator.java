@@ -56,8 +56,8 @@ public class SoStockCheckValidator {
         Object policyObj = header.getConfigs() != null ? header.getConfigs().get("policy") : null;
         String policy = policyObj != null ? policyObj.toString() : null;
 
-        boolean isHoldStock = "AUTO".equalsIgnoreCase(policy);
-        boolean isExplicitNone = "NONE".equalsIgnoreCase(policy);
+        boolean isHoldStock = Boolean.TRUE.equals(header.getIsKeepStock()) || "AUTO".equalsIgnoreCase(policy);
+        boolean isExplicitNone = Boolean.FALSE.equals(header.getIsKeepStock()) || "NONE".equalsIgnoreCase(policy);
 
         if (isExplicitNone) {
             // Khong giu hang: bo qua kiem tra ton kho

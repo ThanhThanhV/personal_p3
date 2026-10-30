@@ -36,13 +36,17 @@ public class SoReservationValidator {
     }
 
     public Plan prepare(RequestContext context, SoHeader header, List<SoTransactionDTO> rows, boolean cancel) {
-        Map<String, Object> configs = header.getConfigs() == null ? Map.of() : header.getConfigs();
-        Object configured = configs.getOrDefault("policy", AllocationPolicy.AUTO.getValue());
         AllocationPolicy policy;
-        try {
-            policy = AllocationPolicy.fromValue(configured == null ? null : configured.toString());
-        } catch (IllegalArgumentException exception) {
-            throw new BusinessException(ValidationCode.so_inventory_policy_invalid, header.getCode(), configured);
+        if (header.getIsKeepStock() != null) {
+            policy = Boolean.TRUE.equals(header.getIsKeepStock()) ? AllocationPolicy.AUTO : AllocationPolicy.NONE;
+        } else {
+            Map<String, Object> configs = header.getConfigs() == null ? Map.of() : header.getConfigs();
+            Object configured = configs.getOrDefault("policy", AllocationPolicy.AUTO.getValue());
+            try {
+                policy = AllocationPolicy.fromValue(configured == null ? null : configured.toString());
+            } catch (IllegalArgumentException exception) {
+                throw new BusinessException(ValidationCode.so_inventory_policy_invalid, header.getCode(), configured);
+            }
         }
         if (policy != AllocationPolicy.AUTO) {
             // SO không giữ phải thông qua workflow độc lập với Kho, kể cả Kho đang lỗi/mất kết nối.

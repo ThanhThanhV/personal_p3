@@ -484,7 +484,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         entity.update(context, dto);
 
         Object policyObj = dto.getConfigs() != null ? dto.getConfigs().get("policy") : (entity.getConfigs() != null ? entity.getConfigs().get("policy") : null);
-        if ("AUTO".equalsIgnoreCase(policyObj != null ? policyObj.toString() : null)) {
+        boolean isHoldStock = Boolean.TRUE.equals(dto.getIsKeepStock())
+                || (entity != null && Boolean.TRUE.equals(entity.getIsKeepStock()))
+                || "AUTO".equalsIgnoreCase(policyObj != null ? policyObj.toString() : null);
+        if (isHoldStock) {
             List<SoTransactionDTO> existingTxns;
             try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
                 existingTxns = stream.toList();

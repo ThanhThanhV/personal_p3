@@ -167,6 +167,11 @@ public class SoHeader extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     Map<String, Object> data;
 
+    // Co giu hang trong kho hay khong
+    @Column(name = "is_keep_stock")
+    @Builder.Default
+    Boolean isKeepStock = false;
+
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "text")
     Map<String, Object> configs;
@@ -222,6 +227,7 @@ public class SoHeader extends PersistableEntity<Long> {
                 .status(ApplicationConstants.STATUS_NEW)
                 .data(dto.getData())
                 .configs(dto.getConfigs())
+                .isKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()))
                 // SAP integration (Ticket #19)
                 .sapSoDoc(dto.getSapSoDoc())
                 .distributionChannelId(dto.getDistributionChannelId())
@@ -291,6 +297,8 @@ public class SoHeader extends PersistableEntity<Long> {
         this.setInsuranceVendorId(dto.getInsuranceVendorId());   // #15 Đối tác bảo hiểm
         this.setCashflowTypeId(dto.getCashflowTypeId());
         this.setReferenceDocument(dto.getReferenceDocument());
+
+        this.setIsKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()));
 
         // Cap nhap Data
         this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());
