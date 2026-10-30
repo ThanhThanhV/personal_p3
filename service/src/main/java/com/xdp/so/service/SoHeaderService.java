@@ -23,6 +23,8 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.factory.SoHeaderExtensionFactory;
+import com.xdp.so.factory.SoTransactionExtensionFactory;
+import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoGroup;
 import com.xdp.so.model.SoHeader;
@@ -85,6 +87,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final ItemClient itemClient;
     final CreditLimitCheckService creditLimitCheckService;
     final SoDeliveryInfoService soDeliveryInfoService;
+
+    private SoTransactionExtensionFactory getSoTransactionExtensionFactory() {
+        return StaticContextAccessor.getBean(SoTransactionExtensionFactory.class);
+    }
 
     private TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -476,6 +482,21 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        Object policyObj = dto.getConfigs() != null ? dto.getConfigs().get("policy") : (entity.getConfigs() != null ? entity.getConfigs().get("policy") : null);
+        if ("AUTO".equalsIgnoreCase(policyObj != null ? policyObj.toString() : null)) {
+            List<SoTransactionDTO> existingTxns;
+            try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
+                existingTxns = stream.toList();
+            }
+            if (ObjectUtils.isNotEmpty(existingTxns)) {
+                ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
+                SoHeaderDTO headerDto = getById(context, id);
+                headerDto.setConfigs(dto.getConfigs());
+                transExt.checkWarehouseStock(context, headerDto, existingTxns, true, new HashMap<>());
+            }
+        }
+
         SoHeader saved = soHeaderRepo.save(entity);
         // KHÔNG push SAP ở update() — theo BA v0.1-12: chỉ push khi APPROVED. Push moved to finishRequest().
         return saved;
@@ -638,6 +659,19 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         validateSaleGroupMembership(context, dto);
         exists.update(context, dto);
         ext.afterSave(context, exists, dto.getExtData());
+
+        if (request.getItem() == null || (ObjectUtils.isEmpty(request.getItem().getTransactions()) && ObjectUtils.isEmpty(request.getItem().getDeleteIds()))) {
+            // Header-only update: neu policy la AUTO hoac co bat kiem ton, kiem tra ton cac dong hien co cua SO
+            List<SoTransactionDTO> existingTxns;
+            try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
+                existingTxns = stream.toList();
+            }
+            if (ObjectUtils.isNotEmpty(existingTxns)) {
+                ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
+                Map<Long, List<InfoMessageDTO>> stockMessages = new HashMap<>();
+                transExt.checkWarehouseStock(context, exists, existingTxns, true, stockMessages);
+            }
+        }
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,

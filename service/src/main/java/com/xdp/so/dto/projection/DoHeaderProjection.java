@@ -35,5 +35,6 @@ public interface DoHeaderProjection extends BaseInfo {
     String getDeliveryStatus();
 
     String getResponsibleId();
+    Boolean getIsKeepStock();
 
 }

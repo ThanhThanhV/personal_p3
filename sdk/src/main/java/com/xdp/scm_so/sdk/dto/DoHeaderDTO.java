@@ -17,6 +17,10 @@ import java.time.Instant;
 @Schema(description = "Thông tin chung lệnh giao hàng (SDK)")
 public class DoHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "Có giữ hàng trong kho hay không")
+    @Builder.Default
+    Boolean isKeepStock = false;
+
     @Schema(description = "Mã lệnh giao hàng")
     String code;
 

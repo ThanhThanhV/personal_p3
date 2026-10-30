@@ -136,6 +136,11 @@ public class DoHeader extends PersistableEntity<Long> {
     @Column(name = "responsible_id")
     String responsibleId;
 
+    // Co giu hang trong kho hay khong
+    @Column(name = "is_keep_stock")
+    @Builder.Default
+    Boolean isKeepStock = false;
+
     public static DoHeader create(RequestContext context, DoHeaderDTO dto) {
         String transType = dto.getTransType().toUpperCase();
         String transaction = ObjectUtils.isNotEmpty(transType) ? transType.split("-")[0] : transType;
@@ -165,6 +170,7 @@ public class DoHeader extends PersistableEntity<Long> {
                 .deliveryStatus(dto.getDeliveryStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
+                .isKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()))
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -203,6 +209,7 @@ public class DoHeader extends PersistableEntity<Long> {
                 .deliveryStatus(dto.getDeliveryStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
+                .isKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()))
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -238,6 +245,7 @@ public class DoHeader extends PersistableEntity<Long> {
         this.setDeliveryStatus(dto.getDeliveryStatus());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
+        this.setIsKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()));
 
         // Audit
         this.setModifiedDate(now);

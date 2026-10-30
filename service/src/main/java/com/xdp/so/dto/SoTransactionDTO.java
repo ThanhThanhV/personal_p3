@@ -156,6 +156,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Dữ liệu mở rộng")
     Map<String, Object> data;
 
+    @Schema(description = "Chính sách giữ hàng của SO (AUTO/NONE)")
+    String soPolicy;
+
     @Schema(description = "Thông tin số lượng (giữ kho, đã xuất, còn lại...)")
     Map<String, Object> qtyInfo;
 
@@ -217,6 +220,7 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .totalAmountBeforeTax(p.getTotalAmountBeforeTax())
                 .totalAmountAfterTax(p.getTotalAmountAfterTax())
                 .description(p.getDescription())
+                .soPolicy(p.getSoPolicy())
                 .companyId(p.getCompanyId())
                 .createBy(p.getCreateBy())
                 .createDate(p.getCreateDate())

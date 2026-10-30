@@ -43,5 +43,6 @@ public interface SoHeaderProjection extends BaseInfo {
     Long getResponsibleId();
 
     Long getCashflowTypeId();
+    String getPolicy();
 
 }

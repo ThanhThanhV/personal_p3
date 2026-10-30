@@ -179,6 +179,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -497,6 +498,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -583,6 +585,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -752,6 +755,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -767,6 +771,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -782,6 +787,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )

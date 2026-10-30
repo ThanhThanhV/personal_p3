@@ -236,7 +236,8 @@ public interface SoHeaderRepo extends BaseRepo<SoHeader, Long> {
                         soh.modified_date,
                         soh.update_by,
                         soh.version,
-                        soh.status
+                        soh.status,
+                        soh.configs ->> 'policy' AS policy
                     FROM {h-schema}so_header soh
                     WHERE soh.company_id = :cid
                         AND (

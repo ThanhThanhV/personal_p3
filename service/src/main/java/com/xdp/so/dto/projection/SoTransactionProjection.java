@@ -16,5 +16,7 @@ public interface SoTransactionProjection extends BaseTransactionInfo, DiscountIn
 
     BigDecimal getTotalAmountAfterTax();
 
+    String getSoPolicy();
+
 }
 
