@@ -159,6 +159,12 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Chính sách giữ hàng của SO (AUTO/NONE)")
     String soPolicy;
 
+    @Schema(description = "Có giữ hàng trong kho hay không")
+    Boolean isKeepStock;
+
+    @Schema(description = "Có giữ hàng trong kho hay không (từ SO gốc)")
+    Boolean soIsKeepStock;
+
     @Schema(description = "Thông tin số lượng (giữ kho, đã xuất, còn lại...)")
     Map<String, Object> qtyInfo;
 
@@ -221,6 +227,8 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .totalAmountAfterTax(p.getTotalAmountAfterTax())
                 .description(p.getDescription())
                 .soPolicy(p.getSoPolicy())
+                .isKeepStock(p.getIsKeepStock())
+                .soIsKeepStock(p.getIsKeepStock())
                 .companyId(p.getCompanyId())
                 .createBy(p.getCreateBy())
                 .createDate(p.getCreateDate())
