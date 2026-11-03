@@ -10,6 +10,7 @@ import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.model.SoType;
 import com.xdp.so.repository.SoTypeRepo;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class SoStockCheckValidator {
 
     private final SoTypeRepo soTypeRepo;
     private final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    private final EntityReferenceResolver entityReferenceResolver;
 
     public void validate(
             RequestContext context,
@@ -51,6 +53,16 @@ public class SoStockCheckValidator {
     ) {
         if (ObjectUtils.isEmpty(transactions) || header == null) {
             return;
+        }
+
+        // Phân giải mã (itemCode, warehouseCode, siteCode) nếu có ID mà thiếu mã
+        boolean needsResolve = transactions.stream().anyMatch(t ->
+                (ObjectUtils.isEmpty(t.getItemCode()) && t.getItemId() != null)
+                || (ObjectUtils.isEmpty(t.getWarehouseCode()) && t.getWarehouseId() != null)
+                || (ObjectUtils.isEmpty(t.getSiteCode()) && t.getSiteId() != null)
+        );
+        if (needsResolve && entityReferenceResolver != null) {
+            entityReferenceResolver.fillCodesAndNames(context, transactions);
         }
 
         Object policyObj = header.getConfigs() != null ? header.getConfigs().get("policy") : null;
@@ -189,13 +201,14 @@ public class SoStockCheckValidator {
                 itemWarehouse = itemWarehouseMap.get(noUnitKey);
             }
 
-            String itemName = ObjectUtils.isNotEmpty(rep.getItemName()) ? rep.getItemName() : rep.getItemCode();
+            String itCode = ObjectUtils.isNotEmpty(rep.getItemCode()) ? rep.getItemCode() : (rep.getItemId() != null ? String.valueOf(rep.getItemId()) : "—");
+            String itemName = ObjectUtils.isNotEmpty(rep.getItemName()) ? rep.getItemName() : itCode;
             String unit = ObjectUtils.isNotEmpty(rep.getUnit()) ? rep.getUnit() : "";
             String wh = ObjectUtils.isNotEmpty(rep.getWarehouseCode()) ? rep.getWarehouseCode() : "—";
 
             if (itemWarehouse == null) {
                 errorDetails.add(String.format("Hàng hóa [%s - %s] tại kho [%s]: Không tìm thấy dữ liệu tồn kho (Tồn khả dụng: 0 %s)",
-                        rep.getItemCode(), itemName, wh, unit));
+                        itCode, itemName, wh, unit));
                 handleNotFound(action, showError, infoMessages, rep);
                 continue;
             }
@@ -203,7 +216,7 @@ public class SoStockCheckValidator {
             BigDecimal available = ObjectUtils.defaultIfNull(itemWarehouse.getAvailable(), BigDecimal.ZERO);
             if (totalQty.compareTo(available) > 0) {
                 errorDetails.add(String.format("Hàng hóa [%s - %s] tại kho [%s]: Yêu cầu %s %s, vượt quá tồn khả dụng hiện tại là %s %s",
-                        rep.getItemCode(), itemName, wh, totalQty.stripTrailingZeros().toPlainString(), unit,
+                        itCode, itemName, wh, totalQty.stripTrailingZeros().toPlainString(), unit,
                         available.stripTrailingZeros().toPlainString(), unit));
                 handleExceeded(action, showError, infoMessages, rep);
             }

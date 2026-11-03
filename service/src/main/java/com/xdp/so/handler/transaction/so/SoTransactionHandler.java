@@ -31,6 +31,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -85,7 +86,14 @@ public class SoTransactionHandler extends BaseTransactionHandler<SoHeaderDTO, So
         }
 
         // Lay du lieu cu de cap nhap
-        Map<Long, SoTransactionDTO> soTransactionByMap = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderDTO.getId(), refResponse.getDeleteIds())
+        List<SoTransactionDTO> existingList;
+        try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), soHeaderDTO.getId(), refResponse.getDeleteIds())) {
+            existingList = stream.toList();
+        }
+        if (ObjectUtils.isNotEmpty(existingList)) {
+            entityReferenceResolver.fillCodesAndNames(context, existingList);
+        }
+        Map<Long, SoTransactionDTO> soTransactionByMap = existingList.stream()
                 .collect(Collectors.toMap(SoTransactionDTO::getId, transaction -> transaction));
         refResponse.setTransactionDTOMap(soTransactionByMap);
     }

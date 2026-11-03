@@ -34,6 +34,7 @@ import com.xdp.so.repository.SoGroupRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.dto.response.CreditCheckResult;
 import com.xdp.so.intergration.CreditLimitException;
@@ -87,6 +88,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final ItemClient itemClient;
     final CreditLimitCheckService creditLimitCheckService;
     final SoDeliveryInfoService soDeliveryInfoService;
+    final EntityReferenceResolver entityReferenceResolver;
 
     private SoTransactionExtensionFactory getSoTransactionExtensionFactory() {
         return StaticContextAccessor.getBean(SoTransactionExtensionFactory.class);
@@ -194,6 +196,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, code));
         try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), code, -1)) {
             dto.setTransactions(stream.toList());
+        }
+        if (ObjectUtils.isNotEmpty(dto.getTransactions())) {
+            entityReferenceResolver.fillCodesAndNames(context, dto.getTransactions());
         }
         return dto;
     }
@@ -493,6 +498,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 existingTxns = stream.toList();
             }
             if (ObjectUtils.isNotEmpty(existingTxns)) {
+                entityReferenceResolver.fillCodesAndNames(context, existingTxns);
                 ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
                 SoHeaderDTO headerDto = getById(context, id);
                 headerDto.setConfigs(dto.getConfigs());
@@ -670,6 +676,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 existingTxns = stream.toList();
             }
             if (ObjectUtils.isNotEmpty(existingTxns)) {
+                entityReferenceResolver.fillCodesAndNames(context, existingTxns);
                 ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
                 Map<Long, List<InfoMessageDTO>> stockMessages = new HashMap<>();
                 transExt.checkWarehouseStock(context, exists, existingTxns, true, stockMessages);

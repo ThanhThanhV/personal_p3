@@ -381,6 +381,7 @@ public class SoHeaderDTO extends XDPBaseDTO {
         this.setResponsibleId(dto.getResponsibleId());
         this.setData(dto.getData());
         this.setCashflowTypeId(dto.getCashflowTypeId());
+        this.setIsKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()));
 
         // Cap nhap Data
         this.configs = MapUtils.mergeData(this.configs, dto.getConfigs());

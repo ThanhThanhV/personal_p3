@@ -136,8 +136,12 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.so_transaction_not_found_item_code);
         }
-        record.setItemCode(itemDTO.getCode());
-        record.setItemName(itemDTO.getName());
+        if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+            record.setItemCode(itemDTO.getCode());
+        }
+        if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
+            record.setItemName(itemDTO.getName());
+        }
 
         // validate itemCategoryId theo cấu hình itemCategoryIds của SoType.
         // Lấy itemCategoryId do user tự nhập ở dòng SO (extData.itemCategoryId)
