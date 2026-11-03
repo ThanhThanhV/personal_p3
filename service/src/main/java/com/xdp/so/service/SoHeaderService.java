@@ -720,7 +720,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             List<SoTransactionDTO> DTOs,
             boolean cancel
     ) {
-        if (ObjectUtils.isEmpty(DTOs) || ObjectUtils.isEmpty(entity)) {
+        if (ObjectUtils.isEmpty(DTOs) || ObjectUtils.isEmpty(entity) || !Boolean.TRUE.equals(entity.getIsKeepStock())) {
             return;
         }
 
@@ -730,14 +730,13 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     private void processPreparedSoReservation(RequestContext context, SoHeader entity,
                                               SoReservationValidator.Plan plan, boolean cancel) {
-        // Plan đã kiểm dòng; guard này bảo đảm NONE/MANUAL không gọi Kho ở cả đường chính và compensation.
-        if (plan.policy() != ApplicationConstants.AllocationPolicy.AUTO) {
+        if (!Boolean.TRUE.equals(entity.getIsKeepStock()) || !plan.isKeepStock()) {
             return;
         }
         if (cancel) {
-            inventoryReservations.release(context, entity.getCode(), plan.policy().getValue(), plan.lines());
+            inventoryReservations.release(context, entity.getCode(), plan.lines());
         } else {
-            inventoryReservations.reserve(context, entity.getCode(), plan.policy().getValue(), plan.lines());
+            inventoryReservations.reserve(context, entity.getCode(), plan.lines());
         }
     }
 

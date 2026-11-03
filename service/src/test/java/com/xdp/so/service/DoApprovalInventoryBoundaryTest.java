@@ -46,6 +46,7 @@ class DoApprovalInventoryBoundaryTest {
     @Mock private SupportService supportService;
     @Mock private WorkflowService workflowService;
     @Mock private SharedItemWarehouseAllocationAPI warehouseApi;
+    @Mock private com.xdp.so.intergration.DoInventoryReservationClient doInventoryReservations;
     @Spy @InjectMocks private DoHeaderService service;
 
     @Test
@@ -125,6 +126,41 @@ class DoApprovalInventoryBoundaryTest {
         service.processDoTransactionWithWarehouse(context, header, List.of(new DoTransactionDTO()), true);
 
         verifyNoInteractions(warehouseApi, doTransactionRepo, workflowService, inventoryProcess);
+    }
+
+    @Test
+    void startingDoWithKeepStockCallsInventoryReservation() {
+        RequestContext context = RequestContext.of(137L, "tester");
+        DoHeader header = doHeader(ApplicationConstants.STATUS_NEW);
+        header.setIsKeepStock(true);
+        when(doHeaderRepo.findByCompanyIdAndId(137L, 100L)).thenReturn(Optional.of(header));
+        when(doHeaderRepo.save(header)).thenReturn(header);
+        when(doTransactionRepo.getByHeaderId(137L, 100L)).thenReturn(Stream.of(new DoTransactionDTO()));
+        doReturn(Map.of()).when(service).handleRefUsage(context, "GI-SO", "DO-001", 100L,
+                ActionType.SAVE, false);
+
+        service.startRequest(context, 100L);
+
+        assertEquals(ApplicationConstants.STATUS_PENDING, header.getStatus());
+        verify(doInventoryReservations).reserve(any(), any(), any());
+    }
+
+    @Test
+    void cancellingDoWithKeepStockReleasesInventoryReservation() {
+        RequestContext context = RequestContext.of(137L, "tester");
+        DoHeader header = doHeader(ApplicationConstants.STATUS_PENDING);
+        header.setIsKeepStock(true);
+        WorkflowRequest request = new WorkflowRequest();
+        request.setRootId(100L);
+        when(doHeaderRepo.findByCompanyIdAndId(137L, 100L)).thenReturn(Optional.of(header));
+        when(doTransactionRepo.getByHeaderId(137L, 100L)).thenReturn(Stream.of(new DoTransactionDTO()));
+        doReturn(Map.of()).when(service).handleRefUsage(context, "GI-SO", "DO-001", 100L,
+                ActionType.CANCEL, false);
+
+        service.cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request);
+
+        assertEquals(ApplicationConstants.STATUS_CANCELLED, header.getStatus());
+        verify(doInventoryReservations).release(any(), any(), any());
     }
 
     private DoHeader doHeader(int status) {

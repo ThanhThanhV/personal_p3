@@ -50,13 +50,13 @@ class SoInventoryReservationClientTest {
         try (Fixture fixture = new Fixture(200, "{\"code\":\"0\"}")) {
             SoInventoryReservationClient client = fixture.client();
             if (cancel) {
-                client.release(context, "SO-001", "AUTO", lines);
+                client.release(context, "SO-001", lines);
             } else {
-                client.reserve(context, "SO-001", "AUTO", lines);
+                client.reserve(context, "SO-001", lines);
             }
 
             assertEquals(1, fixture.calls.get());
-            assertEquals("/item-warehouse-allocation/" + (cancel ? "process-cancel" : "process") + "/so/AUTO",
+            assertEquals("/item-warehouse-allocation/" + (cancel ? "process-cancel" : "process") + "/so",
                     fixture.path.get());
             assertEquals("137", fixture.company.get());
             JsonNode body = new ObjectMapper().readTree(fixture.body.get());
@@ -72,7 +72,7 @@ class SoInventoryReservationClientTest {
         try (Fixture fixture = new Fixture(status,
                 "{\"code\":\"8501\",\"message\":\"TPS-000377: insufficient stock at MLBEP0101\"}")) {
             BusinessException failure = assertThrows(BusinessException.class,
-                    () -> fixture.client().reserve(context, "SO-001", "AUTO", lines));
+                    () -> fixture.client().reserve(context, "SO-001", lines));
 
             assertEquals("3203", failure.getCode());
             assertEquals("SO-001", failure.getArgs()[0]);
@@ -87,7 +87,7 @@ class SoInventoryReservationClientTest {
     void missingMalformedOrServerErrorResponsesCannotBeTreatedAsSuccess(int status, String response) throws Exception {
         try (Fixture fixture = new Fixture(status, response)) {
             BusinessException failure = assertThrows(BusinessException.class,
-                    () -> fixture.client().reserve(context, "SO-001", "AUTO", lines));
+                    () -> fixture.client().reserve(context, "SO-001", lines));
 
             assertEquals("3204", failure.getCode());
             assertEquals(List.of("SO-001"), List.of(failure.getArgs()));
@@ -100,7 +100,7 @@ class SoInventoryReservationClientTest {
     void cancelledRequestCannotSilentlyIgnoreAWarehouseRejection() throws Exception {
         try (Fixture fixture = new Fixture(400, "{\"code\":\"8501\",\"message\":\"GI already claimed SO\"}")) {
             BusinessException failure = assertThrows(BusinessException.class,
-                    () -> fixture.client().release(context, "SO-001", "AUTO", lines));
+                    () -> fixture.client().release(context, "SO-001", lines));
             assertEquals("3203", failure.getCode());
         }
     }
@@ -119,9 +119,9 @@ class SoInventoryReservationClientTest {
         try (Fixture fixture = new Fixture(status, response)) {
             BusinessException failure = assertThrows(BusinessException.class, () -> {
                 if (cancel) {
-                    fixture.client().release(context, soCode, "AUTO", lines);
+                    fixture.client().release(context, soCode, lines);
                 } else {
-                    fixture.client().reserve(context, soCode, "AUTO", lines);
+                    fixture.client().reserve(context, soCode, lines);
                 }
             });
 
@@ -141,7 +141,7 @@ class SoInventoryReservationClientTest {
 
         try (Fixture fixture = new Fixture(400, response)) {
             BusinessException failure = assertThrows(BusinessException.class,
-                    () -> fixture.client().reserve(context, "SO-001", "AUTO", lines));
+                    () -> fixture.client().reserve(context, "SO-001", lines));
 
             assertEquals("3203", failure.getCode());
             assertEquals(detail, failure.getArgs()[1]);
@@ -165,7 +165,7 @@ class SoInventoryReservationClientTest {
             beans.when(() -> StaticContextAccessor.getBean(GlobalExceptionHandler.class)).thenReturn(errors);
             LocaleContextHolder.setLocale(Locale.forLanguageTag(language));
             BusinessException failure = assertThrows(BusinessException.class,
-                    () -> fixture.client().reserve(context, "SO-202610302-100032", "AUTO", lines));
+                    () -> fixture.client().reserve(context, "SO-202610302-100032", lines));
 
             ResponseEntity<?> result = ResponseUtils.handlerException(failure);
             BaseResponse<?> body = (BaseResponse<?>) result.getBody();

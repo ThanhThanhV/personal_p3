@@ -24,6 +24,7 @@ import com.xdp.so.dto.request.WorkflowRequest;
 import com.xdp.so.dto.response.DoResponse;
 import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.handler.transaction.TransactionProcessor;
+import com.xdp.so.intergration.DoInventoryReservationClient;
 import com.xdp.so.intergration.InventoryProcess;
 import com.xdp.so.intergration.MasterDataService;
 import com.xdp.so.model.*;
@@ -89,6 +90,7 @@ public class DoHeaderService
     final InventoryProcess inventoryProcess;
     final DoDeliveryInfoService doDeliveryInfoService;
     final DoTransportInfoService doTransportInfoService;
+    final DoInventoryReservationClient doInventoryReservations;
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
@@ -606,24 +608,66 @@ public class DoHeaderService
     }
 
     /**
-     * Chặn entry point cũ: DO chỉ phân bổ số lượng tham chiếu SO–DO, không giữ/nhả tồn kho.
-     * Giữ hàng thuộc SO; GI nhận trực tiếp phần giữ SO khi gửi duyệt và trả SO khi hủy gửi.
-     * Giữ chữ ký để caller cũ không vô tình khôi phục luồng giữ DO khi được gọi lại.
+     * Đồng bộ giữ tồn kho cho giao dịch DO.
+     * Khi cancel = false: Kế thừa giữ từ SO hoặc khóa tồn kho tự do.
+     * Khi cancel = true: Hoàn trả giữ hàng về SO gốc (7A) hoặc tồn tự do kho (7B).
      */
-    @Deprecated
     public void processDoTransactionWithWarehouse(
             RequestContext context,
             DoHeader entity,
             List<DoTransactionDTO> DTOs,
             boolean cancel
     ) {
-        // Cố ý không gọi Inventory ở cả hai chiều; dữ liệu giữ DO lịch sử phải đối soát riêng.
+        if (!Boolean.TRUE.equals(entity.getIsKeepStock()) || ObjectUtils.isEmpty(DTOs)) {
+            return;
+        }
+        List<BaseTransactionDTO> baseTransactions = mapToBaseTransactions(entity, DTOs);
+        if (cancel) {
+            doInventoryReservations.release(context, entity.getCode(), baseTransactions);
+        } else {
+            doInventoryReservations.reserve(context, entity.getCode(), baseTransactions);
+        }
+    }
+
+    private List<BaseTransactionDTO> mapToBaseTransactions(DoHeader entity, List<DoTransactionDTO> transactionDTOs) {
+        if (transactionDTOs == null) {
+            return Collections.emptyList();
+        }
+        List<BaseTransactionDTO> list = new ArrayList<>();
+        for (DoTransactionDTO tx : transactionDTOs) {
+            list.add((BaseTransactionDTO) BaseTransactionDTO.builder()
+                    .id(tx.getId())
+                    .code(tx.getCode())
+                    .headerId(entity.getId())
+                    .headerCode(entity.getCode())
+                    .itemId(tx.getItemId())
+                    .itemCode(tx.getItemCode())
+                    .itemName(tx.getItemName())
+                    .siteId(tx.getSiteId())
+                    .siteCode(tx.getSiteCode())
+                    .siteName(tx.getSiteName())
+                    .warehouseId(tx.getWarehouseId())
+                    .warehouseCode(tx.getWarehouseCode())
+                    .warehouseName(tx.getWarehouseName())
+                    .locationId(tx.getLocationId())
+                    .locationCode(tx.getLocationCode())
+                    .quantity(tx.getQuantity())
+                    .unit(tx.getUnit())
+                    .refId(tx.getRefId())
+                    .refCode(tx.getRefCode())
+                    .refHeaderCode(tx.getRefHeaderCode())
+                    .build());
+        }
+        return list;
     }
 
     /**
-     * Gửi duyệt DO chỉ khởi tạo workflow và usage SO–DO rồi lưu PENDING; không gọi Kho giữ hoặc tạo GI.
-     * Usage SO–DO biểu diễn lượng đã lập lệnh giao, tách khỏi usage DO–GI chỉ ghi khi xuất thực tế.
-     * Khi bước sau thất bại, bù workflow/usage đã tạo; không nhả giữ SO vì giữ đó chưa chuyển qua DO.
+     * Gửi duyệt DO:
+     * 1. Khởi tạo workflow.
+     * 2. Lưu ref_usage SO–DO.
+     * 3. Chuyển quyền giữ hàng từ SO sang DO (hoặc giữ kho nếu DO tự giữ) qua Kho processDO.
+     * 4. Cập nhật trạng thái DO sang PENDING.
+     * 5. Cập nhật remain quantity cho các SO liên quan.
      */
     @Transactional
     public DoHeader startRequest(RequestContext context, Long id) {
@@ -656,7 +700,9 @@ public class DoHeaderService
         String entityName = StringUtils.toEntityName(DoHeader.class);
 
         boolean workflowStarted = false;
-        boolean refUsageCreated;
+        boolean refUsageCreated = false;
+        boolean warehouseProcessed = false;
+        List<BaseTransactionDTO> baseTransactions = Collections.emptyList();
 
         // 1. Start Workflow
         try {
@@ -696,11 +742,27 @@ public class DoHeaderService
             throw new BusinessException(ex.getMessage());
         }
 
-        // 3. DO không chuyển giữ SO sang DO. Chỉ chốt workflow và lượng tham chiếu SO–DO.
+        // 3. Giữ hàng Kho cho DO (Chuyển giữ từ SO sang DO hoặc giữ tồn tự do)
+        if (Boolean.TRUE.equals(entity.getIsKeepStock())) {
+            baseTransactions = mapToBaseTransactions(entity, transactionDTOs);
+            try {
+                doInventoryReservations.reserve(context, entity.getCode(), baseTransactions);
+                warehouseProcessed = true;
+            } catch (Exception ex) {
+                rollbackRefUsage(context, entity, refUsageCreated);
+                rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+                log.error("---> Reserve Warehouse DO FAILED: {}", ex.getMessage(), ex);
+                throw (ex instanceof BusinessException be) ? be : new BusinessException(ex.getMessage());
+            }
+        }
+
+        // 4. Cap nhat status PENDING
         try {
             entity.setStatus(ApplicationConstants.STATUS_PENDING);
             entity = doHeaderRepo.save(entity);
         } catch (Exception ex) {
+            rollbackWarehouse(context, entity, warehouseProcessed, baseTransactions);
             rollbackRefUsage(context, entity, refUsageCreated);
             rollbackWorkflow(context, entity, entityName, workflowStarted);
 
@@ -708,7 +770,7 @@ public class DoHeaderService
             throw new BusinessException(ex.getMessage());
         }
 
-        // 4. Update Remain
+        // 5. Update Remain
         try {
             if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
                 int countUpdateRemain = doTransactionRepo.updateUsedRemainQtyAtTime(
@@ -723,6 +785,7 @@ public class DoHeaderService
                 );
             }
         } catch (Exception ex) {
+            rollbackWarehouse(context, entity, warehouseProcessed, baseTransactions);
             rollbackRefUsage(context, entity, refUsageCreated);
             rollbackWorkflow(context, entity, entityName, workflowStarted);
 
@@ -731,6 +794,23 @@ public class DoHeaderService
         }
 
         return entity;
+    }
+
+    private void rollbackWarehouse(
+            RequestContext context,
+            DoHeader entity,
+            boolean warehouseProcessed,
+            List<BaseTransactionDTO> baseTransactions
+    ) {
+        if (!warehouseProcessed || ObjectUtils.isEmpty(baseTransactions)) {
+            return;
+        }
+
+        try {
+            doInventoryReservations.release(context, entity.getCode(), baseTransactions);
+        } catch (Exception ex) {
+            log.error("---> Rollback Warehouse DO FAILED: {}", ex.getMessage(), ex);
+        }
     }
 
     private void rollbackWorkflow(
@@ -805,11 +885,21 @@ public class DoHeaderService
             workflowService.cancelRequest(
                     context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.DO.name());
 
+            // Hoàn trả giữ hàng Kho (Case 7A: hoàn trả về SO gốc; Case 7B: trả về kho tự do)
+            if (Boolean.TRUE.equals(entity.getIsKeepStock())) {
+                List<DoTransactionDTO> transactionDTOs;
+                try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByHeaderId(context.getCompanyId(), rootId)) {
+                    transactionDTOs = stream.toList();
+                }
+                if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                    List<BaseTransactionDTO> baseTransactions = mapToBaseTransactions(entity, transactionDTOs);
+                    doInventoryReservations.release(context, entity.getCode(), baseTransactions);
+                }
+            }
+
             // Cap nhap du lieu
             entity.setStatus(processStatus);
             doHeaderRepo.save(entity);
-
-            // Hủy DO chỉ hoàn lượng tham chiếu SO–DO, không nhả giữ SO hoặc gọi kho.
 
             return entity;
         } catch (Exception e) {

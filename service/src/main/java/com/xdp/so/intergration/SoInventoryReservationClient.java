@@ -39,18 +39,18 @@ public class SoInventoryReservationClient {
     @Value("${nspace.service.scm-inv.key:nothing}")
     private String serviceKey;
 
-    public void reserve(RequestContext context, String soCode, String policy, List<BaseTransactionDTO> lines) {
-        execute(context, soCode, policy, lines, false);
+    public void reserve(RequestContext context, String soCode, List<BaseTransactionDTO> lines) {
+        execute(context, soCode, lines, false);
     }
 
-    public void release(RequestContext context, String soCode, String policy, List<BaseTransactionDTO> lines) {
-        execute(context, soCode, policy, lines, true);
+    public void release(RequestContext context, String soCode, List<BaseTransactionDTO> lines) {
+        execute(context, soCode, lines, true);
     }
 
-    private void execute(RequestContext context, String soCode, String policy, List<BaseTransactionDTO> lines,
+    private void execute(RequestContext context, String soCode, List<BaseTransactionDTO> lines,
                          boolean cancel) {
         String url = UriComponentsBuilder.fromUriString(baseUrl)
-                .pathSegment("item-warehouse-allocation", cancel ? "process-cancel" : "process", "so", policy)
+                .pathSegment("item-warehouse-allocation", cancel ? "process-cancel" : "process", "so")
                 .toUriString();
         try {
             BaseResponse<Void> response = restClient.post().uri(url).headers(headers -> {

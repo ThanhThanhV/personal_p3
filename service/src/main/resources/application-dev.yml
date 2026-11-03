@@ -260,7 +260,8 @@ nspace:
     scm-inv:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/scm-inv
+#      URL: ${ROUTE_CONTEXT}/scm-inv
+      URL: http://localhost:8090
       cache:
         expires: 5
         expiresAfter: write
