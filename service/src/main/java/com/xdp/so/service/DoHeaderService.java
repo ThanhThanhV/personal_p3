@@ -31,6 +31,7 @@ import com.xdp.so.model.*;
 import com.xdp.so.repository.*;
 import com.xdp.so.service.base.BaseRefUsageService;
 import com.xdp.so.service.base.IBaseHeaderService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.BusinessType;
@@ -91,6 +92,7 @@ public class DoHeaderService
     final DoDeliveryInfoService doDeliveryInfoService;
     final DoTransportInfoService doTransportInfoService;
     final DoInventoryReservationClient doInventoryReservations;
+    final EntityReferenceResolver entityReferenceResolver;
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
@@ -107,6 +109,9 @@ public class DoHeaderService
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getByHeaderId(context.getCompanyId(), headerId)) {
             transactions = stream.toList();
         }
+        if (ObjectUtils.isNotEmpty(transactions)) {
+            entityReferenceResolver.fillCodesAndNames(context, transactions);
+        }
         header.setTransactions(transactions);
 
         inventoryProcess.syncInventory(context, header);
@@ -115,6 +120,9 @@ public class DoHeaderService
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void syncInventory(RequestContext context, DoHeaderDTO header) {
         header.setSyncAuto(true);
+        if (ObjectUtils.isNotEmpty(header.getTransactions())) {
+            entityReferenceResolver.fillCodesAndNames(context, header.getTransactions());
+        }
         inventoryProcess.syncInventory(context, header);
     }
 
@@ -250,21 +258,21 @@ public class DoHeaderService
             ).map(DoHeaderDTO::toDTO);
         }
         return doHeaderRepo.searchWithTask(
-                context.getCompanyId(),
-                context.getRequester(),
-                search.getKeyword(),
-                search.getTransCodes(),
-                search.getCustomerCodes(),
-                search.getFromDate(),
-                search.getToDate(),
-                search.getFromDocumentDate(),
-                search.getToDocumentDate(),
-                search.getFromTotalAmount(),
-                search.getToTotalAmount(),
-                search.getCreators(),
-                search.getStatuses(),
-                search.getStatusWork(),
-                pageable
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getCustomerCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromDocumentDate(),
+                    search.getToDocumentDate(),
+                    search.getFromTotalAmount(),
+                    search.getToTotalAmount(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    search.getStatusWork(),
+                    pageable
         );
     }
 
@@ -316,6 +324,9 @@ public class DoHeaderService
         try (Stream<DoHeaderDTO> stream = doHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)) {
             return stream.peek(header -> {
                 List<DoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                if (ObjectUtils.isNotEmpty(transactions)) {
+                    entityReferenceResolver.fillCodesAndNames(context, transactions);
+                }
                 header.setTransactions(transactions);
             }).toList();
         }
@@ -621,7 +632,7 @@ public class DoHeaderService
         if (!Boolean.TRUE.equals(entity.getIsKeepStock()) || ObjectUtils.isEmpty(DTOs)) {
             return;
         }
-        List<BaseTransactionDTO> baseTransactions = mapToBaseTransactions(entity, DTOs);
+        List<BaseTransactionDTO> baseTransactions = mapToBaseTransactions(context, entity, DTOs);
         if (cancel) {
             doInventoryReservations.release(context, entity.getCode(), baseTransactions);
         } else {
@@ -629,9 +640,19 @@ public class DoHeaderService
         }
     }
 
-    private List<BaseTransactionDTO> mapToBaseTransactions(DoHeader entity, List<DoTransactionDTO> transactionDTOs) {
+    private List<BaseTransactionDTO> mapToBaseTransactions(RequestContext context, DoHeader entity, List<DoTransactionDTO> transactionDTOs) {
         if (transactionDTOs == null) {
             return Collections.emptyList();
+        }
+        if (context != null && ObjectUtils.isNotEmpty(transactionDTOs)) {
+            boolean needsResolve = transactionDTOs.stream().anyMatch(t ->
+                    (ObjectUtils.isEmpty(t.getItemCode()) && t.getItemId() != null)
+                    || (ObjectUtils.isEmpty(t.getWarehouseCode()) && t.getWarehouseId() != null)
+                    || (ObjectUtils.isEmpty(t.getSiteCode()) && t.getSiteId() != null)
+            );
+            if (needsResolve) {
+                entityReferenceResolver.fillCodesAndNames(context, transactionDTOs);
+            }
         }
         List<BaseTransactionDTO> list = new ArrayList<>();
         for (DoTransactionDTO tx : transactionDTOs) {
@@ -690,6 +711,7 @@ public class DoHeaderService
         if (ObjectUtils.isEmpty(transactionDTOs)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_header_not_blank_transaction);
         }
+        entityReferenceResolver.fillCodesAndNames(context, transactionDTOs);
 
         Set<String> refHeaderCodes = transactionDTOs.stream()
                 .map(DoTransactionDTO::getRefHeaderCode)
@@ -744,7 +766,7 @@ public class DoHeaderService
 
         // 3. Giữ hàng Kho cho DO (Chuyển giữ từ SO sang DO hoặc giữ tồn tự do)
         if (Boolean.TRUE.equals(entity.getIsKeepStock())) {
-            baseTransactions = mapToBaseTransactions(entity, transactionDTOs);
+            baseTransactions = mapToBaseTransactions(context, entity, transactionDTOs);
             try {
                 doInventoryReservations.reserve(context, entity.getCode(), baseTransactions);
                 warehouseProcessed = true;
@@ -892,7 +914,8 @@ public class DoHeaderService
                     transactionDTOs = stream.toList();
                 }
                 if (ObjectUtils.isNotEmpty(transactionDTOs)) {
-                    List<BaseTransactionDTO> baseTransactions = mapToBaseTransactions(entity, transactionDTOs);
+                    entityReferenceResolver.fillCodesAndNames(context, transactionDTOs);
+                    List<BaseTransactionDTO> baseTransactions = mapToBaseTransactions(context, entity, transactionDTOs);
                     doInventoryReservations.release(context, entity.getCode(), baseTransactions);
                 }
             }

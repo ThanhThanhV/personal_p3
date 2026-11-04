@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -327,13 +328,13 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, DoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
-        this.setItemId(dto.getItemId());
-        this.setItemCode(dto.getItemCode());
-        this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setSiteCode(dto.getSiteCode());
-        this.setWarehouseId(dto.getWarehouseId());
-        this.setWarehouseCode(dto.getWarehouseCode());
+        if (dto.getItemId() != null) this.setItemId(dto.getItemId());
+        if (ObjectUtils.isNotEmpty(dto.getItemCode())) this.setItemCode(dto.getItemCode());
+        if (ObjectUtils.isNotEmpty(dto.getItemName())) this.setItemName(dto.getItemName());
+        if (dto.getSiteId() != null) this.setSiteId(dto.getSiteId());
+        if (ObjectUtils.isNotEmpty(dto.getSiteCode())) this.setSiteCode(dto.getSiteCode());
+        if (dto.getWarehouseId() != null) this.setWarehouseId(dto.getWarehouseId());
+        if (ObjectUtils.isNotEmpty(dto.getWarehouseCode())) this.setWarehouseCode(dto.getWarehouseCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());

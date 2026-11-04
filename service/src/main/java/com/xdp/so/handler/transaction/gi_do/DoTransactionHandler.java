@@ -109,10 +109,15 @@ public class DoTransactionHandler extends BaseTransactionHandler<DoHeaderDTO, Do
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, DoTransactionDTO> poTransactionByMap;
+        List<DoTransactionDTO> existingList;
         try (Stream<DoTransactionDTO> stream = doTransactionRepo.getDoTransactionDTOsBy(context.getCompanyId(), doHeaderDTO.getId(), refResponse.getDeleteIds())) {
-            poTransactionByMap = stream.collect(Collectors.toMap(DoTransactionDTO::getId, transaction -> transaction));
+            existingList = stream.toList();
         }
+        if (ObjectUtils.isNotEmpty(existingList)) {
+            entityReferenceResolver.fillCodesAndNames(context, existingList);
+        }
+        Map<Long, DoTransactionDTO> poTransactionByMap = existingList.stream()
+                .collect(Collectors.toMap(DoTransactionDTO::getId, transaction -> transaction));
         refResponse.setTransactionDTOMap(poTransactionByMap);
 
         // Lay du lieu SoHeader theo soHeaderCodes
