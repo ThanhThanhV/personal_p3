@@ -158,6 +158,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Danh sách thông tin trao đổi")
     List<InfoExchangeDTO> infoExchanges;
 
+    @Schema(description = "Có giữ hàng trong kho không")
+    @Builder.Default
+    Boolean isKeepStock = false;
+
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
                 .orElse(BigDecimal.ZERO);
@@ -223,6 +227,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .version(p.getVersion())
                 .status(p.getStatus())
                 .remainingInfo(remaining)
+                .isKeepStock(Boolean.TRUE.equals(p.getIsKeepStock()))
                 .build();
     }
 
@@ -322,6 +327,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .isNew(true)
+                .isKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()))
                 .build();
     }
 
@@ -347,6 +353,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmount(dto.getTotalAmount());
         this.setTotalTaxAmount(dto.getTotalTaxAmount());
         this.setDescription(dto.getDescription());
+        if (dto.getIsKeepStock() != null) this.setIsKeepStock(dto.getIsKeepStock());
 
         // Audit
         this.setModifiedDate(now);
