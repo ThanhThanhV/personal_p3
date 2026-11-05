@@ -93,7 +93,7 @@ class SoReservationBoundaryTest {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<BaseTransactionDTO>> payload = ArgumentCaptor.forClass(List.class);
-        verify(inventoryReservations).reserve(eq(context), eq("SO-001"), eq("AUTO"), payload.capture());
+        verify(inventoryReservations).reserve(eq(context), eq("SO-001"), payload.capture());
         assertEquals(2, payload.getValue().size());
         for (BaseTransactionDTO row : payload.getValue()) {
             assertEquals("TPS-000377", row.getItemCode());
@@ -114,7 +114,7 @@ class SoReservationBoundaryTest {
 
         service.processSoTransactionWithWarehouse(context, header("AUTO"), List.of(line(200L)), true);
 
-        verify(inventoryReservations).release(eq(context), eq("SO-001"), eq("AUTO"), anyList());
+        verify(inventoryReservations).release(eq(context), eq("SO-001"), anyList());
     }
 
     @ParameterizedTest
@@ -148,7 +148,7 @@ class SoReservationBoundaryTest {
         when(soTransactionRepo.getSoTransactionDTOsBy(137L, 100L)).thenReturn(Stream.of(line(200L)));
         BusinessException rejection = new BusinessException(ValidationCode.so_inventory_rejected,
                 "SO-001", "TPS-000377: insufficient stock");
-        doThrow(rejection).when(inventoryReservations).reserve(eq(context), eq("SO-001"), eq("AUTO"), anyList());
+        doThrow(rejection).when(inventoryReservations).reserve(eq(context), eq("SO-001"), anyList());
 
         BusinessException failure = assertThrows(BusinessException.class, () -> service.startRequest(context, 100L));
 
@@ -156,7 +156,7 @@ class SoReservationBoundaryTest {
         assertEquals(5, header.getStatus());
         verify(workflowService).cancelRequest(eq(context), eq(100L), anyString(), eq("SO"));
         verify(soHeaderRepo, never()).save(any());
-        verify(inventoryReservations, never()).release(any(), anyString(), anyString(), anyList());
+        verify(inventoryReservations, never()).release(any(), anyString(), anyList());
     }
 
     @ParameterizedTest
@@ -178,7 +178,7 @@ class SoReservationBoundaryTest {
         assertEquals(2, header.getStatus());
         verify(soHeaderRepo).save(header);
         if (policy.equals("AUTO")) {
-            verify(inventoryReservations).reserve(eq(context), eq("SO-001"), eq("AUTO"), anyList());
+            verify(inventoryReservations).reserve(eq(context), eq("SO-001"), anyList());
         } else {
             verifyNoInteractions(items, sites, warehouses, inventoryReservations);
         }
@@ -223,7 +223,7 @@ class SoReservationBoundaryTest {
         service.processSoTransactionWithWarehouse(context, header("AUTO"), List.of(row), false);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<BaseTransactionDTO>> payload = ArgumentCaptor.forClass(List.class);
-        verify(inventoryReservations).reserve(eq(context), eq("SO-001"), eq("AUTO"), payload.capture());
+        verify(inventoryReservations).reserve(eq(context), eq("SO-001"), payload.capture());
         assertEquals(row.getLocationId(), payload.getValue().getFirst().getLocationId());
         assertEquals(row.getLocationCode(), payload.getValue().getFirst().getLocationCode());
     }
@@ -247,7 +247,7 @@ class SoReservationBoundaryTest {
         site.setIsLocation(true);
         warehouse.setMaxLocationType("rack");
         service.processSoTransactionWithWarehouse(context, header("AUTO"), List.of(line(200L)), true);
-        verify(inventoryReservations).release(eq(context), eq("SO-001"), eq("AUTO"), anyList());
+        verify(inventoryReservations).release(eq(context), eq("SO-001"), anyList());
     }
 
     @Test
@@ -283,8 +283,9 @@ class SoReservationBoundaryTest {
     }
 
     private SoHeader header(String policy) {
+        boolean isKeepStock = "AUTO".equalsIgnoreCase(policy);
         return SoHeader.builder().id(100L).companyId(137L).code("SO-001").name("Sales order")
-                .status(5).configs(Map.of("policy", policy)).build();
+                .status(5).isKeepStock(isKeepStock).configs(Map.of("policy", policy)).build();
     }
 
     private SoTransactionDTO line(Long id) {

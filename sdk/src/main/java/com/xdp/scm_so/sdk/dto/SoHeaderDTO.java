@@ -159,6 +159,10 @@ public class SoHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     List<SoTransactionDTO> transactions = new ArrayList<>();
 
+        @Schema(description = "Có giữ hàng trong kho hay không")
+    @Builder.Default
+    Boolean isKeepStock = false;
+
     @Schema(description = "ID loại dòng tiền", example = "1")
     Long cashflowTypeId;
 

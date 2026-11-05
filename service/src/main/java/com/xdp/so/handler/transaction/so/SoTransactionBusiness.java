@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,9 +61,12 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         ISoTransactionExtension ext = soTransactionExtensionFactory.get(context.getCompanyId());
-        ext.checkWarehouseStock(context, header, request.getTransactions(), request.isShowError(), infoMessages);
         ext.validateAll(context, header, request.getTransactions(), request.isShowError(), infoMessages);
         super.processBusiness(context, header, request, refResponse, infoMessages);
+
+        // Kiem tra ton kho tren TOAN BO danh sach giao dich hien tai cua SO (ca cu va moi sau khi merge)
+        List<SoTransactionDTO> allTransactions = new ArrayList<>(refResponse.getTransactionDTOMap().values());
+        ext.checkWarehouseStock(context, header, allTransactions, request.isShowError(), infoMessages);
     }
 
     @Override
@@ -132,8 +136,12 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.so_transaction_not_found_item_code);
         }
-        record.setItemCode(itemDTO.getCode());
-        record.setItemName(itemDTO.getName());
+        if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+            record.setItemCode(itemDTO.getCode());
+        }
+        if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
+            record.setItemName(itemDTO.getName());
+        }
 
         // validate itemCategoryId theo cấu hình itemCategoryIds của SoType.
         // Lấy itemCategoryId do user tự nhập ở dòng SO (extData.itemCategoryId)

@@ -166,6 +166,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         sot.update_by AS updateBy,
                         sot.version AS version,
                         sot.status AS status,
+                        soh.is_keep_stock AS isKeepStock,
                     
                         /* Remaining Info */
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
@@ -182,6 +183,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                             AS remainingQuantity
                     
                     FROM {h-schema}so_transaction sot
+                    LEFT JOIN {h-schema}so_header soh ON soh.id = sot.header_id AND soh.company_id = sot.company_id
                     LEFT JOIN po_total p_t ON p_t.ref_id = sot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = sot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = sot.id

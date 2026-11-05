@@ -16,5 +16,11 @@ public interface SoTransactionProjection extends BaseTransactionInfo, DiscountIn
 
     BigDecimal getTotalAmountAfterTax();
 
+    Boolean getIsKeepStock();
+
+    default String getSoPolicy() {
+        return Boolean.TRUE.equals(getIsKeepStock()) ? "AUTO" : "NONE";
+    }
+
 }
 

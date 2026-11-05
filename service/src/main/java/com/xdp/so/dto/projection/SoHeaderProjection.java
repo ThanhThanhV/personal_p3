@@ -43,5 +43,10 @@ public interface SoHeaderProjection extends BaseInfo {
     Long getResponsibleId();
 
     Long getCashflowTypeId();
+    Boolean getIsKeepStock();
+
+    default String getPolicy() {
+        return Boolean.TRUE.equals(getIsKeepStock()) ? "AUTO" : "NONE";
+    }
 
 }

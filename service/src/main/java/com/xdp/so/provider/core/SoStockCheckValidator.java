@@ -10,6 +10,7 @@ import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.model.SoType;
 import com.xdp.so.repository.SoTypeRepo;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
@@ -23,19 +24,16 @@ import java.util.*;
 import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 
 /**
- * Validator kiểm tra tồn kho khả dụng (available) khi lưu SO — logic Core.
+ * Validator kiem tra ton kho kha dung (available) khi luu SO.
  *
- * <p>Quy trình:
+ * <p>Quy trinh:
  * <ol>
- *   <li>Đọc {@code SoType.stockCheckEnabled / stockCheckAction} từ header.type</li>
- *   <li>Nếu không bật → return sớm</li>
- *   <li>Gom tất cả (itemCode, siteCode, warehouseCode) → gọi {@code SharedItemWarehouseAPI.getByMap()} 1 lần</li>
- *   <li>Cộng dồn qty theo composite key {@code unit#itemCode#siteCode#warehouseCode}</li>
- *   <li>So sánh với available → BLOCK (throw) hoặc WARNING (infoMessages)</li>
+ *   <li>Doc configs.policy tu SO header: AUTO thi BLOCK; NONE thi bo qua kiem tra</li>
+ *   <li>Neu khong co policy thi doc SoType.stockCheckEnabled / stockCheckAction</li>
+ *   <li>Gom tat ca (itemCode, siteCode, warehouseCode) -> goi SharedItemWarehouseAPI.getByMap() 1 lan</li>
+ *   <li>Cong don qty theo composite key unit#itemCode#siteCode#warehouseCode</li>
+ *   <li>So sanh voi available -> Neu vuot ton, bao loi chi tiet tung hang hoa kem ton kha dung hien tai</li>
  * </ol>
- *
- * <p>Composite key bao gồm {@code unit} để nhất quán với pattern hiện có ở
- * {@code DoHeaderService.checkItemWarehouseQuantity()}.
  */
 @Slf4j
 @Component
@@ -44,6 +42,7 @@ public class SoStockCheckValidator {
 
     private final SoTypeRepo soTypeRepo;
     private final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    private final EntityReferenceResolver entityReferenceResolver;
 
     public void validate(
             RequestContext context,
@@ -52,17 +51,45 @@ public class SoStockCheckValidator {
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        if (ObjectUtils.isEmpty(transactions)) {
+        if (ObjectUtils.isEmpty(transactions) || header == null) {
+            return;
+        }
+
+        // Phân giải mã (itemCode, warehouseCode, siteCode) nếu có ID mà thiếu mã
+        boolean needsResolve = transactions.stream().anyMatch(t ->
+                (ObjectUtils.isEmpty(t.getItemCode()) && t.getItemId() != null)
+                || (ObjectUtils.isEmpty(t.getWarehouseCode()) && t.getWarehouseId() != null)
+                || (ObjectUtils.isEmpty(t.getSiteCode()) && t.getSiteId() != null)
+        );
+        if (needsResolve && entityReferenceResolver != null) {
+            entityReferenceResolver.fillCodesAndNames(context, transactions);
+        }
+
+        Object policyObj = header.getConfigs() != null ? header.getConfigs().get("policy") : null;
+        String policy = policyObj != null ? policyObj.toString() : null;
+
+        boolean isHoldStock = Boolean.TRUE.equals(header.getIsKeepStock()) || "AUTO".equalsIgnoreCase(policy);
+        boolean isExplicitNone = Boolean.FALSE.equals(header.getIsKeepStock()) || "NONE".equalsIgnoreCase(policy);
+
+        if (isExplicitNone) {
+            // Khong giu hang: bo qua kiem tra ton kho
             return;
         }
 
         SoType soType = soTypeRepo.findByCompanyIdAndCode(context.getCompanyId(), header.getType())
                 .orElse(null);
-        if (soType == null || !Boolean.TRUE.equals(soType.getStockCheckEnabled())) {
-            return;
-        }
 
-        ApplicationConstants.StockCheckAction action = resolveAction(soType.getStockCheckAction());
+        ApplicationConstants.StockCheckAction action;
+        if (isHoldStock) {
+            // Co tich giu hang -> Bat buoc kiem tra va chan (BLOCK) neu thieu
+            action = ApplicationConstants.StockCheckAction.BLOCK;
+        } else {
+            // Khong co cau hinh policy cu the thi kiem tra theo SoType neu co bat
+            if (soType == null || !Boolean.TRUE.equals(soType.getStockCheckEnabled())) {
+                return;
+            }
+            action = resolveAction(soType.getStockCheckAction());
+        }
 
         Map<String, ItemWarehouseDTO> itemWarehouseMap = fetchItemWarehouseMap(context, transactions, action, showError, infoMessages);
         if (itemWarehouseMap == null) {
@@ -80,14 +107,14 @@ public class SoStockCheckValidator {
         try {
             return ApplicationConstants.StockCheckAction.valueOf(stockCheckAction);
         } catch (Exception e) {
-            log.warn("stockCheckAction '{}' không hợp lệ, mặc định dùng BLOCK", stockCheckAction);
+            log.warn("stockCheckAction '{}' khong hop le, mac dinh dung BLOCK", stockCheckAction);
             return ApplicationConstants.StockCheckAction.BLOCK;
         }
     }
 
     /**
-     * Gom toàn bộ distinct (itemCode, siteCode, warehouseCode) rồi gọi API một lần.
-     * Trả về null nếu gọi thất bại và đã xử lý hành động (BLOCK throw, WARNING warn).
+     * Gom toan bo distinct (itemCode, siteCode, warehouseCode) roi goi API mot lan.
+     * Tra ve null neu goi that bai va da xu ly hanh dong (BLOCK throw, WARNING warn).
      */
     private Map<String, ItemWarehouseDTO> fetchItemWarehouseMap(
             RequestContext context,
@@ -112,9 +139,28 @@ public class SoStockCheckValidator {
                     .siteCodes(siteCodes)
                     .warehouseCodes(warehouseCodes)
                     .build();
-            return sharedItemWarehouseAPI.getByMap(context, search);
+            Map<String, ItemWarehouseDTO> rawMap = sharedItemWarehouseAPI.getByMap(context, search);
+            if (rawMap == null) {
+                return Collections.emptyMap();
+            }
+
+            // Chuan hoa re-index map de tra cuu theo codes
+            Map<String, ItemWarehouseDTO> normalizedMap = new HashMap<>();
+            for (ItemWarehouseDTO dto : rawMap.values()) {
+                if (dto == null) continue;
+                String withUnitKey = StringUtils.buildMultiKey(
+                        dto.getUnit(), dto.getItemCode(), dto.getSiteCode(), dto.getWarehouseCode()
+                );
+                normalizedMap.put(withUnitKey, dto);
+
+                String noUnitKey = StringUtils.buildMultiKey(
+                        dto.getItemCode(), dto.getSiteCode(), dto.getWarehouseCode()
+                );
+                normalizedMap.putIfAbsent(noUnitKey, dto);
+            }
+            return normalizedMap;
         } catch (Exception e) {
-            log.error("Lỗi khi gọi SharedItemWarehouseAPI.getByMap(): {}", e.getMessage(), e);
+            log.error("Loi khi goi SharedItemWarehouseAPI.getByMap(): {}", e.getMessage(), e);
             handleServiceUnavailable(action, showError, infoMessages, transactions);
             return null;
         }
@@ -128,6 +174,7 @@ public class SoStockCheckValidator {
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         Map<String, BigDecimal> accumulated = new HashMap<>();
+        Map<String, SoTransactionDTO> representativeLines = new HashMap<>();
 
         for (SoTransactionDTO t : transactions) {
             String key = StringUtils.buildMultiKey(
@@ -135,18 +182,52 @@ public class SoStockCheckValidator {
             );
 
             BigDecimal qty = ObjectUtils.defaultIfNull(t.getQuantity(), BigDecimal.ZERO);
-            BigDecimal totalQty = accumulated.merge(key, qty, BigDecimal::add);
+            accumulated.merge(key, qty, BigDecimal::add);
+            representativeLines.putIfAbsent(key, t);
+        }
+
+        List<String> errorDetails = new ArrayList<>();
+
+        for (Map.Entry<String, BigDecimal> entry : accumulated.entrySet()) {
+            String key = entry.getKey();
+            BigDecimal totalQty = entry.getValue();
+            SoTransactionDTO rep = representativeLines.get(key);
 
             ItemWarehouseDTO itemWarehouse = itemWarehouseMap.get(key);
             if (itemWarehouse == null) {
-                handleNotFound(action, showError, infoMessages, t);
+                String noUnitKey = StringUtils.buildMultiKey(
+                        rep.getItemCode(), rep.getSiteCode(), rep.getWarehouseCode()
+                );
+                itemWarehouse = itemWarehouseMap.get(noUnitKey);
+            }
+
+            String itCode = ObjectUtils.isNotEmpty(rep.getItemCode()) ? rep.getItemCode() : (rep.getItemId() != null ? String.valueOf(rep.getItemId()) : "—");
+            String itemName = ObjectUtils.isNotEmpty(rep.getItemName()) ? rep.getItemName() : itCode;
+            String unit = ObjectUtils.isNotEmpty(rep.getUnit()) ? rep.getUnit() : "";
+            String wh = ObjectUtils.isNotEmpty(rep.getWarehouseCode()) ? rep.getWarehouseCode() : "—";
+
+            if (itemWarehouse == null) {
+                errorDetails.add(String.format("Hàng hóa [%s - %s] tại kho [%s]: Không tìm thấy dữ liệu tồn kho (Tồn khả dụng: 0 %s)",
+                        itCode, itemName, wh, unit));
+                handleNotFound(action, showError, infoMessages, rep);
                 continue;
             }
 
             BigDecimal available = ObjectUtils.defaultIfNull(itemWarehouse.getAvailable(), BigDecimal.ZERO);
             if (totalQty.compareTo(available) > 0) {
-                handleExceeded(action, showError, infoMessages, t);
+                errorDetails.add(String.format("Hàng hóa [%s - %s] tại kho [%s]: Yêu cầu %s %s, vượt quá tồn khả dụng hiện tại là %s %s",
+                        itCode, itemName, wh, totalQty.stripTrailingZeros().toPlainString(), unit,
+                        available.stripTrailingZeros().toPlainString(), unit));
+                handleExceeded(action, showError, infoMessages, rep);
             }
+        }
+
+        if (action == ApplicationConstants.StockCheckAction.BLOCK && !errorDetails.isEmpty()) {
+            StringBuilder sb = new StringBuilder("Số lượng yêu cầu vượt quá tồn kho khả dụng để thực hiện giữ hàng:\n");
+            for (String detail : errorDetails) {
+                sb.append("• ").append(detail).append("\n");
+            }
+            throw new BusinessException(sb.toString().trim());
         }
     }
 
@@ -174,14 +255,11 @@ public class SoStockCheckValidator {
             Map<Long, List<InfoMessageDTO>> infoMessages,
             SoTransactionDTO t
     ) {
-        if (action == ApplicationConstants.StockCheckAction.BLOCK) {
-            throw new BusinessException(
-                    ApplicationConstants.ValidationCode.so_transaction_not_found_item_warehouse
-            );
+        if (action != ApplicationConstants.StockCheckAction.BLOCK) {
+            handleInfoMessages(showError, infoMessages, t.getId(),
+                    "warehouseCode",
+                    ApplicationConstants.ValidationCode.so_transaction_not_found_item_warehouse);
         }
-        handleInfoMessages(showError, infoMessages, t.getId(),
-                "warehouseCode",
-                ApplicationConstants.ValidationCode.so_transaction_not_found_item_warehouse);
     }
 
     private void handleExceeded(
@@ -190,13 +268,10 @@ public class SoStockCheckValidator {
             Map<Long, List<InfoMessageDTO>> infoMessages,
             SoTransactionDTO t
     ) {
-        if (action == ApplicationConstants.StockCheckAction.BLOCK) {
-            throw new BusinessException(
-                    ApplicationConstants.ValidationCode.so_transaction_check_value_quantity_exceed_item_warehouse
-            );
+        if (action != ApplicationConstants.StockCheckAction.BLOCK) {
+            handleInfoMessages(showError, infoMessages, t.getId(),
+                    "quantity",
+                    ApplicationConstants.ValidationCode.so_transaction_check_value_quantity_exceed_item_warehouse);
         }
-        handleInfoMessages(showError, infoMessages, t.getId(),
-                "quantity",
-                ApplicationConstants.ValidationCode.so_transaction_check_value_quantity_exceed_item_warehouse);
     }
 }

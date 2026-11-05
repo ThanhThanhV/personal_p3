@@ -347,8 +347,7 @@ public class ApplicationConstants extends Constants {
     @Getter
     public enum AllocationPolicy {
         AUTO("AUTO"), // Giu ngay
-        NONE("NONE"), // Khong giu
-        MANUAL("MANUAL"); // Giu sau
+        NONE("NONE"); // Khong giu
 
         private final String value;
 
@@ -563,6 +562,9 @@ public class ApplicationConstants extends Constants {
         do_header_exists_data("5300", "do_header.validate.exists.data", "do_header.validate.exists.data"),
         do_header_invalid_same_type("5401", "do_header.validate.invalid.same_type", "do_header.validate.invalid.same_type"),
         do_header_invalid_same_ref_code_with_related_ref("5402", "do_header.validate.invalid.same.ref_code.with.related_ref", "do_header.validate.invalid.same.ref_code.with.related_ref"),
+        // DO Header - Warehouse reservation
+        do_inventory_rejected("5203", "do_header.inventory.rejected", "do_header.inventory.rejected"),
+        do_inventory_unavailable("5204", "do_header.inventory.unavailable", "do_header.inventory.unavailable"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item("6001", "do_transaction.validate.not_found.item", "do_transaction.validate.not_found.item"),

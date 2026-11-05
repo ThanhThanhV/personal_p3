@@ -23,6 +23,8 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.factory.SoHeaderExtensionFactory;
+import com.xdp.so.factory.SoTransactionExtensionFactory;
+import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoGroup;
 import com.xdp.so.model.SoHeader;
@@ -32,6 +34,7 @@ import com.xdp.so.repository.SoGroupRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.dto.response.CreditCheckResult;
 import com.xdp.so.intergration.CreditLimitException;
@@ -85,6 +88,11 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final ItemClient itemClient;
     final CreditLimitCheckService creditLimitCheckService;
     final SoDeliveryInfoService soDeliveryInfoService;
+    final EntityReferenceResolver entityReferenceResolver;
+
+    private SoTransactionExtensionFactory getSoTransactionExtensionFactory() {
+        return StaticContextAccessor.getBean(SoTransactionExtensionFactory.class);
+    }
 
     private TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -188,6 +196,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, code));
         try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), code, -1)) {
             dto.setTransactions(stream.toList());
+        }
+        if (ObjectUtils.isNotEmpty(dto.getTransactions())) {
+            entityReferenceResolver.fillCodesAndNames(context, dto.getTransactions());
         }
         return dto;
     }
@@ -476,6 +487,25 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        Object policyObj = dto.getConfigs() != null ? dto.getConfigs().get("policy") : (entity.getConfigs() != null ? entity.getConfigs().get("policy") : null);
+        boolean isHoldStock = Boolean.TRUE.equals(dto.getIsKeepStock())
+                || (entity != null && Boolean.TRUE.equals(entity.getIsKeepStock()))
+                || "AUTO".equalsIgnoreCase(policyObj != null ? policyObj.toString() : null);
+        if (isHoldStock) {
+            List<SoTransactionDTO> existingTxns;
+            try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
+                existingTxns = stream.toList();
+            }
+            if (ObjectUtils.isNotEmpty(existingTxns)) {
+                entityReferenceResolver.fillCodesAndNames(context, existingTxns);
+                ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
+                SoHeaderDTO headerDto = getById(context, id);
+                headerDto.setConfigs(dto.getConfigs());
+                transExt.checkWarehouseStock(context, headerDto, existingTxns, true, new HashMap<>());
+            }
+        }
+
         SoHeader saved = soHeaderRepo.save(entity);
         // KHÔNG push SAP ở update() — theo BA v0.1-12: chỉ push khi APPROVED. Push moved to finishRequest().
         return saved;
@@ -639,6 +669,20 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         exists.update(context, dto);
         ext.afterSave(context, exists, dto.getExtData());
 
+        if (request.getItem() == null || (ObjectUtils.isEmpty(request.getItem().getTransactions()) && ObjectUtils.isEmpty(request.getItem().getDeleteIds()))) {
+            // Header-only update: neu policy la AUTO hoac co bat kiem ton, kiem tra ton cac dong hien co cua SO
+            List<SoTransactionDTO> existingTxns;
+            try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
+                existingTxns = stream.toList();
+            }
+            if (ObjectUtils.isNotEmpty(existingTxns)) {
+                entityReferenceResolver.fillCodesAndNames(context, existingTxns);
+                ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
+                Map<Long, List<InfoMessageDTO>> stockMessages = new HashMap<>();
+                transExt.checkWarehouseStock(context, exists, existingTxns, true, stockMessages);
+            }
+        }
+
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
                 ApplicationConstants.BusinessType.SO.getValue(),
@@ -683,7 +727,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             List<SoTransactionDTO> DTOs,
             boolean cancel
     ) {
-        if (ObjectUtils.isEmpty(DTOs) || ObjectUtils.isEmpty(entity)) {
+        if (ObjectUtils.isEmpty(DTOs) || ObjectUtils.isEmpty(entity) || !Boolean.TRUE.equals(entity.getIsKeepStock())) {
             return;
         }
 
@@ -693,14 +737,13 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
     private void processPreparedSoReservation(RequestContext context, SoHeader entity,
                                               SoReservationValidator.Plan plan, boolean cancel) {
-        // Plan đã kiểm dòng; guard này bảo đảm NONE/MANUAL không gọi Kho ở cả đường chính và compensation.
-        if (plan.policy() != ApplicationConstants.AllocationPolicy.AUTO) {
+        if (!Boolean.TRUE.equals(entity.getIsKeepStock()) || !plan.isKeepStock()) {
             return;
         }
         if (cancel) {
-            inventoryReservations.release(context, entity.getCode(), plan.policy().getValue(), plan.lines());
+            inventoryReservations.release(context, entity.getCode(), plan.lines());
         } else {
-            inventoryReservations.reserve(context, entity.getCode(), plan.policy().getValue(), plan.lines());
+            inventoryReservations.reserve(context, entity.getCode(), plan.lines());
         }
     }
 

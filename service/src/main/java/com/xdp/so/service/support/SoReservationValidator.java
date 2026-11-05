@@ -32,28 +32,20 @@ import java.util.Set;
 public class SoReservationValidator {
     private final EntityReferenceResolver references;
 
-    public record Plan(AllocationPolicy policy, List<BaseTransactionDTO> lines) {
+    public record Plan(boolean isKeepStock, List<BaseTransactionDTO> lines) {
     }
 
     public Plan prepare(RequestContext context, SoHeader header, List<SoTransactionDTO> rows, boolean cancel) {
-        Map<String, Object> configs = header.getConfigs() == null ? Map.of() : header.getConfigs();
-        Object configured = configs.getOrDefault("policy", AllocationPolicy.AUTO.getValue());
-        AllocationPolicy policy;
-        try {
-            policy = AllocationPolicy.fromValue(configured == null ? null : configured.toString());
-        } catch (IllegalArgumentException exception) {
-            throw new BusinessException(ValidationCode.so_inventory_policy_invalid, header.getCode(), configured);
-        }
-        if (policy != AllocationPolicy.AUTO) {
-            // SO không giữ phải thông qua workflow độc lập với Kho, kể cả Kho đang lỗi/mất kết nối.
-            // Chỉ quét dòng một lần để bảo vệ số lượng/đơn vị/identity nội bộ; GI sẽ kiểm DO và tồn sau.
+        boolean isKeepStock = Boolean.TRUE.equals(header.getIsKeepStock());
+        if (!isKeepStock) {
+            // SO không giữ hàng: chỉ kiểm tra dữ liệu dòng nội bộ, không nạp master hoặc gọi Kho
             if (!cancel) {
                 Set<Long> seen = new HashSet<>();
                 for (SoTransactionDTO row : rows) {
                     validateLine(header, row, null, null, null, seen);
                 }
             }
-            return new Plan(policy, List.of());
+            return new Plan(false, List.of());
         }
 
         EntityReferenceResolver.References snapshot = references.loadReferencesByIds(context, rows);
@@ -80,7 +72,7 @@ public class SoReservationValidator {
                     .locationId(row.getLocationId()).locationCode(row.getLocationCode())
                     .quantity(row.getQuantity()).unit(row.getUnit()).build();
         }).toList();
-        return new Plan(policy, payload);
+        return new Plan(true, payload);
     }
 
     private void validate(SoHeader header, SoTransactionDTO row, ItemDTO item, SiteDTO site,
