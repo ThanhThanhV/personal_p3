@@ -251,6 +251,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                         dot.total_tax_amount AS totalTaxAmount,
                     
                         dot.description AS description,
+                        dot.is_keep_stock AS isKeepStock,
                     
                         dot.company_id AS companyId,
                         dot.create_date AS createDate,

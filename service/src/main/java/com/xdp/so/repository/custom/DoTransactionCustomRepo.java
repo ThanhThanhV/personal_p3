@@ -36,14 +36,14 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(32, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(33, "?") + ")";
         sql.append("INSERT INTO {db_schema}.do_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
         sql.append("item_id, item_name, site_id, warehouse_id, \n");
         sql.append("lot_id, location_id, unit, quantity, used_qty_at_time, remain_qty_at_time, unit_cost, \n");
         sql.append("tax_code, amount_before_tax, amount_after_tax, discount, \n");
-        sql.append("total_amount, total_tax_amount, description) \n");
+        sql.append("total_amount, total_tax_amount, description, is_keep_stock) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -57,7 +57,7 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
                 item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, lot_id = ?, location_id = ?, \s
                 unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, unit_cost = ?, \s
                 tax_code = ?, amount_before_tax = ?, amount_after_tax = ?, \s
-                discount = ?, total_amount = ?, total_tax_amount = ?, description = ? \s
+                discount = ?, total_amount = ?, total_tax_amount = ?, description = ?, is_keep_stock = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -136,6 +136,7 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(30, dto.getTotalAmount());
         preparedStatement.setObject(31, dto.getTotalTaxAmount());
         preparedStatement.setObject(32, DbSanitizer.clean(dto.getDescription()));
+        preparedStatement.setObject(33, Boolean.TRUE.equals(dto.getIsKeepStock()));
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, DoTransactionDTO dto) throws SQLException {
@@ -163,8 +164,9 @@ public class DoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(20, dto.getTotalAmount());
         preparedStatement.setObject(21, dto.getTotalTaxAmount());
         preparedStatement.setObject(22, DbSanitizer.clean(dto.getDescription()));
-        preparedStatement.setObject(23, context.getCompanyId());
-        preparedStatement.setObject(24, dto.getId());
+        preparedStatement.setObject(23, Boolean.TRUE.equals(dto.getIsKeepStock()));
+        preparedStatement.setObject(24, context.getCompanyId());
+        preparedStatement.setObject(25, dto.getId());
     }
 
 }
