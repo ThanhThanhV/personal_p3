@@ -114,6 +114,34 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
         }
     }
 
+    /** Kiểm tra SO trước khi lưu; HTTP 422 trả SoResponse BLOCK trực tiếp. */
+    public SoResponse validateSo(RequestContext context, SoRequest request) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/so-header/validate")
+                .toUriString();
+
+        try {
+            BaseResponse<SoResponse> base = restClient
+                    .post()
+                    .uri(URI)
+                    .headers(h -> h.addAll(createHeader(context)))
+                    .body(request)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<BaseResponse<SoResponse>>() {});
+            return base == null ? null : base.getData();
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().value() == HTTP_UNPROCESSABLE) {
+                return e.getResponseBodyAs(SoResponse.class);
+            }
+            logError(URI, e);
+            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+        } catch (Exception e) {
+            logError(URI, e);
+            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+        }
+    }
+
     public List<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search) {
         String URI = UriComponentsBuilder
                 .fromUriString(this.scmSoServiceURL)

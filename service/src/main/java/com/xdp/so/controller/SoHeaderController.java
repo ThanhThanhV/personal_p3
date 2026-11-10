@@ -212,6 +212,28 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    @PostMapping("/validate")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> validate(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestHeader(name = "key", required = false) String key,
+            @Valid @RequestBody SoRequest request
+    ) {
+        try {
+            boolean trustedCrm = isAuthorizedCrmSource(key, request);
+            if (request != null && request.getHeader() != null) {
+                request.getHeader().setTrustedCrmSource(trustedCrm);
+            }
+            return ResponseUtils.handlerSuccess(soHeaderService.validatePreflight(RequestContext.of(cid, uid), request));
+        } catch (CreditLimitException e) {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(new SoResponse().buildCreditBlock(e.getResult()));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     private boolean isAuthorizedCrmSource(String key, SoRequest request) {
         if (request == null) {
             return false;
