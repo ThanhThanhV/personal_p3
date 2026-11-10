@@ -584,6 +584,45 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         sendToSapKafka(saved, action, context.getRequester());
     }
 
+    @Transactional(readOnly = true)
+    public SoResponse validatePreflight(RequestContext context, SoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ValidationCode.request_required);
+        }
+
+        SoHeaderDTO dto = request.getHeader();
+        if (StringUtils.isNotBlank(request.getSourceSystem()) && StringUtils.isBlank(dto.getSourceSystem())) {
+            dto.setSourceSystem(request.getSourceSystem());
+        }
+
+        if (dto.getCustomerId() != null) {
+            CreditCheckResult creditResult = creditLimitCheckService.check(
+                    context, dto.getCustomerId(), dto.getCustomerCode(),
+                    dto.getTotalAmountAfterTax(), dto.getCurrency());
+            if (creditResult.getStatus() == CreditCheckResult.Status.BLOCK) {
+                throw new CreditLimitException(creditResult);
+            }
+            if (creditResult.getStatus() == CreditCheckResult.Status.WARNING
+                    && !request.isConfirmCreditOverLimit()) {
+                return new SoResponse().buildCreditWarning(creditResult);
+            }
+        }
+
+        ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
+        ext.validate(context, dto, dto.getExtData());
+        validate(dto);
+        validateSaleGroupMembership(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = Collections.emptyMap();
+        if (request.getItem() != null && ObjectUtils.isNotEmpty(request.getItem().getTransactions())) {
+            // Preflight luôn trả lỗi theo dòng, dù caller không gửi showError.
+            request.getItem().setShowError(true);
+            infoMessages = getTransactionProcessor().processValidate(
+                    context, ApplicationConstants.BusinessType.SO.getValue(), dto, request.getItem());
+        }
+        return new SoResponse().buildInfoResponse(dto, infoMessages);
+    }
+
     @Transactional
     public SoResponse createV2(RequestContext context, SoRequest request) {
         if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {

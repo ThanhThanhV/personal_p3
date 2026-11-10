@@ -21,6 +21,19 @@ public class TransactionProcessor {
     private final List<BaseTransactionHandler<?, ? extends BaseTransactionDTO>> handlers;
 
     @SuppressWarnings("unchecked")
+    public <H, Z extends BaseTransactionDTO> Map<Long, List<InfoMessageDTO>> processValidate(
+            RequestContext context, String type, H header, TransactionRequest<Z> request
+    ) {
+        String upperType = type.toUpperCase(Locale.ROOT);
+        BaseTransactionHandler<H, Z> handler = (BaseTransactionHandler<H, Z>) handlers.stream()
+                .filter(h -> h.getTypes().stream().anyMatch(t ->
+                        t.endsWith("*") ? upperType.startsWith(t.replace("*", "")) : upperType.equals(t)))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("---> No handler for type: " + type));
+        return handler.processValidate(context, header, request);
+    }
+
+    @SuppressWarnings("unchecked")
     public <H, Z extends BaseTransactionDTO> Map<Long, List<InfoMessageDTO>> process(
             RequestContext context,
             String type,
