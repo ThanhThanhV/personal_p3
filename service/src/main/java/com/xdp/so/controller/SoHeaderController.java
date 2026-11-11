@@ -16,7 +16,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.dto.search.SoOpenDemandSearch;
 import com.xdp.so.service.SoHeaderService;
+import com.xdp.so.service.SoOpenDemandService;
 import com.xdp.so.service.SyncProdRequestService;
 import com.xdp.so.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +45,10 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
 
     final SoHeaderService soHeaderService;
     final SyncProdRequestService syncProdRequestService;
+
+    // nhu cầu SO còn phải giao cho MRP; inject qua field để giữ nguyên constructor
+    @Autowired
+    SoOpenDemandService soOpenDemandService;
 
     @Value("${nspace.service.scm-so.key:${nspace.api-key:${API_KEY:scm-so}}}")
     String expectedInternalKey;
@@ -386,6 +392,23 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(soHeaderService.listForJobfile(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/shared/open-demand")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    @Operation(summary = "Nhu cầu SO còn phải giao (MRP)",
+            description = "Dòng SO của SO đã duyệt, chưa đóng; openQty = SL − SL đã xuất kho (GI) qua DO, quy về đơn vị dòng SO; "
+                    + "lọc theo mã hàng, nhà máy, ngày giao đến (gồm cả dòng quá hạn chưa giao).")
+    public ResponseEntity<?> findOpenDemand(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện") @RequestBody(required = false) SoOpenDemandSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soOpenDemandService.findOpenDemand(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
