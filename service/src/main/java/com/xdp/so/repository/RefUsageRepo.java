@@ -8,11 +8,28 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
 @Repository
 public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
+
+    /** ref_usage SO → DO còn hiệu lực của các dòng SO, kèm SL dòng DO (dòng DO status <> 0) - nhu cầu MRP. */
+    @Query("""
+            SELECT NEW com.xdp.so.dto.projection.SoDoUsageLine(
+                ru.sourceTransId, ru.targetTransId, ru.targetCode, ru.quantity, dot.quantity
+            )
+            FROM RefUsage ru
+            JOIN DoTransaction dot ON dot.companyId = ru.companyId AND dot.id = ru.targetTransId
+            WHERE ru.companyId = :cid AND ru.sourceType = 'SO' AND ru.targetType = 'DO' AND ru.status = 1
+              AND ru.sourceTransId IN :soTransactionIds
+              AND dot.status <> 0
+            """)
+    List<com.xdp.so.dto.projection.SoDoUsageLine> findSoDoUsages(
+            @Param("cid") Long cid,
+            @Param("soTransactionIds") Set<Long> soTransactionIds
+    );
 
     /** Lượng đã xuất của DO trong đơn vị nguồn; một dòng tổng hợp cho mỗi DO transaction, không nhân theo GI. */
     @Query("""
