@@ -3,8 +3,10 @@ package com.xdp.scm_so.sdk.api;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.scm_so.sdk.dto.SoOpenDemandDTO;
 import com.xdp.scm_so.sdk.dto.SoResponse;
 import com.xdp.scm_so.sdk.request.SoHeaderSearch;
+import com.xdp.scm_so.sdk.request.SoOpenDemandSearch;
 import com.xdp.scm_so.sdk.request.SoRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -123,6 +125,34 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
         return exchange(URI, HttpMethod.POST, search, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
+    }
+
+
+    /**
+     * Nhu cầu SO còn phải giao (MRP) - {@code POST /so-header/shared/open-demand}: dòng SO đã duyệt, chưa đóng,
+     * openQty = SL − SL đã xuất kho (GI) qua DO, theo đơn vị dòng SO.
+     */
+    public List<SoOpenDemandDTO> findOpenDemand(RequestContext context, SoOpenDemandSearch search) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/so-header/shared/open-demand")
+                .toUriString();
+
+        List<Object> result = exchange(
+                URI,
+                HttpMethod.POST,
+                search,
+                createHeader(context),
+                new ParameterizedTypeReference<BaseResponse<List<Object>>>() {},
+                false
+        );
+        if (result == null) {
+            return List.of();
+        }
+        ObjectMapper objectMapper = new ObjectMapper();
+        return result.stream()
+                .map(item -> objectMapper.convertValue(item, SoOpenDemandDTO.class))
+                .toList();
     }
 
 }

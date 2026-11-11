@@ -23,6 +23,33 @@ import java.util.stream.Stream;
 @Repository
 public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
+    /**
+     * Nhu cầu MRP: dòng SO (status <> 0) của SO đã duyệt, chưa đóng (orderStatus <> 'close').
+     * allItems / allSites = TRUE thì bỏ qua itemIds / siteIds (truyền tập giả để IN không rỗng).
+     */
+    @Query("""
+            SELECT NEW com.xdp.so.dto.projection.SoOpenLine(
+                sot.id, soh.id, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId, sot.unit, sot.quantity,
+                sot.firstDeliveryDate, sot.lastDeliveryDate, soh.shippingDate, soh.documentDate
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON soh.companyId = sot.companyId AND soh.id = sot.headerId
+            WHERE sot.companyId = :cid
+              AND soh.status = :approvedStatus
+              AND (soh.orderStatus IS NULL OR soh.orderStatus <> 'close')
+              AND sot.status <> 0
+              AND (:allItems = TRUE OR sot.itemId IN :itemIds)
+              AND (:allSites = TRUE OR sot.siteId IN :siteIds)
+            """)
+    List<com.xdp.so.dto.projection.SoOpenLine> findOpenDemandLines(
+            @Param("cid") Long cid,
+            @Param("approvedStatus") Integer approvedStatus,
+            @Param("allItems") boolean allItems,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("allSites") boolean allSites,
+            @Param("siteIds") Set<Long> siteIds
+    );
+
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
