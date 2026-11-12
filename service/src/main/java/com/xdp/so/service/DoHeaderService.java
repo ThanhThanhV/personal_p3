@@ -16,8 +16,10 @@ import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
+import com.xdp.so.dto.RemainingInfoDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.DoHeaderProjection;
+import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.DoRequest;
 import com.xdp.so.dto.request.WorkflowRequest;
@@ -74,6 +76,7 @@ public class DoHeaderService
     final SoTransactionRepo soTransactionRepo;
     final SoGroupRepo soGroupRepo;
     final SaleOrgRepo saleOrgRepo;
+    final RefUsageRepo refUsageRepo;
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
@@ -316,8 +319,43 @@ public class DoHeaderService
             return Collections.emptyList();
         }
 
+        Set<Long> transIds = list.stream().map(DoTransactionDTO::getId).collect(Collectors.toSet());
+        Set<String> headerCodes = list.stream().map(DoTransactionDTO::getHeaderCode).collect(Collectors.toSet());
+
+        Map<Long, BigDecimal> invoicedMap;
+        try (Stream<InventoryUsageSummary> stream = refUsageRepo.sumDoInvoiceUsage(context.getCompanyId(), transIds, headerCodes)) {
+            invoicedMap = stream.collect(Collectors.toMap(
+                    InventoryUsageSummary::sourceTransId,
+                    InventoryUsageSummary::quantity,
+                    BigDecimal::add
+            ));
+        }
+
+        List<DoTransactionDTO> availableTransactions = new ArrayList<>();
+        for (DoTransactionDTO dot : list) {
+            BigDecimal totalQty = Optional.ofNullable(dot.getQuantity()).orElse(BigDecimal.ZERO);
+            BigDecimal invoicedQty = invoicedMap.getOrDefault(dot.getId(), BigDecimal.ZERO);
+            BigDecimal remainingQty = totalQty.subtract(invoicedQty);
+
+            if (remainingQty.compareTo(BigDecimal.ZERO) > 0) {
+                RemainingInfoDTO remainingInfo = RemainingInfoDTO.builder()
+                        .totalQuantity(totalQty)
+                        .draftQuantity(BigDecimal.ZERO)
+                        .usedQuantity(invoicedQty)
+                        .remainingQuantity(remainingQty)
+                        .build();
+                dot.setRemainingInfo(remainingInfo);
+                dot.setQuantity(remainingQty);
+                availableTransactions.add(dot);
+            }
+        }
+
+        if (availableTransactions.isEmpty()) {
+            return Collections.emptyList();
+        }
+
         // Gom nhom theo headerId
-        Map<Long, List<DoTransactionDTO>> grouped = list
+        Map<Long, List<DoTransactionDTO>> grouped = availableTransactions
                 .stream()
                 .collect(Collectors.groupingBy(DoTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
 

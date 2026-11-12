@@ -10,6 +10,7 @@ import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import com.xdp.so.dto.request.RefUsageRequest;
 import com.xdp.so.dto.response.DoGiUsageValidationResponse;
 import com.xdp.so.service.DoGiRefUsageService;
+import com.xdp.so.service.DoInvoiceRefUsageService;
 import com.xdp.so.service.RefUsageService;
 import com.xdp.so.service.RefUsageSoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,6 +47,7 @@ public class RefUsageController {
     final RefUsageService<BaseTransactionDTO, BaseTransactionDTO> service;
     final RefUsageSoService otherService;
     final DoGiRefUsageService doGiUsageService;
+    final DoInvoiceRefUsageService doInvoiceRefUsageService;
 
     /** Kho kiểm toàn batch khi lưu/gửi duyệt; không ghi ref_usage tại bước này. */
     @Operation(summary = "Kiểm tra số lượng tham chiếu DO → GI",
@@ -176,6 +178,46 @@ public class RefUsageController {
     ) {
         try {
             doGiUsageService.releaseDoGiUsages(RequestContext.of(cid, uid), requests);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    /** Ghi nhận số lượng tham chiếu khi Hóa đơn bán hàng kéo DO */
+    @Operation(summary = "Ghi nhận tham chiếu DO → AR-INVOICE",
+            description = "Dùng khi lưu Hóa đơn bán hàng tham chiếu DO. Ghi nhận hoặc cập nhật ref_usage.")
+    @PostMapping("/invoice/record")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> recordDoInvoiceUsages(
+            @Parameter(description = "Tenant/company", required = true)
+            @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Người thực hiện; mặc định system")
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody List<RefUsageSoDTO> requests
+    ) {
+        try {
+            doInvoiceRefUsageService.recordDoInvoiceUsages(RequestContext.of(cid, uid), requests);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    /** Hoàn trả số lượng tham chiếu DO khi Hóa đơn bị hủy hoặc dòng DO bị xóa */
+    @Operation(summary = "Hoàn trả tham chiếu DO → AR-INVOICE",
+            description = "Dùng khi hủy Hóa đơn bán hàng hoặc xóa dòng DO khỏi Hóa đơn.")
+    @PutMapping("/invoice/release")
+    @ActionMapping(action = {Permission.ADMIN, Permission.UPDATE, Permission.CANCEL})
+    ResponseEntity<?> releaseDoInvoiceUsages(
+            @Parameter(description = "Tenant/company", required = true)
+            @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Người thực hiện; mặc định system")
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody List<RefUsageSoDTO> requests
+    ) {
+        try {
+            doInvoiceRefUsageService.releaseDoInvoiceUsages(RequestContext.of(cid, uid), requests);
             return ResponseUtils.handlerSuccess();
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
