@@ -138,19 +138,28 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
                 .path("/so-header/shared/open-demand")
                 .toUriString();
 
-        List<Object> result = exchange(
-                URI,
-                HttpMethod.POST,
-                search,
-                createHeader(context),
-                new ParameterizedTypeReference<BaseResponse<List<Object>>>() {},
-                false
-        );
-        if (result == null) {
+        // Gọi nghiêm ngặt: MRP phải phân biệt được "scm-so lỗi" với "không có SO" (exchange(..., false) trả null cho cả hai,
+        // exchange(..., true) lại ném lỗi khi data = []). Lỗi kết nối / phản hồi không thành công -> ném RuntimeException.
+        BaseResponse<List<Object>> base;
+        try {
+            HttpHeaders headers = createHeader(context);
+            base = restClient.method(HttpMethod.POST)
+                    .uri(URI)
+                    .headers(h -> h.addAll(headers))
+                    .body(search == null ? new SoOpenDemandSearch() : search)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<BaseResponse<List<Object>>>() {});
+        } catch (Exception e) {
+            throw new RuntimeException("scm-so open-demand: " + e.getMessage(), e);
+        }
+        if (base == null || !base.isSuccess()) {
+            throw new RuntimeException("scm-so open-demand: " + (base == null ? "empty response" : base.getCode() + " " + base.getMessage()));
+        }
+        if (base.getData() == null) {
             return List.of();
         }
         ObjectMapper objectMapper = new ObjectMapper();
-        return result.stream()
+        return base.getData().stream()
                 .map(item -> objectMapper.convertValue(item, SoOpenDemandDTO.class))
                 .toList();
     }
