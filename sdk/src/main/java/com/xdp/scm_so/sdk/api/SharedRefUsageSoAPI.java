@@ -28,6 +28,24 @@ public class SharedRefUsageSoAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmSoServiceKey);
     }
 
+    public void recordInvoiceUsages(RequestContext context, List<RefUsageSoDTO> DTOs) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/ref-usage/invoice/record")
+                .toUriString();
+
+        exchange(URI, HttpMethod.POST, DTOs, createHeader(context));
+    }
+
+    public void releaseInvoiceUsages(RequestContext context, List<RefUsageSoDTO> DTOs) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/ref-usage/invoice/release")
+                .toUriString();
+
+        exchange(URI, HttpMethod.PUT, DTOs, createHeader(context));
+    }
+
     public void processSaveOther(RequestContext context, List<RefUsageSoDTO> DTOs) {
         String URI = UriComponentsBuilder
                 .fromUriString(this.scmSoServiceURL)

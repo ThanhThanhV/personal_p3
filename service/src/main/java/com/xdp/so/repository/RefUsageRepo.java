@@ -48,6 +48,49 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("sourceCodes") Set<String> sourceCodes
     );
 
+    /** Lượng đã lập hóa đơn của DO trong đơn vị nguồn; một dòng tổng hợp cho mỗi DO transaction. */
+    @Query("""
+            SELECT NEW com.xdp.so.dto.projection.InventoryUsageSummary(ru.sourceTransId, SUM(ru.quantity))
+            FROM RefUsage ru
+            JOIN DoTransaction source ON source.companyId = ru.companyId
+                AND source.id = ru.sourceTransId AND source.headerCode = ru.sourceCode
+            WHERE ru.companyId = :cid AND ru.sourceType = 'DO' AND ru.targetType = 'AR-INVOICE'
+              AND ru.sourceTransId IN :ids AND ru.status = 1
+              AND ru.sourceCode IN :sourceCodes
+            GROUP BY ru.sourceTransId
+            """)
+    Stream<InventoryUsageSummary> sumDoInvoiceUsage(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("sourceCodes") Set<String> sourceCodes
+    );
+
+    /** Danh sách usage DO -> AR-INVOICE theo DO transIds và mã các Hóa đơn đích */
+    @Query("""
+            SELECT ru FROM RefUsage ru
+            WHERE ru.companyId = :cid AND ru.sourceType = 'DO' AND ru.targetType = 'AR-INVOICE'
+              AND ru.status = 1
+              AND ru.sourceTransId IN :sourceTransIds
+              AND ru.targetCode IN :targetCodes
+            """)
+    Stream<RefUsage> streamDoInvoiceUsagesByTargets(
+            @Param("cid") Long cid,
+            @Param("sourceTransIds") Set<Long> sourceTransIds,
+            @Param("targetCodes") Set<String> targetCodes
+    );
+
+    /** Toàn bộ usage DO -> AR-INVOICE đang active của các dòng DO này */
+    @Query("""
+            SELECT ru FROM RefUsage ru
+            WHERE ru.companyId = :cid AND ru.sourceType = 'DO' AND ru.targetType = 'AR-INVOICE'
+              AND ru.status = 1
+              AND ru.sourceTransId IN :sourceTransIds
+            """)
+    Stream<RefUsage> streamActiveDoInvoiceUsages(
+            @Param("cid") Long cid,
+            @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
+
     /** Cột nguồn giữ nguyên để tận dụng index company/type/code/transaction; không CONCAT khóa trong WHERE. */
     @Query("""
             SELECT ru FROM RefUsage ru
