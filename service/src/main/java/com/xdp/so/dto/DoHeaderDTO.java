@@ -132,6 +132,9 @@ public class DoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Phương tiện & Lái xe (bảng do_transport_info). Null khi lưu = giữ nguyên dữ liệu cũ")
     DoTransportInfoDTO transportInfo;
 
+    @Schema(description = "Danh sách mã hóa đơn bán hàng liên kết")
+    List<String> invoiceCodes;
+
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
             workflowConfig = new HashMap<>();

@@ -91,6 +91,21 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("sourceTransIds") Set<Long> sourceTransIds
     );
 
+    /** Lấy danh sách ánh xạ mã DO -> mã Hóa đơn bán hàng đang active */
+    @Query("""
+            SELECT DISTINCT NEW com.xdp.so.dto.projection.DoInvoiceReference(ru.sourceCode, ru.targetCode)
+            FROM RefUsage ru
+            WHERE ru.companyId = :cid
+              AND ru.sourceType = 'DO'
+              AND ru.targetType = 'AR-INVOICE'
+              AND ru.status = 1
+              AND ru.sourceCode IN :doCodes
+            """)
+    List<com.xdp.so.dto.projection.DoInvoiceReference> findDoInvoiceReferences(
+            @Param("cid") Long cid,
+            @Param("doCodes") Set<String> doCodes
+    );
+
     /** Cột nguồn giữ nguyên để tận dụng index company/type/code/transaction; không CONCAT khóa trong WHERE. */
     @Query("""
             SELECT ru FROM RefUsage ru

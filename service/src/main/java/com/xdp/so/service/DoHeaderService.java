@@ -19,6 +19,7 @@ import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.RemainingInfoDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.projection.DoHeaderProjection;
+import com.xdp.so.dto.projection.DoInvoiceReference;
 import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.dto.projection.TaskCountResponse;
 import com.xdp.so.dto.request.DoRequest;
@@ -214,6 +215,7 @@ public class DoHeaderService
 
         // Gan transaction vao header
         headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        enrichInvoiceCodes(cid, headers);
         return headers;
     }
 
@@ -242,8 +244,9 @@ public class DoHeaderService
 
     @Transactional(readOnly = true)
     public Page<DoHeaderDTO> search(RequestContext context, DoHeaderSearch search, Pageable pageable) {
+        Page<DoHeaderDTO> page;
         if (search.getStatusWork() == -1) {
-            return doHeaderRepo.searchAll(
+            page = doHeaderRepo.searchAll(
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -259,8 +262,8 @@ public class DoHeaderService
                     search.getStatuses(),
                     pageable
             ).map(DoHeaderDTO::toDTO);
-        }
-        return doHeaderRepo.searchWithTask(
+        } else {
+            page = doHeaderRepo.searchWithTask(
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -276,7 +279,39 @@ public class DoHeaderService
                     search.getStatuses(),
                     search.getStatusWork(),
                     pageable
-        );
+            );
+        }
+        enrichInvoiceCodes(context.getCompanyId(), page.getContent());
+        return page;
+    }
+
+    private void enrichInvoiceCodes(Long companyId, List<DoHeaderDTO> headers) {
+        if (ObjectUtils.isEmpty(headers)) {
+            return;
+        }
+        Set<String> doCodes = headers.stream()
+                .map(DoHeaderDTO::getCode)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toSet());
+        if (doCodes.isEmpty()) {
+            return;
+        }
+        List<DoInvoiceReference> refs = refUsageRepo.findDoInvoiceReferences(companyId, doCodes);
+        if (ObjectUtils.isEmpty(refs)) {
+            return;
+        }
+        Map<String, List<String>> invoiceMap = refs.stream()
+                .filter(r -> StringUtils.isNotBlank(r.sourceCode()) && StringUtils.isNotBlank(r.targetCode()))
+                .collect(Collectors.groupingBy(
+                        DoInvoiceReference::sourceCode,
+                        LinkedHashMap::new,
+                        Collectors.mapping(DoInvoiceReference::targetCode, Collectors.toList())
+                ));
+        for (DoHeaderDTO header : headers) {
+            if (header != null && header.getCode() != null) {
+                header.setInvoiceCodes(invoiceMap.getOrDefault(header.getCode(), Collections.emptyList()));
+            }
+        }
     }
 
     @Transactional(readOnly = true)
