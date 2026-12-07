@@ -48,6 +48,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.requester                   AS requester,
                 doh.delivery_status             AS deliveryStatus,
                 doh.responsible_id              AS responsibleId,
+                doh.is_keep_stock               AS isKeepStock,
                 doh.company_id                  AS companyId,
                 doh.create_date                 AS createDate,
                 doh.create_by                   AS createBy,
@@ -179,6 +180,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -260,38 +262,79 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-                SELECT NEW com.xdp.so.dto.DoHeaderDTO(
-                    doh.id, doh.code, doh.name, doh.type, doh.refCode, doh.relatedRef, doh.saleGroupId, doh.saleOrgId,
-                    doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
-                    doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
-                    doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
-                    doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
-                    doh.updateBy, doh.version, doh.status
-                )
-                FROM DoHeader doh
-                WHERE doh.companyId = :cid
-                  AND (
-                        LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''), COALESCE(doh.transType, '')))
-                        LIKE CONCAT('%', LOWER(:keyword), '%')
-                        OR :keyword = '#'
-                      )
-                  AND (doh.status = 1)
-                  AND EXISTS (
-                      SELECT 1
-                      FROM DoTransaction dot
-                      LEFT JOIN RefUsage ru ON ru.sourceTransId = dot.id
-                            AND ru.sourceType = 'DO'
-                            AND ru.targetType = 'INV-GI'
-                      WHERE dot.headerId = doh.id
-                        AND (
-                            :remainingStock = FALSE
-                            OR (dot.quantity - COALESCE(ru.quantity, 0)) > 0
-                        )
-                  )
-                ORDER BY doh.createDate DESC
-            """)
-    Page<DoHeaderDTO> searchForRef(
+    /**
+     * Native/interface để copy kiểm SQL và alias trực tiếp. EXISTS tránh nhân header theo usage.
+     * SUM chỉ tra đúng company/type/code/transaction, dùng prefix index nguồn thay vì GROUP BY cả tenant.
+     * Count dùng cùng bộ lọc; thêm id vào thứ tự để phân trang ổn định khi create_date bằng nhau.
+     */
+    @Query(value = """
+            SELECT
+                doh.id AS "id",
+                doh.code AS "code",
+                doh.name AS "name",
+                doh.type AS "type",
+                doh.ref_code AS "refCode",
+                doh.related_ref AS "relatedRef",
+                doh.sale_group_id AS "saleGroupId",
+                doh.sale_org_id AS "saleOrgId",
+                doh.sales_style AS "salesStyle",
+                doh.trans_code AS "transCode",
+                doh.trans_type AS "transType",
+                doh.trans_date AS "transDate",
+                doh.transaction AS "transaction",
+                doh.period AS "period",
+                doh.customer_code AS "customerCode",
+                doh.contract_no AS "contractNo",
+                doh.document_no AS "documentNo",
+                doh.document_date AS "documentDate",
+                doh.currency AS "currency",
+                doh.exchange_type AS "exchangeType",
+                doh.exchange_rate_effect_date AS "exchangeRateEffectDate",
+                doh.exchange_rate AS "exchangeRate",
+                doh.total_amount AS "totalAmount",
+                doh.requester AS "requester",
+                doh.delivery_status AS "deliveryStatus",
+                doh.responsible_id AS "responsibleId",
+                doh.company_id AS "companyId",
+                doh.create_date AS "createDate",
+                doh.create_by AS "createBy",
+                doh.modified_date AS "modifiedDate",
+                doh.update_by AS "updateBy",
+                doh.version AS "version",
+                doh.status AS "status"
+            FROM {h-schema}do_header doh
+            WHERE doh.company_id = :cid AND doh.status = 1
+              AND (:keyword = '#' OR LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''),
+                  COALESCE(doh.trans_type, ''))) LIKE CONCAT('%', LOWER(:keyword), '%'))
+              AND EXISTS (
+                  SELECT 1 FROM {h-schema}do_transaction dot
+                  WHERE dot.company_id = doh.company_id AND dot.header_id = doh.id AND dot.status <> 0
+                    AND (:remainingStock = FALSE OR dot.quantity > (
+                        SELECT COALESCE(SUM(ru.quantity), 0) FROM {h-schema}ref_usage ru
+                        WHERE ru.company_id = dot.company_id AND ru.source_type = 'DO'
+                          AND ru.source_code = doh.code AND ru.source_trans_id = dot.id
+                          AND ru.target_type = 'INV-GI' AND ru.status = 1
+                    ))
+              )
+            ORDER BY doh.create_date DESC, doh.id DESC
+            """, countQuery = """
+            SELECT COUNT(*)
+            FROM {h-schema}do_header doh
+            WHERE doh.company_id = :cid AND doh.status = 1
+              AND (:keyword = '#' OR LOWER(CONCAT(COALESCE(doh.code, ''), COALESCE(doh.name, ''),
+                  COALESCE(doh.trans_type, ''))) LIKE CONCAT('%', LOWER(:keyword), '%'))
+              AND EXISTS (
+                  SELECT 1 FROM {h-schema}do_transaction dot
+                  WHERE dot.company_id = doh.company_id AND dot.header_id = doh.id AND dot.status <> 0
+                    AND (:remainingStock = FALSE OR dot.quantity > (
+                        SELECT COALESCE(SUM(ru.quantity), 0) FROM {h-schema}ref_usage ru
+                        WHERE ru.company_id = dot.company_id AND ru.source_type = 'DO'
+                          AND ru.source_code = doh.code AND ru.source_trans_id = dot.id
+                          AND ru.target_type = 'INV-GI' AND ru.status = 1
+                    ))
+              )
+            """, nativeQuery = true)
+    Page<DoHeaderProjection> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("remainingStock") boolean remainingStock,
@@ -326,6 +369,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.requester                   AS requester,
                 doh.delivery_status             AS deliveryStatus,
                 doh.responsible_id              AS responsibleId,
+                doh.is_keep_stock               AS isKeepStock,
                 doh.company_id                  AS companyId,
                 doh.create_date                 AS createDate,
                 doh.create_by                   AS createBy,
@@ -456,6 +500,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -542,6 +587,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -711,6 +757,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -726,6 +773,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )
@@ -741,6 +789,7 @@ public interface DoHeaderRepo extends BaseRepo<DoHeader, Long> {
                 doh.salesStyle, doh.transCode, doh.transType, doh.transDate, doh.transaction, doh.period, doh.customerCode,
                 doh.contractNo, doh.documentNo, doh.documentDate, doh.currency, doh.exchangeType,
                 doh.exchangeRateEffectDate, doh.exchangeRate, doh.totalAmount, doh.requester, doh.deliveryStatus, doh.responsibleId,
+                doh.isKeepStock,
                 doh.companyId, doh.createDate, doh.createBy, doh.modifiedDate,
                 doh.updateBy, doh.version, doh.status
             )

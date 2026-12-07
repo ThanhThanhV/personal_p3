@@ -3,8 +3,10 @@ package com.xdp.scm_so.sdk.api;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_so.sdk.dto.SoHeaderDTO;
+import com.xdp.scm_so.sdk.dto.SoOpenDemandDTO;
 import com.xdp.scm_so.sdk.dto.SoResponse;
 import com.xdp.scm_so.sdk.request.SoHeaderSearch;
+import com.xdp.scm_so.sdk.request.SoOpenDemandSearch;
 import com.xdp.scm_so.sdk.request.SoRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -114,6 +116,34 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
         }
     }
 
+    /** Kiểm tra SO trước khi lưu; HTTP 422 trả SoResponse BLOCK trực tiếp. */
+    public SoResponse validateSo(RequestContext context, SoRequest request) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/so-header/validate")
+                .toUriString();
+
+        try {
+            BaseResponse<SoResponse> base = restClient
+                    .post()
+                    .uri(URI)
+                    .headers(h -> h.addAll(createHeader(context)))
+                    .body(request)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<BaseResponse<SoResponse>>() {});
+            return base == null ? null : base.getData();
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().value() == HTTP_UNPROCESSABLE) {
+                return e.getResponseBodyAs(SoResponse.class);
+            }
+            logError(URI, e);
+            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+        } catch (Exception e) {
+            logError(URI, e);
+            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+        }
+    }
+
     public List<SoHeaderDTO> searchWithDetails(RequestContext context, SoHeaderSearch search) {
         String URI = UriComponentsBuilder
                 .fromUriString(this.scmSoServiceURL)
@@ -123,6 +153,43 @@ public class SharedSoHeaderAPI extends XDPAbstractApiClient {
         return exchange(URI, HttpMethod.POST, search, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
+    }
+
+
+    /**
+     * Nhu cầu SO còn phải giao (MRP) - {@code POST /so-header/shared/open-demand}: dòng SO đã duyệt, chưa đóng,
+     * openQty = SL − SL đã xuất kho (GI) qua DO, theo đơn vị dòng SO.
+     */
+    public List<SoOpenDemandDTO> findOpenDemand(RequestContext context, SoOpenDemandSearch search) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmSoServiceURL)
+                .path("/so-header/shared/open-demand")
+                .toUriString();
+
+        // Gọi nghiêm ngặt: MRP phải phân biệt được "scm-so lỗi" với "không có SO" (exchange(..., false) trả null cho cả hai,
+        // exchange(..., true) lại ném lỗi khi data = []). Lỗi kết nối / phản hồi không thành công -> ném RuntimeException.
+        BaseResponse<List<Object>> base;
+        try {
+            HttpHeaders headers = createHeader(context);
+            base = restClient.method(HttpMethod.POST)
+                    .uri(URI)
+                    .headers(h -> h.addAll(headers))
+                    .body(search == null ? new SoOpenDemandSearch() : search)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<BaseResponse<List<Object>>>() {});
+        } catch (Exception e) {
+            throw new RuntimeException("scm-so open-demand: " + e.getMessage(), e);
+        }
+        if (base == null || !base.isSuccess()) {
+            throw new RuntimeException("scm-so open-demand: " + (base == null ? "empty response" : base.getCode() + " " + base.getMessage()));
+        }
+        if (base.getData() == null) {
+            return List.of();
+        }
+        ObjectMapper objectMapper = new ObjectMapper();
+        return base.getData().stream()
+                .map(item -> objectMapper.convertValue(item, SoOpenDemandDTO.class))
+                .toList();
     }
 
 }

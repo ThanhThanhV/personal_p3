@@ -347,8 +347,7 @@ public class ApplicationConstants extends Constants {
     @Getter
     public enum AllocationPolicy {
         AUTO("AUTO"), // Giu ngay
-        NONE("NONE"), // Khong giu
-        MANUAL("MANUAL"); // Giu sau
+        NONE("NONE"); // Khong giu
 
         private final String value;
 
@@ -514,6 +513,16 @@ public class ApplicationConstants extends Constants {
         so_header_not_blank_currency("3105", "so_header.validate.not_blank.currency", "so_header.validate.not_blank.currency"),
         so_header_not_change_code("3200", "so_header.validate.not_change.code", "so_header.validate.not_change.code"),
         so_header_responsible_not_in_sale_group("3201", "so_header.validate.responsible_not_in_sale_group", "so_header.validate.responsible_not_in_sale_group"),
+        // SO Header - Warehouse reservation
+        so_inventory_scope_missing("3202", "so_header.inventory.scope_missing", "so_header.inventory.scope_missing"),
+        so_inventory_rejected("3203", "so_header.inventory.rejected", "so_header.inventory.rejected"),
+        so_inventory_unavailable("3204", "so_header.inventory.unavailable", "so_header.inventory.unavailable"),
+        so_inventory_scope_invalid("3205", "so_header.inventory.scope_invalid", "so_header.inventory.scope_invalid"),
+        so_inventory_site_inactive("3212", "so_header.inventory.site_inactive", "so_header.inventory.site_inactive"),
+        so_inventory_policy_invalid("3208", "so_header.inventory.policy_invalid", "so_header.inventory.policy_invalid"),
+        so_inventory_line_invalid("3209", "so_header.inventory.line_invalid", "so_header.inventory.line_invalid"),
+        so_submit_state_invalid("3210", "so_header.submit.state_invalid", "so_header.submit.state_invalid"),
+        so_submit_lines_missing("3211", "so_header.submit.lines_missing", "so_header.submit.lines_missing"),
         // SO Transaction
         so_transaction_not_found("4000", "so_transaction.validate.not_found", "so_transaction.validate.not_found"),
         so_transaction_not_found_item_code("4001", "so_transaction.validate.not_found.item_code", "so_transaction.validate.not_found.item_code"),
@@ -553,6 +562,9 @@ public class ApplicationConstants extends Constants {
         do_header_exists_data("5300", "do_header.validate.exists.data", "do_header.validate.exists.data"),
         do_header_invalid_same_type("5401", "do_header.validate.invalid.same_type", "do_header.validate.invalid.same_type"),
         do_header_invalid_same_ref_code_with_related_ref("5402", "do_header.validate.invalid.same.ref_code.with.related_ref", "do_header.validate.invalid.same.ref_code.with.related_ref"),
+        // DO Header - Warehouse reservation
+        do_inventory_rejected("5203", "do_header.inventory.rejected", "do_header.inventory.rejected"),
+        do_inventory_unavailable("5204", "do_header.inventory.unavailable", "do_header.inventory.unavailable"),
         // SO Transaction
         do_transaction_not_found("6000", "do_transaction.validate.not_found", "do_transaction.validate.not_found"),
         do_transaction_not_found_item("6001", "do_transaction.validate.not_found.item", "do_transaction.validate.not_found.item"),
@@ -594,6 +606,7 @@ public class ApplicationConstants extends Constants {
         ref_usage_validate_check_value_quantity("9300", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
         ref_usage_validate_check_value_remain_quantity("9302", "ref_usage.validate.check_value.remain_quantity", "ref_usage.validate.check_value.remain_quantity"),
         ref_usage_validate_check_value_cancel_overflow("9303", "ref_usage.validate.check_value.cancel_overflow", "ref_usage.validate.check_value.cancel_overflow"),
+        ref_usage_inventory_location_not_supported("9304", "ref_usage.inventory.location.not_supported", "ref_usage.inventory.location.not_supported"),
         // Category
         category_not_found("10000", "category.validate.not_found", "category.validate.not_found"),
         category_not_blank_code("10100", "category.validate.not_blank.code", "category.validate.not_blank.code"),

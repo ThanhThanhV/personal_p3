@@ -37,13 +37,13 @@ public class DoHeaderCustomRepo extends BaseHeaderCustomRepo<DoHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(34, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(35, "?") + ")";
         sql.append("INSERT INTO {db_schema}.do_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, name, type, ref_code, related_ref, sale_group_id, sale_org_id, sales_style, \n");
         sql.append("trans_code, trans_type, trans_date, transaction, period, customer_code, contract_no, \n");
         sql.append("document_no, document_date, currency, exchange_type, exchange_rate_effect_date, \n");
-        sql.append("exchange_rate, total_amount, requester, delivery_status, description, responsible_id) \n");
+        sql.append("exchange_rate, total_amount, requester, delivery_status, description, responsible_id, is_keep_stock) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -57,7 +57,7 @@ public class DoHeaderCustomRepo extends BaseHeaderCustomRepo<DoHeaderDTO> {
                 name = ?, type = ?, ref_code = ?, related_ref = ?, sale_group_id = ?, sale_org_id = ?, sales_style = ?, \s
                 trans_code = ?, trans_type = ?, trans_date = ?, transaction = ?, period = ?, customer_code = ?, contract_no = ?, \s
                 document_no = ?, document_date = ?, currency = ?, exchange_type = ?, exchange_rate_effect_date = ?, \s
-                exchange_rate = ?, total_amount = ?, requester = ?, delivery_status = ?, description = ?, responsible_id = ? \s
+                exchange_rate = ?, total_amount = ?, requester = ?, delivery_status = ?, description = ?, responsible_id = ?, is_keep_stock = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -148,6 +148,7 @@ public class DoHeaderCustomRepo extends BaseHeaderCustomRepo<DoHeaderDTO> {
         preparedStatement.setObject(32, DbSanitizer.clean(dto.getDeliveryStatus()));
         preparedStatement.setObject(33, DbSanitizer.clean(dto.getDescription()));
         preparedStatement.setObject(34, DbSanitizer.clean(dto.getResponsibleId()));
+        preparedStatement.setObject(35, Boolean.TRUE.equals(dto.getIsKeepStock()));
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, DoHeaderDTO dto) throws SQLException {
@@ -182,8 +183,9 @@ public class DoHeaderCustomRepo extends BaseHeaderCustomRepo<DoHeaderDTO> {
         preparedStatement.setObject(27, DbSanitizer.clean(dto.getDeliveryStatus()));
         preparedStatement.setObject(28, DbSanitizer.clean(dto.getDescription()));
         preparedStatement.setObject(29, DbSanitizer.clean(dto.getResponsibleId()));
-        preparedStatement.setObject(30, context.getCompanyId());
-        preparedStatement.setObject(31, dto.getId());
+        preparedStatement.setObject(30, Boolean.TRUE.equals(dto.getIsKeepStock()));
+        preparedStatement.setObject(31, context.getCompanyId());
+        preparedStatement.setObject(32, dto.getId());
     }
 
 }

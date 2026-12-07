@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -145,7 +146,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Khóa định danh dòng")
     String key;
 
-    @Schema(description = "Thông tin số lượng còn lại")
+    @Schema(description = "Snapshot số lượng theo đơn vị DO. Ở list-by/for-inv: totalQuantity=quantity gốc, "
+            + "usedQuantity lấy từ ref_usage DO–INV-GI, draftQuantity=0; remainingQuantity=total-used. "
+            + "GI phải kiểm thêm phiếu nháp/chờ và tồn hiện hành trước xuất.",
+            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     RemainingInfoDTO remainingInfo;
 
     @Schema(description = "Thông tin tóm tắt số lượng")
@@ -153,6 +157,10 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Danh sách thông tin trao đổi")
     List<InfoExchangeDTO> infoExchanges;
+
+    @Schema(description = "Có giữ hàng trong kho không")
+    @Builder.Default
+    Boolean isKeepStock = false;
 
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
@@ -219,6 +227,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .version(p.getVersion())
                 .status(p.getStatus())
                 .remainingInfo(remaining)
+                .isKeepStock(Boolean.TRUE.equals(p.getIsKeepStock()))
                 .build();
     }
 
@@ -256,6 +265,21 @@ public class DoTransactionDTO extends BaseTransactionDTO {
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public DoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
+                            BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime,
+                            BigDecimal unitCost, String taxCode, BigDecimal amountBeforeTax, BigDecimal amountAfterTax,
+                            BigDecimal discount, BigDecimal totalAmount, BigDecimal totalTaxAmount, String description,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                            String updateBy, Long version, Integer status, Long locationId) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode,
+                itemId, itemName, siteId, warehouseId, unit, quantity, usedQtyAtTime, remainQtyAtTime,
+                unitCost, taxCode, amountBeforeTax, amountAfterTax, discount, totalAmount, totalTaxAmount,
+                description, companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+        this.locationId = locationId;
     }
 
     public static DoTransactionDTO create(RequestContext context, DoHeaderDTO headerDTO, DoTransactionDTO dto) {
@@ -303,19 +327,20 @@ public class DoTransactionDTO extends BaseTransactionDTO {
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .isNew(true)
+                .isKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()))
                 .build();
     }
 
     public void update(RequestContext context, DoTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
-        this.setItemId(dto.getItemId());
-        this.setItemCode(dto.getItemCode());
-        this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setSiteCode(dto.getSiteCode());
-        this.setWarehouseId(dto.getWarehouseId());
-        this.setWarehouseCode(dto.getWarehouseCode());
+        if (dto.getItemId() != null) this.setItemId(dto.getItemId());
+        if (ObjectUtils.isNotEmpty(dto.getItemCode())) this.setItemCode(dto.getItemCode());
+        if (ObjectUtils.isNotEmpty(dto.getItemName())) this.setItemName(dto.getItemName());
+        if (dto.getSiteId() != null) this.setSiteId(dto.getSiteId());
+        if (ObjectUtils.isNotEmpty(dto.getSiteCode())) this.setSiteCode(dto.getSiteCode());
+        if (dto.getWarehouseId() != null) this.setWarehouseId(dto.getWarehouseId());
+        if (ObjectUtils.isNotEmpty(dto.getWarehouseCode())) this.setWarehouseCode(dto.getWarehouseCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
@@ -328,6 +353,7 @@ public class DoTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmount(dto.getTotalAmount());
         this.setTotalTaxAmount(dto.getTotalTaxAmount());
         this.setDescription(dto.getDescription());
+        if (dto.getIsKeepStock() != null) this.setIsKeepStock(dto.getIsKeepStock());
 
         // Audit
         this.setModifiedDate(now);

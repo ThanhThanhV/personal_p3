@@ -156,6 +156,15 @@ public class SoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Dữ liệu mở rộng")
     Map<String, Object> data;
 
+    @Schema(description = "Chính sách giữ hàng của SO (AUTO/NONE)")
+    String soPolicy;
+
+    @Schema(description = "Có giữ hàng trong kho hay không")
+    Boolean isKeepStock;
+
+    @Schema(description = "Có giữ hàng trong kho hay không (từ SO gốc)")
+    Boolean soIsKeepStock;
+
     @Schema(description = "Thông tin số lượng (giữ kho, đã xuất, còn lại...)")
     Map<String, Object> qtyInfo;
 
@@ -217,6 +226,9 @@ public class SoTransactionDTO extends BaseTransactionDTO {
                 .totalAmountBeforeTax(p.getTotalAmountBeforeTax())
                 .totalAmountAfterTax(p.getTotalAmountAfterTax())
                 .description(p.getDescription())
+                .soPolicy(p.getSoPolicy())
+                .isKeepStock(p.getIsKeepStock())
+                .soIsKeepStock(p.getIsKeepStock())
                 .companyId(p.getCompanyId())
                 .createBy(p.getCreateBy())
                 .createDate(p.getCreateDate())
@@ -285,6 +297,23 @@ public class SoTransactionDTO extends BaseTransactionDTO {
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public SoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long itemId, String itemName,
+                            Long siteId, Long warehouseId, Long locationId, String unit, String taxCode, BigDecimal taxRate,
+                            BigDecimal quantity, BigDecimal unitCost,
+                            Long priceRuleId, BigDecimal originalPrice, BigDecimal sellingPrice, Long discountRuleId,
+                            BigDecimal discountValue, BigDecimal discountAmount, BigDecimal discountPrice,
+                            BigDecimal totalAmountBeforeTax, BigDecimal totalAmountAfterTax,
+                            String description, Map<String, Object> data,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                            String updateBy, Long version, Integer status) {
+        this(id, code, headerId, headerCode, itemId, itemName, siteId, warehouseId, unit, taxCode, taxRate,
+                quantity, unitCost, priceRuleId, originalPrice, sellingPrice, discountRuleId, discountValue,
+                discountAmount, discountPrice, totalAmountBeforeTax, totalAmountAfterTax, description, data,
+                companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+        this.locationId = locationId;
     }
 
     public static SoTransactionDTO create(RequestContext context, SoHeaderDTO headerDTO, SoTransactionDTO dto) {

@@ -129,6 +129,28 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         return infoMessages;
     }
 
+    // Preflight chỉ đọc references và chạy validation; không xử lý delete hoặc ghi header/transactions.
+    @Transactional
+    public Map<Long, List<InfoMessageDTO>> processValidate(
+            RequestContext context,
+            H header,
+            TransactionRequest<Z> request
+    ) {
+        List<Z> records = request.getTransactions();
+        Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
+        if (ObjectUtils.isEmpty(records)) {
+            return infoMessages;
+        }
+
+        entityReferenceResolver.resolveItemSiteWarehouse(context, records);
+        IdCollector idCollector = collectAllIds(records);
+        RefTransactionResponse<Z> refResponse = loadReferences(context, idCollector, Set.of());
+        enrichReferences(context, header, idCollector, refResponse, records);
+        enrichReferences(context, request.isShowError(), header, idCollector, refResponse, records, infoMessages);
+        getBusinessHandler().processBusiness(context, header, request, refResponse, infoMessages);
+        return infoMessages;
+    }
+
     // Gom du lieu IDs (Dùng stream thường để đảm bảo Thread-safe cho IdCollector)
     protected IdCollector collectAllIds(List<Z> records) {
         if (ObjectUtils.isEmpty(records)) {

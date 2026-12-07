@@ -19,4 +19,6 @@ public interface DoTransactionProjection
 
     BigDecimal getTotalTaxAmount();
 
+    Boolean getIsKeepStock();
+
 }

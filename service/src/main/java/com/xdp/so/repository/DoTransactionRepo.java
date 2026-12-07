@@ -4,9 +4,11 @@ import com.xdp.lib.repo.BaseRepo;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.projection.DoTransactionProjection;
 import com.xdp.so.model.DoTransaction;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,11 +16,31 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
 @Repository
 public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
+
+    /** Khóa batch DO đã duyệt theo ID tăng dần, cùng thứ tự cho record/release để tránh ghi vượt và deadlock. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT t FROM DoTransaction t
+            JOIN DoHeader h ON h.companyId = t.companyId AND h.id = t.headerId
+            WHERE t.companyId = :cid AND t.id IN :ids AND h.status = 1 AND t.status <> 0
+            ORDER BY t.id
+            """)
+    List<DoTransaction> lockApprovedDoSources(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
+    /** Cùng điều kiện nguồn với khóa ghi, dùng cho bước chỉ kiểm mà không giữ khóa ghi của DO. */
+    @Query("""
+            SELECT t FROM DoTransaction t
+            JOIN DoHeader h ON h.companyId = t.companyId AND h.id = t.headerId
+            WHERE t.companyId = :cid AND t.id IN :ids AND h.status = 1 AND t.status <> 0
+            ORDER BY t.id
+            """)
+    Stream<DoTransaction> streamApprovedDoSources(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
             SELECT NEW com.xdp.so.dto.DoTransactionDTO(
@@ -29,18 +51,10 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
-                dot.updateBy, dot.version, dot.status
+                dot.updateBy, dot.version, dot.status, dot.locationId
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.headerId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
-            LEFT JOIN (
-                SELECT ru.sourceTransId AS sid,
-                       SUM(ru.quantity) AS usedQuantity
-                FROM RefUsage ru
-                WHERE ru.sourceType = 'DO' AND ru.targetType = 'INV-GI'
-                GROUP BY ru.sourceTransId
-            ) r ON r.sid = dot.id
+            JOIN DoHeader doh ON dot.headerId = doh.id AND dot.companyId = doh.companyId
             WHERE dot.companyId = :cid
               AND (dot.headerId = :headerId)
               AND (:itemId IS NULL OR dot.itemId = :itemId)
@@ -49,7 +63,9 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
               AND (:status = -1 OR dot.status = :status)
               AND (
                   :remainingStock = FALSE OR
-                  (dot.quantity - COALESCE(r.usedQuantity, 0)) > 0
+                  dot.quantity > (SELECT COALESCE(SUM(ru.quantity), 0) FROM RefUsage ru
+                      WHERE ru.companyId = :cid AND ru.status = 1 AND ru.sourceType = 'DO'
+                        AND ru.targetType = 'INV-GI' AND ru.sourceCode = doh.code AND ru.sourceTransId = dot.id)
               )
             """)
     Page<DoTransactionDTO> search(
@@ -235,6 +251,7 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                         dot.total_tax_amount AS totalTaxAmount,
                     
                         dot.description AS description,
+                        dot.is_keep_stock AS isKeepStock,
                     
                         dot.company_id AS companyId,
                         dot.create_date AS createDate,
@@ -338,11 +355,10 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
-                dot.updateBy, dot.version, dot.status
+                dot.updateBy, dot.version, dot.status, dot.locationId
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.headerId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
+            JOIN DoHeader doh ON dot.headerId = doh.id AND dot.companyId = doh.companyId
             WHERE dot.companyId = :cid
               AND (dot.code IN :codes)
               AND (dot.status IN (1, 2, 5))
@@ -361,11 +377,10 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
-                dot.updateBy, dot.version, dot.status
+                dot.updateBy, dot.version, dot.status, dot.locationId
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.headerId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
+            JOIN DoHeader doh ON dot.headerId = doh.id AND dot.companyId = doh.companyId
             WHERE dot.companyId = :cid
               AND (dot.id IN :ids)
             """)
@@ -504,12 +519,11 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
-                dot.updateBy, dot.version, dot.status
+                dot.updateBy, dot.version, dot.status, dot.locationId
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.headerId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
-            WHERE dot.companyId = :cid
+            JOIN DoHeader doh ON dot.headerId = doh.id AND dot.companyId = doh.companyId
+            WHERE dot.companyId = :cid AND dot.status <> 0
               AND (:siteId IS NULL OR dot.siteId = :siteId)
               AND (dot.headerId IN :headerIds)
               AND (doh.status = 1)
@@ -529,12 +543,11 @@ public interface DoTransactionRepo extends BaseRepo<DoTransaction, Long> {
                 dot.taxCode, dot.amountBeforeTax, dot.amountAfterTax,
                 dot.discount, dot.totalAmount, dot.totalTaxAmount, dot.description,
                 dot.companyId, dot.createDate, dot.createBy, dot.modifiedDate,
-                dot.updateBy, dot.version, dot.status
+                dot.updateBy, dot.version, dot.status, dot.locationId
             )
             FROM DoTransaction dot
-            JOIN DoHeader doh ON dot.headerId = doh.id
-            LEFT JOIN SoTransaction sot ON dot.refId = sot.id
-            WHERE dot.companyId = :cid
+            JOIN DoHeader doh ON dot.headerId = doh.id AND dot.companyId = doh.companyId
+            WHERE dot.companyId = :cid AND dot.status <> 0
               AND (:siteId IS NULL OR dot.siteId = :siteId)
               AND (-1 IN :transactionIds OR dot.id IN :transactionIds)
               AND (doh.status = 1)

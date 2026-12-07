@@ -16,9 +16,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import com.xdp.so.dto.search.SoTransactionSearch;
+import com.xdp.so.dto.search.SoOpenDemandSearch;
 import com.xdp.so.service.SoHeaderService;
+import com.xdp.so.service.SoOpenDemandService;
 import com.xdp.so.service.SyncProdRequestService;
 import com.xdp.so.utils.ApplicationPermission;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.vertx.core.json.JsonObject;
@@ -42,6 +45,10 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
 
     final SoHeaderService soHeaderService;
     final SyncProdRequestService syncProdRequestService;
+
+    // nhu cầu SO còn phải giao cho MRP; inject qua field để giữ nguyên constructor
+    @Autowired
+    SoOpenDemandService soOpenDemandService;
 
     @Value("${nspace.service.scm-so.key:${nspace.api-key:${API_KEY:scm-so}}}")
     String expectedInternalKey;
@@ -211,6 +218,28 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    @PostMapping("/validate")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> validate(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestHeader(name = "key", required = false) String key,
+            @Valid @RequestBody SoRequest request
+    ) {
+        try {
+            boolean trustedCrm = isAuthorizedCrmSource(key, request);
+            if (request != null && request.getHeader() != null) {
+                request.getHeader().setTrustedCrmSource(trustedCrm);
+            }
+            return ResponseUtils.handlerSuccess(soHeaderService.validatePreflight(RequestContext.of(cid, uid), request));
+        } catch (CreditLimitException e) {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(new SoResponse().buildCreditBlock(e.getResult()));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     private boolean isAuthorizedCrmSource(String key, SoRequest request) {
         if (request == null) {
             return false;
@@ -301,6 +330,13 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
         }
     }
 
+    @Operation(summary = "Gửi duyệt SO theo chính sách giữ hàng",
+            description = "Kiểm trạng thái và dữ liệu dòng nội bộ trước mở workflow. "
+                    + "NONE/MANUAL không gọi Kho, kể cả đọc master tại bước gửi duyệt. "
+                    + "AUTO kiểm cặp hàng/Site/kho rồi gửi sang Kho để kiểm tồn cấp kho và giữ hàng; "
+                    + "nhánh AUTO chỉ lưu PENDING khi Kho xác nhận thành công. "
+                    + "Không dùng cờ cấu hình vị trí để thay kết quả kiểm tồn. "
+                    + "Thiếu/không có tồn phù hợp trả rõ SO/dòng/hàng/Site/kho và lượng theo Accept-Language.")
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(
@@ -356,6 +392,23 @@ public class SoHeaderController extends BaseHeaderController<SoHeaderDTO, SoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(soHeaderService.listForJobfile(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/shared/open-demand")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    @Operation(summary = "Nhu cầu SO còn phải giao (MRP)",
+            description = "Dòng SO của SO đã duyệt, chưa đóng; openQty = SL − SL đã xuất kho (GI) qua DO, quy về đơn vị dòng SO; "
+                    + "lọc theo mã hàng, nhà máy, ngày giao đến (gồm cả dòng quá hạn chưa giao).")
+    public ResponseEntity<?> findOpenDemand(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện") @RequestBody(required = false) SoOpenDemandSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(soOpenDemandService.findOpenDemand(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

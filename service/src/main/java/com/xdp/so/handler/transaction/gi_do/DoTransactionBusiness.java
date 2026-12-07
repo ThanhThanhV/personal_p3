@@ -8,7 +8,10 @@ import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.response.RefTransactionResponse;
+import com.xdp.so.provider.core.DoStockCheckValidator;
+import java.util.ArrayList;
 import com.xdp.so.handler.transaction.AbstractBusinessHandler;
 import com.xdp.so.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
@@ -27,10 +30,28 @@ import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 public class DoTransactionBusiness extends AbstractBusinessHandler<DoHeaderDTO, DoTransactionDTO> {
 
     private final DoTransactionHandler handler;
+    private final DoStockCheckValidator doStockCheckValidator;
 
     @Autowired
-    public DoTransactionBusiness(DoTransactionHandler handler) {
+    public DoTransactionBusiness(DoTransactionHandler handler, DoStockCheckValidator doStockCheckValidator) {
         this.handler = handler;
+        this.doStockCheckValidator = doStockCheckValidator;
+    }
+
+    @Override
+    public void processBusiness(
+            RequestContext context,
+            DoHeaderDTO header,
+            TransactionRequest<DoTransactionDTO> request,
+            RefTransactionResponse<DoTransactionDTO> refResponse,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        super.processBusiness(context, header, request, refResponse, infoMessages);
+
+        List<DoTransactionDTO> allTransactions = new ArrayList<>(refResponse.getTransactionDTOMap().values());
+        if (doStockCheckValidator != null) {
+            doStockCheckValidator.validate(context, header, allTransactions, request.isShowError(), infoMessages);
+        }
     }
 
     @Override
@@ -91,14 +112,22 @@ public class DoTransactionBusiness extends AbstractBusinessHandler<DoHeaderDTO, 
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.do_transaction_not_found_item_code);
         }
-        record.setItemCode(itemDTO.getCode());
-        record.setItemName(itemDTO.getName());
+        if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+            record.setItemCode(itemDTO.getCode());
+        }
+        if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
+            record.setItemName(itemDTO.getName());
+        }
 
         DoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
             transaction = DoTransactionDTO.create(context, doHeaderDTO, record);
         } else {
             transaction.update(context, record);
+        }
+
+        if (record.getIsKeepStock() != null) {
+            transaction.setIsKeepStock(record.getIsKeepStock());
         }
 
         // Cap nhap du lieu giao dich

@@ -11,6 +11,7 @@ import com.xdp.so.dto.search.DoHeaderSearch;
 import com.xdp.so.service.DoDeliveryInfoService;
 import com.xdp.so.service.DoHeaderService;
 import com.xdp.so.utils.ApplicationPermission;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -72,12 +73,20 @@ public class DoHeaderController extends BaseHeaderController<DoHeaderDTO, DoHead
     }
 
     @GetMapping("/search-for-ref")
+    @Operation(summary = "Tìm header DO để lập chứng từ tham chiếu",
+            description = "Dùng cho bước chọn DO trước khi Kho gọi list-by/for-inv lấy dòng. "
+                    + "Phân trang theo page/size trong envelope chuẩn. remainingStock=true lọc lượng DO còn "
+                    + "chưa dùng theo ref_usage DO–INV-GI; tên tham số này không có nghĩa là kiểm tồn vật lý Kho. "
+                    + "Kết quả là snapshot chỉ đọc, không giữ hàng và không bảo đảm lần kéo sau vẫn còn lượng.")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchForRef(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
+            @Parameter(description = "Từ khóa tìm DO; # là không lọc từ khóa", example = "#")
+            @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "true chỉ lấy DO còn lượng tham chiếu, không phải tồn khả dụng Inventory",
+                    example = "true")
+            @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {

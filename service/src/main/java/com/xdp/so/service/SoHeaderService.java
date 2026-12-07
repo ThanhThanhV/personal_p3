@@ -5,7 +5,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAllocationAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_so.sdk.api.SharedSoHeaderAPI;
@@ -24,6 +23,8 @@ import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.SoHeaderSearch;
 import com.xdp.so.dto.search.SoTransactionSearch;
 import com.xdp.so.factory.SoHeaderExtensionFactory;
+import com.xdp.so.factory.SoTransactionExtensionFactory;
+import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.model.SoGroup;
 import com.xdp.so.model.SoHeader;
@@ -33,9 +34,12 @@ import com.xdp.so.repository.SoGroupRepo;
 import com.xdp.so.repository.SoHeaderRepo;
 import com.xdp.so.repository.SoTransactionRepo;
 import com.xdp.so.service.base.IBaseHeaderService;
+import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.service.support.SupportService;
 import com.xdp.so.dto.response.CreditCheckResult;
 import com.xdp.so.intergration.CreditLimitException;
+import com.xdp.so.intergration.SoInventoryReservationClient;
+import com.xdp.so.service.support.SoReservationValidator;
 import com.xdp.so.utils.ApplicationConstants;
 import com.xdp.so.utils.ApplicationConstants.ItemType;
 import com.xdp.so.utils.ApplicationConstants.ValidationCode;
@@ -77,12 +81,18 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final SoHeaderExtensionFactory soHeaderExtensionFactory;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    final SharedItemWarehouseAllocationAPI sharedItemWarehouseAllocationAPI;
+    final SoInventoryReservationClient inventoryReservations;
+    final SoReservationValidator reservationValidator;
     final SharedSoHeaderAPI sharedSoHeaderAPI;
 
     final ItemClient itemClient;
     final CreditLimitCheckService creditLimitCheckService;
     final SoDeliveryInfoService soDeliveryInfoService;
+    final EntityReferenceResolver entityReferenceResolver;
+
+    private SoTransactionExtensionFactory getSoTransactionExtensionFactory() {
+        return StaticContextAccessor.getBean(SoTransactionExtensionFactory.class);
+    }
 
     private TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -186,6 +196,9 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .orElseThrow(() -> new EntityNotFoundException(SoHeaderDTO.class, code));
         try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), code, -1)) {
             dto.setTransactions(stream.toList());
+        }
+        if (ObjectUtils.isNotEmpty(dto.getTransactions())) {
+            entityReferenceResolver.fillCodesAndNames(context, dto.getTransactions());
         }
         return dto;
     }
@@ -474,6 +487,25 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        Object policyObj = dto.getConfigs() != null ? dto.getConfigs().get("policy") : (entity.getConfigs() != null ? entity.getConfigs().get("policy") : null);
+        boolean isHoldStock = Boolean.TRUE.equals(dto.getIsKeepStock())
+                || (entity != null && Boolean.TRUE.equals(entity.getIsKeepStock()))
+                || "AUTO".equalsIgnoreCase(policyObj != null ? policyObj.toString() : null);
+        if (isHoldStock) {
+            List<SoTransactionDTO> existingTxns;
+            try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
+                existingTxns = stream.toList();
+            }
+            if (ObjectUtils.isNotEmpty(existingTxns)) {
+                entityReferenceResolver.fillCodesAndNames(context, existingTxns);
+                ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
+                SoHeaderDTO headerDto = getById(context, id);
+                headerDto.setConfigs(dto.getConfigs());
+                transExt.checkWarehouseStock(context, headerDto, existingTxns, true, new HashMap<>());
+            }
+        }
+
         SoHeader saved = soHeaderRepo.save(entity);
         // KHÔNG push SAP ở update() — theo BA v0.1-12: chỉ push khi APPROVED. Push moved to finishRequest().
         return saved;
@@ -550,6 +582,45 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         SoHeader saved = soHeaderRepo.save(entity);
         String action = StringUtils.isBlank(saved.getSapSoDoc()) ? "CREATE" : "UPDATE";
         sendToSapKafka(saved, action, context.getRequester());
+    }
+
+    @Transactional(readOnly = true)
+    public SoResponse validatePreflight(RequestContext context, SoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ValidationCode.request_required);
+        }
+
+        SoHeaderDTO dto = request.getHeader();
+        if (StringUtils.isNotBlank(request.getSourceSystem()) && StringUtils.isBlank(dto.getSourceSystem())) {
+            dto.setSourceSystem(request.getSourceSystem());
+        }
+
+        if (dto.getCustomerId() != null) {
+            CreditCheckResult creditResult = creditLimitCheckService.check(
+                    context, dto.getCustomerId(), dto.getCustomerCode(),
+                    dto.getTotalAmountAfterTax(), dto.getCurrency());
+            if (creditResult.getStatus() == CreditCheckResult.Status.BLOCK) {
+                throw new CreditLimitException(creditResult);
+            }
+            if (creditResult.getStatus() == CreditCheckResult.Status.WARNING
+                    && !request.isConfirmCreditOverLimit()) {
+                return new SoResponse().buildCreditWarning(creditResult);
+            }
+        }
+
+        ISoHeaderExtension ext = soHeaderExtensionFactory.get(context.getCompanyId());
+        ext.validate(context, dto, dto.getExtData());
+        validate(dto);
+        validateSaleGroupMembership(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = Collections.emptyMap();
+        if (request.getItem() != null && ObjectUtils.isNotEmpty(request.getItem().getTransactions())) {
+            // Preflight luôn trả lỗi theo dòng, dù caller không gửi showError.
+            request.getItem().setShowError(true);
+            infoMessages = getTransactionProcessor().processValidate(
+                    context, ApplicationConstants.BusinessType.SO.getValue(), dto, request.getItem());
+        }
+        return new SoResponse().buildInfoResponse(dto, infoMessages);
     }
 
     @Transactional
@@ -637,6 +708,20 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         exists.update(context, dto);
         ext.afterSave(context, exists, dto.getExtData());
 
+        if (request.getItem() == null || (ObjectUtils.isEmpty(request.getItem().getTransactions()) && ObjectUtils.isEmpty(request.getItem().getDeleteIds()))) {
+            // Header-only update: neu policy la AUTO hoac co bat kiem ton, kiem tra ton cac dong hien co cua SO
+            List<SoTransactionDTO> existingTxns;
+            try (Stream<SoTransactionDTO> stream = soTransactionRepo.getSoTransactionDTOsBy(context.getCompanyId(), id)) {
+                existingTxns = stream.toList();
+            }
+            if (ObjectUtils.isNotEmpty(existingTxns)) {
+                entityReferenceResolver.fillCodesAndNames(context, existingTxns);
+                ISoTransactionExtension transExt = getSoTransactionExtensionFactory().get(context.getCompanyId());
+                Map<Long, List<InfoMessageDTO>> stockMessages = new HashMap<>();
+                transExt.checkWarehouseStock(context, exists, existingTxns, true, stockMessages);
+            }
+        }
+
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
                 ApplicationConstants.BusinessType.SO.getValue(),
@@ -670,6 +755,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         }
     }
 
+    /**
+     * Giữ thuộc SO, không thuộc DO. Chỉ AUTO enrich mã một batch trước khi gọi Kho; NONE/MANUAL không gọi Kho.
+     * AUTO không gửi ID master thay mã liên service; thiếu mã hoặc Kho từ chối phải dừng gửi/hủy duyệt SO.
+     */
     @Transactional
     public void processSoTransactionWithWarehouse(
             RequestContext context,
@@ -677,32 +766,23 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             List<SoTransactionDTO> DTOs,
             boolean cancel
     ) {
-        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(entity)) {
+        if (ObjectUtils.isEmpty(DTOs) || ObjectUtils.isEmpty(entity) || !Boolean.TRUE.equals(entity.getIsKeepStock())) {
             return;
         }
 
-        Map<String, Object> configs = entity.getConfigs();
-        String policy = configs.getOrDefault("policy", ApplicationConstants.AllocationPolicy.AUTO.getValue()).toString();
+        SoReservationValidator.Plan plan = reservationValidator.prepare(context, entity, DTOs, cancel);
+        processPreparedSoReservation(context, entity, plan, cancel);
+    }
 
-        List<BaseTransactionDTO> baseDTOs = DTOs.stream()
-                .map(t -> {
-                    BaseTransactionDTO baseDTO = new BaseTransactionDTO();
-                    baseDTO.setHeaderCode(entity.getCode());
-                    baseDTO.setHeaderId(entity.getId());
-                    baseDTO.setId(t.getId());
-                    baseDTO.setCode(t.getCode());
-                    baseDTO.setItemCode(t.getItemCode());
-                    baseDTO.setSiteCode(t.getSiteCode());
-                    baseDTO.setWarehouseCode(t.getWarehouseCode());
-                    baseDTO.setQuantity(t.getQuantity());
-                    baseDTO.setUnit(t.getUnit());
-                    return baseDTO;
-                })
-                .toList();
+    private void processPreparedSoReservation(RequestContext context, SoHeader entity,
+                                              SoReservationValidator.Plan plan, boolean cancel) {
+        if (!Boolean.TRUE.equals(entity.getIsKeepStock()) || !plan.isKeepStock()) {
+            return;
+        }
         if (cancel) {
-            sharedItemWarehouseAllocationAPI.processCancelSO(context, policy, baseDTOs);
+            inventoryReservations.release(context, entity.getCode(), plan.lines());
         } else {
-            sharedItemWarehouseAllocationAPI.processSO(context, policy, baseDTOs);
+            inventoryReservations.reserve(context, entity.getCode(), plan.lines());
         }
     }
 
@@ -711,7 +791,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         // Lay Entity
         SoHeader entity = soHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id).orElseThrow(() -> new EntityNotFoundException(SoHeader.class, id));
         // Validate
-        ValidateUtils.validateStatus(entity.getStatus());
+        if (!Objects.equals(entity.getStatus(), ApplicationConstants.STATUS_NEW)
+                && !Objects.equals(entity.getStatus(), ApplicationConstants.STATUS_RE_OPEN)) {
+            throw new BusinessException(ValidationCode.so_submit_state_invalid, entity.getCode(), entity.getStatus());
+        }
 
         // Giao dich
         List<SoTransactionDTO> soTransactionDTOs;
@@ -719,16 +802,36 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
             soTransactionDTOs = stream.toList();
         }
         if (ObjectUtils.isEmpty(soTransactionDTOs)) {
-            throw new BusinessException(ValidationCode.so_header_not_blank_transaction);
+            throw new BusinessException(ValidationCode.so_submit_lines_missing, entity.getCode());
         }
+
+        // Kiểm dòng trước workflow; chỉ AUTO đọc master/kiểm tồn qua Kho. NONE/MANUAL đi độc lập với Kho.
+        SoReservationValidator.Plan plan = reservationValidator.prepare(context, entity, soTransactionDTOs, false);
 
         // Gui Workflow (Co the fail)
         String entityName = StringUtils.toEntityName(SoHeader.class);
 
-        boolean workflowStarted;
         boolean warehouseProcessed = false;
 
-        // 1. Start workflow
+        // 1. Chỉ AUTO chờ Kho giữ thành công; NONE/MANUAL đi thẳng tới lưu PENDING trước workflow.
+        try {
+            processPreparedSoReservation(context, entity, plan, false);
+            warehouseProcessed = true;
+
+            entity.setStatus(ApplicationConstants.STATUS_PENDING);
+            soHeaderRepo.save(entity);
+
+        } catch (Exception ex) {
+            rollbackWarehouse(context, entity, soTransactionDTOs, warehouseProcessed);
+
+            log.error("---> Process Warehouse/Update Status FAILED: {}", ex.getMessage(), ex);
+            if (ex instanceof BusinessException business) {
+                throw business;
+            }
+            throw new BusinessException(ex);
+        }
+
+        // 2. Start workflow (chỉ gọi khi kho và lưu PENDING đã thành công)
         try {
             Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
             workflowService.startRequest(
@@ -739,25 +842,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                     entity.getName(),
                     variables
             );
-            workflowStarted = true;
-        } catch (Exception ex) {
-            log.error("---> Start workflow FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 2. Process warehouse
-        try {
-            processSoTransactionWithWarehouse(context, entity, soTransactionDTOs, false);
-            warehouseProcessed = true;
-
-            entity.setStatus(ApplicationConstants.STATUS_PENDING);
-            soHeaderRepo.save(entity);
-
         } catch (Exception ex) {
             rollbackWarehouse(context, entity, soTransactionDTOs, warehouseProcessed);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
 
-            log.error("---> Process Warehouse/Update Status FAILED: {}", ex.getMessage(), ex);
+            log.error("---> Start workflow FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         }
 

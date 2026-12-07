@@ -107,6 +107,10 @@ public class DoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "ID người phụ trách")
     String responsibleId;
 
+    @Schema(description = "Có giữ hàng trong kho hay không")
+    @Builder.Default
+    Boolean isKeepStock = false;
+
     @Builder.Default
     @Schema(description = "Cấu hình tự động đồng bộ")
     boolean syncAuto = false;
@@ -127,6 +131,9 @@ public class DoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Phương tiện & Lái xe (bảng do_transport_info). Null khi lưu = giữ nguyên dữ liệu cũ")
     DoTransportInfoDTO transportInfo;
+
+    @Schema(description = "Danh sách mã hóa đơn bán hàng liên kết")
+    List<String> invoiceCodes;
 
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
@@ -170,6 +177,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
                 .requester(v.getRequester())
                 .deliveryStatus(v.getDeliveryStatus())
                 .responsibleId(v.getResponsibleId())
+                .isKeepStock(v.getIsKeepStock())
                 .companyId(v.getCompanyId())
                 .createDate(v.getCreateDate())
                 .createBy(v.getCreateBy())
@@ -185,6 +193,20 @@ public class DoHeaderDTO extends XDPBaseDTO {
                        Instant transDate, String transaction, String period, String customerCode, String contractNo,
                        String documentNo, Instant documentDate, String currency, String exchangeType, Instant exchangeRateEffectDate,
                        BigDecimal exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus, String responsibleId,
+                       Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                       String updateBy, Long version, Integer status) {
+        this(id, code, name, type, refCode, relatedRef, saleGroupId, saleOrgId, salesStyle, transCode, transType,
+                transDate, transaction, period, customerCode, contractNo, documentNo, documentDate, currency, exchangeType,
+                exchangeRateEffectDate, exchangeRate, totalAmount, requester, deliveryStatus, responsibleId, false,
+                companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public DoHeaderDTO(Long id, String code, String name, String type, String refCode, String relatedRef,
+                       Long saleGroupId, Long saleOrgId, String salesStyle, String transCode, String transType,
+                       Instant transDate, String transaction, String period, String customerCode, String contractNo,
+                       String documentNo, Instant documentDate, String currency, String exchangeType, Instant exchangeRateEffectDate,
+                       BigDecimal exchangeRate, BigDecimal totalAmount, String requester, String deliveryStatus, String responsibleId,
+                       Boolean isKeepStock,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status) {
         this.id = id;
@@ -213,6 +235,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.requester = requester;
         this.deliveryStatus = deliveryStatus;
         this.responsibleId = responsibleId;
+        this.isKeepStock = isKeepStock;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -258,6 +281,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
         this.setDeliveryStatus(dto.getDeliveryStatus());
         this.setDescription(dto.getDescription());
         this.setResponsibleId(dto.getResponsibleId());
+        this.setIsKeepStock(Boolean.TRUE.equals(dto.getIsKeepStock()));
 
         // Audit
         this.setModifiedDate(now);

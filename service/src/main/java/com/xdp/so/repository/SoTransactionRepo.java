@@ -23,6 +23,33 @@ import java.util.stream.Stream;
 @Repository
 public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
+    /**
+     * Nhu cầu MRP: dòng SO (status <> 0) của SO đã duyệt, chưa đóng (orderStatus <> 'close').
+     * allItems / allSites = TRUE thì bỏ qua itemIds / siteIds (truyền tập giả để IN không rỗng).
+     */
+    @Query("""
+            SELECT NEW com.xdp.so.dto.projection.SoOpenLine(
+                sot.id, soh.id, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId, sot.unit, sot.quantity,
+                sot.firstDeliveryDate, sot.lastDeliveryDate, soh.shippingDate, soh.documentDate
+            )
+            FROM SoTransaction sot
+            JOIN SoHeader soh ON soh.companyId = sot.companyId AND soh.id = sot.headerId
+            WHERE sot.companyId = :cid
+              AND soh.status = :approvedStatus
+              AND (soh.orderStatus IS NULL OR soh.orderStatus <> 'close')
+              AND sot.status <> 0
+              AND (:allItems = TRUE OR sot.itemId IN :itemIds)
+              AND (:allSites = TRUE OR sot.siteId IN :siteIds)
+            """)
+    List<com.xdp.so.dto.projection.SoOpenLine> findOpenDemandLines(
+            @Param("cid") Long cid,
+            @Param("approvedStatus") Integer approvedStatus,
+            @Param("allItems") boolean allItems,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("allSites") boolean allSites,
+            @Param("siteIds") Set<Long> siteIds
+    );
+
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
                 sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
@@ -166,6 +193,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                         sot.update_by AS updateBy,
                         sot.version AS version,
                         sot.status AS status,
+                        soh.is_keep_stock AS isKeepStock,
                     
                         /* Remaining Info */
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
@@ -182,6 +210,7 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
                             AS remainingQuantity
                     
                     FROM {h-schema}so_transaction sot
+                    LEFT JOIN {h-schema}so_header soh ON soh.id = sot.header_id AND soh.company_id = sot.company_id
                     LEFT JOIN po_total p_t ON p_t.ref_id = sot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = sot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = sot.id
@@ -488,14 +517,14 @@ public interface SoTransactionRepo extends BaseRepo<SoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.so.dto.SoTransactionDTO(
-                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId,
+                sot.id, sot.code, soh.id, soh.code, sot.itemId, sot.itemName, sot.siteId, sot.warehouseId, sot.locationId,
                 sot.unit, sot.taxCode, sot.taxRate, sot.quantity, sot.unitCost, sot.priceRuleId, sot.originalPrice, sot.sellingPrice,
                 sot.discountRuleId, sot.discountValue, sot.discountAmount, sot.discountPrice,
                 sot.totalAmountBeforeTax, sot.totalAmountAfterTax, sot.description, sot.data,
                 sot.companyId, sot.createDate, sot.createBy, sot.modifiedDate, sot.updateBy, sot.version, sot.status
             )
             FROM SoTransaction sot
-            JOIN SoHeader soh ON sot.headerId = soh.id
+            JOIN SoHeader soh ON sot.headerId = soh.id AND soh.companyId = sot.companyId
             WHERE sot.companyId = :cid
               AND (soh.id = :headerId)
             """)

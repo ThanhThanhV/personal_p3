@@ -1,16 +1,24 @@
 package com.xdp.so.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.DoTransactionDTO;
+import com.xdp.so.dto.response.DoInventoryReferenceResponse;
 import com.xdp.so.dto.search.BasicSearch;
 import com.xdp.so.dto.search.DoTransactionSearch;
 import com.xdp.so.service.DoTransactionService;
 import com.xdp.so.utils.ApplicationPermission;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -34,6 +42,10 @@ public class DoTransactionController {
     final DoTransactionService doTransactionService;
 
     @PostMapping("/search")
+    @Operation(summary = "Xem chi tiết dòng DO theo điều kiện tìm kiếm",
+            description = "Màn Kho có thể truyền doHeaderId để xem dòng của DO đã chọn; kết quả có phân trang "
+                    + "page/size trong envelope chuẩn. Xem chi tiết không giữ hàng hoặc ghi usage. "
+                    + "Khi kéo làm nguồn GI, dùng list-by/for-inv và kiểm lại quantity/remaining/tồn ở bước lưu/gửi.")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -49,11 +61,44 @@ public class DoTransactionController {
     }
 
     @PostMapping("/list-by/for-inv")
+    @Operation(operationId = "getDoLinesForInventoryReference", summary = "Lấy dòng DO còn lượng để Kho lập GI",
+            description = "Chỉ lấy DO đã duyệt, dòng còn hiệu lực trong company và còn lượng theo ref_usage DO–INV-GI. "
+                    + "Chọn theo HEADER/TRANSACTION hoặc trộn; dòng trùng được trả một lần. "
+                    + "quantity là lượng gốc DO; remainingInfo dùng đơn vị DO, usedQuantity lấy từ usage đã ghi, "
+                    + "draftQuantity ở API này bằng 0. GI sẽ kiểm thêm các phiếu nháp/chờ khác và tồn Kho khi lưu/gửi. "
+                    + "refId/refCode/refHeaderCode trả về chỉ chính DO để gán vào GI, không phải tham chiếu SO gốc. "
+                    + "Giữ locationId của nguồn để phát hiện phạm vi sai; không tự bỏ vị trí hoặc chọn lại bucket. "
+                    + "Đây là snapshot đọc, không khóa/giữ tồn hay ghi usage; phải kiểm lại khi phê duyệt GI.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Envelope chứa các dòng DO hợp lệ, có thể là danh sách rỗng",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = DoInventoryReferenceResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Thiếu request hoặc thiếu ID/type của selector; đọc message",
+                    content = @Content(schema = @Schema(implementation = BaseResponse.class)))
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListByForInv(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody SiteRequest request
+            @Parameter(description = "Company chứa DO, mọi selector được lọc trong company này", example = "137")
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Người thực hiện", example = "inventory-user")
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
+                    description = "siteCode tùy chọn; requests chọn ID header hoặc dòng DO. Không truyền lượng GI "
+                            + "để thay lượng gốc tại API đọc nguồn này.",
+                    content = @Content(schema = @Schema(implementation = SiteRequest.class), examples = {
+                            @ExampleObject(name = "Theo header", value = """
+                                    {"requests":[{"type":"HEADER","id":698983341886464}]}
+                                    """),
+                            @ExampleObject(name = "Theo dòng", value = """
+                                    {"requests":[{"type":"TRANSACTION","id":698983343651841}]}
+                                    """),
+                            @ExampleObject(name = "Trộn và loại trùng", value = """
+                                    {"siteCode":"SITE-A","requests":[
+                                      {"type":"HEADER","id":698983341886464},
+                                      {"type":"TRANSACTION","id":698983343651841}]}
+                                    """)
+                    }))
+            @RequestBody SiteRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(doTransactionService.getListByForInv(RequestContext.of(cid, uid), request));
