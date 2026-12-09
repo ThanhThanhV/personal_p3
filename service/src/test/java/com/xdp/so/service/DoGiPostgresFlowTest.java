@@ -2,9 +2,9 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import com.xdp.so.dto.DoHeaderDTO;
 import com.xdp.so.dto.DoTransactionDTO;
@@ -228,9 +228,9 @@ class DoGiPostgresFlowTest {
         });
     }
 
-    private ItemClient items() {
-        ItemClient items = mock(ItemClient.class);
-        when(items.getMapByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(10L,
+    private MdItemCatalog items() {
+        MdItemCatalog items = mock(MdItemCatalog.class);
+        when(items.activeItemsWithDetailsByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(10L,
                 ItemDTO.builder().id(10L).code("HH-001").name("Thép tấm").unit("PCS")
                         .exchanges(List.of(ItemExchangeDTO.builder().fromUnit("BOX").toUnit("PCS")
                                 .rate(BigDecimal.TEN).status(1).build())).build()));

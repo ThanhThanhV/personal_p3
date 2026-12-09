@@ -7,11 +7,12 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoHeaderDTO;
@@ -30,6 +31,7 @@ import com.xdp.so.handler.transaction.TransactionProcessor;
 import com.xdp.so.intergration.DoInventoryReservationClient;
 import com.xdp.so.intergration.InventoryProcess;
 import com.xdp.so.intergration.MasterDataService;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.model.*;
 import com.xdp.so.repository.*;
 import com.xdp.so.service.base.BaseRefUsageService;
@@ -84,7 +86,7 @@ public class DoHeaderService
     final WorkflowService workflowService;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    final SharedItemAPI sharedItemAPI;
+    final MdItemCatalog mdItemCatalog;
     final TransactionTypeSharedService transactionTypeSharedService;
     final MasterDataService masterDataService;
 
@@ -1207,17 +1209,7 @@ public class DoHeaderService
                 .map(DoTransactionDTO::getItemCode)
                 .collect(Collectors.toSet());
 
-        List<ItemDTO> itemDTOs = sharedItemAPI.findByCodes(context, itemCodes);
-
-        if (ObjectUtils.isEmpty(itemDTOs)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item);
-        }
-
-        Map<String, ItemDTO> itemByMap = new HashMap<>();
-        itemDTOs.forEach(item -> {
-            itemByMap.put(item.getCode(), item);
-        });
-
+        Map<String, ItemDTO> itemByMap = mdItemCatalog.itemsWithDetailsByCodes(context, itemCodes);
         if (ObjectUtils.isEmpty(itemByMap)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_item_code);
         }

@@ -5,8 +5,9 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_so.sdk.api.SharedSoHeaderAPI;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoTransactionDTO;
@@ -85,7 +86,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
     final SoReservationValidator reservationValidator;
     final SharedSoHeaderAPI sharedSoHeaderAPI;
 
-    final ItemClient itemClient;
+    final MdItemCatalog mdItemCatalog;
     final CreditLimitCheckService creditLimitCheckService;
     final SoDeliveryInfoService soDeliveryInfoService;
     final EntityReferenceResolver entityReferenceResolver;
@@ -341,7 +342,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         Long itemId = search.getItemId();
         if (itemId == null && StringUtils.isNotEmpty(search.getItemCode()) && !search.getItemCode().equals("#")) {
-            Map<String, ItemDTO> map = itemClient.getMapByCodes(context, Set.of(search.getItemCode()));
+            Map<String, ItemDTO> map = mdItemCatalog.itemsByCodes(context, Set.of(search.getItemCode()));
             ItemDTO i = map.get(search.getItemCode());
             if (i != null) itemId = i.getId();
         }
@@ -1061,7 +1062,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 .collect(Collectors.toSet());
         Map<Long, ItemDTO> itemById = itemIds.isEmpty()
                 ? Collections.emptyMap()
-                : itemClient.getMapByIds(context, itemIds);
+                : mdItemCatalog.activeItemsByIds(context, itemIds);
 
         transactions.forEach(transaction -> {
             ItemDTO item = itemById.get(transaction.getItemId());
@@ -1119,7 +1120,7 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
 
         // Load items
         Map<String, ItemDTO> itemMap = ObjectUtils.isNotEmpty(itemCodes)
-                ? itemClient.getMapByCodes(context, itemCodes)
+                ? mdItemCatalog.itemsWithDetailsByCodes(context, itemCodes)
                 : new HashMap<>();
 
         // Load exchange info

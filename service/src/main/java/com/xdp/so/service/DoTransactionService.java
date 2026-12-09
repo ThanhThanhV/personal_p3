@@ -5,12 +5,11 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_inv.sdk.api.SharedInvTransactionAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
@@ -32,6 +31,7 @@ import com.xdp.so.repository.RefUsageRepo;
 import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.service.base.BaseTransactionService;
 import com.xdp.so.service.support.EntityReferenceResolver;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -64,7 +64,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
     final TransactionProcessor transactionProcessor;
 
-    final ItemClient itemClient;
+    final MdItemCatalog mdItemCatalog;
     final SiteClient siteClient;
     final WarehouseClient warehouseClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -406,7 +406,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
         // Gọi mỗi client đúng 1 lần
         Map<Long, ItemDTO> itemById = itemIds.isEmpty()
                 ? Collections.emptyMap()
-                : itemClient.getMapByIds(context, itemIds);
+                : mdItemCatalog.activeItemsWithDetailsByIds(context, itemIds);
 
         Map<Long, SiteDTO> siteById = siteIds.isEmpty()
                 ? Collections.emptyMap()

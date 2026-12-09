@@ -1,6 +1,6 @@
 package com.xdp.so.service;
 
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.model.DoHeader;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.RefUsage;
@@ -92,7 +92,7 @@ final class DoGiPostgresTestSupport implements AutoCloseable {
         return transaction.execute(status -> action.apply(entityManager));
     }
 
-    DoGiRefUsageService usageService(ItemClient items) {
+    DoGiRefUsageService usageService(MdItemCatalog items) {
         DoGiRefUsageService target = new DoGiRefUsageService(lines, usages, items,
                 mock(SoTransactionRepo.class), mock(SoHeaderRepo.class));
         ProxyFactory proxy = new ProxyFactory(target);

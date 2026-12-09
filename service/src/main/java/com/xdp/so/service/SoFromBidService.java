@@ -1,10 +1,10 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.dto.request.SoRequest;
 import com.xdp.so.dto.response.SoResponse;
@@ -38,7 +38,7 @@ public class SoFromBidService {
     private final SaleQuoteClient saleQuoteClient;
     private final BusinessPlanClient businessPlanClient;
     private final SoHeaderService soHeaderService;
-    private final ItemClient itemClient; // productId (CRM = scm_inv item id) -> itemCode/itemName cho SO transaction
+    private final MdItemCatalog mdItemCatalog; // productId -> itemCode/itemName cho SO transaction
 
     // SO TỪ PAKD (mới, song song với SO-from-BID): dòng hàng lấy từ business_plan_revenue (nguồn tin cậy),
     // header thương mại vẫn lấy từ Quote gắn PAKD (giữ quote làm SoT commercial như hiện tại).
@@ -172,7 +172,7 @@ public class SoFromBidService {
         }
         Map<Long, ItemDTO> itemById = productIds.isEmpty()
                 ? Map.of()
-                : itemClient.getMapByIds(context, productIds);
+                : mdItemCatalog.activeItemsByIds(context, productIds);
 
         List<SoTransactionDTO> items = new ArrayList<>();
         for (Map<String, Object> qi : quoteItems) {

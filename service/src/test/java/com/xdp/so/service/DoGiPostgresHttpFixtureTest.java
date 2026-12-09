@@ -8,11 +8,11 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.scm_inv.sdk.api.SharedInvTransactionAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
@@ -59,8 +59,8 @@ class DoGiPostgresHttpFixtureTest {
         try (DoGiPostgresTestSupport db = new DoGiPostgresTestSupport();
              ExecutorService workers = Executors.newFixedThreadPool(4)) {
             seed(db);
-            ItemClient items = mock(ItemClient.class);
-            when(items.getMapByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(11111L,
+            MdItemCatalog items = mock(MdItemCatalog.class);
+            when(items.activeItemsWithDetailsByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(11111L,
                     ItemDTO.builder().id(11111L).companyId(137L).code("HH-001").name("Thép tấm").unit("PCS")
                             .exchanges(List.of(ItemExchangeDTO.builder().fromUnit("BOX").toUnit("PCS")
                                     .rate(BigDecimal.TEN).status(1).build())).build()));
