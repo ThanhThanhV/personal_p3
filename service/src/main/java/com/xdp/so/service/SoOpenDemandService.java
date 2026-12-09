@@ -1,9 +1,9 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.so.dto.projection.InventoryUsageSummary;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.dto.projection.SoDoUsageLine;
 import com.xdp.so.dto.projection.SoOpenLine;
 import com.xdp.so.dto.response.SoOpenDemandDTO;
@@ -38,7 +38,7 @@ public class SoOpenDemandService {
 
     private final SoTransactionRepo soTransactionRepo;
     private final RefUsageRepo refUsageRepo;
-    private final SharedItemAPI itemApi;
+    private final MdItemCatalog mdItemCatalog;
 
     @Transactional(readOnly = true)
     public List<SoOpenDemandDTO> findOpenDemand(RequestContext context, SoOpenDemandSearch search) {
@@ -48,7 +48,7 @@ public class SoOpenDemandService {
         boolean allItems = filter.getItemCodes() == null || filter.getItemCodes().isEmpty();
         Set<Long> itemIds = NONE;
         if (!allItems) {
-            itemIds = itemApi.getMapByCodes(context, filter.getItemCodes()).values().stream()
+            itemIds = mdItemCatalog.itemsByCodes(context, filter.getItemCodes()).values().stream()
                     .map(ItemDTO::getId).filter(Objects::nonNull).collect(Collectors.toSet());
             if (itemIds.isEmpty()) {
                 return List.of();
@@ -72,7 +72,7 @@ public class SoOpenDemandService {
         Map<Long, BigDecimal> issuedByDoLine = issuedByDoLine(cid, usagesBySoLine.values().stream().flatMap(List::stream).toList());
 
         Set<Long> resultItemIds = lines.stream().map(SoOpenLine::itemId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, ItemDTO> itemById = resultItemIds.isEmpty() ? Map.of() : itemApi.getMapByIds(context, resultItemIds);
+        Map<Long, ItemDTO> itemById = resultItemIds.isEmpty() ? Map.of() : mdItemCatalog.itemsByIds(context, resultItemIds);
 
         List<SoOpenDemandDTO> result = new ArrayList<>();
         for (SoOpenLine line : lines) {

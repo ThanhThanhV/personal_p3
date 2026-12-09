@@ -2,9 +2,9 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.RefUsage;
@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 class DoGiRefUsageServiceTest {
     private final DoTransactionRepo sources = mock(DoTransactionRepo.class);
     private final RefUsageRepo usages = mock(RefUsageRepo.class);
-    private final ItemClient items = mock(ItemClient.class);
+    private final MdItemCatalog items = mock(MdItemCatalog.class);
     private final SoTransactionRepo soTransactions = mock(SoTransactionRepo.class);
     private final SoHeaderRepo soHeaders = mock(SoHeaderRepo.class);
     private final DoGiRefUsageService service = new DoGiRefUsageService(
@@ -64,7 +64,7 @@ class DoGiRefUsageServiceTest {
         ItemDTO item = ItemDTO.builder().id(10L).code("HH-001").name("Thép tấm").unit("PCS")
                 .exchanges(List.of(ItemExchangeDTO.builder().fromUnit("BOX").toUnit("PCS")
                         .rate(BigDecimal.TEN).status(1).build())).build();
-        when(items.getMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(items.activeItemsWithDetailsByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
     }
 
     @Test

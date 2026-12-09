@@ -1,8 +1,8 @@
 package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.dto.projection.SoDoUsageLine;
 import com.xdp.so.dto.projection.SoOpenLine;
@@ -46,7 +46,7 @@ class SoOpenDemandServiceTest {
 
     @Mock SoTransactionRepo soTransactionRepo;
     @Mock RefUsageRepo refUsageRepo;
-    @Mock SharedItemAPI itemApi;
+    @Mock MdItemCatalog itemApi;
     @InjectMocks SoOpenDemandService service;
 
     private static SoOpenLine line(long id, String qty, Instant firstDelivery, Instant shipping) {
@@ -72,7 +72,7 @@ class SoOpenDemandServiceTest {
                 new SoDoUsageLine(11L, 22L, "DO-B", new BigDecimal("20"), new BigDecimal("20"))));
         when(refUsageRepo.sumDoGiUsage(eq(CID), any(), any()))
                 .thenReturn(Stream.of(new InventoryUsageSummary(21L, new BigDecimal("30"))));
-        when(itemApi.getMapByIds(any(), any())).thenReturn(Map.of(7L, item()));
+        when(itemApi.itemsByIds(any(), any())).thenReturn(Map.of(7L, item()));
 
         List<SoOpenDemandDTO> result = service.findOpenDemand(CTX, new SoOpenDemandSearch());
 
@@ -102,7 +102,7 @@ class SoOpenDemandServiceTest {
         when(soTransactionRepo.findOpenDemandLines(eq(CID), eq(1), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(List.of(line(11L, "10", D10, null), line(12L, "10", null, D20)));
         when(refUsageRepo.findSoDoUsages(eq(CID), any())).thenReturn(List.of());
-        when(itemApi.getMapByIds(any(), any())).thenReturn(Map.of(7L, item()));
+        when(itemApi.itemsByIds(any(), any())).thenReturn(Map.of(7L, item()));
 
         List<SoOpenDemandDTO> result = service.findOpenDemand(CTX,
                 SoOpenDemandSearch.builder().toDeliveryDate(Instant.parse("2026-12-15T00:00:00Z")).build());
@@ -113,7 +113,7 @@ class SoOpenDemandServiceTest {
 
     @Test
     void unknownItemCodes_returnEmptyWithoutQueryingLines() {
-        when(itemApi.getMapByCodes(any(), eq(Set.of("KHONG_CO")))).thenReturn(Map.of());
+        when(itemApi.itemsByCodes(any(), eq(Set.of("KHONG_CO")))).thenReturn(Map.of());
 
         assertTrue(service.findOpenDemand(CTX, SoOpenDemandSearch.builder().itemCodes(Set.of("KHONG_CO")).build()).isEmpty());
         verify(soTransactionRepo, never()).findOpenDemandLines(any(), any(), anyBoolean(), any(), anyBoolean(), any());
@@ -121,11 +121,11 @@ class SoOpenDemandServiceTest {
 
     @Test
     void itemCodes_resolvedToIdsForFilter() {
-        when(itemApi.getMapByCodes(any(), eq(Set.of("TP01")))).thenReturn(Map.of("TP01", item()));
+        when(itemApi.itemsByCodes(any(), eq(Set.of("TP01")))).thenReturn(Map.of("TP01", item()));
         when(soTransactionRepo.findOpenDemandLines(eq(CID), eq(1), eq(false), eq(Set.of(7L)), eq(true), any()))
                 .thenReturn(List.of(line(11L, "10", D10, null)));
         when(refUsageRepo.findSoDoUsages(eq(CID), any())).thenReturn(List.of());
-        when(itemApi.getMapByIds(any(), any())).thenReturn(Map.of(7L, item()));
+        when(itemApi.itemsByIds(any(), any())).thenReturn(Map.of(7L, item()));
 
         assertEquals(1, service.findOpenDemand(CTX, SoOpenDemandSearch.builder().itemCodes(Set.of("TP01")).build()).size());
     }

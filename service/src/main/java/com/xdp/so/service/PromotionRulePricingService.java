@@ -7,8 +7,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
 import com.xdp.scm_so.sdk.dto.PromotionRulePricingDTO;
 import com.xdp.scm_so.sdk.request.PromotionRulePricingRequest;
@@ -41,7 +41,7 @@ public class PromotionRulePricingService {
     @Autowired
     private PromotionRuleService promotionRuleService;
     @Autowired
-    private ItemClient itemClient;
+    private MdItemCatalog mdItemCatalog;
     @Autowired
     private ItemPriceService itemPriceService;
     @Autowired
@@ -88,7 +88,7 @@ public class PromotionRulePricingService {
         Page<PromotionRulePricingDTO> page = repo.getPage(context.getCompanyId(), promotionRuleId, type, discountType, status, pageable);
         List<PromotionRulePricingDTO> list = page.getContent();
         Set<String> itemCodes = list.stream().map(PromotionRulePricingDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<String, String> mapItemName = itemClient.getByCode(context, new HashSet<>(itemCodes)).stream().collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getName));
+        Map<String, String> mapItemName = mdItemCatalog.itemsByCodes(context, new HashSet<>(itemCodes)).values().stream().collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getName));
         list.forEach(p -> {
             if (p.getItemCode() != null && mapItemName.get(p.getItemCode()) != null) {
                 p.setItemName(mapItemName.get(p.getItemCode()));
@@ -150,7 +150,7 @@ public class PromotionRulePricingService {
     }
 
     private Object getPromotionRule(RequestContext context, Map<Long, PromotionRuleDTO> promotionRuleMap, List<String> itemCodes, String currency) {
-        Map<String, String> mapItemGroup = itemClient.getByCode(context, new HashSet<>(itemCodes)).stream().filter(i -> i.getGoodsGroupCode() != null).collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getGoodsGroupCode));
+        Map<String, String> mapItemGroup = mdItemCatalog.itemsWithDetailsByCodes(context, new HashSet<>(itemCodes)).values().stream().filter(i -> i.getGoodsGroupCode() != null).collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getGoodsGroupCode));
         List<ItemPriceDTO> itemPrices = itemPriceService.getListByItemCodes(context.getCompanyId(), itemCodes, currency, Instant.now());
         Map<Long, PromotionRulePricingDTO> mapProAll = new HashMap<>();
         Map<Long, Map<String, PromotionRulePricingDTO>> mapProGroup = new HashMap<>();

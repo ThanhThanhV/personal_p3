@@ -14,8 +14,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_so.sdk.dto.ItemPriceDTO;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.utils.ApplicationConstants;
@@ -28,7 +28,6 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,7 +46,7 @@ public class ItemPriceService {
     private DiscountRuleService discountRuleService;
 
     @Autowired
-    private SharedItemAPI sharedItemAPI;
+    private MdItemCatalog mdItemCatalog;
 
     @Autowired
     private ItemPriceHistoryRepo itemPriceHistoryRepo;
@@ -111,16 +110,15 @@ public class ItemPriceService {
     }
 
     private void processItem(RequestContext context, ItemPrice entity) {
-        List<ItemDTO> itemDTOs = sharedItemAPI.findByCodes(context, Set.of(entity.getItemCode()));
-        if (ObjectUtils.isNotEmpty(itemDTOs)) {
-            ItemDTO itemDTO = itemDTOs.getFirst();
+        ItemDTO itemDTO = mdItemCatalog.itemsByCodes(context, Set.of(entity.getItemCode())).get(entity.getItemCode());
+        if (itemDTO != null) {
             entity.setItemCode(itemDTO.getCode());
             entity.setItemId(itemDTO.getId());
         }
     }
 
     /**
-     * Upsert từ SAP GET_STOCK_QUOTATION (Ticket #35). Resolve itemId từ itemCode qua SharedItemAPI,
+     * Upsert từ SAP GET_STOCK_QUOTATION (Ticket #35). Resolve itemId từ itemCode qua MD Item API,
      * filter rule (skip nếu item chưa có trên scm-item hoặc price &lt;= 0), lowercase type khớp valid().
      * <p>Trả về null nếu skip; nếu lỗi → throw để caller log/ack.
      */
@@ -130,14 +128,14 @@ public class ItemPriceService {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) return null;
         String typeNorm = (type == null ? "fix" : type.toLowerCase());
 
-        // Lookup itemId qua SharedItemAPI (scm-inv REST). Nếu empty → skip.
+        // Lookup itemId qua MD Item API (scm-inv REST). Nếu empty → skip.
         // Items không match có thể do scm-inv API filter goods_group/goods_type (SAP MATERIAL_TYPE
         // ZHH/FERT chưa có category goods-type trên MDM). Cần fix upstream:
         //  1) Add categories goods-type mapping SAP types HOẶC
         //  2) scm-inv API relax filter (chấp nhận null goods_type_id).
-        List<ItemDTO> items = sharedItemAPI.findByCodes(context, Set.of(itemCode));
-        if (ObjectUtils.isEmpty(items)) return null;
-        Long itemId = items.getFirst().getId();
+        ItemDTO item = mdItemCatalog.itemsByCodes(context, Set.of(itemCode)).get(itemCode);
+        if (item == null) return null;
+        Long itemId = item.getId();
 
         Optional<ItemPrice> existing = repo.findFirstByCompanyIdAndItemCodeAndTypeAndStatus(
                 context.getCompanyId(), itemCode, typeNorm, ApplicationConstants.ENTITY_ACTIVE);
@@ -200,16 +198,17 @@ public class ItemPriceService {
     }
 
     public List<ItemPriceDTO> getForPromotionRule(RequestContext context, Map<String, Object> request) {
-        Map<String, String> mapCodeNameItem = sharedItemAPI.getByBase(context, Map.of("status", -1)).stream().collect(Collectors.toMap(ItemDTO::getCode, i -> i.getName() != null ? i.getName() : i.getCode()));
         Long promotionRuleId = MapUtils.getLong(request, "promotionRuleId");
         if (promotionRuleId == null) throw new BusinessException("promotionRuleId is required");
         String type = MapUtils.getString(request, "type", "#");
         String currency = MapUtils.getString(request, "currency", "#");
         PromotionRuleDTO promotionRule = promotionRuleService.getById(context, promotionRuleId);
         List<ItemPriceDTO> itemPriceDTO = repo.getItemPrices(context.getCompanyId(), type, promotionRule.getFromDate(), promotionRule.getToDate(), currency);
+        Set<String> itemCodes = itemPriceDTO.stream().map(ItemPriceDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, ItemDTO> items = mdItemCatalog.itemsByCodes(context, itemCodes);
         itemPriceDTO.forEach(item -> {
-            if (mapCodeNameItem.get(item.getItemCode()) != null)
-                item.setItemName(mapCodeNameItem.get(item.getItemCode()));
+            ItemDTO masterItem = items.get(item.getItemCode());
+            if (masterItem != null) item.setItemName(masterItem.getName() != null ? masterItem.getName() : masterItem.getCode());
         });
         return itemPriceDTO;
     }
@@ -218,28 +217,12 @@ public class ItemPriceService {
             RequestContext context,
             Map<String, Object> request
     ) {
-        Map<String, ItemDTO> mapItemByCode = sharedItemAPI
-                .getByBase(context, Map.of("status", -1))
-                .stream()
-                .filter(i -> i.getCode() != null)
-                .collect(Collectors.toMap(
-                        ItemDTO::getCode,
-                        Function.identity(),
-                        (a, b) -> a
-                ));
-
         RuleDateRange dateRange = resolveRuleDateRange(context, request);
-
         String type = MapUtils.getString(request, "type", "#");
         String currency = MapUtils.getString(request, "currency", "#");
-
-        List<ItemPriceDTO> itemPrices = repo.getItemPrices(
-                context.getCompanyId(),
-                type,
-                dateRange.fromDate(),
-                dateRange.toDate(),
-                currency
-        );
+        List<ItemPriceDTO> itemPrices = repo.getItemPrices(context.getCompanyId(), type, dateRange.fromDate(), dateRange.toDate(), currency);
+        Set<String> itemCodes = itemPrices.stream().map(ItemPriceDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, ItemDTO> mapItemByCode = mdItemCatalog.itemsByCodes(context, itemCodes);
 
         itemPrices.forEach(itemPrice -> {
             ItemDTO item = mapItemByCode.get(itemPrice.getItemCode());

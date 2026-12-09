@@ -5,7 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.so.dto.response.RefTransactionResponse;
 import com.xdp.so.factory.SoTransactionExtensionFactory;

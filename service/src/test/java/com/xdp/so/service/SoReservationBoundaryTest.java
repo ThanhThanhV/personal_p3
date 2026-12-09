@@ -2,14 +2,14 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.intergration.SoInventoryReservationClient;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -65,7 +65,7 @@ class SoReservationBoundaryTest {
         verifyNoInteractions(inventoryReservations, workflowService);
     }
 
-    @Mock private SharedItemAPI items;
+    @Mock private MdItemCatalog items;
     @Mock private SharedSiteAPI sites;
     @Mock private SharedWarehouseAPI warehouses;
     @Mock private SoInventoryReservationClient inventoryReservations;
@@ -103,7 +103,7 @@ class SoReservationBoundaryTest {
             assertEquals("SO-001", row.getHeaderCode());
             assertEquals(BigDecimal.TEN, row.getQuantity());
         }
-        verify(items).getMapByIds(context, Set.of(10L));
+        verify(items).itemsByIds(context, Set.of(10L));
         verify(sites).getMapByIds(context, Set.of(20L));
         verify(warehouses).getMapByIds(context, Set.of(30L));
     }
@@ -128,7 +128,7 @@ class SoReservationBoundaryTest {
 
     @Test
     void missingMasterCodeFailsBeforeAnyReservationCommand() {
-        when(items.getMapByIds(context, Set.of(10L))).thenReturn(Map.of());
+        when(items.itemsByIds(context, Set.of(10L))).thenReturn(Map.of());
         when(sites.getMapByIds(context, Set.of(20L))).thenReturn(Map.of());
         when(warehouses.getMapByIds(context, Set.of(30L))).thenReturn(Map.of());
 
@@ -273,7 +273,7 @@ class SoReservationBoundaryTest {
     }
 
     private void stubMasterData() {
-        when(items.getMapByIds(context, Set.of(10L))).thenReturn(Map.of(
+        when(items.itemsByIds(context, Set.of(10L))).thenReturn(Map.of(
                 10L, ItemDTO.builder().id(10L).code("TPS-000377").name("Komucha cam đào sả").unit("CHAI").status(1).build()));
         site = SiteDTO.builder().id(20L).code("06QTGINZA").name("Ginza").status(1).isLocation(false).build();
         warehouse = WarehouseDTO.builder().id(30L).siteId(20L).siteCode("06QTGINZA")

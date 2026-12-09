@@ -2,10 +2,9 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.IDTypeRequest;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
@@ -14,6 +13,7 @@ import com.xdp.so.dto.DoTransactionDTO;
 import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.repository.DoTransactionRepo;
 import com.xdp.so.repository.RefUsageRepo;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.service.support.EntityReferenceResolver;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ class DoInventoryReferenceRemainingTest {
     @Mock private DoTransactionRepo doTransactionRepo;
     @Mock private RefUsageRepo refUsageRepo;
     @Mock private EntityReferenceResolver entityReferenceResolver;
-    @Mock private ItemClient itemClient;
+    @Mock private MdItemCatalog mdItemCatalog;
     @Mock private SiteClient siteClient;
     @Mock private WarehouseClient warehouseClient;
     @Mock private SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -53,7 +53,7 @@ class DoInventoryReferenceRemainingTest {
                 .thenAnswer(call -> Stream.of(line(200L), line(202L)));
         when(doTransactionRepo.getListDataByTransactionIds(eq(137L), any(), eq(Set.of(203L))))
                 .thenAnswer(call -> Stream.of(line(203L)));
-        when(itemClient.getMapByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(
+        when(mdItemCatalog.activeItemsWithDetailsByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(
                 10L, ItemDTO.builder().id(10L).code("HH-001").unit("PCS").build()));
         when(siteClient.getMapByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(
                 20L, SiteDTO.builder().id(20L).code("SITE-A").build()));
@@ -75,7 +75,7 @@ class DoInventoryReferenceRemainingTest {
         assertEquals(202L, remaining.getFirst().getId());
         assertEquals(0, remaining.getFirst().getRemainingInfo().getRemainingQuantity().compareTo(new BigDecimal("60")));
         assertEquals("DO-001", remaining.getFirst().getRefHeaderCode());
-        verify(itemClient).getMapByIds(any(RequestContext.class), anySet());
+        verify(mdItemCatalog).activeItemsWithDetailsByIds(any(RequestContext.class), anySet());
         verify(siteClient).getMapByIds(any(RequestContext.class), anySet());
         verify(warehouseClient).getMapByIds(any(RequestContext.class), anySet());
         verify(sharedItemWarehouseAPI).getInfoExchanges(any(RequestContext.class), anyList());
