@@ -90,8 +90,9 @@ public class PromotionRulePricingService {
         Set<String> itemCodes = list.stream().map(PromotionRulePricingDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, String> mapItemName = mdItemCatalog.itemsByCodes(context, new HashSet<>(itemCodes)).values().stream().collect(Collectors.toMap(ItemDTO::getCode, ItemDTO::getName));
         list.forEach(p -> {
-            if (p.getItemCode() != null && mapItemName.get(p.getItemCode()) != null) {
-                p.setItemName(mapItemName.get(p.getItemCode()));
+            String itemCode = p.getItemCode() == null ? null : p.getItemCode().trim();
+            if (itemCode != null && mapItemName.get(itemCode) != null) {
+                p.setItemName(mapItemName.get(itemCode));
             }
         });
         return new PageImpl<>(list, pageable, page.getTotalElements());
@@ -176,7 +177,8 @@ public class PromotionRulePricingService {
             promotionRuleMap.forEach((promotionRuleId, promotionRuleDTO) -> {
                 PromotionRulePricingDTO pricingDTO = mapProItem.getOrDefault(promotionRuleId, new HashMap<>()).get(itemPrice.getId());
                 if (pricingDTO == null) {
-                    String itemGroup = mapItemGroup.get(itemPrice.getItemCode());
+                    String itemCode = itemPrice.getItemCode() == null ? null : itemPrice.getItemCode().trim();
+                    String itemGroup = itemCode == null ? null : mapItemGroup.get(itemCode);
                     if (itemGroup != null) {
                         pricingDTO = mapProGroup.getOrDefault(promotionRuleId, new HashMap<>()).get(itemGroup);
                     }

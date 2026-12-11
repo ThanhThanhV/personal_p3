@@ -8,7 +8,9 @@ import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemWarehouseDTO;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.md.sdk.dto.SiteDTO;
@@ -1258,7 +1260,8 @@ public class DoHeaderService
             );
         }
 
-        ItemDTO itemDTO = itemByCode.get(dto.getItemCode());
+        String itemCode = dto.getItemCode() == null ? null : dto.getItemCode().trim();
+        ItemDTO itemDTO = itemCode == null ? null : itemByCode.get(itemCode);
         if (ObjectUtils.isEmpty(itemDTO)) {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.do_transaction_not_found_item_code

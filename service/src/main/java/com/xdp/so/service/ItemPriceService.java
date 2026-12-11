@@ -110,7 +110,10 @@ public class ItemPriceService {
     }
 
     private void processItem(RequestContext context, ItemPrice entity) {
-        ItemDTO itemDTO = mdItemCatalog.itemsByCodes(context, Set.of(entity.getItemCode())).get(entity.getItemCode());
+        String itemCode = entity.getItemCode() == null ? null : entity.getItemCode().trim();
+        ItemDTO itemDTO = (itemCode == null || itemCode.isEmpty())
+                ? null
+                : mdItemCatalog.itemsByCodes(context, Set.of(itemCode)).get(itemCode);
         if (itemDTO != null) {
             entity.setItemCode(itemDTO.getCode());
             entity.setItemId(itemDTO.getId());
@@ -133,7 +136,8 @@ public class ItemPriceService {
         // ZHH/FERT chưa có category goods-type trên MDM). Cần fix upstream:
         //  1) Add categories goods-type mapping SAP types HOẶC
         //  2) scm-inv API relax filter (chấp nhận null goods_type_id).
-        ItemDTO item = mdItemCatalog.itemsByCodes(context, Set.of(itemCode)).get(itemCode);
+        String trimmedCode = itemCode.trim();
+        ItemDTO item = mdItemCatalog.itemsByCodes(context, Set.of(trimmedCode)).get(trimmedCode);
         if (item == null) return null;
         Long itemId = item.getId();
 
@@ -207,7 +211,8 @@ public class ItemPriceService {
         Set<String> itemCodes = itemPriceDTO.stream().map(ItemPriceDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, ItemDTO> items = mdItemCatalog.itemsByCodes(context, itemCodes);
         itemPriceDTO.forEach(item -> {
-            ItemDTO masterItem = items.get(item.getItemCode());
+            String code = item.getItemCode() == null ? null : item.getItemCode().trim();
+            ItemDTO masterItem = code == null ? null : items.get(code);
             if (masterItem != null) item.setItemName(masterItem.getName() != null ? masterItem.getName() : masterItem.getCode());
         });
         return itemPriceDTO;
@@ -225,7 +230,8 @@ public class ItemPriceService {
         Map<String, ItemDTO> mapItemByCode = mdItemCatalog.itemsByCodes(context, itemCodes);
 
         itemPrices.forEach(itemPrice -> {
-            ItemDTO item = mapItemByCode.get(itemPrice.getItemCode());
+            String code = itemPrice.getItemCode() == null ? null : itemPrice.getItemCode().trim();
+            ItemDTO item = code == null ? null : mapItemByCode.get(code);
             if (ObjectUtils.isEmpty(item)) {
                 return;
             }

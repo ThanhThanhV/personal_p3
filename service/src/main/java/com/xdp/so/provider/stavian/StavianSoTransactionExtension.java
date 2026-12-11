@@ -65,7 +65,8 @@ public class StavianSoTransactionExtension implements ISoTransactionExtension {
         }
 
         for (SoTransactionDTO transaction : transactions) {
-            if (!lotRequiredSiteCodes.contains(transaction.getSiteCode())) {
+            String siteCode = transaction.getSiteCode() == null ? null : transaction.getSiteCode().trim();
+            if (siteCode == null || !lotRequiredSiteCodes.contains(siteCode)) {
                 continue;
             }
             Object lotNo = transaction.getExtData().get("lotId");

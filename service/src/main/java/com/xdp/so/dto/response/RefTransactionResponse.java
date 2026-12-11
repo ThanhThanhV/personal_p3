@@ -1,6 +1,7 @@
 package com.xdp.so.dto.response;
 
-import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.md.sdk.dto.WarehouseDTO;

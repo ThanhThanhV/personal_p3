@@ -107,7 +107,8 @@ public class DoTransactionBusiness extends AbstractBusinessHandler<DoHeaderDTO, 
             );
         }
 
-        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemCode(), new ItemDTO());
+        String itemCode = record.getItemCode() == null ? null : record.getItemCode().trim();
+        ItemDTO itemDTO = itemCode == null ? new ItemDTO() : refResponse.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.do_transaction_not_found_item_code);

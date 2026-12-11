@@ -490,7 +490,8 @@ public class RefUsageSoService {
         }
 
         if (StringUtils.hasText(dto.getTargetItemCode())) {
-            ItemDTO item = itemMaps.itemByCode.get(dto.getTargetItemCode());
+            String trimmedCode = dto.getTargetItemCode().trim();
+            ItemDTO item = itemMaps.itemByCode.get(trimmedCode);
             if (ObjectUtils.isEmpty(item)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_with_code, dto.getTargetItemCode());
             }

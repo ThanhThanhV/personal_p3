@@ -5,7 +5,9 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_so.sdk.api.SharedSoHeaderAPI;
@@ -341,9 +343,10 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
                 : search.getStatus();
 
         Long itemId = search.getItemId();
-        if (itemId == null && StringUtils.isNotEmpty(search.getItemCode()) && !search.getItemCode().equals("#")) {
-            Map<String, ItemDTO> map = mdItemCatalog.itemsByCodes(context, Set.of(search.getItemCode()));
-            ItemDTO i = map.get(search.getItemCode());
+        String searchItemCode = search.getItemCode() == null ? null : search.getItemCode().trim();
+        if (itemId == null && StringUtils.isNotEmpty(searchItemCode) && !searchItemCode.equals("#")) {
+            Map<String, ItemDTO> map = mdItemCatalog.itemsByCodes(context, Set.of(searchItemCode));
+            ItemDTO i = map.get(searchItemCode);
             if (i != null) itemId = i.getId();
         }
 
@@ -1136,7 +1139,8 @@ public class SoHeaderService implements IBaseHeaderService<SoHeaderDTO, SoHeader
         List<SoTransactionDTO> result = new ArrayList<>(list.size());
 
         for (SoTransactionDTO dto : list) {
-            ItemDTO item = itemMap.get(dto.getItemCode());
+            String itemCode = dto.getItemCode() == null ? null : dto.getItemCode().trim();
+            ItemDTO item = itemCode == null ? null : itemMap.get(itemCode);
             if (item == null) {
                 continue;
             }

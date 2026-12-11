@@ -6,11 +6,12 @@ import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.md.sdk.shared.CategorySharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
+import com.xdp.scm_inv.sdk.utils.CodeValidator;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -75,7 +76,10 @@ public class MdItemCatalog {
         Map<Long, CategoryDetailsDTO> categories = batches(categoryIds, CATEGORY_BATCH_SIZE, batch ->
                 categorySharedService.findMapByIds(context.getCompanyId(), context.getRequester(), batch));
         for (ItemDTO item : items) {
-            item.setExchanges(exchanges.getOrDefault(item.getId(), List.of()));
+            List<ItemExchangeDTO> activeExchanges = exchanges.getOrDefault(item.getId(), List.of()).stream()
+                    .filter(e -> e != null && Integer.valueOf(1).equals(e.getStatus()))
+                    .toList();
+            item.setExchanges(activeExchanges);
             CategoryDetailsDTO goodsType = categories.get(item.getGoodsTypeId());
             if (goodsType != null && goodsType.getInfo() != null) {
                 item.setItemType(goodsType.getInfo().getItemType());
@@ -92,43 +96,73 @@ public class MdItemCatalog {
     }
 
     /**
-     * Quy đổi theo đồ thị exchange của MD Item. Giữ chiều fromUnit -> toUnit nhân rate,
-     * chiều ngược lại chia rate; duyệt bắc cầu để hỗ trợ các đơn vị quy đổi qua trung gian.
+     * Quy đổi từ 1 đơn vị bất kỳ sang các đơn vị khác theo đồ thị quy đổi của MD Item.
+     * Đồng bộ hoàn toàn thuật toán của {@code UnitConverter.convertAll} / {@code MdUnitConverter.convertAll}:
+     * chỉ đi theo chiều cấu hình {@code fromUnit -> toUnit}, chuẩn hóa đơn vị qua {@link CodeValidator},
+     * bỏ qua quy đổi không active ({@code status != 1}) hoặc {@code rate <= 0}, và báo lỗi khi trùng đường đi ngắn nhất khác tỷ lệ.
      */
-    public static Map<String, BigDecimal> convertAll(ItemDTO item, String unit, BigDecimal quantity) {
-        Map<String, BigDecimal> converted = new HashMap<>();
-        if (item == null || unit == null || unit.isBlank() || quantity == null) {
-            return converted;
+    public static Map<String, BigDecimal> convertAll(ItemDTO itemDTO, String unitBase, BigDecimal baseQuantity) {
+        Map<String, BigDecimal> result = new LinkedHashMap<>();
+        if (unitBase == null || itemDTO == null || itemDTO.getExchanges() == null) {
+            return result;
         }
-        converted.put(unit, quantity);
-        List<ItemExchangeDTO> exchanges = item.getExchanges();
-        if (exchanges == null || exchanges.isEmpty()) {
-            return converted;
+        String normalizedBaseUnit = CodeValidator.validateAndNormalizeUnit(unitBase);
+
+        List<ItemExchangeDTO> itemExchangeDTOs = itemDTO.getExchanges();
+        if (ObjectUtils.isEmpty(itemExchangeDTOs)) {
+            result.put(normalizedBaseUnit, baseQuantity);
+            return result;
         }
 
-        boolean changed;
-        do {
-            changed = false;
-            for (ItemExchangeDTO exchange : exchanges) {
-                if (exchange == null || !Integer.valueOf(1).equals(exchange.getStatus())
-                        || exchange.getFromUnit() == null || exchange.getFromUnit().isBlank()
-                        || exchange.getToUnit() == null || exchange.getToUnit().isBlank()
-                        || exchange.getRate() == null || exchange.getRate().signum() <= 0) {
-                    continue;
-                }
-                BigDecimal fromValue = converted.get(exchange.getFromUnit());
-                if (fromValue != null && !converted.containsKey(exchange.getToUnit())) {
-                    converted.put(exchange.getToUnit(), fromValue.multiply(exchange.getRate()));
-                    changed = true;
-                }
-                BigDecimal toValue = converted.get(exchange.getToUnit());
-                if (toValue != null && !converted.containsKey(exchange.getFromUnit())) {
-                    converted.put(exchange.getFromUnit(), toValue.divide(exchange.getRate(), MathContext.DECIMAL128));
-                    changed = true;
+        Map<String, List<ConversionEdge>> graph = buildGraph(itemExchangeDTOs);
+
+        result.put(normalizedBaseUnit, baseQuantity);
+        Map<String, Integer> depth = new HashMap<>();
+        depth.put(normalizedBaseUnit, 0);
+        Queue<String> queue = new ArrayDeque<>();
+        queue.add(normalizedBaseUnit);
+
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+            BigDecimal qty = result.get(current);
+            List<ConversionEdge> edges = graph.getOrDefault(current, List.of());
+            for (ConversionEdge edge : edges) {
+                BigDecimal converted = qty.multiply(edge.rate);
+                if (!result.containsKey(edge.to)) {
+                    result.put(edge.to, converted);
+                    depth.put(edge.to, depth.get(current) + 1);
+                    queue.add(edge.to);
+                } else if (Objects.equals(depth.get(edge.to), depth.get(current) + 1)
+                        && result.get(edge.to).compareTo(converted) != 0) {
+                    throw new IllegalArgumentException(
+                            "Ambiguous shortest conversion paths from " + normalizedBaseUnit + " to " + edge.to);
                 }
             }
-        } while (changed);
-        return converted;
+        }
+
+        return result;
+    }
+
+    private static Map<String, List<ConversionEdge>> buildGraph(List<ItemExchangeDTO> exchanges) {
+        Map<String, List<ConversionEdge>> graph = new HashMap<>();
+        for (ItemExchangeDTO exchange : exchanges) {
+            if (exchange == null
+                    || exchange.getFromUnit() == null
+                    || exchange.getToUnit() == null
+                    || exchange.getRate() == null
+                    || exchange.getRate().compareTo(BigDecimal.ZERO) <= 0
+                    || (exchange.getStatus() != null && !Integer.valueOf(1).equals(exchange.getStatus()))) {
+                continue;
+            }
+            graph.computeIfAbsent(CodeValidator.validateAndNormalizeUnit(exchange.getFromUnit()), k -> new ArrayList<>())
+                    .add(new ConversionEdge(
+                            CodeValidator.validateAndNormalizeUnit(exchange.getToUnit()),
+                            exchange.getRate()));
+        }
+        return graph;
+    }
+
+    private record ConversionEdge(String to, BigDecimal rate) {
     }
 
     private static Set<Long> positiveIds(Set<Long> ids) {

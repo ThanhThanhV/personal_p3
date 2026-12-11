@@ -124,14 +124,14 @@ public class SoTransactionBusiness extends AbstractBusinessHandler<SoHeaderDTO, 
         if (id < 0) {
             record.setId(newId);
         }
-        String itemCode = record.getItemCode();
+        String itemCode = record.getItemCode() == null ? null : record.getItemCode().trim();
 
         if (ObjectUtils.isEmpty(record.getSellingPrice()) && (prHeaderDTO == null || !prHeaderDTO.isTrustedCrmSource())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "sellingPrice",
                     ApplicationConstants.ValidationCode.so_transaction_not_blank_selling_price);
         }
 
-        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
+        ItemDTO itemDTO = itemCode == null ? new ItemDTO() : refResponse.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.so_transaction_not_found_item_code);

@@ -67,4 +67,18 @@ class StavianSoTransactionExtensionTest {
 
         assertFalse(infoMessages.containsKey(101L));
     }
+
+    @Test
+    void paddedSiteCodeStillMatchesTrimmedCatalogMap() {
+        SoTransactionDTO paddedLine = createLineWithoutLot();
+        paddedLine.setSiteCode(" SITE-LOT ");
+        SoHeaderDTO standardHeader = new SoHeaderDTO();
+        standardHeader.setTrustedCrmSource(false);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
+        extension.validateAll(context, standardHeader, List.of(paddedLine), true, infoMessages);
+
+        assertTrue(infoMessages.containsKey(101L));
+        assertEquals("lotId", infoMessages.get(101L).getFirst().getField());
+    }
 }
