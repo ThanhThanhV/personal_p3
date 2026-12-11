@@ -7,13 +7,12 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.so.dto.SoHeaderDTO;
+import com.xdp.so.intergration.MdItemCatalog;
+import com.xdp.so.intergration.MdStorageCatalog;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.model.SoTransaction;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -159,18 +158,17 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
         if (!(itemsObj instanceof List<?> items) || items.isEmpty()) return;
 
         SoTransactionRepo repo = StaticContextAccessor.getBean(SoTransactionRepo.class);
-        ItemClient itemClient = StaticContextAccessor.getBean(ItemClient.class);
-        SiteClient siteClient = StaticContextAccessor.getBean(SiteClient.class);
-        WarehouseClient warehouseClient = StaticContextAccessor.getBean(WarehouseClient.class);
+        MdItemCatalog mdItemCatalog = StaticContextAccessor.getBean(MdItemCatalog.class);
+        MdStorageCatalog mdStorageCatalog = StaticContextAccessor.getBean(MdStorageCatalog.class);
         TransactionTemplate tx = new TransactionTemplate(
                 StaticContextAccessor.getBean(PlatformTransactionManager.class));
 
         Map<String, ItemDTO> itemMap = lookupByCodes(items, "itemCode",
-                codes -> itemClient.getMapByCodes(ctx, codes));
+                codes -> mdItemCatalog.itemsByCodes(ctx, codes));
         Map<String, SiteDTO> siteMap = lookupByCodes(items, "plantCode",
-                codes -> siteClient.getMapByCodes(ctx, codes));
+                codes -> mdStorageCatalog.sitesByCodes(ctx, codes));
         Map<String, WarehouseDTO> warehouseMap = lookupByCodes(items, "warehouseCode",
-                codes -> warehouseClient.getMapByCodes(ctx, codes));
+                codes -> mdStorageCatalog.warehousesByCodes(ctx, codes));
 
         // @Transactional trên private method bị Spring AOP proxy bypass → dùng TransactionTemplate.
         int[] persisted = {0};
@@ -185,13 +183,13 @@ public class SapSoInboundHandler extends AbstractHandler<Map<String, Object>> {
             for (Object it : items) {
                 if (!(it instanceof Map<?, ?> im)) continue;
                 Map<String, Object> i = (Map<String, Object>) im;
-                ItemDTO item = itemMap.get(str(i, "itemCode"));
+                ItemDTO item = itemMap.get(StringUtils.trim(str(i, "itemCode")));
                 if (item == null) {
                     log.warn("sap-so-upsert: item code={} không tồn tại MDM, skip", str(i, "itemCode"));
                     continue;
                 }
-                SiteDTO site = siteMap.get(str(i, "plantCode"));
-                WarehouseDTO warehouse = warehouseMap.get(str(i, "warehouseCode"));
+                SiteDTO site = siteMap.get(StringUtils.trim(str(i, "plantCode")));
+                WarehouseDTO warehouse = warehouseMap.get(StringUtils.trim(str(i, "warehouseCode")));
                 if (site == null || warehouse == null) {
                     log.warn("sap-so-upsert: missing site/warehouse cho item code={} (plant={}, sloc={}), skip",
                             str(i, "itemCode"), str(i, "plantCode"), str(i, "warehouseCode"));

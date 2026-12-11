@@ -2,14 +2,13 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.md.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import com.xdp.so.intergration.MdItemCatalog;
+import com.xdp.so.intergration.MdStorageCatalog;
 import com.xdp.so.intergration.SoInventoryReservationClient;
 import com.xdp.so.model.SoHeader;
 import com.xdp.so.repository.SoHeaderRepo;
@@ -66,8 +65,7 @@ class SoReservationBoundaryTest {
     }
 
     @Mock private MdItemCatalog items;
-    @Mock private SharedSiteAPI sites;
-    @Mock private SharedWarehouseAPI warehouses;
+    @Mock private MdStorageCatalog storage;
     @Mock private SoInventoryReservationClient inventoryReservations;
     @Mock private SoHeaderRepo soHeaderRepo;
     @Mock private SoTransactionRepo soTransactionRepo;
@@ -81,7 +79,7 @@ class SoReservationBoundaryTest {
     void useTheProductionBatchResolver() throws Exception {
         Field resolver = SoHeaderService.class.getDeclaredField("reservationValidator");
         resolver.setAccessible(true);
-        resolver.set(service, new SoReservationValidator(new EntityReferenceResolver(items, sites, warehouses)));
+        resolver.set(service, new SoReservationValidator(new EntityReferenceResolver(items, storage)));
     }
 
     @Test
@@ -104,8 +102,8 @@ class SoReservationBoundaryTest {
             assertEquals(BigDecimal.TEN, row.getQuantity());
         }
         verify(items).itemsByIds(context, Set.of(10L));
-        verify(sites).getMapByIds(context, Set.of(20L));
-        verify(warehouses).getMapByIds(context, Set.of(30L));
+        verify(storage).sitesByIds(context, Set.of(20L));
+        verify(storage).warehousesByIds(context, Set.of(30L));
     }
 
     @Test
@@ -123,14 +121,14 @@ class SoReservationBoundaryTest {
         service.processSoTransactionWithWarehouse(context, header(policy), List.of(line(200L)), false);
         service.processSoTransactionWithWarehouse(context, header(policy), List.of(line(200L)), true);
 
-        verifyNoInteractions(items, sites, warehouses, inventoryReservations);
+        verifyNoInteractions(items, storage, inventoryReservations);
     }
 
     @Test
     void missingMasterCodeFailsBeforeAnyReservationCommand() {
         when(items.itemsByIds(context, Set.of(10L))).thenReturn(Map.of());
-        when(sites.getMapByIds(context, Set.of(20L))).thenReturn(Map.of());
-        when(warehouses.getMapByIds(context, Set.of(30L))).thenReturn(Map.of());
+        when(storage.sitesByIds(context, Set.of(20L))).thenReturn(Map.of());
+        when(storage.warehousesByIds(context, Set.of(30L))).thenReturn(Map.of());
 
         BusinessException failure = assertThrows(BusinessException.class, () ->
                 service.processSoTransactionWithWarehouse(context, header("AUTO"), List.of(line(200L)), false));
@@ -180,7 +178,7 @@ class SoReservationBoundaryTest {
         if (policy.equals("AUTO")) {
             verify(inventoryReservations).reserve(eq(context), eq("SO-001"), anyList());
         } else {
-            verifyNoInteractions(items, sites, warehouses, inventoryReservations);
+            verifyNoInteractions(items, storage, inventoryReservations);
         }
     }
 
@@ -192,7 +190,7 @@ class SoReservationBoundaryTest {
         BusinessException failure = assertThrows(BusinessException.class, () ->
                 service.processSoTransactionWithWarehouse(context, header(policy), List.of(row), false));
         assertEquals("3209", failure.getCode());
-        verifyNoInteractions(items, sites, warehouses, inventoryReservations, workflowService);
+        verifyNoInteractions(items, storage, inventoryReservations, workflowService);
     }
 
     @ParameterizedTest
@@ -206,7 +204,7 @@ class SoReservationBoundaryTest {
         assertThrows(BusinessException.class, () -> service.startRequest(context, 100L));
 
         verify(workflowService).cancelRequest(eq(context), eq(100L), anyString(), eq("SO"));
-        verifyNoInteractions(items, sites, warehouses, inventoryReservations);
+        verifyNoInteractions(items, storage, inventoryReservations);
     }
 
     @ParameterizedTest
@@ -258,7 +256,7 @@ class SoReservationBoundaryTest {
         BusinessException failure = assertThrows(BusinessException.class, () -> service.startRequest(context, 100L));
         assertEquals("3210", failure.getCode());
         assertEquals("SO-001", failure.getArgs()[0]);
-        verifyNoInteractions(soTransactionRepo, items, sites, warehouses, workflowService, inventoryReservations);
+        verifyNoInteractions(soTransactionRepo, items, storage, workflowService, inventoryReservations);
     }
 
     @Test
@@ -269,7 +267,7 @@ class SoReservationBoundaryTest {
         BusinessException failure = assertThrows(BusinessException.class, () -> service.startRequest(context, 100L));
         assertEquals("3211", failure.getCode());
         assertEquals("SO-001", failure.getArgs()[0]);
-        verifyNoInteractions(items, sites, warehouses, workflowService, inventoryReservations);
+        verifyNoInteractions(items, storage, workflowService, inventoryReservations);
     }
 
     private void stubMasterData() {
@@ -278,8 +276,8 @@ class SoReservationBoundaryTest {
         site = SiteDTO.builder().id(20L).code("06QTGINZA").name("Ginza").status(1).isLocation(false).build();
         warehouse = WarehouseDTO.builder().id(30L).siteId(20L).siteCode("06QTGINZA")
                 .code("MLBEP0101").name("Kho bếp").status(1).build();
-        when(sites.getMapByIds(context, Set.of(20L))).thenReturn(Map.of(20L, site));
-        when(warehouses.getMapByIds(context, Set.of(30L))).thenReturn(Map.of(30L, warehouse));
+        when(storage.sitesByIds(context, Set.of(20L))).thenReturn(Map.of(20L, site));
+        when(storage.warehousesByIds(context, Set.of(30L))).thenReturn(Map.of(30L, warehouse));
     }
 
     private SoHeader header(String policy) {

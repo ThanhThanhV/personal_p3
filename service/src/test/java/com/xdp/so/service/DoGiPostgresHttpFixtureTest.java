@@ -10,11 +10,10 @@ import com.xdp.scm_inv.sdk.api.SharedInvTransactionAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.ItemExchangeDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.so.intergration.MdItemCatalog;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.so.intergration.MdStorageCatalog;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import com.xdp.so.handler.transaction.TransactionProcessor;
@@ -64,17 +63,16 @@ class DoGiPostgresHttpFixtureTest {
                     ItemDTO.builder().id(11111L).companyId(137L).code("HH-001").name("Thép tấm").unit("PCS")
                             .exchanges(List.of(ItemExchangeDTO.builder().fromUnit("BOX").toUnit("PCS")
                                     .rate(BigDecimal.TEN).status(1).build())).build()));
-            SiteClient sites = mock(SiteClient.class);
-            when(sites.getMapByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(
+            MdStorageCatalog storage = mock(MdStorageCatalog.class);
+            when(storage.sitesByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(
                     999L, SiteDTO.builder().id(999L).code("SITE-A").build()));
-            WarehouseClient warehouses = mock(WarehouseClient.class);
-            when(warehouses.getMapByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(
+            when(storage.warehousesByIds(any(RequestContext.class), anySet())).thenReturn(Map.of(
                     888L, WarehouseDTO.builder().id(888L).code("WH-A").name("Kho A").build()));
             SharedItemWarehouseAPI exchange = mock(SharedItemWarehouseAPI.class);
             when(exchange.getInfoExchanges(any(RequestContext.class), anyList())).thenReturn(List.of());
             DoTransactionService lines = new DoTransactionService(db.lines, mock(SoHeaderService.class),
-                    mock(DoHeaderService.class), mock(TransactionProcessor.class), items, sites, warehouses,
-                    exchange, mock(SharedInvTransactionAPI.class), new EntityReferenceResolver(null, null, null), db.usages);
+                    mock(DoHeaderService.class), mock(TransactionProcessor.class), items, storage,
+                    exchange, mock(SharedInvTransactionAPI.class), new EntityReferenceResolver(null, null), db.usages);
             DoGiRefUsageService usage = db.usageService(items);
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.setExecutor(workers);

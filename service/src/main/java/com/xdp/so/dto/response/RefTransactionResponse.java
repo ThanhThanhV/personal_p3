@@ -2,6 +2,8 @@ package com.xdp.so.dto.response;
 
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
 import io.swagger.v3.oas.annotations.media.Schema;

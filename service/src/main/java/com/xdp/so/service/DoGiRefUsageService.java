@@ -3,7 +3,6 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.ItemDTO;
-import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
 import com.xdp.so.model.DoTransaction;
@@ -22,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -229,9 +227,9 @@ public class DoGiRefUsageService {
                         request.getTargetCode(), source.getLocationId() != null ? SOURCE_TYPE : "SO");
             }
 
-            Map<String, BigDecimal> converted = convertAll(item, request.getUnit(), request.getQuantity());
+            Map<String, BigDecimal> converted = MdItemCatalog.convertAll(item, request.getUnit(), request.getQuantity());
             BigDecimal base = converted.get(item.getUnit());
-            BigDecimal sourceRate = convertAll(item, source.getUnit(), BigDecimal.ONE).get(item.getUnit());
+            BigDecimal sourceRate = MdItemCatalog.convertAll(item, source.getUnit(), BigDecimal.ONE).get(item.getUnit());
             if (base == null || sourceRate == null || sourceRate.signum() <= 0 || base.signum() <= 0) {
                 throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item_exchange);
             }
@@ -261,46 +259,6 @@ public class DoGiRefUsageService {
                     .remainQuantity(remaining).build());
         }
         return new DoGiUsageSnapshot(normalized, existing);
-    }
-
-    /**
-     * Quy đổi theo đồ thị exchange của MD Item. Giữ chiều fromUnit -> toUnit nhân rate,
-     * chiều ngược lại chia rate; duyệt bắc cầu để hỗ trợ các đơn vị quy đổi qua trung gian.
-     */
-    private Map<String, BigDecimal> convertAll(ItemDTO item, String unit, BigDecimal quantity) {
-        Map<String, BigDecimal> converted = new HashMap<>();
-        if (!StringUtils.hasText(unit) || quantity == null) {
-            return converted;
-        }
-        converted.put(unit, quantity);
-        List<ItemExchangeDTO> exchanges = item.getExchanges();
-        if (exchanges == null || exchanges.isEmpty()) {
-            return converted;
-        }
-
-        boolean changed;
-        do {
-            changed = false;
-            for (ItemExchangeDTO exchange : exchanges) {
-                if (exchange == null || !Objects.equals(exchange.getStatus(), ApplicationConstants.ENTITY_ACTIVE)
-                        || !StringUtils.hasText(exchange.getFromUnit())
-                        || !StringUtils.hasText(exchange.getToUnit()) || exchange.getRate() == null
-                        || exchange.getRate().signum() <= 0) {
-                    continue;
-                }
-                BigDecimal fromValue = converted.get(exchange.getFromUnit());
-                if (fromValue != null && !converted.containsKey(exchange.getToUnit())) {
-                    converted.put(exchange.getToUnit(), fromValue.multiply(exchange.getRate()));
-                    changed = true;
-                }
-                BigDecimal toValue = converted.get(exchange.getToUnit());
-                if (toValue != null && !converted.containsKey(exchange.getFromUnit())) {
-                    converted.put(exchange.getFromUnit(), toValue.divide(exchange.getRate(), MathContext.DECIMAL128));
-                    changed = true;
-                }
-            }
-        } while (changed);
-        return converted;
     }
 
     /** Giới hạn batch và khóa nghiệp vụ trước khi nạp nguồn; mọi quantity phải dương, không bỏ qua dòng lỗi. */

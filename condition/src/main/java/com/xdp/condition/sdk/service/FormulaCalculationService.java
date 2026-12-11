@@ -13,8 +13,7 @@ import com.xdp.condition.sdk.repository.FormulaVersionRepo;
 import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.FormulaJoinUtils;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +44,7 @@ public class FormulaCalculationService {
     private final EventService eventService;
     private final FormulaExpressionEngine expressionEngine;
     private final PriceCalculationEngine priceCalculationEngine;
-    private final ItemClient itemClient;
+    private final ConditionMdItemCatalog conditionMdItemCatalog;
 
     public List<FormulaItemResult> calculateAll(RequestContext ctx, PricePolicy policy, PricePolicyRule rule) {
         Long companyId = ctx.getCompanyId();
@@ -54,7 +53,7 @@ public class FormulaCalculationService {
         List<String> joinField = rule.getJoinField();
 
         // [0] joinField bắt buộc chứa itemId — khóa join duy nhất và là source of truth.
-        //     itemCode chỉ là thuộc tính hiển thị, lấy từ ItemClient ở [7].
+        //     itemCode chỉ là thuộc tính hiển thị, lấy từ ConditionMdItemCatalog (MD) ở [7].
         if (joinField == null || !joinField.contains("itemId")) {
             return List.of(FormulaItemResult.error(null, "JOIN_FIELD_INVALID",
                     "joinField phải chứa 'itemId'"));
@@ -133,7 +132,7 @@ public class FormulaCalculationService {
             }
         }
 
-        // [7] Tra item theo itemId (batch, cache) — xác thực item tồn tại + lấy itemCode để hiển thị
+        // [7] Tra item theo itemId (batch qua MD) — xác thực item tồn tại & active + lấy itemCode để hiển thị
         Set<Long> itemIds = new LinkedHashSet<>();
         for (String key : joinedKeys) {
             Long id = asLong(rowByKey.get(key).get("itemId"));
@@ -143,7 +142,7 @@ public class FormulaCalculationService {
         }
         Map<Long, ItemDTO> itemById;
         try {
-            itemById = itemClient.getMapByID(ctx, itemIds);
+            itemById = conditionMdItemCatalog.activeItemsByIds(ctx, itemIds);
         } catch (Exception e) {
             log.error("---> FORMULA tra item theo itemId lỗi: {}", e.getMessage(), e);
             return List.of(FormulaItemResult.error(null, "ITEM_LOOKUP_ERROR",

@@ -4,8 +4,6 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.md.sdk.dto.ItemDTO;
@@ -34,12 +32,6 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
     protected MdItemCatalog mdItemCatalog;
-
-    @Autowired
-    protected SiteClient siteClient;
-
-    @Autowired
-    protected WarehouseClient warehouseClient;
 
     @Autowired
     protected EntityReferenceResolver entityReferenceResolver;

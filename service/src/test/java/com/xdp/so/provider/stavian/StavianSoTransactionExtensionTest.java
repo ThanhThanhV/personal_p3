@@ -1,11 +1,11 @@
 package com.xdp.so.provider.stavian;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
+import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.intergration.MdStorageCatalog;
 import com.xdp.so.stavian.service.StaSoTransactionExtService;
 import com.xdp.so.utils.ApplicationConstants;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,21 +20,21 @@ import static org.mockito.Mockito.*;
 class StavianSoTransactionExtensionTest {
 
     private StaSoTransactionExtService extService;
-    private SharedSiteAPI sharedSiteAPI;
+    private MdStorageCatalog mdStorageCatalog;
     private StavianSoTransactionExtension extension;
     private RequestContext context;
 
     @BeforeEach
     void setUp() {
         extService = mock(StaSoTransactionExtService.class);
-        sharedSiteAPI = mock(SharedSiteAPI.class);
-        extension = new StavianSoTransactionExtension(extService, sharedSiteAPI);
+        mdStorageCatalog = mock(MdStorageCatalog.class);
+        extension = new StavianSoTransactionExtension(extService, mdStorageCatalog);
         context = RequestContext.builder().companyId(1L).requester("test").build();
 
         SiteDTO lotSite = new SiteDTO();
         lotSite.setCode("SITE-LOT");
         lotSite.setLotRequired(true);
-        when(sharedSiteAPI.getByCodes(any(), any())).thenReturn(List.of(lotSite));
+        when(mdStorageCatalog.sitesByCodes(any(), any())).thenReturn(Map.of("SITE-LOT", lotSite));
     }
 
     private SoTransactionDTO createLineWithoutLot() {

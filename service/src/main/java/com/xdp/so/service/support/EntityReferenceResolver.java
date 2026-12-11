@@ -1,13 +1,12 @@
 package com.xdp.so.service.support;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.so.intergration.MdItemCatalog;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.so.intergration.MdStorageCatalog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,8 +20,7 @@ import java.util.Set;
 public class EntityReferenceResolver {
 
     private final MdItemCatalog mdItemCatalog;
-    private final SharedSiteAPI sharedSiteAPI;
-    private final SharedWarehouseAPI sharedWarehouseAPI;
+    private final MdStorageCatalog mdStorageCatalog;
 
     /**
      * Phân giải Code sang ID khi lưu/cập nhật dữ liệu. Ưu tiên Code trước.
@@ -60,16 +58,16 @@ public class EntityReferenceResolver {
         Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : mdItemCatalog.itemsByCodes(context, itemCodes);
         Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : mdItemCatalog.itemsByIds(context, itemIds);
 
-        Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
-        Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, siteIds);
+        Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : mdStorageCatalog.sitesByCodes(context, siteCodes);
+        Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : mdStorageCatalog.sitesByIds(context, siteIds);
 
-        Map<String, WarehouseDTO> warehouseByCode = warehouseCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, warehouseCodes);
-        Map<Long, WarehouseDTO> warehouseById = warehouseIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
+        Map<String, WarehouseDTO> warehouseByCode = warehouseCodes.isEmpty() ? Map.of() : mdStorageCatalog.warehousesByCodes(context, warehouseCodes);
+        Map<Long, WarehouseDTO> warehouseById = warehouseIds.isEmpty() ? Map.of() : mdStorageCatalog.warehousesByIds(context, warehouseIds);
 
         for (BaseTransactionDTO r : records) {
             // Item
-            if (r.getItemCode() != null && !r.getItemCode().isEmpty()) {
-                ItemDTO item = itemByCode.get(r.getItemCode());
+            if (r.getItemCode() != null && !r.getItemCode().isBlank()) {
+                ItemDTO item = itemByCode.get(r.getItemCode().trim());
                 if (item != null) {
                     r.setItemId(item.getId());
                     r.setItemName(item.getName());
@@ -83,8 +81,8 @@ public class EntityReferenceResolver {
             }
 
             // Site
-            if (r.getSiteCode() != null && !r.getSiteCode().isEmpty()) {
-                SiteDTO site = siteByCode.get(r.getSiteCode());
+            if (r.getSiteCode() != null && !r.getSiteCode().isBlank()) {
+                SiteDTO site = siteByCode.get(r.getSiteCode().trim());
                 if (site != null) {
                     r.setSiteId(site.getId());
                     r.setSiteName(site.getName());
@@ -98,8 +96,8 @@ public class EntityReferenceResolver {
             }
 
             // Warehouse
-            if (r.getWarehouseCode() != null && !r.getWarehouseCode().isEmpty()) {
-                WarehouseDTO wh = warehouseByCode.get(r.getWarehouseCode());
+            if (r.getWarehouseCode() != null && !r.getWarehouseCode().isBlank()) {
+                WarehouseDTO wh = warehouseByCode.get(r.getWarehouseCode().trim());
                 if (wh != null) {
                     r.setWarehouseId(wh.getId());
                     r.setWarehouseName(wh.getName());
@@ -136,9 +134,9 @@ public class EntityReferenceResolver {
         }
 
         Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : mdItemCatalog.itemsByIds(context, itemIds);
-        Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, siteIds);
+        Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : mdStorageCatalog.sitesByIds(context, siteIds);
         Map<Long, WarehouseDTO> warehouseById = warehouseIds.isEmpty()
-                ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
+                ? Map.of() : mdStorageCatalog.warehousesByIds(context, warehouseIds);
         return new References(itemById, siteById, warehouseById);
     }
 
@@ -180,10 +178,13 @@ public class EntityReferenceResolver {
      */
     public Long resolveSiteId(RequestContext context, Long siteId, String siteCode) {
         if (siteId != null && siteId != -1L) return siteId;
-        if (siteCode != null && !siteCode.isEmpty() && !siteCode.equals("#")) {
-            Map<String, SiteDTO> map = sharedSiteAPI.getMapByCodes(context, Set.of(siteCode));
-            SiteDTO s = map.get(siteCode);
-            if (s != null) return s.getId();
+        if (siteCode != null && !siteCode.isBlank()) {
+            String trimmed = siteCode.trim();
+            if (!trimmed.equals("#")) {
+                Map<String, SiteDTO> map = mdStorageCatalog.sitesByCodes(context, Set.of(trimmed));
+                SiteDTO s = map.get(trimmed);
+                if (s != null) return s.getId();
+            }
         }
         return null;
     }
@@ -193,10 +194,13 @@ public class EntityReferenceResolver {
      */
     public Long resolveWarehouseId(RequestContext context, Long warehouseId, String warehouseCode) {
         if (warehouseId != null && warehouseId != -1L) return warehouseId;
-        if (warehouseCode != null && !warehouseCode.isEmpty() && !warehouseCode.equals("#")) {
-            Map<String, WarehouseDTO> map = sharedWarehouseAPI.getMapByCodes(context, Set.of(warehouseCode));
-            WarehouseDTO w = map.get(warehouseCode);
-            if (w != null) return w.getId();
+        if (warehouseCode != null && !warehouseCode.isBlank()) {
+            String trimmed = warehouseCode.trim();
+            if (!trimmed.equals("#")) {
+                Map<String, WarehouseDTO> map = mdStorageCatalog.warehousesByCodes(context, Set.of(trimmed));
+                WarehouseDTO w = map.get(trimmed);
+                if (w != null) return w.getId();
+            }
         }
         return null;
     }
@@ -206,10 +210,13 @@ public class EntityReferenceResolver {
      */
     public Long resolveItemId(RequestContext context, Long itemId, String itemCode) {
         if (itemId != null && itemId != -1L) return itemId;
-        if (itemCode != null && !itemCode.isEmpty() && !itemCode.equals("#")) {
-            Map<String, ItemDTO> map = mdItemCatalog.itemsByCodes(context, Set.of(itemCode));
-            ItemDTO i = map.get(itemCode);
-            if (i != null) return i.getId();
+        if (itemCode != null && !itemCode.isBlank()) {
+            String trimmed = itemCode.trim();
+            if (!trimmed.equals("#")) {
+                Map<String, ItemDTO> map = mdItemCatalog.itemsByCodes(context, Set.of(trimmed));
+                ItemDTO i = map.get(trimmed);
+                if (i != null) return i.getId();
+            }
         }
         return null;
     }

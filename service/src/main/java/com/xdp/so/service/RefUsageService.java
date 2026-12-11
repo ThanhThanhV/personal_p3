@@ -3,14 +3,13 @@ package com.xdp.so.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.RefUsageDTO;
 import com.xdp.so.dto.request.RefUsageRequest;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.repository.RefUsageRepo;
 import com.xdp.so.repository.custom.RefUsageCustomRepo;
 import com.xdp.so.utils.ApplicationConstants;
@@ -45,7 +44,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
     final RefUsageRepo refUsageRepo;
     final RefUsageCustomRepo refUsageCustomRepo;
 
-    final ItemClient itemClient;
+    final MdItemCatalog mdItemCatalog;
 
     final DataSource dataSource;
 
@@ -90,7 +89,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         // Load Item theo itemId (entity luu item_id, khong co item_code)
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemIds)
-                ? itemClient.getMapByIds(context, itemIds)
+                ? mdItemCatalog.activeItemsWithDetailsByIds(context, itemIds)
                 : new HashMap<>();
 
         // Load RefUsage tu DB
@@ -145,7 +144,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 continue;
             }
             // Quy doi don vi co so
-            Map<String, BigDecimal> exchange = UnitConverter.convertAll(itemDTO, target.getUnit(), target.getQuantity());
+            Map<String, BigDecimal> exchange = MdItemCatalog.convertAll(itemDTO, target.getUnit(), target.getQuantity());
             if (ObjectUtils.isEmpty(exchange)) {
                 handleInfoMessages(showError, infoMessages, checkId, "itemExchange", ValidationCode.ref_usage_validate_not_found_item_exchange);
                 continue;

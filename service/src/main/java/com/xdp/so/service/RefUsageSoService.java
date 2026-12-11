@@ -2,10 +2,9 @@ package com.xdp.so.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
+import com.xdp.so.intergration.MdItemCatalog;
 import com.xdp.so.model.DoTransaction;
 import com.xdp.so.model.RefUsage;
 import com.xdp.so.model.SoTransaction;
@@ -42,7 +41,7 @@ public class RefUsageSoService {
     final SoTransactionRepo soTransactionRepo;
     final DoTransactionRepo doTransactionRepo;
 
-    final ItemClient itemClient;
+    final MdItemCatalog mdItemCatalog;
 
     record SourceKey(String type, String code, Long transId) {
     }
@@ -174,7 +173,7 @@ public class RefUsageSoService {
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
 
-            Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
+            Map<String, BigDecimal> exchange = MdItemCatalog.convertAll(item, dto.getUnit(), dto.getQuantity());
 
             BigDecimal cancelBaseQuantity = exchange.getOrDefault(usage.getBaseUnit(), BigDecimal.ZERO);
             BigDecimal remain = usage.getBaseQuantity().subtract(cancelBaseQuantity);
@@ -374,15 +373,20 @@ public class RefUsageSoService {
 
         List<SoTransaction> transactions = soTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<Long> itemIds = transactions.stream().map(SoTransaction::getItemId).collect(Collectors.toSet());
+        Set<Long> itemIds = transactions.stream()
+                .map(SoTransaction::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = itemIds.isEmpty()
+                ? Map.of()
+                : mdItemCatalog.activeItemsWithDetailsByIds(context, itemIds);
 
         for (SoTransaction transaction : transactions) {
             ItemDTO item = itemMap.get(transaction.getItemId());
 
             Map<String, BigDecimal> exchange =
-                    UnitConverter.convertAll(item, transaction.getUnit(), transaction.getQuantity());
+                    MdItemCatalog.convertAll(item, transaction.getUnit(), transaction.getQuantity());
 
             String baseUnit = item.getUnit();
             BigDecimal baseQty = exchange.get(baseUnit);
@@ -417,14 +421,19 @@ public class RefUsageSoService {
 
         List<DoTransaction> transactions = doTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<Long> itemIds = transactions.stream().map(DoTransaction::getItemId).collect(Collectors.toSet());
+        Set<Long> itemIds = transactions.stream()
+                .map(DoTransaction::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = itemIds.isEmpty()
+                ? Map.of()
+                : mdItemCatalog.activeItemsWithDetailsByIds(context, itemIds);
 
         for (DoTransaction transaction : transactions) {
             ItemDTO item = itemMap.get(transaction.getItemId());
 
-            Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, transaction.getUnit(), transaction.getQuantity());
+            Map<String, BigDecimal> exchange = MdItemCatalog.convertAll(item, transaction.getUnit(), transaction.getQuantity());
             String baseUnit = item.getUnit();
             BigDecimal baseQty = exchange.get(baseUnit);
 
@@ -445,7 +454,7 @@ public class RefUsageSoService {
     }
 
     private void convertDTOToBase(RefUsageSoDTO dto, ItemDTO itemDTO) {
-        Map<String, BigDecimal> exchange = UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity());
+        Map<String, BigDecimal> exchange = MdItemCatalog.convertAll(itemDTO, dto.getUnit(), dto.getQuantity());
         dto.setBaseUnit(itemDTO.getUnit());
         dto.setBaseQuantity(exchange.getOrDefault(itemDTO.getUnit(), BigDecimal.ZERO));
     }
@@ -463,9 +472,9 @@ public class RefUsageSoService {
                         .filter(StringUtils::hasText)
                         .collect(Collectors.toSet());
 
-        Map<Long, ItemDTO> itemById = ObjectUtils.isEmpty(targetItemIds) ? Map.of() : itemClient.getMapByIds(context, targetItemIds);
+        Map<Long, ItemDTO> itemById = ObjectUtils.isEmpty(targetItemIds) ? Map.of() : mdItemCatalog.activeItemsWithDetailsByIds(context, targetItemIds);
 
-        Map<String, ItemDTO> itemByCode = ObjectUtils.isEmpty(targetItemCodes) ? Map.of() : itemClient.getMapByCodes(context, targetItemCodes);
+        Map<String, ItemDTO> itemByCode = ObjectUtils.isEmpty(targetItemCodes) ? Map.of() : mdItemCatalog.itemsWithDetailsByCodes(context, targetItemCodes);
 
         return new ItemMaps(itemById, itemByCode);
     }

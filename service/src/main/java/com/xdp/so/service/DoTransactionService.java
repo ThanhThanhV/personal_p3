@@ -5,13 +5,11 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.scm_inv.sdk.api.SharedInvTransactionAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.md.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.QuantitySummaryDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
@@ -32,6 +30,7 @@ import com.xdp.so.dto.projection.InventoryUsageSummary;
 import com.xdp.so.service.base.BaseTransactionService;
 import com.xdp.so.service.support.EntityReferenceResolver;
 import com.xdp.so.intergration.MdItemCatalog;
+import com.xdp.so.intergration.MdStorageCatalog;
 import com.xdp.so.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -65,8 +64,7 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
     final TransactionProcessor transactionProcessor;
 
     final MdItemCatalog mdItemCatalog;
-    final SiteClient siteClient;
-    final WarehouseClient warehouseClient;
+    final MdStorageCatalog mdStorageCatalog;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedInvTransactionAPI sharedInvTransactionAPI;
 
@@ -410,11 +408,11 @@ public class DoTransactionService extends BaseTransactionService<DoTransactionDT
 
         Map<Long, SiteDTO> siteById = siteIds.isEmpty()
                 ? Collections.emptyMap()
-                : siteClient.getMapByIds(context, siteIds);
+                : mdStorageCatalog.sitesByIds(context, siteIds);
 
         Map<Long, WarehouseDTO> warehouseById = warehouseIds.isEmpty()
                 ? Collections.emptyMap()
-                : warehouseClient.getMapByIds(context, warehouseIds);
+                : mdStorageCatalog.warehousesByIds(context, warehouseIds);
 
         // Fill code/name/accountId và build exchangeRequestMap trong một pass
         for (DoTransactionDTO dto : list) {

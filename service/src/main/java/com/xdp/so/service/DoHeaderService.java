@@ -8,11 +8,11 @@ import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.ItemExchangeDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.scm_so.sdk.utils.MapUtils;
 import com.xdp.so.dto.DoHeaderDTO;
@@ -32,6 +32,7 @@ import com.xdp.so.intergration.DoInventoryReservationClient;
 import com.xdp.so.intergration.InventoryProcess;
 import com.xdp.so.intergration.MasterDataService;
 import com.xdp.so.intergration.MdItemCatalog;
+import com.xdp.so.intergration.MdStorageCatalog;
 import com.xdp.so.model.*;
 import com.xdp.so.repository.*;
 import com.xdp.so.service.base.BaseRefUsageService;
@@ -90,8 +91,7 @@ public class DoHeaderService
     final TransactionTypeSharedService transactionTypeSharedService;
     final MasterDataService masterDataService;
 
-    final SiteClient siteClient;
-    final WarehouseClient warehouseClient;
+    final MdStorageCatalog mdStorageCatalog;
 
     final TransactionProcessor transactionProcessor;
     final InventoryProcess inventoryProcess;
@@ -1218,7 +1218,7 @@ public class DoHeaderService
 
     private WarehouseDTO loadWarehouse(RequestContext context) {
         return Optional.ofNullable(
-                        warehouseClient.getMapByCodes(context, Set.of(ODOO.WAREHOUSE.getValue()))
+                        mdStorageCatalog.warehousesByCodes(context, Set.of(ODOO.WAREHOUSE.getValue()))
                                 .get(ODOO.WAREHOUSE.getValue())
                 )
                 .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_warehouse));
@@ -1226,7 +1226,7 @@ public class DoHeaderService
 
     private SiteDTO loadSite(RequestContext context) {
         return Optional.ofNullable(
-                        siteClient.getMapByCodes(context, Set.of(ODOO.SITE.getValue()))
+                        mdStorageCatalog.sitesByCodes(context, Set.of(ODOO.SITE.getValue()))
                                 .get(ODOO.SITE.getValue())
                 )
                 .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.do_transaction_not_found_site));

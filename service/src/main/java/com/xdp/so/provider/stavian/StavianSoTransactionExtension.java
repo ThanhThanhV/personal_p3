@@ -1,11 +1,11 @@
 package com.xdp.so.provider.stavian;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
+import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.so.dto.SoHeaderDTO;
 import com.xdp.so.dto.SoTransactionDTO;
+import com.xdp.so.intergration.MdStorageCatalog;
 import com.xdp.so.provider.ISoTransactionExtension;
 import com.xdp.so.stavian.service.StaSoTransactionExtService;
 import com.xdp.so.utils.ApplicationConstants;
@@ -26,7 +26,7 @@ import static com.xdp.so.utils.ValidateUtils.handleInfoMessages;
 public class StavianSoTransactionExtension implements ISoTransactionExtension {
 
     final StaSoTransactionExtService staSoTransactionExtService;
-    final SharedSiteAPI sharedSiteAPI;
+    final MdStorageCatalog mdStorageCatalog;
 
     @Override
     public String getModuleCode() {
@@ -56,7 +56,7 @@ public class StavianSoTransactionExtension implements ISoTransactionExtension {
         }
 
         // 1 lời gọi cho cả batch — tránh N+1 khi tra cứu Site theo từng dòng
-        Set<String> lotRequiredSiteCodes = sharedSiteAPI.getByCodes(context, siteCodes).stream()
+        Set<String> lotRequiredSiteCodes = mdStorageCatalog.sitesByCodes(context, siteCodes).values().stream()
                 .filter(site -> Boolean.TRUE.equals(site.getLotRequired()))
                 .map(SiteDTO::getCode)
                 .collect(Collectors.toSet());

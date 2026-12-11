@@ -9,8 +9,7 @@ import com.xdp.condition.sdk.utils.ConditionConstants;
 import com.xdp.condition.sdk.utils.TextUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -29,7 +28,7 @@ import java.util.stream.Collectors;
 public class ItemPriceLookupService {
 
     ItemPriceRepo itemPriceRepo;
-    ItemClient itemClient;
+    ConditionMdItemCatalog conditionMdItemCatalog;
 
     public void updateItem(
             RequestContext context,
@@ -47,8 +46,7 @@ public class ItemPriceLookupService {
 
         line.setItemCode(itemPrice.getItemCode());
 
-        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemPrice.getItemCode());
-        ItemDTO itemDTO = ObjectUtils.isNotEmpty(itemDTOs) ? itemDTOs.getFirst() : null;
+        ItemDTO itemDTO = conditionMdItemCatalog.findByCodeWithGoodsGroup(context, itemPrice.getItemCode());
         if (ObjectUtils.isNotEmpty(itemDTO)) {
             line.setItemGroupCode(itemDTO.getGoodsGroupCode());
         }

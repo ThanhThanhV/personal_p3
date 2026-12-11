@@ -174,7 +174,7 @@ class DoGiRefUsageServiceTest {
         ItemDTO item = ItemDTO.builder().id(10L).code("HH-001").unit("PCS")
                 .exchanges(List.of(ItemExchangeDTO.builder().fromUnit("BOX").toUnit("PCS")
                         .rate(new BigDecimal("3")).status(1).build())).build();
-        when(items.getMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(items.activeItemsWithDetailsByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         assertThrows(BusinessException.class, () -> service.validateDoGiUsages(context, List.of(request("GI-001", "1"))));
     }
 
@@ -219,7 +219,7 @@ class DoGiRefUsageServiceTest {
         }
         verify(soTransactions).findByCompanyIdAndIdIn(eq(137L), anySet());
         verify(soHeaders).findByCompanyIdAndIdIn(eq(137L), anySet());
-        verify(items).getMapByIds(context, Set.of(10L));
+        verify(items).activeItemsWithDetailsByIds(context, Set.of(10L));
     }
 
     @Test
